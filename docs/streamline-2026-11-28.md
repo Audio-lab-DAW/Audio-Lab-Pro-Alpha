@@ -61,3 +61,8 @@ The user: "It's not important that they sound exactly the same. They just need t
 - This week's devices (X1): about 10 effects (EQ, Compressor, Limiter, Filter, Delay, Reverb, Drive, Ducker, Gate, Gain/Utility) and 5 instruments (Kick, Psy Bass, Acid, Analog, Drum kit), plus VST3 hosting.
 
 - **Keep the work already done (the user, 21:45):** "You don't have to throw away the old work. Keep whatever you have already." The devices already ported (about 17 effects and the Kick hit) and the native code built so far stay as they are; N6 applies only to devices not yet ported, and a ported device is only reworked if it does not work.
+
+## P1, P2, P3 (the user's yes, 28 November 2026, 21:53 Brussels)
+- **P1 no waiting check-ins:** do not schedule new 'release after the freeze' check-ins (send_later reminders). The freeze is gone; release a built step in the same run. Check-ins already scheduled may run once and then stop.
+- **P2 a short cheat sheet per lane:** each lane keeps `docs/lanes/<prefix>-next.md` (at most 40 lines: what is done, the next steps, the anchors and hooks it needs, open notes). At the start of a run read CLAUDE.md, this streamline doc and your cheat sheet; open the long plan and research docs only for the part the step needs. Update the cheat sheet at the end of each run. The first run writes it.
+- **P3 lighter model for chores:** tasks that only finish, release or tidy (lanes C, D, G, H, P while they wind down, the icon shipping task IC14, the About tabs AB2) run on Sonnet; building lanes, the native engine, the gate and the Fable design pages stay as they are.
