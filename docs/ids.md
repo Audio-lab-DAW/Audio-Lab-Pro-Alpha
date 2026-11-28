@@ -159,12 +159,12 @@ Not yet in `CONTROLS` (its areas are the transport, the track headers and the mi
 
 Not yet in `CONTROLS` (its areas are the transport, the track headers and the mixer); lane H adds them when the Workshop covers dialogs.
 
-- `browser.search`: the search field (DS-B1a)
-- `browser.category`: a category on the left, All included (DS-B1a)
-- `browser.row`: an instrument's or effect's row (DS-B1a)
-- `browser.view`: Cards (in the catalogue) and List (in the cards) (DS-B1a)
-- `browser.close`: the catalogue's ✕ (DS-B1a)
-- `browser.preset`: a preset in the preview (DS-B1a)
-- `browser.inTempo`: In tempo, next bar (DS-B1a)
-- `browser.play`: play the preview again (DS-B1a)
-- `browser.device`: the live device in the preview (DS-B1a)
+- `browser.search`: the search field (0.335)
+- `browser.category`: a category on the left, All included (0.335)
+- `browser.row`: an instrument's or effect's row (0.335)
+- `browser.view`: Cards (in the catalogue) and List (in the cards) (0.335)
+- `browser.close`: the catalogue's ✕ (0.335)
+- `browser.preset`: a preset in the preview (0.335)
+- `browser.inTempo`: In tempo, next bar (0.335)
+- `browser.play`: play the preview again (0.335)
+- `browser.device`: the live device in the preview (0.335)

@@ -2813,6 +2813,41 @@ button.xtsfb{cursor:pointer}.xtsafe.fold{padding:3px}.xtsafe.fold>:not(.xtsfb){d
 #xtWs .xtcr .xtid b{font-family:var(--ffu)}
 #xtWs .xtcfoot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid rgba(255,255,255,.08);font-size:var(--fs1);color:var(--mut)}#xtWs .xtcfoot span{flex:1 1 200px}
 #cpuPop .incC{display:block;width:100%;height:98px;margin:8px 0 2px}/* IN-C */
+/* task DS-B1a (lane A, design round 2, B3, BR2, BP1): the catalogue browser */
+#ibPlane.dsbcat{position:absolute;left:0;right:0;top:40px;bottom:0;width:auto;transform:none!important;display:grid;grid-template-columns:190px minmax(0,1fr) minmax(380px,36%);grid-template-areas:"side main pv";cursor:default;contain:none}
+#ibPlane.dsbcat>.dsbside{grid-area:side;overflow-y:auto;padding:10px 8px;border-right:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;gap:2px;scrollbar-width:thin}
+.dsbside button{display:grid!important;grid-template-columns:7px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:26px;padding:0 8px;border-radius:5px;background:none;border:0;box-shadow:none;color:#c9c9d2;font-size:var(--fs2);text-align:left;flex:none}
+.dsbside button i{width:7px;height:7px;border-radius:50%;background:var(--gc)}.dsbside button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dsbside button small{color:var(--mut);font-size:var(--fs1);font-variant-numeric:tabular-nums}.dsbside button:hover{background:rgba(255,255,255,.05)}
+.dsbside button.on{background:rgba(76,141,255,.22);color:var(--ink);font-weight:var(--fw6)}.dsbside button.none{opacity:.45}
+#ibPlane.dsbcat>.dsbmain{grid-area:main;display:flex;flex-direction:column;min-width:0;min-height:0;border-right:1px solid rgba(255,255,255,.07)}
+.dsbhd{display:grid;grid-template-columns:minmax(0,1fr) 52px 118px;gap:10px;padding:8px 20px 6px 46px;font-size:var(--fs1);color:var(--mut);border-bottom:1px solid rgba(255,255,255,.07);flex:none}.dsbhd span:nth-child(n+2){text-align:right}
+.dsbrows{flex:1;min-height:0;overflow-y:auto;padding:4px 8px 10px;scrollbar-width:thin}
+#ibPlane .ibc.dsbr{display:grid!important;grid-template-columns:18px max-content minmax(0,1fr) 52px 118px;align-items:center;gap:0 10px!important;height:30px;min-height:30px;padding:0 10px!important;margin:0;border-radius:5px;background:none;border:1px solid transparent;box-shadow:none;cursor:pointer;contain:none;transform:none}
+#ibPlane .dsbr .plogo{border-radius:4px;display:block}.dsbr b{font-size:var(--fs2);font-weight:var(--fw5);color:var(--ink);white-space:nowrap}
+.dsbr small{font-size:var(--fs1);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dsbr small em{font-style:normal;color:#e6e8ee;background:rgba(255,255,255,.12);border-radius:7px;padding:1px 6px;margin-right:4px}
+#ibPlane .dsbr .dsbtg{display:flex;flex-direction:row;gap:5px;justify-content:flex-end;align-items:center}.dsbtg i{width:7px;height:7px;border-radius:50%;background:var(--tc);flex:none}
+#ibPlane .dsbr .dsbk{display:block;text-align:right;font-size:var(--fs1);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ibPlane .ibc.dsbr:hover{background:rgba(255,255,255,.04)}#ibPlane .ibc.dsbr.on{background:rgba(76,141,255,.20);border-color:rgba(140,180,255,.45)}.dsbr.on b{font-weight:var(--fw6)}
+.dsbnone{padding:18px 12px;color:var(--mut);font-size:var(--fs2);margin:0}
+#ibPlane.dsbcat>.dsbpv{grid-area:pv;display:flex;flex-direction:column;gap:8px;padding:12px 14px;min-width:0;min-height:0;overflow:hidden}
+.dsbph{display:flex;align-items:center;gap:8px;flex:none}.dsbph .plogo{border-radius:5px}.dsbph b{font-size:var(--fs3);color:var(--ink)}
+.dsbsub{color:var(--mut);font-size:var(--fs1);margin-top:-4px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dsbwv{height:104px;flex:none;border-radius:6px;background:#0b0c10;border:1px solid rgba(255,255,255,.08);overflow:hidden}.dsbwv canvas{display:block;width:100%;height:100%}
+.dsbinfo{font-size:var(--fs1);color:#c9c9d2;font-variant-numeric:tabular-nums;flex:none;min-height:15px}
+.dsbprh{display:flex;align-items:baseline;justify-content:space-between;flex:none;margin-top:2px}.dsbprh b{font-size:var(--fs1);color:var(--mut);font-weight:var(--fw6)}.dsbprh small{font-size:var(--fs1);color:var(--mut)}
+.dsbpre{max-height:156px;overflow-y:auto;display:flex;flex-direction:column;gap:1px;flex:none;scrollbar-width:thin}
+.dsbpre button{min-height:22px;padding:0 8px;text-align:left;border:0;border-radius:4px;background:none;box-shadow:none;font-size:var(--fs2);color:var(--ink);flex:none;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dsbpre button:hover{background:rgba(255,255,255,.05)}.dsbpre button.on{background:rgba(76,141,255,.2)}.dsbpre h5{margin:6px 8px 2px;font-size:var(--fs1);color:var(--mut);font-weight:var(--fw6)}.dsbpre h5:first-child{margin-top:0}
+.dsbnp{margin:0;padding:2px 8px;color:var(--mut);font-size:var(--fs1)}
+.dsbtl{display:flex;align-items:center;gap:8px;font-size:var(--fs1);flex:none}.dsbtl .ibsp{flex:1}.dsbtl button{min-height:24px;min-width:28px;padding:0}
+#ibPlane .ibc.dsblv{display:block!important;position:relative;flex:1 1 auto;min-height:150px;padding:0!important;margin:0;border-radius:8px;background:rgba(10,11,15,.7);border:1px solid rgba(255,255,255,.08);box-shadow:none;cursor:default;overflow:hidden;transform:none}
+#ibPlane .dsblv>.ibdv{position:absolute;inset:0;pointer-events:auto}
+.dsbemp{margin:auto;text-align:center;display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:var(--fs2);max-width:290px}.dsbemp b{color:var(--ink);font-size:var(--fs3)}
+.dsbnav .dsbq{display:flex;align-items:center;gap:6px;height:26px;padding:0 8px;border-radius:6px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.10);width:280px;flex:none;cursor:text}
+.dsbq svg{width:14px;height:14px;fill:none;stroke:var(--mut);stroke-width:1.6;stroke-linecap:round;flex:none}
+.dsbq input{flex:1;min-width:0;border:0;background:none;outline:0;color:var(--ink);font-size:var(--fs2);padding:0;min-height:0;height:22px;box-shadow:none}.dsbq:focus-within{border-color:rgba(140,180,255,.6)}
+.dsbkeys{font-size:var(--fs1);color:var(--mut);white-space:nowrap;margin-left:10px;flex:none}#dsbView{flex:none;min-height:26px;padding:0 10px}
 .dacv{display:flex;flex-direction:column;gap:3px;padding:6px 6px 5px;border-radius:7px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
 .dacv .dvh{display:flex;align-items:center;justify-content:space-between;font:var(--fw6) var(--fs1) var(--ffu);letter-spacing:.05em;color:#9aa0ad}.dacv .dvh output{font:var(--fw6) var(--fs1) var(--ffu);color:#e6e8ee}
 .dacv input{width:100%;height:14px;margin:0;accent-color:#4cc9f0;cursor:pointer}.dacv small{font-size:var(--fs1);color:#7d8292;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -5824,7 +5859,7 @@ function ibSizeApply(){const sh=$('#ib .sheet');if(UI.ibSize){sh.style.width=UI.
  document.addEventListener('pointermove',e=>{if(!d)return;const vw=innerWidth/ZOOM,vh=innerHeight/ZOOM,x=clamp(d.px+(e.clientX-d.x0)/ZOOM,-d.bx-d.bw+120,vw-d.bx-120),y=clamp(d.py+(e.clientY-d.y0)/ZOOM,-d.by,vh-d.by-46);UI.ibPos={x,y};d.sh.style.translate=`${x}px ${y}px`});
  document.addEventListener('pointerup',()=>{if(!d)return;d.nv.classList.remove('grab');d.sh.classList.remove('mv');d=null;saveUI()});
  document.addEventListener('dblclick',e=>{const nv=e.target.closest&&e.target.closest('#ib .ibnav');if(!nv||e.target.closest('button,input,select,label'))return;UI.ibPos={x:0,y:0};ibSizeApply();saveUI()})}
-{const sh=$('#ib .sheet');let tm=0;new ResizeObserver(()=>{if($('#ib').hidden)return;clearTimeout(tm);tm=setTimeout(()=>{if(sh.dataset.user){UI.ibSize={w:sh.offsetWidth,h:sh.offsetHeight};saveUI()}if(IBLAY)ibPianoPlace()},250)}).observe(sh);
+{const sh=$('#ib .sheet');let tm=0;new ResizeObserver(()=>{if($('#ib').hidden)return;clearTimeout(tm);tm=setTimeout(()=>{if(sh.dataset.user){UI.ibSize={w:sh.offsetWidth,h:sh.offsetHeight};saveUI()}if(IBLAY)ibPianoPlace();if(dsB1Cat()){const b=$('#ibLive');if(b)dsB1Fit(b);dsB1WaveDraw()}},250)}).observe(sh);
  sh.addEventListener('pointerdown',e=>{if(e.target!==sh)return;const r=sh.getBoundingClientRect();if(r.right-e.clientX<22&&r.bottom-e.clientY<22)sh.dataset.user=1});
  document.body.appendChild($('#ibTry'));new MutationObserver(()=>{const hid=$('#ib').hidden;$('#ibTry').hidden=hid;{const tt=$('#ibTeth');if(tt)tt.style.display=hid?'none':''}ibTether();if(hid){for(const k of[...IBV.held.keys()])ibNoteOff(k);ibStopPhrase();ibFxFree()}}).observe($('#ib'),{attributes:true,attributeFilter:['hidden']});$('#ibTry').hidden=true}
 function openBrowser(track,idx){ibOriginSet();ib={mode:'inst',t:null,track,idx:idx??S.tracks.length,sel:track?track.inst.preset:null};$('#ibT').textContent=track?`Instrument Browser · replace on ${track.name}`:'Instrument Browser';$('#ibAdd').textContent=track?'Use':'Add';$('#ib').hidden=false;ibSizeApply();renderIB();$('#ibAdd').focus()}
@@ -5868,10 +5903,10 @@ function ibMkTrack(k){const t=mkTrack('inst',k,null,(IBG.find(g=>g[2].includes(k
 let IBL=null;
 function ibKnLive(id,label,spec,get,set){return ctl('kn','ibl:'+id,label,spec,get,v=>{IBCTX=ib.t;try{set(v)}finally{IBCTX=null}if(ib.mode==='fx')ibFxApply()})}
 function ibLiveRender(){{const v=$('#ibList');if(v)v.dataset.k=''}for(const k of[...CT.keys()])if(k.startsWith('ibl:'))CT.delete(k);const old=document.getElementById('ibLive');if(old)old.removeAttribute('id');
-  const tile=ib.sel&&document.querySelector(`#ibPlane .ibc[data-k="${ib.sel}"]`);if(!tile||!ib.t){IBL=null;return}const box=tile.querySelector('.ibdv');box.id='ibLive';
+  const tile=ib.sel&&document.querySelector(`#ibPlane .ibc[data-k="${ib.sel}"]`);if(!tile||!ib.t||!tile.querySelector('.ibdv')){IBL=null;return}const box=tile.querySelector('.ibdv');box.id='ibLive';
   const was=IBCTX;IBCTX=ib.t;let h='';try{h=ibDevHtml(ib.t,ibKnLive)}finally{IBCTX=was}const pw=box.firstChild?box.firstChild.offsetWidth:0,ph=box.firstChild?box.firstChild.offsetHeight:0;
   box.innerHTML=`<div class="ibdvi">${h}</div>`;paintAll(box);IBL={ivz:[...box.querySelectorAll('canvas.ivz')],kviz:box.querySelector('canvas.kviz'),pads:[...box.querySelectorAll('.pad')],viz:[...box.querySelectorAll('canvas.viz')]};if(ib.mode==='fx')ibFxApply();
-  const inn=box.firstChild;if(pw&&(Math.abs(inn.offsetWidth-pw)>2||Math.abs(inn.offsetHeight-ph)>2))ibLayout()}
+  const inn=box.firstChild;if(pw&&(Math.abs(inn.offsetWidth-pw)>2||Math.abs(inn.offsetHeight-ph)>2))ibLayout();dsB1Fit(box)}
 function ibDrawWith(t,set,fn){const sv=[IVZ,KVIZ,PADEL,VIZ],was=IBCTX;IBCTX=t;IVZ=set.ivz||[];KVIZ=set.kviz||null;PADEL=set.pads||[];VIZ=set.viz||[];try{fn()}catch(e){}finally{IBCTX=was;[IVZ,KVIZ,PADEL,VIZ]=sv}}
 function drawIBLive(){if(!IBL||$('#ib').hidden||!ib.t||!$('#ibLive'))return;ibDrawWith(ib.t,IBL,()=>{if(ib.mode==='fx')drawViz();else{drawIV();drawKick();drawPads()}})}
 function ibThumbs(){for(const k of[...CT.keys()])if(k.startsWith('ibt:'))CT.delete(k);const v=$('#ibList');if(!v)return;for(const el of v.querySelectorAll('.ibdv[data-k]')){const k=el.dataset.k,t=(ib.t&&ib.t.inst.preset===k)?ib.t:ibMkTrack(k),kn=(id,l,sp,g)=>ctl('kn','ibt:'+k+':'+id,l,sp,g,()=>{});let h='';const was=IBCTX;IBCTX=t;try{h=instDevHtml(t,kn)}catch(e){h=''}finally{IBCTX=was}
@@ -5883,7 +5918,7 @@ function ibNoteOn(p,key){const fx=ib.mode==='fx',I=fx?(ib.sel?ibTestInst():null)
 function ibNoteOff(key){const h=IBV.held.get(key);if(!h)return;IBV.held.delete(key);const n=ctx.currentTime;h.g.gain.cancelScheduledValues(n);h.g.gain.setValueAtTime(h.g.gain.value,n);h.g.gain.setTargetAtTime(0,n,Math.max(.01,Math.min(h.r,.6)/3));setTimeout(()=>{try{h.g.disconnect()}catch(e){}},2500);
   for(const el of $('#ibKeys').querySelectorAll('.dn'))if(![...IBV.held.keys()].some(k=>k.endsWith(':'+el.dataset.p)))el.classList.remove('dn')}
 function kbLetters(){const m={};for(const[c,o] of KBL){const l=c.replace(/^Key|^Digit/,'').replace('Comma',',').replace('Period','.').replace('Semicolon',';').replace('Slash','/').replace('BracketLeft','[').replace('BracketRight',']').replace('Equal','=');(m[o]=m[o]||[]).push(l)}return m}
-function renderIBTry(){const fx=ib.mode==='fx',k=ib.sel,P=k&&(fx?FXDEF[k]:PRESETS[k]),dr=fx?(UI.ibFxSrc==='drums'):k==='drums'||k==='kick',base=clamp((!fx&&P&&P.cat==='Bass'?2:dr?3:IBV.oct)+(IBV.ocs||0),0,8)*12,L=kbOn()?kbLetters():null;
+function renderIBTry(){dsB1PvSync();const fx=ib.mode==='fx',k=ib.sel,P=k&&(fx?FXDEF[k]:PRESETS[k]),dr=fx?(UI.ibFxSrc==='drums'):k==='drums'||k==='kick',base=clamp((!fx&&P&&P.cat==='Bass'?2:dr?3:IBV.oct)+(IBV.ocs||0),0,8)*12,L=kbOn()?kbLetters():null;
   let keys='';for(let i=0;i<25;i++){const p=base+i,bl=[1,3,6,8,10].includes(i%12);keys+=`<button class="${bl?'bk':'wk'}" data-p="${p}" tabindex="-1" aria-label="${nname(p)}">${L&&L[i]?`<kbd>${L[i].join(' ')}</kbd>`:''}${!bl&&i%12===0?`<small>${nname(p)}</small>`:''}${dr&&p>=36&&p<52?`<em>${defaultPads()[p-36].name}</em>`:''}</button>`}
   const T=$('#ibTry');T.classList.add('ibfloat');T.classList.toggle('kbl',!!L);T.innerHTML=`<div class="ibph" title="Drag to move the piano anywhere"><span class="ibgrip">⠿</span><span class="ibtie">${fx?'Effect test piano':'Instrument piano'}</span>${P?logoSvg(k,16)+`<b>${P.name}</b>`:`<b class="ibmut">Click a ${fx?'effect':'device'} to load it</b>`}<span class="ibsp"></span>${fx?`<select id="ibSrc" title="Sound that plays through the effect">${Object.entries(FXSRC).map(([q,v])=>`<option value="${q}"${q===(UI.ibFxSrc||'keys')?' selected':''}>${v[0]}</option>`).join('')}</select>`:''}<button data-oc="-1" aria-label="Octave down">−</button><span class="ibocv">${nname(base)}</span><button data-oc="1" aria-label="Octave up">+</button></div><div class="ibkeys${P?'':' off'}" id="ibKeys">${keys}</div>`;
   $('#ibFoot').innerHTML=ibAutoHtml()||'';ibPianoPlace();
@@ -7292,7 +7327,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.334',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.335',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -7378,18 +7413,18 @@ function ibSquare(items,gap){const area=items.reduce((a,i)=>a+(i.w+gap)*(i.h+gap
   for(let f=.7;f<=1.6;f+=.05){const tw=Math.max(mw,Math.sqrt(area)*f),r=ibPack(items.map(i=>({...i})),tw,gap),sc=Math.max(r.w,r.h)/Math.min(r.w,r.h)+(r.w*r.h)/area*.6;if(!best||sc<best.sc)best={tw,sc}}
   return ibPack(items,best.tw,gap)}
 function ibThumbOne(el){const k=el.dataset.k,t=ibMkAny(k),kn=(id,l,sp,g)=>ctl('kn','ibt:'+k+':'+id,l,sp,g,()=>{});let h='';const was=IBCTX;IBCTX=t;try{h=ibDevHtml(t,kn)}catch(e){}finally{IBCTX=was}if(el.id==='ibLive')el.removeAttribute('id');el.innerHTML=`<div class="ibdvi">${h}</div>`;paintAll(el);el._t=t;el._set={ivz:[...el.querySelectorAll('canvas.ivz')],kviz:el.querySelector('canvas.kviz'),pads:[],viz:[...el.querySelectorAll('canvas.viz')]};requestAnimationFrame(()=>ibDrawWith(el._t,el._set,()=>{if(ib.mode==='fx')drawViz();else{drawIV();drawKick()}}))}
-function ibLayout(){const P=$('#ibPlane');if(!P)return;const on=UI.ibGroups!==false,T={};for(const el of P.querySelectorAll('.ibc[data-k]'))T[el.dataset.k]=el;
+function ibLayout(){const P=$('#ibPlane');if(!P||P.classList.contains('dsbcat'))return;const on=UI.ibGroups!==false,T={};for(const el of P.querySelectorAll('.ibc[data-k]'))T[el.dataset.k]=el;
   const GAP=8,PAD=10,HD=30,LB=30,sz=k=>{const inn=T[k].querySelector('.ibdvi');return{k,w:Math.ceil(inn.offsetWidth)+12,h:Math.ceil(inn.offsetHeight)+12+LB}};
   const place=(it,ox,oy)=>{const el=T[it.k];Object.assign(el.style,{left:ox+it.x+'px',top:oy+it.y+'px',width:it.w+'px',height:it.h+'px'})};IBLAY={groups:[]};
   if(on){const G=IBGR().map(([n,c,keys],i)=>{const its=keys.map(sz),r=ibSquare(its,GAP);return{i,its,w:r.w+PAD*2,h:r.h+PAD*2+HD}}),r=ibSquare(G,14);
     for(const g of G){const box=P.querySelector(`.ibgbox[data-g="${g.i}"]`);Object.assign(box.style,{left:g.x+'px',top:g.y+'px',width:g.w+'px',height:g.h+'px'});for(const it of g.its)place(it,g.x+PAD,g.y+PAD+HD);IBLAY.groups[g.i]={x:g.x,y:g.y,w:g.w,h:g.h}}IBLAY.w=r.w;IBLAY.h=r.h}
   else{const its=IBGR().flatMap(g=>g[2]).map(sz),r=ibSquare(its,GAP);for(const it of its)place(it,0,0);IBLAY.w=r.w;IBLAY.h=r.h}
   P.style.width=IBLAY.w+'px';P.style.height=IBLAY.h+'px'}
-function renderPlaneInst(){const on=UI.ibGroups!==false,v=$('#ibList'),ibKey=[ib.mode,on,ib.sel||'',$('#ibT').textContent,ZOOM].join('|');
+function renderPlaneInst(){if(dsB1Cat())return dsB1Render();const on=UI.ibGroups!==false,v=$('#ibList'),ibKey=[ib.mode,on,ib.sel||'',$('#ibT').textContent,ZOOM].join('|');
   /* reopening the same browser: keep what is already built (instant) */
   if(!ib.t&&v.dataset.k===ibKey&&v.querySelector('#ibPlane')&&IBLAY){ibFitInst(false);return}
   v.dataset.k='';for(const k of[...CT.keys()])if(k.startsWith('ibt:'))CT.delete(k);
-  const G=IBGR(),nav=`<div class="ibnav"><b class="ibttl">${esc($('#ibT').textContent)}</b><label class="tgl"><input type="checkbox" id="ibGrpOn"${on?' checked':''}><i></i>Groups</label>${on?G.map(([n,c],i)=>`<button class="ibgo" data-go="${i}" style="--gc:${c}">${n}</button>`).join(''):''}<span class="ibsp"></span><button class="ibx2" aria-label="Close">✕</button></div>`;
+  const G=IBGR(),nav=`<div class="ibnav"><b class="ibttl">${esc($('#ibT').textContent)}</b><label class="tgl"><input type="checkbox" id="ibGrpOn"${on?' checked':''}><i></i>Groups</label>${on?G.map(([n,c],i)=>`<button class="ibgo" data-go="${i}" style="--gc:${c}">${n}</button>`).join(''):''}<span class="ibsp"></span>${dsAC3()?'<button id="dsbView" data-al="browser.view" title="Show the list with one preview instead of the cards">List</button>':''}<button class="ibx2" aria-label="Close">✕</button></div>`;
   let tiles='';for(const[name,col,keys] of G)for(const k of keys){tiles+=`<div class="ibc ibd${k===ib.sel?' on':''}" data-k="${k}" role="button" tabindex="0" aria-label="${esc(ibName(k))}" style="--gc:${col}"><div class="ibdv" data-k="${k}"></div><div class="ibdl">${logoSvg(k,20)}<b>${ibName(k)}</b><small>${ibDesc(k)}</small></div></div>`}
   v.innerHTML=`<div class="ibplane" id="ibPlane">${on?G.map(([n,c],i)=>`<div class="ibgbox" data-g="${i}" style="--gc:${c}"><h4>${n}</h4></div>`).join(''):''}${tiles}</div>${nav}<div class="ibzoom"><button data-z="out" aria-label="Zoom out">−</button><button data-z="fit">Fit</button><button data-z="in" aria-label="Zoom in">＋</button></div>`;
   const P=$('#ibPlane');for(const el of P.querySelectorAll('.ibdv[data-k]'))if(!(el.dataset.k===ib.sel&&ib.t))ibThumbOne(el);
@@ -7402,17 +7437,17 @@ function ibGoGroup(i){const g=IBLAY&&IBLAY.groups[i],v=$('#ibList');if(!g||!v)re
   for(const b of v.querySelectorAll('.ibgo'))b.classList.toggle('on',+b.dataset.go===i)}
 document.addEventListener('change',e=>{if(e.target.id==='ibGrpOn'){UI.ibGroups=e.target.checked;saveUI();renderPlaneInst()}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.ibgo');if(b)ibGoGroup(+b.dataset.go);if(e.target.closest&&e.target.closest('.ibx2'))$('#ib').hidden=true});
-let IBAR=0,IBAT=0;function ibApply(){if(IBAR)return;IBAR=requestAnimationFrame(()=>{IBAR=0;const p=$('#ibPlane');if(!p)return;p.classList.add('mv');p.style.transform=`translate3d(${IBV2.x}px,${IBV2.y}px,0) scale(${IBV2.z})`;clearTimeout(IBAT);IBAT=setTimeout(()=>p.classList.remove('mv'),220)})}
+let IBAR=0,IBAT=0;function ibApply(){if(IBAR)return;IBAR=requestAnimationFrame(()=>{IBAR=0;const p=$('#ibPlane');if(!p||p.classList.contains('dsbcat'))return;p.classList.add('mv');p.style.transform=`translate3d(${IBV2.x}px,${IBV2.y}px,0) scale(${IBV2.z})`;clearTimeout(IBAT);IBAT=setTimeout(()=>p.classList.remove('mv'),220)})}
 function ibFit(){const v=$('#ibList'),p=$('#ibPlane');if(!v||!p)return;requestAnimationFrame(()=>{const W=v.clientWidth,H=v.clientHeight,pw=p.scrollWidth||1300,ph=[...p.children].reduce((m,c)=>Math.max(m,c.offsetTop+c.offsetHeight),0)||600;const pw2=[...p.children].reduce((m,c)=>Math.max(m,c.offsetLeft+c.offsetWidth),0)||880;if(ib.mode==='fx'){IBV2.z=clamp(Math.min(W/(pw2+40),H/(ph+40)),.62,1.2);IBV2.y=Math.max(14,(H-ph*IBV2.z)/2)}else{IBV2.z=clamp(W/(pw2+48),.4,1.1);IBV2.y=14}IBV2.x=Math.max(16,(W-pw2*IBV2.z)/2);ibApply()})}
 function ibZoom(f,cx,cy){const z=clamp(IBV2.z*f,.25,2.5),k=z/IBV2.z;IBV2.x=cx-(cx-IBV2.x)*k;IBV2.y=cy-(cy-IBV2.y)*k;IBV2.z=z;ibApply()}
 {const v=$('#ibList');let pan=null,gs=1;
- v.addEventListener('wheel',e=>{e.preventDefault();const r=v.getBoundingClientRect(),cx=(e.clientX-r.left)/ZOOM,cy=(e.clientY-r.top)/ZOOM;if(e.ctrlKey||e.metaKey)smoothZoom('ib',wz(e),f=>ibZoom(f,cx,cy));else{IBV2.x-=e.deltaX;IBV2.y-=e.deltaY;ibApply()}},{passive:false});
+ v.addEventListener('wheel',e=>{if(e.target.closest&&e.target.closest('.dsbcat'))return;e.preventDefault();const r=v.getBoundingClientRect(),cx=(e.clientX-r.left)/ZOOM,cy=(e.clientY-r.top)/ZOOM;if(e.ctrlKey||e.metaKey)smoothZoom('ib',wz(e),f=>ibZoom(f,cx,cy));else{IBV2.x-=e.deltaX;IBV2.y-=e.deltaY;ibApply()}},{passive:false});
  v.addEventListener('gesturestart',e=>{e.preventDefault();gs=1});v.addEventListener('gesturechange',e=>{e.preventDefault();const r=v.getBoundingClientRect();ibZoom(e.scale/gs,(e.clientX-r.left)/ZOOM,(e.clientY-r.top)/ZOOM);gs=e.scale});
- v.addEventListener('pointerdown',e=>{if(e.target.closest('.ibc,.ibzoom,.ibnav'))return;pan={x0:e.clientX,y0:e.clientY,x:IBV2.x,y:IBV2.y};v.setPointerCapture(e.pointerId);v.style.cursor='grabbing'});
+ v.addEventListener('pointerdown',e=>{if(e.target.closest('.ibc,.ibzoom,.ibnav,.dsbcat'))return;pan={x0:e.clientX,y0:e.clientY,x:IBV2.x,y:IBV2.y};v.setPointerCapture(e.pointerId);v.style.cursor='grabbing'});
  v.addEventListener('pointermove',e=>{if(!pan)return;IBV2.x=pan.x+(e.clientX-pan.x0)/ZOOM;IBV2.y=pan.y+(e.clientY-pan.y0)/ZOOM;ibApply()});
  v.addEventListener('pointerup',()=>{pan=null;v.style.cursor=''});
  v.addEventListener('click',e=>{const z=e.target.closest('[data-z]');if(!z)return;const W=v.clientWidth/2,H=v.clientHeight/2;if(z.dataset.z==='fit'){if(ib.mode==='fx')ibFit();else ibFitInst(true)}else ibZoom(z.dataset.z==='in'?1.25:.8,W,H)});
- v.addEventListener('dblclick',e=>{if(!e.target.closest('.ibc,.ibnav')){if(ib.mode==='fx')ibFit();else ibFitInst(true)}})}
+ v.addEventListener('dblclick',e=>{if(!e.target.closest('.ibc,.ibnav,.dsbcat')){if(ib.mode==='fx')ibFit();else ibFitInst(true)}})}
 /* --- autoplay phrases --- */
 const PHR={
  chords:{n:'Chords',root:57,notes:[[0,2,[0,3,7]],[2,2,[-4,0,3]],[4,2,[-9,-5,-2]],[6,2,[-2,2,5]]].flatMap(([s,l,ch])=>ch.map(p=>[s,l*.95,p]))},
@@ -7422,11 +7457,11 @@ const PHR={
  beat:{n:'Drum beat',root:0,notes:[...[0,1,2,3,4,5,6,7].map(b=>[b,.2,36]),...[1,3,5,7].map(b=>[b,.2,39]),...[...Array(16)].map((_,i)=>[i*.5+.25,.1,i%4===3?46:42])]}};
 const PHAUTO={zsnare:'beat',zclap:'beat',zhat:'beat',ztom:'beat',wtab:'melody',acid:'bass',sfx:'melody',plant:'chords',saw:'melody',square:'melody',pad:'chords',strings:'chords',pluck:'arp',keys:'chords',sub:'bass',bass:'bass',reese:'bass',drums:'beat',kick:'beat',perc:'melody',sampler:'chords',grid:'bass'};
 let IBPH=null;
-function ibStopPhrase(){clearTimeout(IBLOOP);if(IBPH){const g=IBPH,n=ctx.currentTime;g.gain.cancelScheduledValues(n);g.gain.setValueAtTime(g.gain.value,n);g.gain.linearRampToValueAtTime(0,n+.03);setTimeout(()=>{try{g.disconnect()}catch(e){}},200);IBPH=null}}
-function ibPlayPhrase(){ibStopPhrase();if(UI.ibAuto===false||$('#ib').hidden)return;const fx=ib.mode==='fx',I=fx?(ib.sel?ibTestInst():null):ibInst();if(!I)return;if(fx&&!IBSRC)ibFxChain();ensureCtx();ctx.resume();const src=UI.ibPhrase||'auto',spb=60/S.bpm,t0=ctx.currentTime+.05;let notes=[];
+function ibStopPhrase(){clearTimeout(IBLOOP);dsB1Stop();if(IBPH){const g=IBPH,n=ctx.currentTime;g.gain.cancelScheduledValues(n);g.gain.setValueAtTime(g.gain.value,n);g.gain.linearRampToValueAtTime(0,n+.03);setTimeout(()=>{try{g.disconnect()}catch(e){}},200);IBPH=null}}
+function ibPlayPhrase(){ibStopPhrase();if(UI.ibAuto===false||$('#ib').hidden)return;const fx=ib.mode==='fx',I=fx?(ib.sel?ibTestInst():null):ibInst();if(!I)return;if(fx&&!IBSRC)ibFxChain();ensureCtx();ctx.resume();const src=UI.ibPhrase||'auto',spb=60/S.bpm,t0=dsB1T0();let notes=[];
   if(src.startsWith('clip:')){const id=src.slice(5);for(const t of S.tracks)for(const c of t.clips)if(c.id===id&&c.notes)notes=c.notes.filter(n=>!n.m&&n.s>=c.off&&n.s<c.off+8).map(n=>[n.s-c.off,n.l,n.p,n.v])}
   else{const P=PHR[fx?(UI.ibFxSrc==='drums'?'beat':src==='auto'?({bass:'bass',pluck:'arp',pad:'chords'}[UI.ibFxSrc]||'melody'):src):src==='auto'?(PHAUTO[ib.sel]||'chords'):src];notes=P.notes.map(([s,l,p])=>[s,l,P.root+p,.8])}
-  const g=ctx.createGain();g.connect(fx&&IBSRC?IBSRC:prevIn);IBPH=g;for(const[s,l,p,v] of notes)if(s<8)synth(ctx,I,g,p,t0+s*spb,Math.max(.05,l*spb),v||.8);if(fx)IBLOOP=setTimeout(()=>{if(ib.mode==='fx'&&!$('#ib').hidden&&UI.ibAuto!==false)ibPlayPhrase()},8*spb*1000)}
+  const g=ctx.createGain();g.connect(fx&&IBSRC?IBSRC:prevIn);IBPH=g;for(const[s,l,p,v] of notes)if(s<8)synth(ctx,I,g,p,t0+s*spb,Math.max(.05,l*spb),v||.8);dsB1Scrub(t0);if(fx)IBLOOP=setTimeout(()=>{if(ib.mode==='fx'&&!$('#ib').hidden&&UI.ibAuto!==false)ibPlayPhrase()},(Math.max(0,t0-ctx.currentTime-.05)+8*spb)*1000)}
 function ibAutoHtml(){const clips=[],seen=new Set();for(const t of S.tracks)if(t.kind==='inst')for(const c of t.clips)if(c.notes&&c.notes.length){const sig=c.name+'|'+c.notes.length+'|'+c.notes.slice(0,24).map(n=>n.s.toFixed(2)+':'+n.p).join(',');if(seen.has(c.name)||seen.has(sig))continue;seen.add(c.name);seen.add(sig);clips.push([c.id,t.name+' · '+c.name])}const cur=UI.ibPhrase||'auto';
   return`<div class="ibauto"><label class="tgl"><input type="checkbox" id="ibAutoOn"${UI.ibAuto!==false?' checked':''}><i></i>Autoplay</label><select id="ibPh" aria-label="Phrase to play">${[['auto','Auto (fits the instrument)'],...Object.entries(PHR).map(([k,p])=>[k,p.n])].map(([k,n])=>`<option value="${k}"${k===cur?' selected':''}>${n}</option>`).join('')}${clips.length?`<optgroup label="From this project">${clips.map(([id,n])=>`<option value="clip:${id}"${'clip:'+id===cur?' selected':''}>${esc(n)}</option>`).join('')}</optgroup>`:''}</select><button id="ibRe" aria-label="Play again">▶</button></div>`}
 document.addEventListener('change',e=>{if(e.target.id==='ibAutoOn'){UI.ibAuto=e.target.checked;saveUI();if(UI.ibAuto)ibPlayPhrase();else ibStopPhrase()}if(e.target.id==='ibPh'){UI.ibPhrase=e.target.value;saveUI();ibPlayPhrase()}});
@@ -28797,6 +28832,123 @@ XT_SAFE.K.push('xtRules');if(XT_SAFE.on)delete UI.xtRules;
     if(L.length)UI.xtRules={audiolab:'ui-rules',version:1,layouts:{all:L}};else delete UI.xtRules;saveUI();xtRulesApply();return true}return _u.apply(this,arguments)}}
 XT_HOOKS.rules={items:xtAdvItems,set:xtRuleSet,of:xtRuleOf,check:xtRuleCheck,apply:xtRulesApply,hidden:id=>XT_RL.hid.has(xtRuleId(id)),protected:id=>XT_RULE_PROTECT.has(xtRuleId(id))};
 if(xtRulesAll().length)xtRulesApply();
+/* task DS-B1a (lane A, design round 2, B3 with BR2 and BP1): the Instrument and Effects browsers as a catalogue with a
+   measured preview, behind the same entry points. Only the AudioLab look; UI.ibView==='cards' keeps today's plane.
+   The catalogue is #ibPlane with .ibc[data-k] rows (the Change code, double-click and Enter work as before); the
+   preview's live box (.dsblv) comes first in the DOM, so ibLiveRender finds it. The waveform is rendered once offline
+   per sound, phrase and tempo (DSB.wv), drawn on change; the scrub line moves only while the preview plays. */
+const DSB={q:'',cat:-1,wv:new Map(),hay:new Map(),cur:null,job:0,ph:null,raf:0,pv:'',wt:0,bc:null,k:1};
+function dsB1Cat(){return dsAC3()&&UI.ibView!=='cards'}
+const DSB_TAG={lead:['Lead','#ff9a3c'],bass:['Bass','#3ecf8e'],pad:['Pad','#4cc9f0'],pluck:['Pluck','#f5c84c'],keys:['Keys','#cfd3db'],drums:['Drums','#ff6b6b'],fx:['Effects and risers','#b583ff'],vocal:['Vocal','#ff7ac8']};
+const DSB_ROLE={lead:'lead',saw:'lead',square:'lead',bass:'bass',pad:'pad',pluck:'pluck',keys:'keys',drums:'drums',kick:'drums',fx:'fx',vocal:'vocal'};
+const DSB_CAT={Leads:'lead',Bass:'bass',Pads:'pad','Keys & plucks':'pluck',Drums:'drums'};
+const dsB1Fx=()=>ib&&ib.mode==='fx';
+/* BR2: up to three tags, from the instrument's own kind and what its presets are made for */
+function dsB1Tags(k){if(dsB1Fx()){const g=dsB1Grp(k);return g[0]?[[g[0],g[1]]]:[]}const n={},P=PRESETS[k]||{},c=DSB_CAT[P.cat];if(c)n[c]=1e3;const M=PSMETA[k];if(M)for(const q in M){const r=DSB_ROLE[M[q].r];if(r)n[r]=(n[r]||0)+1}
+  return Object.keys(n).sort((a,b)=>n[b]-n[a]).slice(0,3).map(r=>DSB_TAG[r])}
+function dsB1Kind(k,g){if(dsB1Fx())return g;const P=PRESETS[k]||{};return P.cat||g}
+function dsB1Items(){const out=[],fx=dsB1Fx();IBGR().forEach(([g,col,keys],gi)=>{for(const k of keys)if(fx?FXDEF[k]:PRESETS[k])out.push({k,gi,g,col})});return out}
+function dsB1Grp(k){return IBGR().find(g=>g[2].includes(k))||['','#8b8b97',[]]}
+/* presets: [key, name, group] */
+function dsB1PreList(k){if(!k)return[];if(dsB1Fx()){const T=FXPRE[k];return T?Object.entries(T).map(([q,v])=>{const n=String(v[0]),i=n.indexOf('|');return i<0?[q,n,'']:[q,n.slice(i+1),n.slice(0,i)]}):[]}
+  const P=IPRE[k];if(!P)return[];const M=PSMETA[k]||{};return Object.entries(P[0]).map(([q,v])=>[q,String(v.n||q).replace(/^[^·]*· /,''),(M[q]||{}).g||''])}
+function dsB1PreCur(){const k=ib.sel;if(!k||!ib.t)return'';if(dsB1Fx()){const f=ib.t.fx&&ib.t.fx[0];return f&&f.type===k?(f.p.pre||''):''}return ib.t.inst&&ib.t.inst.preset===k?(ib.t.inst.ipk||(PRESETS[k]||{}).ipk||''):''}
+function dsB1Hay(it){const key=ib.mode+':'+it.k;let h=DSB.hay.get(key);if(h==null){h=[ibName(it.k),ibDesc(it.k),dsB1Kind(it.k,it.g),it.g,...dsB1Tags(it.k).map(t=>t[0]),...dsB1PreList(it.k).map(p=>p[1])].join(' ').toLowerCase();DSB.hay.set(key,h)}return h}
+const dsB1Words=()=>DSB.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+function dsB1Hit(it){const W=dsB1Words();if(!W.length)return true;const h=dsB1Hay(it);return W.every(w=>h.includes(w))}
+function dsB1PreHit(it){const W=dsB1Words();if(!W.length)return'';const nm=(ibName(it.k)+' '+ibDesc(it.k)+' '+it.g).toLowerCase();if(W.every(w=>nm.includes(w)))return'';const p=dsB1PreList(it.k).find(p=>W.every(w=>p[1].toLowerCase().includes(w)));return p?p[1]:''}
+function dsB1Render(){IBLAY=null;const v=$('#ibList'),fx=dsB1Fx(),what=fx?'effects':'instruments';v.dataset.k='';for(const k of[...CT.keys()])if(k.startsWith('ibt:'))CT.delete(k);DSB.pv='';
+  v.innerHTML=`<div class="ibplane dsbcat" id="ibPlane"><section class="dsbpv" id="dsbPv" aria-label="Preview"></section><nav class="dsbside" id="dsbSide" aria-label="Categories"></nav><div class="dsbmain"><div class="dsbhd"><span>Name</span><span>Tags</span><span>Kind</span></div><div class="dsbrows" id="dsbRows" role="listbox" aria-label="${what}"></div></div></div>`
+   +`<div class="ibnav dsbnav"><b class="ibttl">${esc($('#ibT').textContent)}</b><label class="dsbq" title="Type to find ${fx?'an effect':'a sound'} by name, kind, tag or preset. Up and down arrows choose and play, Enter ${esc($('#ibAdd').textContent.toLowerCase())}s it."><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5"/><path d="M12.2 12.2 17 17"/></svg><input id="dsbQ" data-al="browser.search" type="search" placeholder="Search ${what}" aria-label="Search ${what}" autocomplete="off" spellcheck="false" value="${esc(DSB.q)}"></label>`
+   +`<span class="dsbkeys">↑ ↓ choose and play · ← → presets · Enter ${esc($('#ibAdd').textContent.toLowerCase())}</span><span class="ibsp"></span><button id="dsbView" data-al="browser.view" title="Show every ${fx?'effect':'instrument'} as a large live card instead of this list">Cards</button><button class="ibx2" data-al="browser.close" aria-label="Close" title="Close">✕</button></div>`;
+  dsB1List();dsB1PvSync(true);setTimeout(()=>{const q=$('#dsbQ');if(q&&!$('#ib').hidden&&document.activeElement!==q)try{q.focus({preventScroll:true})}catch(e){}},0)}
+function dsB1List(){const R=$('#dsbRows'),Sd=$('#dsbSide');if(!R||!Sd)return;const fx=dsB1Fx(),all=dsB1Items(),hit=all.filter(dsB1Hit),G=IBGR(),cnt=G.map(()=>0);for(const it of hit)cnt[it.gi]++;
+  Sd.innerHTML=[[-1,'All',hit.length,''],...G.map((g,i)=>[i,g[0],cnt[i],g[1]])].map(([i,n,c,col])=>`<button data-dsc="${i}" data-al="browser.category" class="${i===DSB.cat?'on':''}${c?'':' none'}" style="--gc:${col||'#8b8b97'}" title="${i<0?'Every '+(fx?'effect':'instrument'):'Only '+esc(n)}${DSB.q?' that matches the search':''}"><i></i><span>${esc(n)}</span><small>${c}</small></button>`).join('');
+  const rows=hit.filter(it=>DSB.cat<0||it.gi===DSB.cat),was=typeof chgOn==='function'&&chgOn()&&CHG?CHG.key:'';
+  R.innerHTML=rows.length?rows.map(it=>{const k=it.k,tg=dsB1Tags(k),ph=dsB1PreHit(it),on=k===ib.sel;return`<div class="ibc dsbr${on?' on':''}" data-k="${k}" data-al="browser.row" role="option" aria-selected="${on}" tabindex="-1" style="--gc:${it.col}">${logoSvg(k,18)}<b>${esc(ibName(k))}</b><small>${k===was?'<em>On the track before</em> ':''}${esc(ph?'Preset: '+ph:ibDesc(k))}</small><span class="dsbtg">${tg.map(t=>`<i style="--tc:${t[1]}" title="${esc(t[0])}"></i>`).join('')}</span><span class="dsbk">${esc(dsB1Kind(k,it.g))}</span></div>`}).join('')
+   :`<p class="dsbnone">Nothing found for “${esc(DSB.q.trim())}”${DSB.cat>=0?' in '+esc(G[DSB.cat][0]):''}.</p>`}
+/* the preview side follows ib.sel; called at the start of renderIBTry, before ibLiveRender looks for the live box */
+function dsB1PvSync(force){const P=$('#dsbPv');if(!P||!dsB1Cat())return;const k=ib.sel||'',fx=dsB1Fx();
+  for(const r of document.querySelectorAll('#dsbRows .dsbr')){const on=r.dataset.k===k;r.classList.toggle('on',on);r.setAttribute('aria-selected',on)}
+  if(!force&&DSB.pv===k)return;DSB.pv=k;DSB.cur=null;DSB.bc=null;DSB.ph=null;DSB.job++;
+  if(!k){P.innerHTML=`<div class="dsbemp"><b>Choose ${fx?'an effect':'a sound'} on the left</b><span>${fx?'It plays a test sound through the effect':'It plays at once'}, in the song's tempo. Up and down arrows step through the list.</span></div>`;return}
+  P.innerHTML=`<div class="dsbph">${logoSvg(k,22)}<b>${esc(ibName(k))}</b></div><small class="dsbsub" id="dsbSub">${esc(dsB1Kind(k,dsB1Grp(k)[0]))}</small>`
+   +`<div class="dsbwv"><canvas id="dsbWv" title="The preview as it sounds, worked out once: the scale is in seconds, the blue line shows where it is playing"></canvas></div><div class="dsbinfo" id="dsbInfo"></div>`
+   +`<div class="dsbprh"><b>Presets</b><small>← → play the next one</small></div><div class="dsbpre" id="dsbPre" role="listbox" aria-label="Presets"></div>`
+   +`<div class="dsbtl"><label class="tgl" title="While the song plays, the preview starts on the next bar so it lands in time with the song. Stopped, it starts at once."><input type="checkbox" id="dsbTempo" data-al="browser.inTempo"${UI.dsbTempo!==false?' checked':''}><i></i>In tempo, next bar</label><span class="ibsp"></span><button id="dsbPlay" data-al="browser.play" title="Play the preview again" aria-label="Play the preview again">▶</button></div>`
+   +`<div class="ibc dsblv on" data-k="${k}" data-al="browser.device" title=""><div class="ibdv" data-k="${k}"></div></div>`;
+  dsB1Pre();dsB1Info();dsB1WaveDraw();dsB1WaveSoon()}
+function dsB1Pre(){const el=$('#dsbPre');if(!el)return;const L=dsB1PreList(ib.sel),cur=dsB1PreCur();if(!L.length){el.innerHTML='<p class="dsbnp">No presets: the sound is set on the device below.</p>';return}
+  let g0=null,h='';const grp=L.some(p=>p[2]);for(const[k,n,g] of L){if(grp&&g!==g0){g0=g;h+=`<h5>${esc(g||'Other')}</h5>`}h+=`<button data-dsp="${esc(k)}" data-al="browser.preset" role="option" class="${k===cur?'on':''}" title="${esc((typeof psTip==='function'&&!dsB1Fx()&&psTip(ib.sel,k))||'Play this preset')}">${esc(n)}</button>`}el.innerHTML=h}
+function dsB1PreMark(){const el=$('#dsbPre'),cur=dsB1PreCur();if(el)for(const b of el.querySelectorAll('[data-dsp]'))b.classList.toggle('on',b.dataset.dsp===cur);
+  const sb=$('#dsbSub');if(sb&&ib.sel){const p=dsB1PreList(ib.sel).find(p=>p[0]===cur),t=dsB1Kind(ib.sel,dsB1Grp(ib.sel)[0])+(p?' · '+p[1]:'');if(sb.textContent!==t)sb.textContent=t}}
+function dsB1PreSet(pk){const k=ib.sel;if(!k)return;
+  if(dsB1Fx()){const f=ib.t&&ib.t.fx&&ib.t.fx[0],T=f&&FXPRE[f.type];if(!T||!T[pk])return;Object.assign(f.p,JSON.parse(JSON.stringify(T[pk][1])));f.p.pre=pk;ibFxApply()}
+  else{const I=ibInst(),P=IPRE[k];if(!I||!P||!P[0][pk])return;Object.assign(I,JSON.parse(JSON.stringify(P[1](pk))),{ipk:pk});if(typeof chgOn==='function'&&chgOn()&&CHG)try{chgRevoice(CHG.t)}catch(e){}}
+  ibLiveRender();dsB1PreMark();ibPlayPhrase();dsB1WaveSoon();const b=$('#dsbPre [data-dsp].on');if(b)b.scrollIntoView({block:'nearest'})}
+function dsB1PreStep(d){const L=dsB1PreList(ib.sel);if(!L.length)return;const i=L.findIndex(p=>p[0]===dsB1PreCur());dsB1PreSet(L[i<0?(d>0?0:L.length-1):(i+d+L.length)%L.length][0])}
+function dsB1Step(d){const R=[...document.querySelectorAll('#dsbRows .dsbr')];if(!R.length)return;const i=R.findIndex(r=>r.dataset.k===ib.sel),n=R[i<0?(d>0?0:R.length-1):clamp(i+d,0,R.length-1)];if(!n||n.dataset.k===ib.sel)return;n.click();n.scrollIntoView({block:'nearest'})}
+function dsB1Fit(box){if(!box||!box.closest||!box.closest('.dsblv'))return;dsB1PreMark();const inn=box.firstChild;if(!inn)return;inn.style.transform='translate(-50%,-50%)';
+  requestAnimationFrame(()=>{if(!inn.isConnected)return;const W=box.clientWidth-14,H=box.clientHeight-14,sc=Math.min(1,W/Math.max(1,inn.scrollWidth),H/Math.max(1,inn.scrollHeight));inn.style.transform=`translate(-50%,-50%) scale(${Math.max(.2,sc).toFixed(3)})`})}
+/* the phrase ibPlayPhrase plays: [beat, length, pitch, velocity] and its key */
+function dsB1PhName(){const fx=dsB1Fx(),src=UI.ibPhrase||'auto';if(src.startsWith('clip:'))return src;return fx?(UI.ibFxSrc==='drums'?'beat':src==='auto'?({bass:'bass',pluck:'arp',pad:'chords'}[UI.ibFxSrc]||'melody'):src):src==='auto'?(PHAUTO[ib.sel]||'chords'):src}
+function dsB1Notes(){const n=dsB1PhName();let notes=[];if(n.startsWith('clip:')){const id=n.slice(5);for(const t of S.tracks)for(const c of t.clips)if(c.id===id&&c.notes)notes=c.notes.filter(q=>!q.m&&q.s>=c.off&&q.s<c.off+8).map(q=>[q.s-c.off,q.l,q.p,q.v])}
+  else{const P=PHR[n];if(P)notes=P.notes.map(([s,l,p])=>[s,l,P.root+p,.8])}return notes.filter(q=>q[0]<8)}
+function dsB1T0(){const n=ctx.currentTime+.05;if(!dsB1Cat()||UI.dsbTempo===false||!play.on)return n;try{const bp=barPos(curBeat()),t=play.t0+secOf(bp.start+bp.len)-secOf(play.b0);return isFinite(t)&&t>n?t:n}catch(e){return n}}
+const dsB1Dur=()=>8*60/S.bpm;
+function dsB1Stop(){try{DSB.ph=null}catch(e){}}
+function dsB1Info(){const el=$('#dsbInfo');if(!el)return;const C=DSB.cur,n=dsB1PhName(),four=(S.sigN||4)===4&&(S.sigD||4)===4,
+  p=[n==='beat'||n.startsWith('clip:')?'':'Key A minor',(Math.round(S.bpm*100)/100)+' BPM',four?'2 bars':'8 beats',dsB1Dur().toFixed(3)+' s'];
+  if(C&&C.pk)p.push(C.peak>1e-5?'peak '+(20*Math.log10(C.peak)).toFixed(1).replace('-','−')+' dBFS':'silent');const t=p.filter(Boolean).join(' · ');if(el.textContent!==t)el.textContent=t}
+function dsB1WaveSoon(){clearTimeout(DSB.wt);DSB.wt=setTimeout(dsB1Wave,250)}
+async function dsB1Wave(){const cv=$('#dsbWv');if(!cv||$('#ib').hidden||!ib||!ib.sel||!dsB1Cat())return;const job=++DSB.job,fx=dsB1Fx(),sel=ib.sel;
+  const I=fx?ibTestInst():ibInst(),f=fx&&ib.t&&ib.t.fx&&ib.t.fx[0];if(!I||(fx&&(!f||f.type!==sel))){DSB.cur=null;dsB1WaveDraw();return}
+  const notes=dsB1Notes(),spb=60/S.bpm,dur=dsB1Dur();let key='';try{key=[ib.mode,sel,S.bpm,dsB1PhName(),fx?UI.ibFxSrc||'keys':'',JSON.stringify(fx?f.p:I),JSON.stringify(notes)].join('|')}catch(e){}
+  const hit=key&&DSB.wv.get(key);if(hit){DSB.cur=hit;dsB1WaveDraw();dsB1Info();return}
+  DSB.cur={wait:1};dsB1WaveDraw();
+  try{const sr=44100,len=Math.ceil(dur*sr),oc=new OfflineAudioContext(2,len+Math.ceil(.05*sr),sr);await wlLoad(oc);if(job!==DSB.job)return;
+    let dest=oc.destination;if(fx){const n=mkFxNode(oc,f.type);n.out.connect(oc.destination);try{n.set(f.p)}catch(e){}dest=n.in}
+    const g=oc.createGain();g.connect(dest);for(const[s0,l,p,v] of notes)synth(oc,I,g,p,.02+s0*spb,Math.max(.05,l*spb),v||.8);
+    const b=await oc.startRendering();if(job!==DSB.job||ib.sel!==sel)return;
+    const N=720,L=b.getChannelData(0),R=b.numberOfChannels>1?b.getChannelData(1):L,n=Math.min(L.length,len),pk=new Float32Array(N);let mx=0;
+    for(let i=0;i<N;i++){const a=Math.floor(i*n/N),z=Math.floor((i+1)*n/N);let m=0;for(let j=a;j<z;j++){const x=Math.abs(L[j]),y=Math.abs(R[j]);if(x>m)m=x;if(y>m)m=y}pk[i]=m;if(m>mx)mx=m}
+    const res={pk,peak:mx};if(key){DSB.wv.set(key,res);if(DSB.wv.size>32)DSB.wv.delete(DSB.wv.keys().next().value)}DSB.cur=res}
+  catch(e){if(job!==DSB.job)return;DSB.cur={err:1}}
+  dsB1WaveDraw();dsB1Info()}
+/* BP1: the waveform on a dark well, a time scale under it (a tick per beat, longer per bar, seconds at each bar); drawn on change only */
+function dsB1WaveDraw(){const cv=$('#dsbWv');if(!cv||!cv.isConnected)return;const r=fitRect(cv);if(r.width<2)return;const{g,w,h}=fit(cv),C=DSB.cur,spb=60/S.bpm,dur=dsB1Dur(),ih=h-17,m=Math.round(ih/2)+2,amp=ih/2-4;
+  g.fillStyle='#0b0c10';g.fillRect(0,0,w,h);g.fillStyle='rgba(255,255,255,.12)';g.fillRect(6,m,w-12,1);
+  const X=t=>6+(w-12)*t/dur;g.font='500 9.5px Inter,system-ui,sans-serif';g.textBaseline='alphabetic';
+  for(let b=0;b<=8;b++){const x=Math.round(X(b*spb))+.5,bar=b%4===0;g.fillStyle=bar?'rgba(255,255,255,.38)':'rgba(255,255,255,.2)';g.fillRect(x-.5,ih+2,1,bar?6:3);
+    if(bar){const tx=(b*spb).toFixed(2)+' s';g.fillStyle='rgba(139,139,151,.95)';g.textAlign=b===8?'right':b===0?'left':'center';g.fillText(tx,b===8?w-6:b===0?6:x,h-2)}}
+  g.textAlign='left';
+  if(C&&C.pk){const P=C.pk,N=P.length;g.beginPath();g.moveTo(6,m);for(let x=0;x<=w-12;x++){const v=P[Math.min(N-1,Math.floor(x/(w-12)*N))];g.lineTo(6+x,m-Math.min(1,v)*amp)}for(let x=w-12;x>=0;x--){const v=P[Math.min(N-1,Math.floor(x/(w-12)*N))];g.lineTo(6+x,m+1+Math.min(1,v)*amp)}g.closePath();g.fillStyle='rgba(236,236,241,.55)';g.fill()}
+  else{g.fillStyle='rgba(139,139,151,.9)';g.font='500 11px Inter,system-ui,sans-serif';g.fillText(!C?'':C.err?'No picture for this sound':'Measuring the sound…',12,16)}
+  DSB.k=cv.width/w;DSB.w=w;DSB.h=h;let bc=DSB.bc;if(!bc)bc=DSB.bc=document.createElement('canvas');bc.width=cv.width;bc.height=cv.height;bc.getContext('2d').drawImage(cv,0,0);
+  if(DSB.ph&&!DSB.raf)DSB.raf=requestAnimationFrame(dsB1Tick)}
+/* the scrub line: only while the preview plays */
+function dsB1Scrub(t0){if(!dsB1Cat()||!$('#dsbWv'))return;DSB.ph={t0,dur:dsB1Dur()};if(!DSB.raf)DSB.raf=requestAnimationFrame(dsB1Tick)}
+function dsB1Tick(){DSB.raf=0;const cv=$('#dsbWv'),P=DSB.ph,bc=DSB.bc;if(!cv||!bc||!ctx||$('#ib').hidden||bc.width!==cv.width)return;const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.drawImage(bc,0,0);
+  if(!P)return;const t=ctx.currentTime-P.t0;if(t>P.dur){DSB.ph=null;return}g.setTransform(DSB.k,0,0,DSB.k,0,0);g.font='500 9.5px Inter,system-ui,sans-serif';
+  if(t<0){g.fillStyle='rgba(139,139,151,.95)';g.fillText('starts on the next bar',10,14)}
+  else{const x=Math.round(6+(DSB.w-12)*t/P.dur)+.5;g.fillStyle='#4c8dff';g.fillRect(x-.5,2,1,DSB.h-19);const tx=t.toFixed(3)+' s',tw=g.measureText(tx).width;g.fillText(tx,x+4+tw>DSB.w-4?x-4-tw:x+4,11)}
+  DSB.raf=requestAnimationFrame(dsB1Tick)}
+document.addEventListener('input',e=>{if(e.target.id!=='dsbQ')return;DSB.q=e.target.value;dsB1List()});
+document.addEventListener('change',e=>{const id=e.target.id;if(id==='dsbTempo'){UI.dsbTempo=e.target.checked;saveUI();return}if((id==='ibPh'||id==='ibSrc'||id==='ibAutoOn')&&dsB1Cat()){dsB1Info();dsB1WaveSoon()}
+  if(e.target.closest&&e.target.closest('.dsblv'))dsB1WaveSoon()});
+document.addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('.dsblv'))setTimeout(dsB1WaveSoon,150)});
+document.addEventListener('click',e=>{if(!e.target.closest||$('#ib').hidden)return;const c=e.target.closest('[data-dsc]');if(c){DSB.cat=+c.dataset.dsc;dsB1List();return}
+  const p=e.target.closest('[data-dsp]');if(p){dsB1PreSet(p.dataset.dsp);return}
+  if(e.target.closest('#dsbPlay')){const a=UI.ibAuto;UI.ibAuto=true;try{ibPlayPhrase()}finally{UI.ibAuto=a}return}
+  if(e.target.closest('#dsbView')){UI.ibView=dsB1Cat()?'cards':'list';saveUI();IBLAY=null;const v=$('#ibList');v.dataset.k='';v.dataset.k2='';renderIB();if(!dsB1Cat()){const b=$('#ibAdd');if(b)b.focus()}}});
+/* keys: up and down choose and play, left and right step the presets, Enter in the search field adds; before the browser's own keys */
+addEventListener('keydown',e=>{if(!ib||$('#ib').hidden||!dsB1Cat()||!$('#dsbRows')||e.metaKey||e.ctrlKey||e.altKey)return;const g=e.target,inQ=!!(g&&g.id==='dsbQ'),k=e.key;
+  if(!inQ&&g&&g.closest&&g.closest('input,select,textarea,.dsblv [data-c],#ibTry'))return;
+  if(k==='ArrowUp'||k==='ArrowDown'){e.preventDefault();e.stopImmediatePropagation();dsB1Step(k==='ArrowDown'?1:-1);return}
+  if((k==='ArrowLeft'||k==='ArrowRight')&&!(inQ&&g.value)){e.preventDefault();e.stopImmediatePropagation();dsB1PreStep(k==='ArrowRight'?1:-1);return}
+  if(k==='Enter'&&inQ&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();if(ib.sel)chooseIB();else dsB1Step(1);return}
+  if(k==='Escape'&&inQ&&g.value){e.preventDefault();e.stopImmediatePropagation();g.value='';DSB.q='';dsB1List()}},true);
+new MutationObserver(()=>{if($('#ib').hidden){DSB.q='';DSB.cat=-1;DSB.ph=null;DSB.job++;clearTimeout(DSB.wt)}}).observe($('#ib'),{attributes:true,attributeFilter:['hidden']});
 function askChoice(title,text,btns,icon){return new Promise(res=>{const m=$('#cdlg');$('#cdT').textContent=title;$('#cdP').textContent=text;$('#cdI').innerHTML=icon||'';$('#cdI').hidden=!icon;$('#cdI').classList.toggle('del',/M4 7h16/.test(icon||''));
   $('#cdB').innerHTML=btns.map((b,i)=>`<button data-i="${i}" class="${b.cls||''}">${esc(b.label)}</button>`).join('');m.hidden=false;
   const done=v=>{m.hidden=true;m.onclick=null;document.removeEventListener('keydown',kd,true);res(v)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null)}};document.addEventListener('keydown',kd,true);
