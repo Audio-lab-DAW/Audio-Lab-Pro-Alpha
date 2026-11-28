@@ -172,11 +172,17 @@ if 'e' in ONLY:
     diff = ['%s: %s -> %s' % (k, r1[k].split(None, 1)[-1].strip(), l.split(None, 1)[-1].strip()) for k, l in n1.items() if k in r1 and r1[k] != l and k not in allow and k not in unstable]
     same = [k for k in n1 if k in r1 and k not in unstable]
     fx = [l for l in en[0] if l.startswith('Fractals') and 'master put back' not in l]
-    fixed = any('-19.05560 dB  fb577dd5202b' in l for l in fx) and any('-35.48685 dB  392ec52590c7' in l for l in fx) and not any(k.startswith('Fractals') for k in unstable)
+    # the pinned numbers were measured on the 2-core cloud machine; another CPU (a GitHub runner) may round one sample differently.
+    # There the Fractals lines must equal the reference build's on the same machine and stay within 0.001 dB of the pinned levels.
+    pinned = any('-19.05560 dB  fb577dd5202b' in l for l in fx) and any('-35.48685 dB  392ec52590c7' in l for l in fx)
+    lvl = lambda l: float(re.search(r'(-?[\d.]+) dB', l).group(1))
+    rfx = {key(l): l for l in rn[0] if l.startswith('Fractals') and 'master put back' not in l}
+    near = len(fx) == 2 and all(rfx.get(key(l)) == l for l in fx) and all(abs(lvl(l) - (-19.05560 if 'Kick' in l else -35.48685)) < 0.001 for l in fx)
+    fixed = (pinned or near) and not any(k.startswith('Fractals') for k in unstable)
     RES['exportUnstable'] = unstable
     step('e Fractals levels and exports', bool(en[0]) and fixed and not diff,
-         ('Kick -19.05560 dB, Bass -35.48685 dB, same checksums; %d repeatable export lines bit-identical to v%s%s' % (len(same), REFV, '; not repeatable from run to run on either build, so not compared: ' + ', '.join(unstable) if unstable else '')) if bool(en[0]) and fixed and not diff
-         else 'changed: ' + ('; '.join(diff) if diff else ' | '.join(fx) or en[1].stderr[-300:]))
+         (('Kick -19.05560 dB, Bass -35.48685 dB, same checksums' if pinned else 'Fractals Kick and Bass equal to v%s on this machine (%s)' % (REFV, ' | '.join(fx))) + '; %d repeatable export lines bit-identical to v%s%s' % (len(same), REFV, '; not repeatable from run to run on either build, so not compared: ' + ', '.join(unstable) if unstable else '')) if bool(en[0]) and fixed and not diff
+         else 'changed: ' + ('; '.join(diff) if diff else ' | '.join(fx) + ' (reference: ' + ' | '.join(rfx.values()) + ')' or en[1].stderr[-300:]))
 
 # ---------- f) task MG1: a native block that goes along with this promotion ----------
 if A.native and 'e' in ONLY:
@@ -213,8 +219,9 @@ def for_of(tree, name, ref_time):
     for l in head:
         m = re.match(r'^\s*(?:#|//|/\*|\*)\s*for:\s*(?:task\s+)?([\w.-]+)', l)
         if m: return m.group(1).rstrip('.-'), 'its for: line'
-    m = re.match(r'^task([A-Z][A-Za-z0-9]*?)_([A-Za-z0-9]+)(?:_electron)?\.(?:py|js)$', name)
-    if m and added(name) > ref_time: return m.group(1) + '-' + m.group(2), 'its file name'
+    stem = re.sub(r'(_electron)?\.(py|js)$', '', name)
+    m = re.match(r'^task([A-Z][A-Za-z0-9]*)(?:_([A-Za-z0-9]+))?', stem)
+    if m and added(name) > ref_time: return m.group(1) + ('-' + m.group(2) if m.group(2) else ''), 'its file name'
     return None, None
 def added(n): return int((sh(['git', 'log', '--diff-filter=A', '--format=%ct', '--', 'tools/ui-tests/' + n], cwd=NEW).stdout.split() or ['0'])[-1])
 if 'b' in ONLY:

@@ -7347,6 +7347,7 @@ As the streamlining note decided (X3): what was built is out (NI-31 in v0.317, N
 ## 28 November 2026, task RG: release gate on GitHub, v0.318 not promoted
 - Snapshot 5ee22cad99 (v0.318) against v0.250; run https://github.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha/actions/runs/46188146144 (logs in its artifacts).
 - Failed: e Fractals levels and exports [core]: changed: Fractals Kick -19.05562 dB  82b954682904  (master -10 dB) | Fractals Bass -35.48685 dB  392ec52590c7  (master -10 dB)
+  - (task RG2: not a regression; the GitHub runner's CPU rounds the Kick 0.00002 dB differently than the cloud machine the pinned numbers came from. The gate now accepts Fractals lines equal to the reference on the same machine within 0.001 dB of the pinned levels. Also fixed after this run: Pillow, matplotlib and pyloudnorm installed on the runners; taskMG1_electron.js was wrongly read as task 'MG1-electron'. Timing tests (taskLT_2, taskFT_C3b) may suffer on shared runners: lanes check them locally before changing code.)
 - Failed: b UI tests 1/10 (18 run, 2 skipped) [ui-1]: regressions: taskFT_C3b.py, taskSQ3b.py, taskWS_2.py
 - Failed: b UI tests 10/10 (17 run, 2 skipped) [ui-10]: regressions: taskDV_1.py, taskIN_M.py, taskSC_A.py, taskST_S7.py, uv_bench_electron.js
 - Failed: b UI tests 2/10 (17 run, 3 skipped) [ui-2]: regressions: taskMX_1.py
