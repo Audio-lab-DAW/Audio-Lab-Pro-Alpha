@@ -7214,3 +7214,6 @@ First, the scheduling chat's request of 12:36 UTC (the Loss button's id): alread
 ### Left
 NI-7b (X23 gain staging check), NI-10a and b (I7 draw the arc), NI-11a and b (I31 Ask the mix), NI-12 and on (control tape, Time Machine, undo here, habits, blind shoot-out, listening lenses, ear-fatigue, morph pad, phrase rings, activity glow, variations, transitions, explain mode, recipe cards, fill the gap); NI-20b and NI-25a/b stay gated on lane C (F29, F25a). Also: the NI-3 whole-song memory problem above.
 - Release check on v0.317 (rebased on v0.316): `taskNI_31.py` 23/23, lint clean, quick start-up smoke test (real, none, keyboard, noise; 20 s) all clean. On v0.308 + NI-31 before the freeze: `taskXT_DL1.py` 21/21, `taskXT_DL2.py` 24/24, smoke 14 of 14 clean, Fractals levels unchanged (Kick -9.75669 dB 0496bb147f6c, Bass -25.48699 dB 09e0415bec5e at 0 dB).
+
+## 28 November 2026, task AB2: About's Design tab, v0.318
+Every app icon design (rounds 1 to 9) and every splash / start screen drawing (rounds 1 to 4) as a contact sheet with the picks circled and the family tree drawn over it; lazy, no per-frame work, Dark and Light. Details: docs/about-design-history.md. `desktop/app-version.json` untouched.
