@@ -7612,3 +7612,4 @@ On the runner's small window the arrangement drawing is a small part of a frame,
 ### Left
 UV-2b: the glass engine reads the tiles (moves its small copy of the arrangement and reduces only the painted strips instead of the whole picture, `UV_HOOKS.tiles()`). Then UV-3 (S10 grab and fling, S11 coalesced and predicted points), then "view engine complete".
 - **TM1 released 28 Nov 2026 as v0.342 (lane S):** eight themes in Settings, Appearance, switched live, default A1; taskTM1 69/69, lint clean, smoke none+keyboard clean. Next: TM2 (contrast check as a gate step).
+- **TM2 + TM3 (lane S), 28 Nov 2026:** TM2 themes gate step (themes_gate.py, all 10 colour sets pass, taskTM2 2/2; gate.py call left to task RG). TM3 released as v0.343: the app icon follows the theme (taskTM3 13/13, taskTM1 69/69, lint clean, smoke none+keyboard clean). Next TM4.

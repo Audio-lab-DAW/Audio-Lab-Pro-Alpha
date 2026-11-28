@@ -16,8 +16,8 @@ guide). Themes never touch audio: no audio node, no worklet, no export path is r
 |---|---|---|
 | TM0 | this plan | done (28 Nov, docs only) |
 | TM1 | tokens, eight theme files, `tmApply`, the Settings row, default A1 | released on main as v0.342 (taskTM1 69/69, lint clean, smoke clean) |
-| TM2 | the contrast check as a release-gate step, A's known misses as the baseline | to do |
-| TM3 | the app icon follows the theme | to do |
+| TM2 | the contrast check as a release-gate step (`tools/release-gate/themes_gate.py`, empty baseline: all 10 sets pass), taskTM2 2/2 | built; gate.py call is task RG's (see release-gate.md f) |
+| TM3 | the app icon follows the theme (`tmIconFor` over APIC_HOOKS), taskTM3 13/13 | released v0.343 |
 | TM4 | the Settings (gear) button and the theme's small marks drawn per theme | to do |
 | TM5 | the adoption guide for lanes A, E, F, I and the glass floor per theme | to do; then "themes complete" |
 

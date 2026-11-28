@@ -178,3 +178,5 @@ Only a WARNING, never a block: the bit-for-bit comparison with the previous rele
 
 ### How the light gate is built (task GT1, 28 Nov 2026)
 `.github/workflows/release-gate.yml` runs 3 parallel parts (about 15 min): `lint-save-export` (`gate.py --only a,g`; g = `light_checks.py`: save, reopen in a fresh app and play; export of the test song without silence, NaN or clipping, repeated byte-identical), `smoke` (none, keyboard, push1-loop, 20 s) and `windows`. `promote.py` needs only those; a pass promotes as before. `release-gate-nightly.yml` (02:30 Brussels) runs the full old suite with `promote.py --full --no-promote --log-failure`: failures are 'task RG' notes, never a block.
+
+**f) Themes** (task TM2, lane S): `python3 tools/release-gate/themes_gate.py [index.html]` runs the app's own `tmContrast` over every colour set of the 8 themes (10 sets); exits 1 on a rule failure not in `themes-baseline.json` (empty today). Task RG: call it from `gate.py` as a step of the core part.

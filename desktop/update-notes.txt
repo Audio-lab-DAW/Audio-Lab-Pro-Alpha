@@ -1,3 +1,4 @@
+Themes: the app icon follows the theme (Settings, Appearance, Icon follows theme; picking an icon by hand turns it off).
 Themes: eight themes in Settings, Appearance (Orbit night, Chart paper, Space Race, Chalkboard, Blueprint, Cutaway nucleus, Rutherford scattering, Patent drawing), switched live, no reload.
 The arrangement redraws less: an edit repaints only the clips it changed, and with a graphics card a scroll repaints only the strip that comes into view (the rest of the picture is moved).
 Settings, Audio (v0.339): a Devices card with Listen through and Record from, and two setups, Listening and Recording. Recording fills itself with your audio interface for input and output; arming an audio track switches to it at once with a short notice and Back to Listening, and disarming switches back. Switching is instant and click-free.
