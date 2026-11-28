@@ -7433,3 +7433,9 @@ DL5 rules engine with the right-click "Advanced" entries naming the control (lan
 - Measured (`taskSQ3b2.py` 20/20): the read at +7 semitones, images 1 kHz -63.9 to -87.5 dB, 5 kHz -35.5 to -74.6 dB, 10 kHz -22.2 to -68.7 dB; renders of the three instruments: level within 0.02 dB of Hi-Fi off, no NaN, the same bits twice. Cost about 60 ns per read in Node (linear 4 to 8 ns). Lint and smoke clean.
 - **SQ3b complete.** Next: SQ4 (true-peak Limiter style, export safety limiter at -1 dBTP, export report). NB: port `SQRD` as written (tables per band, nearest phase), or any clean grain read.
 
+## 28 November 2026, v0.330: task IN-C and IN-D, the CPU graph and the scope preview in devices (lane E, instruments)
+
+Last step of `docs/design-round-4-instruments.md` (picks C1, D1). Edit script `tools/design-lab/in/in_cd.py` + `in_cd_block.js`, test `tools/ui-tests/taskIN_CD.py` (27 of 27).
+- **C1:** CPU graph in the top bar with an amber budget tick at 75 %, red only above it (default look: lane A's line is kept, `INC.tc` adds the tick and the red part after each redraw; other looks use `INC.btn`); the pop-up shows the graph large (12 s, scale, BUDGET 75 %), load now, peak of 4 s and ms per frame. `INC.btn` is the one drawer for lane A's TC1.
+- **D1:** Soft Clipper shows the last 300 ms (min/max columns, scale, time bar, peak in dBFS, red full-scale marks); its input is now read at the real level (fixes "clipping x dB"). Bitcrusher gets scale, time bar and in-peak. No audio nodes.
+- Lint clean, taskIN_CD 27 of 27; the Electron smoke cannot run on the cloud machine; page start with no console errors. Fractals levels untouched (no audio code).

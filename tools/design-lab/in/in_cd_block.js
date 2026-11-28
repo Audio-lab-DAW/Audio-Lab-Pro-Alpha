@@ -21,6 +21,10 @@ const INC={h:new Float32Array(120),i:0,n:0,li:-1,pk:0,BUD:.75,cv:null,
   /* the button's graph (the one drawer; DS-T2's TC1 uses it too): today's history of the last 120 frames, the budget tick */
   btn(g,w,h){const L=INS.look();g.fillStyle='#050608';g.fillRect(0,0,w,h);const Y=INC.area(g,0,1,w,h-2,k=>CPU.hist[(CPU.i+1+k)%120],120,INC.BUD);
     const yb=INS.px(g,Y(INC.BUD));g.strokeStyle=L.unit;g.globalAlpha=.8;g.lineWidth=INS.hair(g,L.lwLine);g.beginPath();g.moveTo(0,yb);g.lineTo(w,yb);g.stroke();g.globalAlpha=1},
+  /* the default look draws its own 40-point line (lane A's dsT2Cpu); after each redraw of it: the amber budget tick, and the part above the budget in red */
+  tc(cv){if(DST2.k===INC.tk||!DST2.k)return;INC.tk=DST2.k;const{g,w,h}=fit(cv),L=INS.look(),Y=v=>h-1.5-Math.min(1,Math.max(0,v))*(h-3),yb=INS.px(g,Y(INC.BUD));
+    g.save();g.beginPath();g.rect(0,0,w,yb);g.clip();g.beginPath();for(let k=0;k<40;k++){const x=k/39*(w-1)+.5,y=Y(DST2.h[(DST2.i+1+k)%40]);k?g.lineTo(x,y):g.moveTo(x,y)}g.strokeStyle='#ff4d4d';g.lineWidth=1.2;g.lineJoin='round';g.stroke();g.restore();
+    g.strokeStyle=L.unit;g.globalAlpha=.8;g.lineWidth=INS.hair(g,L.lwLine);g.beginPath();g.moveTo(0,yb);g.lineTo(w,yb);g.stroke();g.globalAlpha=1},
   /* the pop-up: kept across the pop-up's rebuilds (its HTML is replaced when a value changes) */
   pop(P){if(!P)return;let c=INC.cv;if(!c){c=INC.cv=document.createElement('canvas');c.className='incC';c.title='Load against the budget: below the amber line at 75 % the computer keeps up; above it dropouts become likely. The last 12 seconds.'}
     if(c.parentNode!==P||c.previousElementSibling!==P.firstElementChild){const b=P.firstElementChild;if(b&&b.nextSibling)P.insertBefore(c,b.nextSibling);else P.appendChild(c)}INC.big()},

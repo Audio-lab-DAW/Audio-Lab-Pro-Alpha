@@ -21,8 +21,9 @@ def rep(s, old, new, n=1):
     return s.replace(old, new)
 
 s = rep(s, "if(now-CPU.last<100)return;CPU.last=now;", "if(now-CPU.last<100)return;CPU.last=now;INC.tick(now,load);/* IN-C */")
-s = rep(s, "g.fillStyle='#050608';g.fillRect(0,0,w,h);g.beginPath();for(let k=0;k<120;k++){const v=CPU.hist[(CPU.i+1+k)%120],x=k/119*w,y=h-1-v*(h-2);k?g.lineTo(x,y):g.moveTo(x,y)}g.lineTo(w,h);g.lineTo(0,h);g.closePath();g.fillStyle=bad?'rgba(255,77,77,.5)':'rgba(62,207,142,.35)';g.fill();",
-        "INC.btn(g,w,h);/* IN-C: C1, red only above the budget */")
+s = rep(s, "g.fillStyle='#050608';g.fillRect(0,0,w,h);g.beginPath();for(let k=0;k<120;k++){const v=CPU.hist[(CPU.i+1+k)%120],x=k/119*w,y=h-1-v*(h-2);k?g.lineTo(x,y):g.moveTo(x,y)}g.lineTo(w,h);g.lineTo(0,h);g.closePath();g.fillStyle=bad?'rgba(255,77,77,.5)':'rgba(62,207,142,.35)';g.fill()",
+        "INC.btn(g,w,h)/* IN-C: C1, red only above the budget */")
+s = rep(s, "if(dsAC3())dsT2Cpu(cv,bad);else{", "if(dsAC3()){dsT2Cpu(cv,bad);INC.tc(cv)/* IN-C: C1 on lane A's line */}else{")
 s = rep(s, "{const P=$('#cpuPop');if(P._h!==_ph){P._h=_ph;P.innerHTML=_ph}}", "{const P=$('#cpuPop');if(P._h!==_ph){P._h=_ph;P.innerHTML=_ph}INC.pop(P)/* IN-C */}")
 i = s.find("  if(X&&X.anI){const a=tdOf(X.anI),o=tdOf(X.anO)"); assert i > 0 and s.count("  if(X&&X.anI){const a=tdOf(X.anI),o=tdOf(X.anO)") == 1
 E = "'rgba(255,255,255,.35)',9)}\n"; j = s.find(E, i); assert 0 < j - i < 1400, j - i

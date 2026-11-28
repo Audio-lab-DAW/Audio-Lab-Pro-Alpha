@@ -446,6 +446,8 @@ Each task:
    **Done in v0.290** (task IN-V, V1 map viridis): `INV`: in All the spectrogram and the spectrum are one module, the spectrum laid sideways on the spectrogram's rows with the log axis between them; viridis with its colour bar in dBFS (a new map or range repaints the history); the sideways spectrum with tilt and max hold; the Spectrum tab keeps the S2 front panel with the menu's tilt and hold; the waveform with an amplitude scale and a time scale bar; levels as M2. The right-click menu: Colour map, Range (60, 90, 120 dB), Spectrum tilt (off, 3, 4.5), Max hold, Speed, kept in `UI.vzO`. See the backlog log.
 9. **IN-C and IN-D, CPU graph and device previews (C, D).** The smallest; they can go with IN-M or IN-G.
 
+   **Done in v0.330** (task IN-C and IN-D, C1 D1): `INC` (C1: the button's graph with the budget tick, red only above 75 %; the pop-up's large graph with its scale and three read-outs; `INC.btn` is the one drawer for DS-T2's TC1) and `IND` (D1: 300 ms of min and max columns, scale, X11 time bar, peak in dBFS, full-scale marks) in the Soft Clipper and the Bitcrusher. See the backlog log.
+
 ## Open questions for the user
 
 - Whether L2 (the history) should also sit in the loudness pop-up next to L1. The page treats L as one pick.
