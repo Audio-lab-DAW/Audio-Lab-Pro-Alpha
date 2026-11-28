@@ -1,0 +1,11 @@
+{
+  "version": "0.346",
+  "sha256": "85a04f2035871d45e232764ef30d7c4ec88e264eae87cae64fcf28b556e2454d",
+  "size": 5821231,
+  "minShell": "0.147.0",
+  "notes": "",
+  "index": "index.html",
+  "commit": "6db763c3bb2a8a713737bb02770d76fbb35918be",
+  "promoted": "2026-11-28 22:40:16 UTC",
+  "gate": "https://github.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha/actions/runs/46197231636"
+}
