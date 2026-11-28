@@ -84,7 +84,7 @@ jobs:
             ~/Library/Caches/pip
           key: gate-${{ runner.os }}-pw1.63.0
       - name: Set up
-        run: bash tools/release-gate/ci_setup.sh
+        run: bash tools/release-gate/ci_setup.sh || { echo 'set-up failed, once more in 20 s'; sleep 20; bash -x tools/release-gate/ci_setup.sh; }   # run 2: one runner's set-up failed silently
       - name: 'Gate part: ${{ matrix.label }}'
         run: python3 tools/release-gate/gate.py --rev ${{ needs.snapshot.outputs.sha }} --label ${{ matrix.label }} --out "$RUNNER_TEMP/gate" ${{ matrix.args }}
       - name: Keep the logs
