@@ -41,7 +41,9 @@ with sync_playwright() as p:
     ok(len([r for r in rows if r['st']]) == nst, 'every row of the settings table (STT, without its second controls) is in the list', nst)
     unn = [r['st'] for r in rows if r['id'].startswith('settings.')]
     ok(not unn, 'every row of the settings table has a stable name in XT_SET_NS (a new row needs one, and a row in docs/settings-ids.md)', unn)
-    gone = [i for i in REL if i not in ids]
+    # a row that only the desktop app shows (its name says 'desktop app only' in docs/settings-ids.md) is not in the browser's list
+    DSK = set(re.findall(r'^\| `([a-z][\w.]+)` \| [^|]*desktop app only', open(os.path.join(HERE, '..', '..', 'docs', 'settings-ids.md'), encoding='utf-8').read(), re.M))
+    gone = [i for i in REL if i not in ids and i not in DSK]
     ok(len(REL) >= 100 and not gone, 'every released settings id in docs/settings-ids.md is still in the list', (len(REL), gone))
     new = [i for i in ids if i not in REL]
     ok(not new, 'every id in the list is in docs/settings-ids.md', new)

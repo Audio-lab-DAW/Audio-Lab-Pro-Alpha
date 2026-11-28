@@ -1,0 +1,23 @@
+# Lane H (task XT, extensions and the Workshop): cheat sheet
+Status: **paused for next week** (X4 of docs/streamline-2026-11-28.md, 28 Nov 2026).
+
+## Done (version)
+- DL1 control ids part 1 (v0.266), DL2 commands registry (v0.273), DL12 script sandbox spike (v0.291)
+- DL3 advanced settings list, the Workshop window (v0.295)
+- DL4 safe mode, What is changed, reset with a backup, `general.wsStart` id (v0.328)
+- DL5 UI rules: hide and rename a control, right-click ADVANCED entries naming the control, first-use card (v0.334)
+
+## Next (next week, in this order; plan: docs/extensions-plan.md 9.7 and 8)
+- DL6 moving controls and the picker; DL7 control ids part 2 (test fails when an id disappears, docs/ids.md); DL8
+- EX2 to EX10 (theme files, device file format and checker, user device frame and My devices, the safety-stage worklet BEFORE any user device makes sound, script devices)
+- DL9 files (settings.json, project layer), DL10 other Workshop tabs, DL11 CSS, DL13 to DL15, Assistant tools, import card, script instruments
+
+## Anchors and hooks
+- Blocks before `function askChoice(`: CONTROL IDS (DL1), COMMANDS REGISTRY (DL2), SCRIPT SANDBOX (DL12), ADVANCED SETTINGS LIST (DL3), SAFE MODE (DL4), UI RULES (DL5); CSS before `.dacv{display:flex;`
+- `XT_SET_NS` settings id names: a new Settings row of any lane needs a name here and a row in docs/settings-ids.md (mark desktop-only rows 'desktop app only')
+- `XT_HOOKS.safeMode()`, `XT_HOOKS.whatIsChanged()`; DL5's hook for the four layout systems of other lanes (they do not store through the rules yet)
+- Edit scripts: tools/edits/taskXT_*.py; tests tools/ui-tests/taskXT_DL*.py with '# for: task XT-…'
+
+## Open notes
+- Right-click on a transport control shows the bar's existing menu with the ADVANCED group at the end.
+- Lane F's OV3 can now use DL5's rules.

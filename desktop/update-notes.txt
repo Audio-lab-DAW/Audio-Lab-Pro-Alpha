@@ -89,3 +89,4 @@ Safe mode (v0.328): Restart, Restart in safe mode…, or hold Shift while AudioL
 Hi-Fi grains (v0.329): the Sampler's Grains mode, Emit and Vector Grain read pitched grains with a cleaner method when Hi-Fi is on.
 About has a Sound engine tab: how the engine is built, the main features in plain words, and the ones only AudioLab Pro has (v0.331).
 Science look v0.332: About shows a random science drawing (Earth, orbit corner or field arcs) each time it opens.
+Advanced right-click (v0.334): right-click a control for "Hide the Loop button" or "Customise the Loop button…" (rename, hide, put back); Workshop, What is changed brings any of it back.
