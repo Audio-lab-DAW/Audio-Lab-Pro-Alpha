@@ -114,6 +114,7 @@ Every setting of AudioLab has one stable id, shown in the Workshop's settings li
 | `appearance.scOn` | Science drawings | `scOn` | 0.295 |
 | `audio.playBuf` | Playing buffer | `playBuf` | 0.295 |
 | `audio.outCheck` | Check the output device | `outCheck` | 0.295 |
+| `audio.fastMidi` | Fast MIDI notes (desktop app only) | `fastMidi` | 0.315 |
 
 ## Not in the Settings window
 

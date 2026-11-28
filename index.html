@@ -7258,7 +7258,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.326',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.327',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -26283,6 +26283,30 @@ if(window.audiolabLtMidi){const R={"id":"fastMidi","l":"Fast MIDI notes","pg":"a
    l.innerHTML='<input type="checkbox" id="ltFmChk"> Fast MIDI notes (a MIDI keyboard plays the armed track straight away, even while the screen is busy)';row.after(l);const c=l.querySelector('input');c.checked=UI.ltFast!==false;
    c.onchange=()=>{UI.ltFast=c.checked;try{saveUI()}catch(e){}ltFastEval()}}}}
 /* ===== end of lane J LT-3a ===== */
+/* ===== lane J, task LT-4 (lane J): sleep idle tracks by their notes (L8). docs/latency-build.md =====
+   The sleeping tracks (v0.137) unplug a track while the song plays when no clip is near the playhead; a long MIDI clip with a few notes
+   (risers, impacts, a break) kept its track awake for the whole clip. On an instrument track whose sound ends with its notes, a MIDI clip
+   now keeps the track awake only from 2.5 s before a note to its tail after it (as the clip rule: 6 beats, 12 with a reverb or delay), and
+   the ring check still keeps a track awake while it sounds. Live only (offline renders never sleep): exports are the same.
+   The clip rule as before for audio clips, instruments that can sound after their notes, MIDI effects and chord devices, clips with
+   controller lanes, and a track that keys another track's effect. UI.ltNoteSleep=false turns it off. */
+const LTS={rev:-1,keyed:new Set(),n:0,saved:0};
+const LTS_OK=new Set(['plant','acid','wtab','sampler','drums','kick','venom','sbass','psyb','vfm','perc','sfx','growl','saw','square','sub','bass','reese','pad','strings','pluck','keys']);
+function ltSlpKeyed(){const r=typeof NC==='object'&&NC?NC.rev:null;if(r!=null&&r===LTS.rev)return LTS.keyed;LTS.rev=r;const ids=new Set(S.tracks.map(t=>t.id)),k=new Set();
+ for(const t of S.tracks)for(const f of t.fx||[]){const p=f.p||{};for(const x in p){const v=p[x];if(typeof v==='string'&&ids.has(v)&&v!==t.id)k.add(v)}if(typeof f.sc==='string'&&ids.has(f.sc))k.add(f.sc)}
+ LTS.keyed=k;return k}
+function ltSlpByNotes(t){const I=t.inst;if(UI.ltNoteSleep===false||t.kind!=='inst'||!I||!LTS_OK.has(I.preset))return false;
+ try{if(t.fx.some(f=>f.on&&(f.type==='chord'||MIDIFX.has(f.type))))return false}catch(e){return false}return!ltSlpKeyed().has(t.id)}
+{const _n=slpNeed;slpNeed=function(t,b,spb){if(!ltSlpByNotes(t))return _n.apply(this,arguments);
+  const pre=2.5/spb,tail=(t.fx.some(f=>/reverb|delay|conv|blur|vocoder/.test(f.type))?12:6)/spb;let clip=false;
+  for(const c of t.clips){if(c.mute)continue;if(!(c.start-pre<=b&&c.start+c.len+tail>=b))continue;clip=true;
+   if(!c.notes||(c.cc&&Object.keys(c.cc).length))return true;
+   for(const n of c.notes){if(n.m||n.s<c.off||n.s>=c.off+c.len)continue;const nb=c.start+n.s-c.off,ne=nb+Math.min(n.l,c.off+c.len-n.s);if(nb-pre<=b&&ne+tail>=b)return true}}
+  if(clip)LTS.saved++;return false}}
+LT_HOOKS.noteSleep=()=>({on:UI.ltNoteSleep!==false,keyed:[...ltSlpKeyed()],saved:LTS.saved});
+/* the stable settings id of LT-3b's row (lane H's registry, taskXT_DL3) */
+setTimeout(()=>{try{if(typeof XT_SET_NS==='object'&&XT_SET_NS&&!XT_SET_NS.fastMidi)XT_SET_NS.fastMidi='audio.fastMidi'}catch(e){}},0);
+/* ===== end of lane J LT-4 ===== */
 /* ===== lane E (task IN-V): the Visualizer, the user's pick V1 (one frequency axis) with the viridis colour map =====
    - The spectrogram and the spectrum share one frequency axis: the spectrum lies sideways beside the spectrogram, on the same log rows from
      20 Hz (bottom) to 20 kHz (top), with the axis between them (long marks at decades, mid at 2 and 5, numbers where they fit, HZ in amber), so
