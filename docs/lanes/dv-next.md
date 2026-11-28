@@ -1,0 +1,27 @@
+# Lane I, task DV (display-first devices): cheat sheet
+
+Spec: docs/devices-display-first.md sections 7 (picks, starting states, rule) and 10 (step list, "How DV-n is built"). One step per run.
+
+## Done
+- DV-1 v0.274 frame (eye, menu, rail, hover reveal, kMode, devices engine DVG); DV-2 v0.285 starting states (DVSTART, effects via mkFx), DVFILL.
+- DV-3 v0.304 On the picture (DVPIC, chips = .dvface, More drawer), Pro EQ. DV-4 v0.306 dock (DVDOCK), values line, chips for Compressor, Sidechain, Echo delay, Reverb.
+- DV-5 v0.323 synths: DVIRULE (rule per instrument; instruments queued via mkTrack/chooseIB in one trusted event), DVBASIC dock in two rows, dvBasicH places, dvpBasic.
+
+## Next
+- DV-6 Bass, acid and drums: Sub, Growl, Sub bass, Square bass, Reese bass, Acid, Fractal (instrument), Drum kit, Percussion.
+  Sub bass, Square bass, Reese bass use duBasicDraw like the basic synths: add them to DVBASIC and DVIRULE (closed). Check the others' control counts.
+- DV-7 to DV-11 groups as in section 10; DV-12 the check of every device and the rule for new ones, then "display-first devices complete".
+
+## How a step is added (no changes inside older blocks)
+- Edit script tools/edits/taskDV<n>.py (+ _block.js, _css.txt): JS before `function askChoice(title,text,btns,icon){`, CSS before `.dacv{display:flex;`.
+- Effects: DVSTART[type], DVDOCK, DVTXT[type] {skip, clear}, DVANC[type] {param: handle index}, handles from HND or a geometry function wrapped into dvHandles.
+- Instruments: dvType = inst.preset; DV-4's dv4 skips inst, DV-5's dv5 handles DVBASIC; DVIRULE for starting states.
+- Placing: dvDock/dvDockPlace, dvValPlace, dvChipPlace, dvNear (DV-4). Follow listener is generic (DVANC by D.dataset.dvt).
+
+## Release (streamline S1 to S5, P1)
+- Lint + quick start-up smoke (smoke_electron.js --secs 20 --scen none,keyboard,push1-loop). No per-step test file unless audio, saving or a shared hook changes.
+- Freeze file on main: build, push tools/docs, release in a later run (no waiting check-ins).
+- Push through remote https://github.com/Audio-lab-DAW/audio-lab-beta (the new name is not in this task's repo list).
+
+## Open notes
+- Big synths: Wavetable's dot and Venom's dots could carry chips (DV-12). Basic instruments' cutoff label sits under the eye's pill.

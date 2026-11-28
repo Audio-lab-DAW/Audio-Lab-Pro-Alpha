@@ -7044,7 +7044,7 @@ Port `sndFltCore` with the kit (`snd_kit.h`): the Engine's per-block targets (fl
 ### Left
 SND-R next (one random stream per device, the user's D2), then SND-2 Compressor v2 (B26) and on as `docs/sounds-build.md` lists. For lane N (SQ1): the Auto Filter's `q` is set and read by `sndAfClean`; when the Quality switch is released, its per-project "Hi-Fi everywhere" sets `p.q` and rebuilds the node, as the device's own menu does.
 
-## 28 November 2026, v0.320: task SQ3b part a, the pitched read for the Sampler and the drum designers (lane N, sound quality, the user's AE1 pick Q12)
+## 28 November 2026, v0.323: task SQ3b part a, the pitched read for the Sampler and the drum designers (lane N, sound quality, the user's AE1 pick Q12)
 
 Fired by the scheduler. Built on 28 Nov while the release gate's freeze (16:41 and 17:28 UTC) held index.html; the edit script, the test and the plan were pushed first (04d54a7). Edit script `tools/engine-lab/sq/sq3b.py` (inserts `sq3b.js` right after SQ3's block; re-runnable, asserted anchors), test `tools/ui-tests/taskSQ3b.py` (61 checks).
 
@@ -7109,7 +7109,7 @@ Fling and "edit while scrolled" have nothing to measure yet (UV-3 and UV-2); the
 ### Left
 UV-2 (S14 tiled arrangement with the glass engine reading tiles, the version counter hook for lane A), then UV-3 (S10 fling, S11 coalesced and predicted points), then "view engine complete".
 
-## 28 November 2026: task DV-5, display-first devices, step 5: the synths (lane I), built and tested, NOT released yet
+## 28 November 2026, v0.323: task DV-5, display-first devices, step 5: the synths (lane I), released
 The release gate's freeze (`desktop/release-freeze.json`, since 16:41 UTC) was on main when the step was ready (16:58), so `index.html` was not pushed. The edit script, its block and CSS and the test are pushed; the release (`python3 tools/edits/taskDV5.py index.html <next version>` on a fresh main, then the usual release steps) follows once the gate lifts the freeze. The next DV run finishes this step first.
 
 ### Built
@@ -7261,7 +7261,7 @@ The step the user's decision D2 (28 Nov, 00:27 Brussels) put after SND-1: docs/r
 - Hook `SND_HOOKS.rseed` (the seed function); any lane can pass `processorOptions.sndKey` (a device id) so a node's stream does not depend on the order nodes are made. Lane K (the graph): passing the device id there would make the stream survive adding a device earlier in the song; not needed for bit identity.
 - Edit script `tools/engine-lab/snd/sndr_edit.py` (block `sndr_src.js` before `askChoice`, two anchors in `wlLoad`), docs script `sndr_docs.py`, cost `sndr_cost.py`, renders `sndr_renders.py`.
 
-### Measured (before: main v0.320; after: this build)
+### Measured (before: main v0.323; after: this build)
 - `tools/ui-tests/taskSND_R.py`: 14 of 14 on this build; 4 of 14 on the build before (the checks that show the shared stream fail there: a device's numbers move when another draws more, at another block size, with another node made first; the export seed did not reach the worklets, so another seed and Fixed seed off changed nothing in them). Exact: a probe processor reads seedRng's stream for 5120 samples; two Bitcrushers with dither 60-80 % and jitter 30-50 %: the second one's output is bit-identical whether the first dithers or not, and at render blocks of 128 and 512; the same seed renders the same twice; Fractals opened and played without console errors.
 - Level: two saw tracks through Bitcrushers with dither and jitter, 8 bars: -27.404 dB RMS before, -27.414 dB after (peak -15.123 and -15.119 dB); only the noise pattern differs.
 - Cost (8 Bitcrushers, 20 s offline at 48 kHz, best of 15 runs, both builds side by side): with dither and jitter 1674 ms before, 1556 ms after; without random draws 1067 ms before, 910 ms after. Not worse. Nothing runs while idle (no timer, no per-frame work; the cost is one comparison per processor per block).
@@ -7334,3 +7334,4 @@ NI-10b (the moves toward the line), NI-11a and b (I31 Ask the mix), NI-12 and on
 ## 28 November 2026, v0.322: ideas paused for next week (lane D)
 
 As the streamlining note decided (X3): what was built is out (NI-31 in v0.317, NI-7b and NI-10a in v0.322). The Assistant and Time Machine ideas wait (L3); the rest of the plan (NI-10b and on) waits too. Open for lane D next week: the NI-3 whole-song memory problem (a long song can crash the page after about 1,200 offline renders).
+- Released as v0.323 at 21:15 UTC once the gate's freeze was lifted (script run again on fresh main, v0.322; lint clean, start-up smoke test none / keyboard / push1-loop).
