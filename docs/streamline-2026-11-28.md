@@ -5,7 +5,7 @@ The user: "Let's go with your suggestions and rework the steps. We don't need to
 The goal is to use less usage (a run out of usage stops everything), not raw speed.
 
 ## How every task works from now on (S1 to S5)
-- **S1 Release check less often.** The scheduling chat fires the release gate about twice a day (around 12:00 and 23:00 Brussels) or when 10 or more releases wait for it, never after every burst. Lanes keep releasing to main (the dev channel) between gate runs.
+- **S1 Release check less often.** The release gate runs by itself on GitHub at 11:30 and 23:00 Brussels (task RG2; no freeze, nothing waits for it). Lanes keep releasing to main (the dev channel) between gate runs.
 - **S2 No re-publishing after every step.** Do NOT publish index.html to the artifact and do NOT rewrite the project doc after each step. Once a day at most (the first release of a lane after 20:00 Brussels), or when the user asks.
 - **S3 Lighter testing per step.** No dedicated test file and no long test run per step. Before a push run only the lint and the quick start-up smoke test of docs/release-gate.md (these stay: they stop a broken app like v0.250 from reaching main). Add a test only where a step changes audio, saving or a shared hook. The full suite runs in the release gate.
 - **S4 Short logs.** One short backlog-log entry and one short notification per step; no long write-ups, no screenshots unless the user asks.

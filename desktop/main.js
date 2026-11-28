@@ -400,17 +400,23 @@ function buildMenu() {
 // 1. The program (index.html): downloaded in the background, checked against its fingerprint, used after a restart of the window.
 // 2. The app around it (Electron): only when the manifest asks for a newer one. Windows installs it by itself; the Mac app is not signed, so there the download page opens.
 const UPD_BASE = process.env.AL_UPDATE_BASE || '';   // tests point this at a local server
-const UPD_API = 'https://api.github.com/repos/Audio-lab-DAW/Audio-Lab-Beta/contents/';
-const UPD_RAW = 'https://raw.githubusercontent.com/Audio-lab-DAW/Audio-Lab-Beta/main/';
+/* task RG2: the release channel. The release gate tests a snapshot of main and, when it passes, puts exactly that tested index.html and
+   its manifest on the branch 'release' (app-version.json names the file in "index"). This shell reads that branch first, so it gets the
+   tested file even while main has moved on. Only when the branch cannot be read (not there yet) does it fall back to main, as shells
+   before RG2 do: main's desktop/app-version.json and main's index.html (the gate writes that manifest only when main still has the tested file). */
+const UPD_API = 'https://api.github.com/repos/Audio-lab-DAW/Audio-Lab-Pro-Alpha/contents/';
+const UPD_RAW = 'https://raw.githubusercontent.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha/';
+const UPD_CHANNELS = [{ ref: 'release', manifest: 'app-version.json' }, { ref: 'main', manifest: 'desktop/app-version.json' }];
 let autoUpdater = null;
 let updReady = null;   // a downloaded version waiting for a restart: { version, notes, size }
 let updLast = { status: 'never', at: 0 };   // result of the last check, for the page's update window
 let updChain = Promise.resolve();   // checks run one after another, never two at once
 /* Every request has a time limit. Before v0.172 a request that never answered (after sleep, on a network that drops packets) left the updater
    "busy" for good, and "Check for updates" then did nothing at all until the app was restarted. */
-async function updFetch(file, ms) {
+async function updFetch(file, ms, ref) {
   const { net } = require('electron');
-  const tries = UPD_BASE ? [[UPD_BASE + file, {}]] : [[UPD_API + file + '?ref=main', { Accept: 'application/vnd.github.raw+json' }], [UPD_RAW + file + '?t=' + Date.now(), {}]];
+  ref = ref || 'main';
+  const tries = UPD_BASE ? [[UPD_BASE + (ref === 'main' ? '' : ref + '/') + file, {}]] : [[UPD_API + file + '?ref=' + ref, { Accept: 'application/vnd.github.raw+json' }], [UPD_RAW + ref + '/' + file + '?t=' + Date.now(), {}]];
   let err = null;
   for (const [url, headers] of tries) {
     const ac = new AbortController(); let tm = null;
@@ -434,10 +440,14 @@ function updWhy(e) {
 async function updDo(download) {
   const inst = liveVer || app.getVersion();
   const fin = (o) => { updLast = Object.assign({ installed: inst, app: app.getVersion(), at: Date.now() }, o); return updLast; };
-  let m;
+  let m, ch = null;
   try {
-    m = JSON.parse((await updFetch('desktop/app-version.json', 15000)).toString('utf8'));
-    if (!m || !m.version || !m.sha256) throw new Error('bad manifest');
+    let err = null;
+    for (const c of UPD_CHANNELS) {   // task RG2: the release branch first, main only when the branch cannot be read
+      try { const j = JSON.parse((await updFetch(c.manifest, 15000, c.ref)).toString('utf8')); if (!j || !j.version || !j.sha256) throw new Error('bad manifest'); m = j; ch = c; break; }
+      catch (e) { err = e; }
+    }
+    if (!m) throw err || new Error('bad manifest');
     try { if (NM) NM.seen(m); } catch (x) { /* task MG1: a bad native block never stops the program's own update */ }
   } catch (e) {
     if (updReady) return fin({ status: 'ready', latest: updReady.version, notes: updReady.notes || '', size: updReady.size || 0 });
@@ -450,7 +460,7 @@ async function updDo(download) {
   if (upState.reverted && upState.version === m.version) return fin(Object.assign({ status: 'reverted' }, base));
   if (!download) return fin(Object.assign({ status: 'available' }, base));
   let data;
-  try { data = await updFetch('index.html', 120000); } catch (e) { return fin(Object.assign({ status: 'error', reason: updWhy(e), error: String(e && e.message || e) }, base)); }
+  try { data = await updFetch(ch.ref === 'main' ? 'index.html' : String(m.index || 'index.html').replace(/^\/+/, ''), 120000, ch.ref); } catch (e) { return fin(Object.assign({ status: 'error', reason: updWhy(e), error: String(e && e.message || e) }, base)); }
   const sha = require('crypto').createHash('sha256').update(data).digest('hex');
   if (sha !== m.sha256) return fin(Object.assign({ status: 'publishing' }, base));
   try {

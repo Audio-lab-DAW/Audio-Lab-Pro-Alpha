@@ -7217,3 +7217,9 @@ NI-7b (X23 gain staging check), NI-10a and b (I7 draw the arc), NI-11a and b (I3
 
 ## 28 November 2026, task AB2: About's Design tab, v0.318
 Every app icon design (rounds 1 to 9) and every splash / start screen drawing (rounds 1 to 4) as a contact sheet with the picks circled and the family tree drawn over it; lazy, no per-frame work, Dark and Light. Details: docs/about-design-history.md. `desktop/app-version.json` untouched.
+
+## 28 November 2026: task RG2, the release gate on GitHub, no freeze (the user's G1 G2 G3)
+- G1: the gate tests a snapshot of main; a pass puts exactly the tested index.html and its manifest on the branch `release` (`promote.py`). Shells from this change on (`desktop/main.js`) read `release` first, main only as a fallback (`taskRG2_electron.js` 5/5). Shells before it (v0.250 apps) read main: main's `desktop/app-version.json` is written only when main still has the tested index.html. `desktop/release-freeze.json` is no longer written (the fifth run lifted the last one at 20:28 UTC).
+- G2: `.github/workflows/release-gate.yml`, 10:30 and 22:00 UTC and by hand; a failure adds a short "task RG" entry here with the check and the likely release.
+- G3: 16 parallel jobs (core a/cf/d/e, four smoke parts, a macOS smoke part, ten UI shards), merged by `promote.py`. `# for:` rule for tests (docs/release-gate.md, b). The Electron path takes the last line of `require('electron')`.
+- For lane tasks: push freely; give new tests a `# for: task <TASK>` line. The next desktop app build carries the new updater.

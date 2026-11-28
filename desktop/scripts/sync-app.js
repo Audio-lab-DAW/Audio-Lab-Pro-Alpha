@@ -24,9 +24,9 @@ if (m) {
   const sha = require('crypto').createHash('sha256').update(Buffer.from(html, 'utf8')).digest('hex');
   let notes = '';
   try { notes = fs.readFileSync(path.join(__dirname, '..', 'update-notes.txt'), 'utf8').trim(); } catch (e) { /* optional */ }
-  // RELEASE CHANNEL (the owner's rule, 27 Nov 2026): installed apps update from desktop/app-version.json on main.
+  // RELEASE CHANNEL (the owner's rule, 27 Nov 2026; task RG2): installed apps update from the 'release' branch (shells before RG2: desktop/app-version.json on main).
   // An ordinary release writes only desktop/app-version-dev.json; the live manifest changes only when the release gate
-  // promotes a build that passed the start-up checks (AL_PROMOTE=1 node desktop/scripts/sync-app.js). See CLAUDE.md.
+  // promotes a build that passed (tools/release-gate/promote.py runs AL_PROMOTE=1 node desktop/scripts/sync-app.js in the tested tree). See CLAUDE.md.
   // task MG1: the optional "native" block (the native AudioLab offered to the Electron app, docs/native-migration.md). Only a promotion writes it:
   // the block already in the live manifest is kept, and the release gate passes a new, checked one in AL_NATIVE_BLOCK (tools/release-gate/native_block.py).
   let native = null;

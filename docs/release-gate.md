@@ -2,35 +2,36 @@
 
 Since 27 November 2026 (task HF1) installed apps only get a build that passed the release gate. v0.250 reached the user's Mac broken: on start the app clicked around by itself (tracks selected, play and stop several times a second, the instrument browser opening, EQ points moving, a track duplicated, quitting froze). The cause was a MIDI loop: the user's Mac has the IAC Driver online with a port called "Ableton Push to Cubase"; from v0.242 AudioLab took any port named "Ableton Push…" as a Push 1, lit its buttons, and IAC sent those light messages straight back, where they read as button presses. No test started the real app with the MIDI ports a real Mac has. The gate does that now, every time.
 
-## How releases reach installed apps
+## How releases reach installed apps (task RG2, 28 Nov 2026: no freeze)
 
-- Installed apps read `desktop/app-version.json` on main (the "live" manifest).
-- An ordinary release (`node desktop/scripts/sync-app.js`) writes only `desktop/app-version-dev.json`. Releasing never changes what installed apps get.
-- Only the gate promotes: when every check passes it runs `AL_PROMOTE=1 node desktop/scripts/sync-app.js` in its own checkout of main. That writes `desktop/app-version.json` with the build's fingerprint and the update notes (trimmed to the ten newest lines; the newest line is on top). Then it commits and, with `--push`, pushes to main.
-- Anything fails: nothing is promoted. The result says what failed.
+The user (28 Nov, 21:24 Brussels): "We don't have to stop things. We can just keep going." G1 no freeze, G2 on GitHub by itself, G3 in parallel.
+
+- Lanes push to main whenever they like. An ordinary release (`node desktop/scripts/sync-app.js`) writes only `desktop/app-version-dev.json`.
+- The gate (`.github/workflows/release-gate.yml`) runs on GitHub's runners at 11:30 and 23:00 Brussels (10:30 and 22:00 UTC; an hour later in summer) and by hand (Actions, Release gate, Run workflow). It tests the **snapshot**: the commit of main the run started on. What lands later waits for the next run.
+- **Passed:** `promote.py` puts exactly the tested `index.html` and its manifest on the branch **`release`** (`app-version.json`: version, sha256, size, minShell, the ten newest notes, the native block, `index`, `commit`, `promoted`, `gate`). On main it trims `desktop/update-notes.txt` to ten lines, and writes the same manifest to `desktop/app-version.json` **only when main's index.html is still the tested file**.
+- **Failed:** nothing is promoted; a short "task RG" entry in `docs/backlog-log.md` names the failing check and the likely release (the newest release since the reference that names the failing test's task, else the range of releases). The scheduling chat refires that lane. The logs are the run's artifacts (14 days).
+- A snapshot whose index.html is already the release is not tested again (the run stops after its first job).
+- Nobody pushes to `release` by hand.
+
+**What the shells do**
+- **Shells from RG2 on** (the next desktop app build): read `app-version.json` on `release` first and download the file it names from `release`; sha256 checked as before. Only when the branch cannot be read do they use main's manifest and main's index.html. Test: `tools/ui-tests/taskRG2_electron.js`.
+- **Shells before RG2** (installed v0.250 apps): read `desktop/app-version.json` on main and download main's `index.html`; they install only when its sha256 matches. They get a promotion only when main still had the tested index.html at promotion time; otherwise they stay on what they have (main's manifest is not touched, so they see "up to date", never a broken file). The way out for them is the next desktop app, which reads `release`.
 
 ## Running it
 
+On GitHub (the normal way): it runs by itself. By hand: Actions, Release gate, Run workflow (`promote` off = check only; `force` = test even if already the release).
+
+The parts (16 jobs, in parallel): `core` (a lint, cf frame times, d windows, e export), `smoke-1` to `smoke-4` (the 14 MIDI scenarios), `smoke-mac` (real, none, iac-push on macos-latest, 30 s), `ui-1` to `ui-10` (every tenth UI test each). Then `decide` merges them (`promote.py`); a part that gave no result fails the run.
+
+Locally:
 ```
-python3 tools/release-gate/gate.py --freeze --promote --push   # the real run: freezes index.html, decides, promotes, lifts the freeze
-python3 tools/release-gate/gate.py                       # every check, no promotion
-python3 tools/release-gate/gate.py --quick               # smoke scenarios at 20 s, no UI tests, never promotes
-python3 tools/release-gate/gate.py --here --skip-ui      # the working copy as it is, never promotes
+python3 tools/release-gate/gate.py                              # every step on origin/main, no promotion
+python3 tools/release-gate/gate.py --only b --shard 3/10        # one part (a, b, c, cf, d, e; --scen for c)
+python3 tools/release-gate/gate.py --quick                      # smoke scenarios at 20 s, no UI tests, never promotes
+python3 tools/release-gate/gate.py --here --skip-ui             # the working copy as it is, never promotes
+python3 tools/release-gate/promote.py --results DIR --no-promote   # merge part results (DIR/*/result.json) and decide
 ```
-
-The gate fetches main and tests a fresh worktree of `origin/main` (`tools/release-gate/out/new`). It never tests your working copy, unless you pass `--here`. The reference is the build installed apps have now: the version in `desktop/app-version.json`, checked out from its release commit into `out/ref`. `--ref 0.257` picks another one.
-
-It needs Node 22, Python 3 with Playwright, `xvfb-run`, and Electron (`desktop/node_modules/electron`; the gate installs it when it is missing). The lint needs acorn: `npm install --prefix tools/release-gate/.deps acorn@8.14.0 acorn-walk@8.3.4`. The result is in `tools/release-gate/out/result.json` and `out/gate.log`. A full run takes about an hour on a 2-core machine, most of it the UI tests.
-
-## Why a pass may not promote, and the freeze
-
-Installed apps download the `index.html` that is on main at that moment, and accept it only when its fingerprint matches the promoted manifest. So a manifest is useful only for the build that is still on main.
-
-If another release lands while the gate runs, the gate reports **PASSED but NOT PROMOTED (main moved on)** and pushes nothing. This happened on 27 Nov 2026: v0.264 passed every step, and by the end main was at v0.289.
-
-To stop that, `--freeze` puts `desktop/release-freeze.json` on main for the length of the run. While the file is there, the lanes push no `index.html` (the rule is in CLAUDE.md). The gate removes the file when it ends, pass or fail. If it is ever left behind (the machine died), delete it by hand.
-
-A later desktop app could download the promoted build by its commit instead (the manifest would carry `commit`). Then the freeze would no longer be needed, but every installed app would first need that new app.
+`gate.py` tests a worktree of `--rev` (default `origin/main`) in `out/new`, never your working copy unless `--here`. The reference is the build installed apps have now: the `release` branch's `commit`, else the release commit of the version in main's `desktop/app-version.json` (`--ref 0.257` picks another). `--freeze` is gone and ignored. Set-up on a runner: `tools/release-gate/ci_setup.sh` (Python Playwright 1.63.0, numpy, scipy, soundfile, soxr, librosa, Chromium, Node Playwright and acorn in `tools/release-gate/.deps`, Electron from `desktop/package-lock.json`, xvfb).
 
 ## What it checks
 
@@ -45,7 +46,7 @@ A later desktop app could download the promoted build by its commit instead (the
 - Each test is run with the new build.
 - A failing test is run again on the reference build with the reference's own copy of the test. When it fails there too, it is reported as old, not as a regression.
 - A test that fails on the new build but passes on the reference is run once more on the new build. If it passes then, it is reported as flaky, not as a regression. taskAK's reverb clip, for example, uses random numbers and once came out 0.5 dB off.
-- A new test must pass. A test added after the build's last `index.html` change is for a later release, so it is skipped with that reason. This happens when a lane pushes its test while the freeze holds its `index.html`.
+- A new test must pass, once its release is in the snapshot. **`# for:` (task RG2):** a test names its task in its first 60 lines (`# for: task XT-DL4`, `// for:` in .js, or `# for: v0.320`). It runs only when a commit that changed index.html names that task in its subject (or VERSION is at least the one named); otherwise it is skipped as "not released in this snapshot". A test without the line, added after the reference build, is taken to be for the task in its file name (`taskXT_DL4.py` is XT-DL4). Older tests without either always run; a test with neither that was added after the snapshot's last index.html change is skipped. So a lane may push its test before its release.
 - `ui-skip.json` lists the few that are not pass/fail tests or need files that are not in the repository, each with its reason.
 
 **c) The start-up smoke test in the real desktop app** (`smoke_electron.js`)
@@ -105,7 +106,7 @@ A later desktop app could download the promoted build by its commit instead (the
 The live manifest may carry a `native` block: the native AudioLab that Electron shells from MG1 on offer in a centred window (Install now / Later), see `docs/native-migration.md`. Only the gate writes it:
 
 ```
-python3 tools/release-gate/gate.py --native native-1.0.0.json --native-only --promote --push   # offer a native build; the program version stays
+python3 tools/release-gate/gate.py --native native-1.0.0.json --native-only --promote --push   # offer a native build (release branch and main); the program version stays
 python3 tools/release-gate/gate.py --native native-1.0.0.json --promote --push                 # together with a program promotion
 ```
 
