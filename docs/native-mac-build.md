@@ -780,3 +780,5 @@ The user: "It's not important that they sound exactly the same. They just need t
 - **N8** develop and test on a fast Linux build of the engine core (no UI), and build on the Mac runner only once per batch.
 - **N9** the most-used knobs this week, the fine ones next week.
 - This week's devices (X1): about 10 effects (EQ, Compressor, Limiter, Filter, Delay, Reverb, Drive, Ducker, Gate, Gain/Utility) and 5 instruments (Kick, Psy Bass, Acid, Analog, Drum kit), plus VST3 hosting.
+
+- **Keep the work already done (the user, 21:45):** "You don't have to throw away the old work. Keep whatever you have already." The devices already ported (about 17 effects and the Kick hit) and the native code built so far stay as they are; N6 applies only to devices not yet ported, and a ported device is only reworked if it does not work.
