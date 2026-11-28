@@ -51,8 +51,10 @@ with sync_playwright() as p:
     # linked controls: bit-perfect, sample rate, buffer
     run("document.querySelector('#setBody').scrollTop=0");pg.click('#ifdSeg [data-ifm=int]');pg.wait_for_timeout(400);res['int-mode']=ifm=run("JSON.stringify({mode:ifdMode(),dacHidden:document.querySelector('[data-ifp=dac]').hidden,intHidden:document.querySelector('[data-ifp=int]').hidden})")
     pg.locator('#set .sheet').screenshot(path=f'{out}/ifd-int-top.png');run("document.querySelector('#setBody').scrollTop=9999");pg.wait_for_timeout(300);pg.locator('#set .sheet').screenshot(path=f'{out}/ifd-int-bottom.png')
-    pg.select_option('#ifdBuf','512');pg.wait_for_timeout(900);res['buf-link']=run("JSON.stringify({ui:UI.buf,cp:document.getElementById('bufSel').value,mine:document.getElementById('ifdBuf').value,base:Math.round(ctx.baseLatency*ctx.sampleRate)})")
-    pg.select_option('#ifdSr','44100');pg.wait_for_timeout(900);res['sr-link']=run("JSON.stringify({ui:UI.sr,cp:document.getElementById('srSel').value,lock:document.getElementById('lockSr').value,ctx:ctx.sampleRate})")
+    # since v0.298 (task ST-S10) the DAC page's buffer and rate live on Audio (#bufSel, #srSel), with a link 'Buffer and sample rate' here
+    res['buf-link-row']=run("(()=>{const h=document.getElementById('st10DBuf');return !!h})()")
+    run("(()=>{const s=document.getElementById('bufSel');s.value='512';s.dispatchEvent(new Event('change'))})()");pg.wait_for_timeout(900);res['buf-link']=run("JSON.stringify({ui:UI.buf,cp:document.getElementById('bufSel').value,mine:document.getElementById('ifdBuf').value,base:Math.round(ctx.baseLatency*ctx.sampleRate)})")
+    run("(()=>{const s=document.getElementById('srSel');s.value='44100';s.dispatchEvent(new Event('change'))})()");pg.wait_for_timeout(900);res['sr-link']=run("JSON.stringify({ui:UI.sr,cp:document.getElementById('srSel').value,lock:document.getElementById('lockSr').value,ctx:ctx.sampleRate})")
     run("(()=>{const s=document.getElementById('srSel');s.value='0';s.dispatchEvent(new Event('change'))})()");pg.wait_for_timeout(900);res['sr-back']=run("JSON.stringify({mine:document.getElementById('ifdSr').value,lock:document.getElementById('lockSr').value})")
     run("(()=>{const s=document.getElementById('ifdOff');s.value='12';s.dispatchEvent(new Event('change'))})()");res['off-link']=run("JSON.stringify({ui:UI.recOff,cp:document.getElementById('recOff').value})");run("(()=>{UI.recOff=0;saveUI();cpSync()})()")
     # round trip (the fake input has no click in it: must report that, not hang)
