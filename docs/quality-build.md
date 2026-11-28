@@ -130,3 +130,4 @@ What changes, for every lane that improves device sound (L SND, N SQ, and NB whe
 - **Tests:** drop the "Classic bit-identical" and "v1 unchanged" tests. Keep: CPU per voice, aliasing numbers, no NaN or silence, level close to before (within about 1 dB unless the step means to change level). The release gate's export check takes new reference numbers after each released sound step (docs/release-gate.md): it still catches crashes, silence, clipping and big level jumps.
 - **Still kept:** old projects must open with all their tracks, notes, devices and settings; the mixer, timing and sync stay exact; stable ids.
 - Work already built with a v1/v2 split may simply delete the v1 path at its next step.
+- **Applied in lane N, v0.324:** a song without its own setting is Hi-Fi on (`sqProj`: missing = 'clean'); the old-song note and `sqOldNote` are gone; `taskSQ1.py` and `taskSQ3.py` updated.

@@ -61,7 +61,8 @@ with sync_playwright() as p:
         R(pg,TONE0)
         ck(f'{L}: version',float(R(pg,"VERSION"))>=0.294)
         ck(f'{L}: the hook is on the buffer setter',J(pg,"!!SQRS.desc&&Object.getOwnPropertyDescriptor(AudioBufferSourceNode.prototype,'buffer').set!==SQRS.desc.set"))
-        ck(f'{L}: the open song is Hi-Fi off',R(pg,"sqProj()")=='classic')
+        ck(f'{L}: the open song has no setting of its own: Hi-Fi on (R1)',R(pg,"sqProj()")=='clean')
+        R(pg,"S.sq='classic';sqScan();1")  # the rest of this test: a song set to Hi-Fi off by hand
         if not lite:
             print('  44.1 kHz sine (0.5) in a 48 kHz render, images and aliases (research doc: -62.4 / -33.9 / -20.4 / -11.1 dB today):')
             for f in (1000,5000,10000,15000):

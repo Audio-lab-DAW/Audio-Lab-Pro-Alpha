@@ -3,9 +3,9 @@
    - per device: the field q on an effect (f.q) and quality on an instrument (t.inst.quality: an instrument's own parameters sit on the
      same object and several already use q as a number: the Clap, Growl, Vector FM and Orbit), 'classic' or 'clean'; missing = follow the
      song; read it with sqOf(device) (SQ_HOOKS.of), never .q directly;
-   - per song: S.sq, 'classic' or 'clean'; missing = 'classic' (every song saved before v0.296, the demos and the Fractals song);
-     songs made in the New project window (empty, audio, instruments) start 'clean'; it is the default for devices without their own;
-   - Classic is today's bits (the release gate's export check proves it); Clean is the improved sound of that device;
+   - per song: S.sq, 'classic' or 'clean'; missing = 'clean' (the user's decision R1, 28 Nov: every song, old ones included, opens with
+     the app's default, Hi-Fi on); it is the default for devices without their own;
+   - Hi-Fi on (clean) = the heavier extras (oversampling, finer filters, the sinc reads); off (classic) = lighter and faster, not the old sound;
    - new devices (added after the song was opened: browser, paste, menus, the Assistant, lessons) get 'clean', except in a song the user
      set to Classic by hand (S.sq==='classic'), where they get 'classic';
    - "Hi-Fi everywhere" and "Hi-Fi off everywhere" (Settings > Project > Hi-Fi, the switch's menu, the command list) set the song
@@ -28,7 +28,7 @@ const SQ_HOOKS=window.SQ_HOOKS=Object.assign(window.SQ_HOOKS||{},{
  of:d=>sqOf(d),proj:()=>sqProj(),
  reg(key,text){if(typeof key==='string'&&key)SQ.DEV[key]=String(text||'a higher quality sound.');try{renderFx()}catch(e){}},
  dc:(c,hz)=>sqDcNode(c,hz),chip:(D,row)=>sqChipFor(D,row),useAll:q=>sqUseAll(q)});
-function sqProj(s){s=s===undefined?(typeof S==='object'?S:null):s;return s&&(s.sq==='clean'||s.sq==='classic')?s.sq:'classic'}
+function sqProj(s){s=s===undefined?(typeof S==='object'?S:null):s;return s&&s.sq==='classic'?'classic':'clean'}
 function sqF(d){return d&&d.preset===undefined&&typeof d.type==='string'&&d.p&&typeof d.p==='object'?'q':'quality'}
 function sqOwnQ(d){const v=d&&d[sqF(d)];return v==='clean'||v==='classic'?v:null}
 function sqOf(d,s){return sqOwnQ(d)||sqProj(s)}
@@ -52,8 +52,7 @@ function sqWrapClip(){if(SQ.wr)return;let N;try{N=NDN}catch(e){return}if(!N||typ
 /* the Hi-Fi switch in the device (the user's naming, 27 Nov 23:00 to 23:08 Brussels: one on/off switch "Hi-Fi", on = 'clean', off = 'classic',
    with its short line shown next to it, not only on hover). It sits as a row at the bottom of the device's controls (the rail, .dfs); a device
    without that rail gets a small Hi-Fi chip after its name in the title strip. */
-const SQL={on:'Hi-Fi on: higher quality sound.',off:'Hi-Fi off: lighter and faster, good for slower computers or big projects.',
- old:'This song was made before Hi-Fi mode was implemented, so it plays as you made it. Turn Hi-Fi on for higher quality.'};
+const SQL={on:'Hi-Fi on: higher quality sound.',off:'Hi-Fi off: lighter and faster, good for slower computers or big projects.'};
 function sqKey(own,kind){return kind==='fx'?own.type:'inst:'+(own.preset||'')}
 function sqOwn(D){if(!D||!D.dataset)return null;const t=typeof curT==='function'?curT():null;if(!t)return null;
  if(D.dataset.d==='fx'){const id=D.dataset.id;return(t.fx||[]).find(f=>f.id===id)||((typeof S==='object'&&S.mfx)||[]).find(f=>f.id===id)||null}
@@ -90,21 +89,15 @@ const SQROW={id:'songHiFi',l:'Hi-Fi for this song',pg:'files',b:'Hi-Fi',sc:'proj
  w:'hi-fi hifi high quality sound quality clean classic aliasing dc blocker oversampling resampling lighter faster song project'};
 function sqCounts(){const n={clean:0,classic:0,own:0};if(typeof S!=='object'||!S)return n;for(const[d,,kind]of sqDevs(S)){if(!SQ.DEV[sqKey(d,kind)])continue;n[sqOf(d)]++;if(sqOwnQ(d))n.own++}return n}
 function sqBuild(){if(document.getElementById('sqCard')||typeof ST5!=='object'||!ST5.done)return;const pg=ST5.sec('files');if(!pg)return;
- const c=ST5.card('sqCard','Hi-Fi','<p class="hint sqold" id="sqOld" hidden></p>'+
-  '<label class="chk" title="'+esc(SQROW.h)+'"><input type="checkbox" id="sqProj" aria-label="'+esc(SQROW.l)+'"> Hi-Fi for this song</label>'+
+ const c=ST5.card('sqCard','Hi-Fi','<label class="chk" title="'+esc(SQROW.h)+'"><input type="checkbox" id="sqProj" aria-label="'+esc(SQROW.l)+'"> Hi-Fi for this song</label>'+
   '<p class="hint" id="sqLine"></p><p class="hint" id="sqStat"></p><div class="st5btns"><button type="button" id="sqAllC" title="Turn Hi-Fi on for this song and every device in it. One undo step puts it back.">Hi-Fi everywhere</button><button type="button" id="sqAllK" title="Turn Hi-Fi off for this song and every device in it: lighter and faster. One undo step puts it back.">Hi-Fi off everywhere</button></div>');
  const ref=document.getElementById('st8New');ref&&ref.parentNode===pg?ref.after(c):pg.appendChild(c);
  document.getElementById('sqProj').addEventListener('change',e=>{const v=e.target.checked?'clean':'classic';if(typeof S!=='object'||!S||S.sq===v)return;pushUndo();S.sq=v;sqScan();changed(true);sqSync()});
  document.getElementById('sqAllC').addEventListener('click',()=>sqUseAll('clean'));document.getElementById('sqAllK').addEventListener('click',()=>sqUseAll('classic'));sqSync()}
-/* the note for a song made before Hi-Fi: shown in one visit of the Settings window per song (S.sqSeen, no sound, no undo step) */
-function sqOldNote(){const o=document.getElementById('sqOld');if(!o||typeof S!=='object'||!S)return;
- const show=S.sq===undefined&&(!S.sqSeen||(SQ.noteS===S&&SQ.noteO===SQ.opens));if(show&&!S.sqSeen){S.sqSeen=1;SQ.noteS=S;SQ.noteO=SQ.opens}
- if(o.hidden===show){o.hidden=!show;o.textContent=show?SQL.old:''}}
 function sqSync(){const s=document.getElementById('sqProj');if(!s)return;const on=sqProj()==='clean';if(s.checked!==on)s.checked=on;
  const l=document.getElementById('sqLine'),lt=on?SQL.on:SQL.off;if(l&&l.textContent!==lt)l.textContent=lt;
  const n=sqCounts(),T=n.clean+n.classic,st=document.getElementById('sqStat');
- if(st){const h=!T?'No device in this song has a Hi-Fi sound of its own yet.':T+' device'+(T===1?'':'s')+' with Hi-Fi: '+n.clean+' on, '+n.classic+' off.';if(st.textContent!==h)st.textContent=h}
- const set=document.getElementById('set');if(set&&!set.hidden)sqOldNote()}
+ if(st){const h=!T?'No device in this song has a Hi-Fi sound of its own yet.':T+' device'+(T===1?'':'s')+' with Hi-Fi: '+n.clean+' on, '+n.classic+' off.';if(st.textContent!==h)st.textContent=h}}
 {if(typeof STT==='object'&&typeof STX==='object'&&!STX.has(SQROW.id)){const x=Object.assign({},SQROW);STT.push(x);STX.set(x.id,x)}
  const _s=ST5.show;ST5.show=function(){const x=_s.apply(this,arguments);try{sqBuild();sqSync()}catch(e){console.warn('Hi-Fi (SQ1)',e)}return x};
  const _o=openSettings;openSettings=function(){SQ.opens=(SQ.opens||0)+1;const x=_o.apply(this,arguments);setTimeout(()=>{try{sqBuild();sqSync()}catch(e){console.warn('Hi-Fi (SQ1)',e)}},0);return x};
@@ -114,8 +107,8 @@ function sqSync(){const s=document.getElementById('sqProj');if(!s)return;const o
  const _m=renderMix;renderMix=function(){try{sqScan()}catch(e){}return _m.apply(this,arguments)};
  const _k=renderMixChunked;renderMixChunked=function(){try{sqScan()}catch(e){}return _k.apply(this,arguments)};
  const _f=renderFx;renderFx=function(){const r=_f.apply(this,arguments);try{sqChips()}catch(e){console.warn('Hi-Fi (SQ1)',e)}return r};
- /* songs made in the New project window start with Hi-Fi on (the demo and the beat are the demos: they stay off) */
- const _n=npGo0;npGo0=function(){const k=typeof npT==='string'?npT:'',n0=PJ.list.length,r=_n.apply(this,arguments);try{if(k!=='demo'&&k!=='beat'&&PJ.list.length>n0){const p=PJ.list[PJ.list.length-1];if(p&&p.S&&!p.S.sq){p.S.sq='clean';if(p.S===S)sqScan()}}}catch(e){}return r};
+ /* songs made in the New project window are saved with Hi-Fi on (a missing setting is on too, R1) */
+ const _n=npGo0;npGo0=function(){const k=typeof npT==='string'?npT:'',n0=PJ.list.length,r=_n.apply(this,arguments);try{if(PJ.list.length>n0){const p=PJ.list[PJ.list.length-1];if(p&&p.S&&!p.S.sq){p.S.sq='clean';if(p.S===S)sqScan()}}}catch(e){}return r};
  setTimeout(()=>{try{sqWrapClip();sqScan()}catch(e){}},0)}
 /* the command list (SCA, read by lane H's registry) */
 setTimeout(()=>{try{if(typeof SCA!=='undefined'&&typeof SCM!=='undefined'&&!SCM.has('sq.cleanAll')){

@@ -7338,3 +7338,9 @@ As the streamlining note decided (X3): what was built is out (NI-31 in v0.317, N
 
 ## 28 November 2026: task NB2 (native instruments) part 1
 - native/instruments/: interface and registry, Kick, Drum kit, Analog working; inst_check green on Linux (gcc, clang, ASan+UBSan). Next: Psy Bass, Acid. Cheat sheet docs/lanes/nb2-next.md.
+
+## 28 November 2026, v0.324: the user's decision R1 in lane N (sound quality): old songs follow the app's Hi-Fi default
+- A song without its own Hi-Fi setting (every song saved before v0.296, the demos, the Fractals song) is now Hi-Fi on, like a new song; its devices follow it. The one-time "made before Hi-Fi" note is gone. A song turned off by hand stays off. Edit script `tools/engine-lab/sq/sq_r1.py` (SQ1's block replaced in place; `sq1.js` carries the same text).
+- Sound: old songs now get SQ3's resampling, SQ3b's pitched read, the Soft Clipper's DC blocker and lane L's Hi-Fi models; the gate's export references move with it (R1, R4: a warning, not a block).
+- Checked: lint clean, start-up smoke (none, keyboard, push1-loop) clean; `taskSQ1.py` 57/57 and `taskSQ3.py` 45/45 updated to R1 (the Classic-for-loaded-songs checks dropped; the Hi-Fi off checks now run on a song set to off by hand).
+
