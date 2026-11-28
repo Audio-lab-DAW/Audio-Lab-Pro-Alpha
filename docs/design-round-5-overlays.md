@@ -294,7 +294,7 @@ All six share one visual grammar:
 | **OV3** | The K12 Advanced group in every right-click menu that sits on a control: "Hide the X button" and "Customise the X…", plus the first-time explanation. | OV2, extensions XT-DL steps (rules file) |
 | **OV4** | askChoice, askText and the stem, Export, Bounce and Audio to MIDI dialogs become D1 sheets. Includes the Tab trap, focus return, key hints, read-outs, and "Keep working" sending a job to N1. | OV1, MD1 (orbit loader) |
 | **OV5** | One notification centre (N1). `toast()`, `updCard`, `liteNotice` and job progress go through `notify({kind, text, action, keep})`. Adds the stack, the drain pause, the log behind a bell in the status bar, and a "Do not show again" option for notices. | OV1, MD1 |
-| **OV6** | Help line plus tags (T1). A window-wide help line fed by `TIPS` and the S4 settings table. Tags at 500 / 300 ms, Esc hides them, keyboard focus shows them, and the missing text is written for the 227 controls without it. | Settings S4 and S9 |
+| **OV6** (built as T3) part a ✅ done v0.316 (callouts with a leader); part b open (texts for the controls without one) | Help line plus tags (T1). A window-wide help line fed by `TIPS` and the S4 settings table. Tags at 500 / 300 ms, Esc hides them, keyboard focus shows them, and the missing text is written for the 227 controls without it. | Settings S4 and S9 |
 | **OV7** | Drop targets and caliper (X1) on the arrangement, the mixer reference slot and the device racks, with the keyboard alternative. | MD1 (M3 caliper) |
 | **OV8** (built as K1, on ⌘K with the Assistant inside) ✅ done v0.300 | Command palette (K1) over `SCA`, with Recent, the Assistant row and the ? key sheet. | user's answer on ⌘K vs ⌘P |
 
