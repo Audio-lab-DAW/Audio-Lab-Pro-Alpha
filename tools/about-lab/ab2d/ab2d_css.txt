@@ -43,3 +43,17 @@ body #splash.ab.ab2 .ab2dL b{font-size:var(--fs4)}
 #splash.ab2 .ab2dF figcaption{font:var(--fw5) var(--fs1)/12px var(--ffu);color:var(--ddim)}
 #splash.ab2 .ab2dPl{flex:1 0 100%;margin:4px 0 0;font:var(--fw5) var(--fs1)/15px var(--ffu);color:var(--dmut)}
 
+/* task AB2c: the Sound engine page */
+#splash.ab2 .ab2eP .ab2eIn{max-width:700px;margin:12px auto 0;font:var(--fw5) var(--fs2)/19px var(--ffu);color:var(--dmut)}
+#splash.ab2 .ab2eG{max-width:700px;margin:22px auto 0}
+#splash.ab2 .ab2eG h3{margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid var(--dln);font:var(--fw6) var(--fs3) var(--ffu);color:var(--dfg);display:flex;align-items:center;gap:8px}
+#splash.ab2 .ab2eG h3 u{margin-left:auto;font-size:var(--fs1)}
+#splash.ab2 .ab2eD{width:8px;height:8px;border-radius:50%;background:var(--c)}
+#splash.ab2 .ab2eNt{margin:0 0 8px;font:var(--fw5) var(--fs1)/15px var(--ffu);color:var(--ddim)}
+#splash.ab2 .ab2eC{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+#splash.ab2 .ab2eK{padding:10px 12px;border-radius:9px;background:var(--dtile);border:1px solid var(--dln);display:flex;flex-direction:column;gap:5px;min-width:0}
+#splash.ab2 .ab2eN{font:var(--fw6) var(--fs2) var(--ffu);color:var(--dfg);display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+#splash.ab2 .ab2eS{font:var(--fw5) var(--fs2)/17px var(--ffu);color:var(--dmut)}
+#splash.ab2 .ab2eV{font:var(--fw5) var(--fs1) var(--ffu);color:var(--dam);font-variant-numeric:tabular-nums}
+#splash.ab2 .ab2eTag{display:inline-flex;align-items:center;gap:4px;font:var(--fw5) var(--fs1)/1 var(--ffu);color:var(--ddim);border:1px solid var(--dln);border-radius:5px;padding:2px 6px;white-space:nowrap;cursor:help}
+#splash.ab2 .ab2eAt{flex:none}
