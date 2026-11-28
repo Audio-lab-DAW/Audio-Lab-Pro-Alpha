@@ -14,8 +14,8 @@ Written in step LT-0 (27 November 2026). `index.html`, `desktop/` and `native/` 
 | LT-1 | AE2-1 | L1, L2 | output check; playing buffer, Auto that comes back down | **done**, v0.289 (27 Nov): key to sound 41 to 22 ms median (armed Lead, idle); Play keeps the playing buffer (a restart costs 0.13 s) |
 | LT-2 | AE2-2 | L4 | the played track skips delay compensation; recorded notes on the compensated clock | **done**, v0.305 (27 Nov): the armed Lead's compensation 6 ms (52 ms with a resonance suppressor) to 0; recorded notes within 0.1 ms of what was heard (before +18 ms) |
 | LT-3a | AE2-3 | L5 | desktop: notes read outside the page, posted into the worklet (the path, one instrument kind) | **done**, v0.312 (28 Nov): note to sound during a 200 ms long task 185 to 40 ms (Electron, the armed Lead); needs a new desktop app |
-| LT-3b | AE2-3 | L5 | desktop: every worklet instrument, drums, recording and the read-out; the Electron proof | claimed (28 Nov) |
-| LT-4 | AE2-5 | L8 | sleep idle tracks | |
+| LT-3b | AE2-3 | L5 | desktop: every worklet instrument, drums, recording and the read-out; the Electron proof | **done**, v0.315 (28 Nov): 11 instrument kinds and the Drum kit played by the worklet; long task 181 to 42 ms (kit), 185 to 40 ms (Orbit); recorded MIDI notes 150 to 0.1 ms off while the page is busy |
+| LT-4 | AE2-5 | L8 | sleep idle tracks | next |
 | LT-5a | RA1 | L9 | render ahead: the window renderer and playback as buffers | |
 | LT-5b | RA2 | L9 | render ahead: invalidation (edits, automation, tempo, arming) | |
 | LT-5c | RA3 | L9 | render ahead: memory limit, the Settings row, the x4 proof; then "live playing complete" | |
