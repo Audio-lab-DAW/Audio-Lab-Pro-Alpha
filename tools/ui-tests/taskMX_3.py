@@ -193,7 +193,7 @@ with sync_playwright() as p:
     cl = J(R, "getComputedStyle(document.querySelector('#fxin .mxscb')).color")
     R("(()=>{const e=document.getElementById('setBg');if(e){e.value=40;e.dispatchEvent(new Event('input',{bubbles:true}))}return 1})()")
     ok(cd and cl, 'the row is drawn in Dark and Light (%s / %s)' % (cd, cl))
-    blk = SRC[SRC.index('/* ===== task MX-3 (lane K'):SRC.index('function askChoice(title,text,btns,icon){')]
+    blk = SRC[SRC.index('/* ===== task MX-3 (lane K'):min([i for i in (SRC.find('/* ===== task ',SRC.index('/* ===== task MX-3 (lane K')+5),SRC.index('function askChoice(title,text,btns,icon){')) if i>0])]
     ok('setInterval(' not in blk and 'requestAnimationFrame(' not in blk and 'setTimeout(' not in blk, 'no new per-frame or timed work (keys are wired on changes only)')
     ok(len(logs) == 0, 'no console errors', logs[:5])
     b.close()

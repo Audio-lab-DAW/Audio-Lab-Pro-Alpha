@@ -7,6 +7,7 @@ sample rate). Delay compensation off still turns it all off. A latency change wh
 (LT_HOOKS.pdcLive) still keeps a played track out of compensation. Device automation (a filter sweep) and volume automation now render in the export
 as they play. The read-out in the track's first device (only with latency, tooltip, Dark and Light). Fractals: Kick and Bass unchanged.
    python3 tools/ui-tests/taskMX_2.py [index.html] [out dir]"""
+import sys as _ws_sys, os as _ws_os; _ws_sys.path.insert(0, _ws_os.path.join(_ws_os.path.dirname(_ws_os.path.abspath(__file__)), '../test-songs')); from alsong import alsong  # task WS-F: the test songs
 import sys, os, json, base64, hashlib
 import numpy as np
 from playwright.sync_api import sync_playwright
@@ -27,7 +28,7 @@ def boot(p):
     def con(m):
         if (m.type == 'error' and 'fetching the script' not in m.text) or (m.type == 'warning' and 'nominal range' not in m.text and 'GPU stall' not in m.text and 'willReadFrequently' not in m.text and 'ScriptProcessorNode' not in m.text): logs.append(m.type + ': ' + m.text[:200])
     pg.on('console', con); pg.on('pageerror', lambda e: logs.append('pageerror: ' + str(e)[:300]))
-    pg.route('https://app.test/**', lambda r: r.fulfill(status=200, content_type='text/html', body=SRC) if r.request.url.endswith('.html') else r.fulfill(status=404, body=''))
+    pg.route('https://app.test/**', alsong(lambda r: r.fulfill(status=200, content_type='text/html', body=SRC) if r.request.url.endswith('.html') else r.fulfill(status=404, body='')))
     pg.add_init_script(INIT)
     pg.goto('https://app.test/index.html'); pg.wait_for_function("()=>window.AudioLab&&window.AudioLab.version", timeout=120000); pg.wait_for_timeout(3500)
     pg.evaluate("()=>{for(const i of['splash','liteNote']){const s=document.getElementById(i);if(s)s.remove()}}")

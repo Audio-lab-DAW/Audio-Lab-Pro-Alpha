@@ -255,7 +255,7 @@ with sync_playwright() as p:
     try:
         w = pg.locator('.agw:visible, .abxw:visible').first; w.screenshot(path=os.path.join(OUT, 'mx4_window.png'), timeout=4000)
     except Exception as e: print('note: no window screenshot', str(e)[:80])
-    blk = SRC[SRC.index('/* ===== task MX-4 (lane K'):SRC.index('function askChoice(title,text,btns,icon){')]
+    blk = SRC[SRC.index('/* ===== task MX-4 (lane K'):min([i for i in (SRC.find('/* ===== task ',SRC.index('/* ===== task MX-4 (lane K')+5),SRC.index('function askChoice(title,text,btns,icon){')) if i>0])]
     ok('setInterval(' not in blk and 'requestAnimationFrame(' not in blk and 'setTimeout(' not in blk, 'no new per-frame or timed work')
     ok(len(logs) == 0, 'no console errors', logs[:5])
     b.close()
