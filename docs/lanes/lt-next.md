@@ -20,4 +20,4 @@ Plan: docs/latency-build.md (status table at the top). Research: docs/research-e
 - Exports must not change: `tools/engine-tests/export_same.py` (Fractals Kick -19.05560 dB fb577dd5202b, Bass -35.48685 dB 392ec52590c7 at master -10 dB).
 - Push to the old repo name audio-lab-beta (the proxy refuses Audio-Lab-Pro-Alpha in scheduled runs).
 - Short log entry, short notification; artifact and project doc once a day at most (first release after 20:00 Brussels).
-- End of run: fire own scheduled task again with text 'next step' (Q2), at most 8 runs a day.
+- Never fire this task or any other (the user's pace rule, 28 Nov 22:20 Brussels): each lane starts on its own schedule.
