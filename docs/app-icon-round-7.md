@@ -132,3 +132,10 @@ Regenerate: `python3 render7.py && python3 build_page.py` (Python 3 with numpy, 
 - Apple Human Interface Guidelines, App icons: https://developer.apple.com/design/human-interface-guidelines/app-icons
 - Smashing Magazine, Easy steps to better logo design: https://www.smashingmagazine.com/2016/05/easy-steps-to-better-logo-design/
 - Font Awesome, Designing icons, simplification of form: https://blog.fontawesome.com/designing-icons-simplification-of-form/
+
+## The user's notes on round 7 (28 November 2026, 20:33 Brussels): round 8 (IC12, Fable)
+
+The user: "The only one from round 7 I like is S3 for a small logo. I do like it. Let's have a few more variations of that. And I like the previous picks I picked much more than these new ones. So let's stay with these older ones and make some variations that are much closer. I don't like these blurred rings. I don't like that."
+- Kept: **S3** as the small icon: a few close variations of it.
+- The big icon goes back to the earlier picks: **E6c** (globe with two axes), **E6d** (magnetosphere), **E6e** (Moon on its orbit) from round 6, with M5d (the Earth and the Moon) and K5a behind them. Variations must stay **much closer** to those originals: small changes only.
+- **No blurred rings** (no soft, blurred or glowing translucent bands); crisp lines and bands.
