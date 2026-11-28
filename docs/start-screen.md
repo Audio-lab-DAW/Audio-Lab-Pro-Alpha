@@ -354,3 +354,8 @@ The user: "For the start screen, they're all good, except for the PH4 fractal on
 `Start screen final: all except PH4`, and a new PH4:
 - Lane Q builds the final random set from round 4 (WS-0d) now (step WS-2), no more pick rounds.
 - **New PH4**, designed by lane Q in the same step: a real, recognisable fractal, for example a slow, smooth zoom into the Mandelbrot set's boundary (or a Julia set) drawn in the start screen's style; if a scan is used, it moves at an even speed. Mathematically correct, light on CPU (render progressively or from a small precomputed tile set; no per-frame cost when the start screen is closed), a Reduce motion still frame. The user does not need to pick it again; if it cannot be made light enough, leave PH4 out of the set and say so.
+
+## Added by the user (28 November 2026, 20:52 Brussels): step WS-3, after WS-2
+
+The user: "On the start screen, let's also have the old hydrogen atom as well. I like both of them. Let's also have the old plucked string as well, and the old drumhead as well. Just include them. We do still miss one blue one, so we have all the different dipoles, but maybe we need one more scientific, something mathematical, like all the other ones, just as an extra. And then we'll be finished. Put them all in one."
+- **WS-3** (lane Q, one step right after WS-2): add the round 3 versions of **N4 hydrogen atom**, **N2 plucked string** and **N1 drumhead** next to their reworked round 4 versions (both stay in the random set), and **one new blue drawing**: something mathematical in the same scientific style (for example a Lissajous surface, a rose curve family, a Weierstrass function or a Hopf fibration), correct, light on CPU, a Reduce motion still frame. No pick round; then 'start screen complete'.
