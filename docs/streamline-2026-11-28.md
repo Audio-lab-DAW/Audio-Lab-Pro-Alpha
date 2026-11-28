@@ -33,3 +33,12 @@ The user: "Let's release a version on GitHub when all the important processes ar
 ## More from the user (28 November 2026, 21:36 Brussels)
 - **Push 1 waits:** "When it comes to the Push 1, let's do that later together." Lane C builds no more Push 1 or controller steps this week; the user does them together with a task next week.
 - **X2 yes:** where two steps are small, do both in one run (fewer runs, each reading CLAUDE.md, the plan doc and index.html only once). Each still gets its own release and log line.
+
+## The scheduling chat's choices (the user, 21:39 Brussels: "decide yourself what is actually important; if something is almost done, implement it anyway")
+- **X1 native engine (NB):** this week port only the most-used devices: about 10 effects (EQ, Compressor, Limiter, Filter, Delay, Reverb, Saturation or Drive, Ducker, Gate, Utility/Gain) and 5 instruments (Kick, Psy Bass, Acid, al-poly or Analog, Sampler/Drum kit), plus VST3 hosting; the rest next week. Close in level and character, not bit for bit.
+- **X3 ideas (D):** finish and release what is built or almost built (NI-31, NI-7b, NI-10a and the step in hand), then log 'ideas paused for next week'.
+- **X4 extensions (H):** release what is built (XT-DL4 with the wsStart id fix, DL5), then log 'extensions paused for next week'. Own themes and colour files (EX2) next week too.
+- **X5 features (C):** finish the kick and bass lab (F18) and at most the next two starred cards that are already started; Push 1 and controllers next week with the user; then log 'features paused for next week'.
+- **X6 comfort modes (P):** finish the step in hand (CF-2), then 'comfort modes paused for next week'.
+- **Kept to the end this week:** design round 2 (A), settings (B), instruments and meters (E), menus and dialogs (F), devices (I), live playing (J), mixing with Dual Path Latency (K), built-in sound improvements (L), sound quality (N), view engine (O), start screen with WS-3 (Q), themes (S), the icon (IC14), About Design and Sound engine (AB2), the faster gate (GT1).
+- Any lane: a step that is almost done (built and tested) is released even if its area is paused.
