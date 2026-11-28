@@ -162,3 +162,16 @@ The user: "Let's just do it by layout. It doesn't have to be pixel by pixel."
 - Screenshot checks no longer compare pixel for pixel. They check layout: every control with a stable id is present, visible and inside its panel; nothing overlaps or is clipped; text fits and is readable (contrast); the expected colours and theme tokens are used; Dark and Light both pass. A tolerant image diff may still flag a large visual change for a human look, but it never fails the gate on its own.
 - Lanes no longer re-save reference screenshots for small design changes.
 - **Done in task WS-F (lane Q):** the song is in `tools/test-songs/` (project, `fractals.json`, ten vocal FLACs). The browser tests serve it next to the page (`alsong(...)` around their `https://app.test/**` route, `tools/test-songs/alsong.py`); the Electron tests give it as `window.AL_TEST_SONGS` (`alsong.js`). A new test that opens the Fractals song needs one of the two.
+
+## The light gate (the user, 28 November 2026, 21:49 Brussels)
+
+The user: "Let's have very quick and simple release checks. If there are bugs in the future, I will tell you which ones and we'll fix them together. It's not crucial that everything works absolutely perfect. Speed is still a priority, but keep it reasonably safe."
+
+What blocks a promotion (about 15 minutes, parallel):
+1. **Lint:** no duplicate top-level names or ids, the file parses.
+2. **Start-up smoke:** the Electron app starts and plays with no console errors, in 3 scenarios (no MIDI, a keyboard, Push 1 loopback), 20 s each.
+3. **Windows:** Settings, About, the update window and the start screen open without errors.
+4. **Save and reopen:** a test song saves, reopens and plays.
+5. **Export:** the test song exports without silence, NaN or clipping, and two exports in a row are byte-identical.
+
+Only a WARNING, never a block: the bit-for-bit comparison with the previous release (R4; it changes on purpose with sound steps), the full UI test suite (run once a night, failures logged as 'task RG' notes for the lanes), the 14-scenario MIDI run, frame times, layout checks. GT1 builds the workflow this way.
