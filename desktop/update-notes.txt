@@ -84,3 +84,4 @@ App icon (v0.325): Earth and Moon (G3) is the new app icon with a small version 
 About's Design page has a new section: the whole window and the splash in real builds from v0.115 to today, and how each design round changed the look (v0.326).
 Lighter playback (v0.327): an instrument track now rests between its notes, not only between its clips, so busy songs play with less load.
 Safe mode (v0.328): Restart, Restart in safe mode…, or hold Shift while AudioLab starts: it starts as it came, deleting nothing. Workshop, What is changed: every customisation in one list, each with ✕, and a reset you can undo.
+Hi-Fi grains (v0.329): the Sampler's Grains mode, Emit and Vector Grain read pitched grains with a cleaner method when Hi-Fi is on.

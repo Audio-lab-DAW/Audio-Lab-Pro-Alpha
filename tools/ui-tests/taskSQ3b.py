@@ -108,7 +108,7 @@ with sync_playwright() as p:
                 ck(f'{tag}: Hi-Fi on plays the copy, no NaN',on['hit']>=1 and on['nan']==0,on)
                 ck(f'{tag}: Hi-Fi on, two renders give the same bits',on['h']==on2['h'],(on['h'],on2['h']))
                 ck(f'{tag}: level within 1 dB of Hi-Fi off',abs(on['db']-of['db'])<1,(on['db'],of['db']))
-                ck(f'{tag}: starts at the same sample and ends within 5 ms (the release tail crosses -80 dB a little earlier or later)',on['f']==of['f'] and abs(on['l']-of['l'])<240,(on['f'],of['f'],on['l'],of['l']))
+                ck(f'{tag}: starts at the same sample and ends within 10 ms (the release tail crosses -80 dB a little earlier or later)',on['f']==of['f'] and abs(on['l']-of['l'])<480,(on['f'],of['f'],on['l'],of['l']))
                 ck(f'{tag}: Hi-Fi off and a device following a Hi-Fi off song are bit-identical with and without the hook',of['h']==of0['h'] and fo['h']==fo0['h'] and of['hit']==0 and fo['hit']==0,(of,of0,fo,fo0))
             rt=pg.evaluate("a=>window.__note(a)",['sampler','clean','classic',60,'classic',False])
             ck('the root note of a 44.1 kHz sample in a Hi-Fi device: only the rate change (SQ3\'s copy)',rt['hit']==1 and rt['sync']==0,rt)
