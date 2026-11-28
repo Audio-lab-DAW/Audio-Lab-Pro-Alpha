@@ -7354,7 +7354,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.339',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.340',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -28187,6 +28187,105 @@ const WSR4=(function(){var PI=Math.PI,TAU=PI*2,RG={};
  R4.BAND.phFrac=.86;R4.STILL.phFrac=.4;R4.NAME.phFrac='Mandelbrot zoom';
  R4.FRAC={F:FR,LAM:LAM,ZEND:ZEND,RATE:RATE,lvNew:lvNew,lvRows:lvRows};
 })(WSR4);
+/* ---- task WS-3 (lane Q): round 3's drum head, plucked string and hydrogen atom beside the reworked ones, and the blue rose curves ---- */
+(function(R4){var U=R4.U,PI=Math.PI,TAU=PI*2,K=U.K,dot=U.dot,lab=U.lab,rgba=U.rgba,mix=U.mix,ease=U.ease,step=U.step;
+ R4.PAL.drum3={g:'#18220a',bg:'#080a05',e:'#040503',ink:'#f6ffe8',a:'#aadc50',b:'#d6f596',d:'#ffd23a',p:'#d9f2a8',m:'#93a57f',n:'#80916e',L:'170,220,80',T:'214,245,150',O:'255,210,58'};
+ R4.PAL.string3={g:'#151b2a',bg:'#07080c',e:'#040407',ink:'#f1f4fb',a:'#9fb6dc',b:'#e0e8f6',d:'#ffc43c',p:'#ccd8ee',m:'#8c93a6',n:'#7b8193',L:'150,175,215',T:'224,232,246',O:'255,196,60'};
+ R4.PAL.hydro3={g:'#14123a',bg:'#07070f',e:'#040408',ink:'#f0eeff',a:'#786eff',b:'#b4a8ff',d:'#ffc43c',p:'#cfc8ff',m:'#8d89b8',n:'#7b77a3',L:'120,110,255',T:'180,170,255',O:'255,196,60'};
+ /* N1 a drum head. A round membrane held at its rim moves in modes J_m(j_mn r) cos(m theta): m still lines across the middle and n still circles (amber, dashed).
+    Their pitches are not harmonics: 1, 1.59, 2.14, 2.30, 2.65, 2.92 times the lowest (the zeros of the Bessel functions), which is why a drum has no clear note.
+    Six modes, 9 s each, moving at their true ratios. */
+ var DM=[[0,1,2.4048],[1,1,3.8317],[2,1,5.1356],[0,2,5.5201],[3,1,6.3802],[1,2,7.0156]],DZ={0:[2.4048,5.5201],1:[3.8317,7.0156],2:[5.1356],3:[6.3802]};
+ function bj(m,x){var s=0,i,n=40;for(i=0;i<n;i++){var ta=(i+.5)*PI/n;s+=Math.cos(m*ta-x*Math.sin(ta))}return s/n}
+ R4.FN.drum3=function(c,w,h,t,P,d){var cx=w/2,cy=h*.345+6,k=K(w),rho=Math.min(w*.28,h*.38),sq=.42,NR=10,NS=48,T=9,q=Math.floor(t/T),u=t-q*T,mi=((q%6)+6)%6,M=DM[mi],m=M[0],i,j;
+  if(d.mi!==mi){d.mi=mi;d.J=[];var mx=0;for(i=0;i<=NR;i++){var v=bj(m,M[2]*i/NR);d.J.push(v)}for(i=0;i<=200;i++)mx=Math.max(mx,Math.abs(bj(m,M[2]*i/200)));for(i=0;i<=NR;i++)d.J[i]/=mx;d.J[NR]=0}
+  var env=ease(u/1)*ease((T-u)/1),A=40*k*env*Math.cos(TAU*.42*M[2]/2.4048*t),cm=[],ct=[],sn=[];for(j=0;j<=NS;j++){var th=TAU*j/NS;cm.push(Math.cos(m*th));ct.push(Math.cos(th));sn.push(Math.sin(th))}
+  function PX(i,j){return cx+rho*i/NR*ct[j]}function PY(i,j){return cy+rho*i/NR*sn[j]*sq-A*d.J[i]*cm[j]}
+  var far=new Path2D(),near=new Path2D();for(i=1;i<NR;i++){near.moveTo(PX(i,0),PY(i,0));for(j=1;j<=NS/2;j++)near.lineTo(PX(i,j),PY(i,j));far.moveTo(PX(i,NS/2),PY(i,NS/2));for(j=NS/2+1;j<=NS;j++)far.lineTo(PX(i,j),PY(i,j))}
+  for(j=0;j<NS;j+=2){var pp=j>0&&j<NS/2?near:far;pp.moveTo(PX(0,j),PY(0,j));for(i=1;i<=NR;i++)pp.lineTo(PX(i,j),PY(i,j))}
+  c.lineWidth=1;c.lineJoin='round';c.strokeStyle=rgba(P.L,.2);c.stroke(far);c.strokeStyle=rgba(P.L,.5);c.stroke(near);
+  c.strokeStyle=rgba(P.L,.7);c.lineWidth=1.3;c.beginPath();c.ellipse(cx,cy,rho,rho*sq,0,0,TAU);c.stroke();c.lineWidth=1;
+  /* the still lines of this mode, on the resting plane */
+  c.setLineDash([2,3]);c.strokeStyle=rgba(P.O,.6*env);c.beginPath();for(j=0;j<m;j++){var a=(PI/2+j*PI)/m;c.moveTo(cx-rho*Math.cos(a),cy-rho*Math.sin(a)*sq);c.lineTo(cx+rho*Math.cos(a),cy+rho*Math.sin(a)*sq)}
+  if(M[1]===2){var rn=DZ[m][0]/M[2]*rho;c.moveTo(cx+rn,cy);c.ellipse(cx,cy,rn,rn*sq,0,0,TAU)}c.stroke();c.setLineDash([]);
+  lab(c,w,'MODE ('+m+','+M[1]+')',cx-rho,cy-rho*sq-22*k,'left',rgba(P.O,.6+.3*env));lab(c,w,(M[2]/2.4048).toFixed(2)+' × LOWEST',cx+rho,cy-rho*sq-22*k,'right',rgba(P.O,.6+.3*env))};
+ R4.BAND.drum3=.82;
+ /* N2 a plucked string. Pull a string aside at one point and let go: the corner splits in two and runs both ways (d'Alembert), which is the same as the sum of the
+    string's harmonics with b_n = 2 sin(n pi p) / (n^2 pi^2 p (1 - p)) for a pluck at the fraction p. Pluck at 1/3 and every third harmonic is missing; at 1/2 all the
+    even ones. The high harmonics die first, so the corners round off into the fundamental. Bars: the harmonics 1 to 16 as they ring. A new pluck every 9 s. */
+ var PL=[[1/5,'1/5'],[1/2,'1/2'],[1/3,'1/3'],[1/8,'1/8']],SNH=24,SNJ=200;
+ R4.FN.string3=function(c,w,h,t,P,d){var cx=w/2,cy=h*.345-6,k=K(w),E=d.ext||w*.5,wide=E>w*.6,xl=wide?cx-E*.8:w*.07,xr=wide?cx+E*.8:w*.93,Ln=xr-xl,H=36,T=9,q=Math.floor(t/T),u=t-q*T,pi=((q%4)+4)%4,p=PL[pi][0],pp=PL[((pi+3)%4)][0],n,j,PRE=.9;
+  if(!d.S){d.S=new Float32Array((SNH+1)*(SNJ+1));for(n=1;n<=SNH;n++)for(j=0;j<=SNJ;j++)d.S[n*(SNJ+1)+j]=Math.sin(n*PI*j/SNJ)}
+  function bn(n,pv){return 2*Math.sin(n*PI*pv)/(n*n*PI*PI*pv*(1-pv))}
+  function amp(n,pv,tau){return bn(n,pv)*Math.cos(n*TAU*.55*tau)*Math.exp(-tau*(.1+.022*n*n))}
+  var e=ease(u/PRE),tau=Math.max(0,u-PRE),y=new Float32Array(SNJ+1),cf=[];
+  /* while the finger pulls (0.9 s) the old ringing fades and the string is drawn aside; then it is let go */
+  for(n=1;n<=SNH;n++){var a=u<PRE?amp(n,pp,T-PRE+u)*(1-e)+bn(n,p)*e:amp(n,p,tau);cf[n]=a;var o=n*(SNJ+1);for(j=0;j<=SNJ;j++)y[j]+=a*d.S[o+j]}
+  c.lineWidth=1;c.lineJoin='round';
+  /* the two extreme shapes of the ideal motion, faintly: the pluck and its mirror image half a period later */
+  var xp=xl+Ln*p;c.setLineDash([2,4]);c.strokeStyle=rgba(P.L,.2);c.beginPath();c.moveTo(xl,cy);c.lineTo(xp,cy-H);c.lineTo(xr,cy);c.lineTo(xr-Ln*p,cy+H);c.closePath();c.stroke();c.setLineDash([]);
+  c.strokeStyle=rgba(P.L,.2);c.beginPath();c.moveTo(xl-10*k,cy+.5);c.lineTo(xr+10*k,cy+.5);c.stroke();
+  c.strokeStyle=rgba(P.T,.95);c.lineWidth=1.6;c.beginPath();for(j=0;j<=SNJ;j++){var x=xl+Ln*j/SNJ;j?c.lineTo(x,cy-y[j]*H):c.moveTo(x,cy)}c.stroke();c.lineWidth=1;
+  c.strokeStyle=rgba(P.L,.7);c.beginPath();c.moveTo(xl,cy-9*k);c.lineTo(xl,cy+9*k);c.moveTo(xr,cy-9*k);c.lineTo(xr,cy+9*k);c.stroke();dot(c,xl,cy,2*k,rgba(P.L,.9));dot(c,xr,cy,2*k,rgba(P.L,.9));
+  /* the finger */
+  var fy=cy-y[Math.round(p*SNJ)]*H;if(u<PRE){dot(c,xp,fy,2.6*k,rgba(P.O,.95));c.strokeStyle=rgba(P.O,.6);c.beginPath();c.moveTo(xp,fy-5*k);c.lineTo(xp,fy-15*k);c.stroke()}
+  lab(c,w,'PLUCKED AT '+PL[pi][1],xp,cy-H-12*k,p>.4?'center':'left',rgba(P.O,.85));
+  /* the harmonics as they ring */
+  var bx=cx-8*9.5*k,by=cy+H+34*k;c.strokeStyle=rgba(P.L,.3);c.beginPath();c.moveTo(bx,by+.5);c.lineTo(bx+17*9.5*k,by+.5);c.stroke();c.lineWidth=2;c.strokeStyle=rgba(P.O,.9);c.beginPath();
+  for(n=1;n<=16;n++){var en=u<PRE?Math.abs(bn(n,pp))*Math.exp(-(T-PRE+u)*(.1+.022*n*n))*(1-e)+Math.abs(bn(n,p))*e:Math.abs(bn(n,p))*Math.exp(-tau*(.1+.022*n*n)),hh=Math.sqrt(en/1.3)*26*k,xx=Math.round(bx+n*9.5*k);if(hh>.7){c.moveTo(xx,by);c.lineTo(xx,by-hh)}}c.stroke();c.lineWidth=1;
+  lab(c,w,'HARMONICS 1 TO 16',bx-8*k,by-8*k,'right',rgba(P.L,.7))};
+ R4.BAND.string3=.9;
+ /* N4 the hydrogen atom. Where the electron is likely to be found: 1400 dots drawn from |psi|^2 in a plane through the nucleus, for the states 2p, 3d, 3p, 4d, 4f, 4p
+    (m = 0). These are the atom's standing waves, with still surfaces like a drum's; the two tints are the two signs of psi. The dots wander by a Metropolis random
+    walk, so they re-settle when the state changes (every 9 s). The bar shows the scale in Bohr radii (0.0529 nm). */
+ var HS=[[2,1,'2P',10,5],[3,2,'3D',21,10],[3,1,'3P',24,10],[4,2,'4D',36,20],[4,3,'4F',33,20],[4,1,'4P',40,20]];
+ function psi(s,x,z){var r=Math.sqrt(x*x+z*z)+1e-9,ct=z/r,n=s[0],l=s[1],R=n===2?r*Math.exp(-r/2):n===3?(l===2?r*r:r*(6-r))*Math.exp(-r/3):(l===3?r*r*r:l===2?r*r*(12-r):r*(80-20*r+r*r))*Math.exp(-r/4);return R*(l===1?ct:l===2?3*ct*ct-1:ct*(5*ct*ct-3))}
+ R4.FN.hydro3=function(c,w,h,t,P,d){var cx=w/2,cy=h*.345,k=K(w),RP=Math.min(w*.17,h*.225),NP=1400,T=9,q=Math.floor(t/T),u=t-q*T,si=((q%6)+6)%6,S=HS[si],Sp=HS[(si+5)%6],dt=step(d,t),i,rv=Sp[3]+(S[3]-Sp[3])*ease(u/1.6);
+  if(!d.x||dt<0){d.x=new Float32Array(NP);d.z=new Float32Array(NP);d.p=new Float32Array(NP);d.sg=new Int8Array(NP);d.si=si;var mx=0,a,b;for(a=0;a<60;a++)for(b=0;b<60;b++){var v=psi(S,(a/30-1)*S[3],(b/30-1)*S[3]);mx=Math.max(mx,v*v)}
+   for(i=0;i<NP;){var x=(Math.random()*2-1)*S[3],z=(Math.random()*2-1)*S[3],pv=psi(S,x,z);if(pv*pv>Math.random()*mx*1.15){d.x[i]=x;d.z[i]=z;d.p[i]=pv*pv;d.sg[i]=pv<0?-1:1;i++}}d.k=0;rv=S[3]}
+  else if(dt>0){if(d.si!==si){d.si=si;for(i=0;i<NP;i++){var p0=psi(S,d.x[i],d.z[i]);d.p[i]=p0*p0;d.sg[i]=p0<0?-1:1}}
+   /* Metropolis: a few hundred walkers try a step each frame; right after a change all of them, with longer steps */
+   var hot=u<2.6,sgm=S[3]*(hot?.085:.04),n=hot?NP:NP/5|0;for(var m=0;m<n;m++){i=d.k=(d.k+1)%NP;var x2=d.x[i]+(Math.random()*2-1)*sgm,z2=d.z[i]+(Math.random()*2-1)*sgm,p2=psi(S,x2,z2),pq=p2*p2;if(pq>=d.p[i]||pq>Math.random()*d.p[i]){d.x[i]=x2;d.z[i]=z2;d.p[i]=pq;d.sg[i]=p2<0?-1:1}}}
+  var sc=RP/rv,zz=Math.max(1,1.3*k);
+  c.lineWidth=1;c.setLineDash([3,5]);c.strokeStyle=rgba(P.L,.2);c.beginPath();c.moveTo(cx+.5,cy-RP*1.08);c.lineTo(cx+.5,cy+RP*1.08);c.stroke();c.setLineDash([]);
+  c.fillStyle=rgba(P.T,.85);for(i=0;i<NP;i++)if(d.sg[i]>0)c.fillRect(cx+d.x[i]*sc-zz/2,cy-d.z[i]*sc-zz/2,zz,zz);
+  c.fillStyle=rgba(mix(P.L,P.T,.15),.85);for(i=0;i<NP;i++)if(d.sg[i]<0)c.fillRect(cx+d.x[i]*sc-zz/2,cy-d.z[i]*sc-zz/2,zz,zz);
+  dot(c,cx,cy,2.2*k,rgba(P.O,.95));
+  var bl=S[4]*sc,bx=cx+RP*1.25,by=cy+RP*.9;c.strokeStyle=rgba(P.O,.85);c.beginPath();c.moveTo(bx,by);c.lineTo(bx+bl,by);c.moveTo(bx,by-3*k);c.lineTo(bx,by+3*k);c.moveTo(bx+bl,by-3*k);c.lineTo(bx+bl,by+3*k);c.stroke();lab(c,w,S[4]+' BOHR RADII',bx,by-10*k,'left',rgba(P.O,.85));
+  lab(c,w,'HYDROGEN  '+S[2],cx-RP*1.25,cy-RP*.9,'right',rgba(P.O,.9));lab(c,w,'N '+S[0]+'  L '+S[1]+'  M 0',cx-RP*1.25,cy-RP*.9+14*k,'right',rgba(P.L,.75));lab(c,w,'Z',cx+8*k,cy-RP*1.02,'left',rgba(P.L,.7))};
+ R4.BAND.hydro3=.9;
+ /* N7 rose curves, blue. r = cos(k theta) with k = n/d drawn as a point that goes round while its distance from the centre is cos(k theta); on the right the same
+    cos(k theta) against theta, which is the distance read off as the point turns. The curve closes after theta = d pi when n d is odd (n petals) and after 2 d pi when
+    n d is even (2 n petals): 5/2 gives ten petals after 4 pi, 7/3 seven petals after 3 pi. Seven values of k, 11 s each, traced at an even rate in theta. */
+ var RK=[[5,2],[3,1],[2,1],[7,3],[4,3],[7,2],[5,4]];
+ R4.PAL.rose={g:'#0c1a3e',bg:'#050810',e:'#030409',ink:'#eaf1ff',a:'#4a86ff',b:'#9cc2ff',d:'#ffc43c',p:'#c3d8ff',m:'#8695b8',n:'#7583a6',L:'74,134,255',T:'156,194,255',O:'255,196,60'};
+ R4.FN.rose=function(c,w,h,t,P,d){var cx=w/2,cy=h*.345,k=K(w),E=d.ext||w*.5,wide=E>w*.6,Rr=Math.min(w*.17,h*.235),T=11,TR=7,q=Math.floor(t/T),u=t-q*T,
+  S=RK[((q%RK.length)+RK.length)%RK.length],n=S[0],dn=S[1],kk=n/dn,odd=(n*dn)%2===1,per=PI*dn*(odd?1:2),pet=odd?n:2*n,
+  fa=Math.max(0,Math.min(1,u/.6,(T-u)/.6)),th=per*Math.min(1,u/TR),i,N,x,y,r,gx0=cx+Rr*1.5,gw=Math.max(60,Math.min(E*.8,Rr*4.2)),gy=cy,ga=Rr*.9;
+  if(d.q!==q||d.Rr!==Rr){var pp=new Path2D();N=Math.ceil(per/.012);for(i=0;i<=N;i++){var a=per*i/N;r=Math.cos(kk*a);x=cx+Rr*r*Math.cos(a);y=cy-Rr*r*Math.sin(a);i?pp.lineTo(x,y):pp.moveTo(x,y)}d.q=q;d.Rr=Rr;d.path=pp}
+  c.save();c.globalAlpha=fa;c.lineJoin='round';c.lineCap='round';
+  c.strokeStyle=rgba(P.L,.2);c.lineWidth=.9*k;c.beginPath();c.arc(cx,cy,Rr,0,TAU);c.stroke();
+  c.beginPath();c.moveTo(cx-Rr*1.12,cy);c.lineTo(cx+Rr*1.12,cy);c.moveTo(cx,cy-Rr*1.12);c.lineTo(cx,cy+Rr*1.12);c.stroke();
+  c.strokeStyle=rgba(P.L,.26);c.lineWidth=1*k;c.stroke(d.path);
+  N=Math.max(2,Math.ceil(th/.012));c.strokeStyle=rgba(P.T,.9);c.lineWidth=1.7*k;c.beginPath();
+  for(i=0;i<=N;i++){var b=th*i/N;r=Math.cos(kk*b);x=cx+Rr*r*Math.cos(b);y=cy-Rr*r*Math.sin(b);i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
+  r=Math.cos(kk*th);x=cx+Rr*r*Math.cos(th);y=cy-Rr*r*Math.sin(th);
+  c.strokeStyle=rgba(P.O,.55);c.lineWidth=1*k;c.setLineDash([3*k,3*k]);c.beginPath();c.moveTo(cx,cy);c.lineTo(x,y);c.stroke();c.setLineDash([]);
+  dot(c,x,y,3.2*k,rgba(P.O,.95));
+  if(wide){c.strokeStyle=rgba(P.L,.22);c.lineWidth=.9*k;c.beginPath();c.moveTo(gx0,gy);c.lineTo(gx0+gw,gy);c.moveTo(gx0,gy-ga*1.1);c.lineTo(gx0,gy+ga*1.1);c.stroke();
+   c.strokeStyle=rgba(P.T,.85);c.lineWidth=1.5*k;c.beginPath();N=Math.max(2,Math.ceil(gw/2));var nn=Math.max(2,Math.ceil(N*th/per));
+   for(i=0;i<=nn;i++){var g=th*i/nn;x=gx0+gw*g/per;y=gy-ga*Math.cos(kk*g);i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
+   x=gx0+gw*th/per;y=gy-ga*Math.cos(kk*th);dot(c,x,y,3*k,rgba(P.O,.95));
+   lab(c,w,'COS(Kθ)',gx0,gy+ga*1.22,'left',rgba(P.L,.7));lab(c,w,'θ = '+(per/PI)+'π',gx0+gw,gy+ga*.35,'right',rgba(P.L,.6))}
+  lab(c,w,'ROSE  R = COS(Kθ)',cx-Rr*1.25,cy-Rr*.55,'right',rgba(P.O,.9));
+  lab(c,w,'K '+n+(dn>1?' / '+dn:'')+'   PETALS '+pet,cx-Rr*1.25,cy-Rr*.55+14*k,'right',rgba(P.L,.75));
+  lab(c,w,'θ = '+(th/PI).toFixed(2)+'π',cx-Rr*1.25,cy-Rr*.55+28*k,'right',rgba(P.L,.6));
+  c.restore();U.fadeName(c,w,h)};
+ R4.BAND.rose=.9;R4.STILL.rose=8.6;
+
+ R4.WIDE.string3=1;R4.NAME.drum3='Drum head, first version';R4.NAME.string3='Plucked string, first version';R4.NAME.hydro3='Hydrogen atom, first version';R4.NAME.rose='Rose curves';
+ ['drum3','string3','hydro3','rose'].forEach(function(k){R4.SET.splice(R4.SET.indexOf(k==='drum3'?'drum':k==='string3'?'string':k==='hydro3'?'hydro':'light')+1,0,k)});
+})(WSR4);
 const WS={on:false,el:null,kind:null,sel:0,items:[],raf:0,hand:null,last:0,pend:false,auto:false,fresh:false,enter:false,still:true,dur:1000,F:null,d:{},t0:0,off:0,
   SET:WSR4.SET.slice(),
   BAND:Object.assign({moons:.8,interf:.8,liss:.56,trap:.78},WSR4.BAND),
@@ -28391,7 +28490,7 @@ Object.assign(WS_HOOKS,{
   /* WS-1b, for lane B: both start screen rows in the S4 shape; 'wsDraw' is a list (UI.wsDraw, missing = all on), shown as the
      expanding 'Start screen drawings…' line under the start screen's row (a little hidden, as the user asked); not pushed into STT */
   settingsRows:null,drawings:()=>wsDrawOn(),setDrawings:L=>wsDrawSet(L)});
-WS_HOOKS.settingsRows=[WS_HOOKS.row,{id:'wsDraw',l:'Start screen drawings',pg:'general',b:'Help while you work',sc:'app',k:'UI.wsDraw',c:'#wsDraw',t:'list',d:null,o:WS.SET.map(k=>[k,WS.NAME[k]]),h:'Which drawings the start screen picks from at random. At least one stays on. Default: all on.',w:'start screen drawings pictures dipole aurora radiation belt moons interference lorenz phase poincare mandelbrot fractal lissajous trappist fourier harmonic gibbs drum string mach hydrogen atom gravitational light wave random'}];
+WS_HOOKS.settingsRows=[WS_HOOKS.row,{id:'wsDraw',l:'Start screen drawings',pg:'general',b:'Help while you work',sc:'app',k:'UI.wsDraw',c:'#wsDraw',t:'list',d:null,o:WS.SET.map(k=>[k,WS.NAME[k]]),h:'Which drawings the start screen picks from at random. At least one stays on. Default: all on.',w:'start screen drawings pictures rose curves petals dipole aurora radiation belt moons interference lorenz phase poincare mandelbrot fractal lissajous trappist fourier harmonic gibbs drum string mach hydrogen atom gravitational light wave random'}];
 /* ===================== end of task WS-1 (lane Q) ===================== */
 /* ===== v0.304: display-first devices, step 3 (task DV-3): On the picture, and the Pro EQ =====
    docs/devices-display-first.md sections 7 and 10 (the user's pick DD3 for the Pro EQ).

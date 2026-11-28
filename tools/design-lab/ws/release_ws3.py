@@ -15,10 +15,7 @@ s = s.replace("const VERSION='%s'" % m[0], "const VERSION='%s'" % V, 1); open('i
 subprocess.run(['node', 'desktop/scripts/sync-app.js'], check=True)
 def rw(p, f):
     t0 = open(p, encoding='utf-8').read(); t = f(t0); assert t != t0, p; open(p, 'w', encoding='utf-8').write(t)
-rw('desktop/update-notes.txt', lambda t: t.rstrip('
-') + '
-' + f"Start screen (v{V}): 26 science drawings: the first drum head, plucked string and hydrogen atom are back beside the new ones, and a blue one, rose curves.
-")
+rw('desktop/update-notes.txt', lambda t: t.rstrip('\n') + '\n' + f"Start screen (v{V}): 26 science drawings: the first drum head, plucked string and hydrogen atom are back beside the new ones, and a blue one, rose curves.\n")
 def dev(t):
     L = t.split('\n'); i = [k for k, x in enumerate(L) if x.startswith('- Task WS-1 with WS-1b (start screen build, lane Q')]; assert len(i) == 1
     L.insert(i[0] + 1, f"- Task WS-3 (the start screen's last drawings, lane Q, the user's 28 Nov 20:52 addition): **done**, v{V}. Round 3's drum head, plucked string and hydrogen atom kept beside the reworked ones, and a new blue drawing, rose curves r = cos(k theta); 26 in the random set and in Settings. Start screen complete.")

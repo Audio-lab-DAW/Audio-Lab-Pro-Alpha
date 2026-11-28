@@ -95,3 +95,4 @@ Advanced right-click (v0.334): right-click a control for "Hide the Loop button" 
 Smaller app (v0.336): the Fractals test song and its vocal samples are no longer inside the app (2.25 MB less); the app ships no song.
 Start screen (v0.337): 22 science drawings at random, among them a new Mandelbrot zoom; choose them in Settings, General, Start screen drawings.
 Kick and bass lab (v0.338): new row with the bass line's own key, how long the bass rings into the kick's tail, and whether the two cancel each other under 120 Hz.
+Start screen (v0.340): 26 science drawings: the first drum head, plucked string and hydrogen atom are back beside the new ones, and a blue one, rose curves.

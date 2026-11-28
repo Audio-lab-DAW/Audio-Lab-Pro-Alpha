@@ -7560,3 +7560,9 @@ Eleventh step of the settings rebuild (`docs/settings-round-1.md`, S11, depends 
 
 ### What is left
 S12 (the signal path read-out with the light, with the marks for what the browser cannot see) next, then S13 (safe volume: the device's own volume synced both ways through the desktop helper on macOS and Windows, ceiling, lock, 20 % for a new device, the 1.5 s fade only for new and returning devices, stop and ask on unplug U1), then S14 to S19. Not done here and left on purpose: a smaller buffer as part of the Recording setup (lane J's Playing buffer covers armed tracks, and a buffer change restarts the engine, which is not instant). The hardware check with the real Gryphon and AMS-24 on the user's Mac (device names) is still open. Performance and the Glass block stay with the glass chain (G4).
+
+## 28 November 2026, task WS-3 (lane Q): start screen complete, v0.340
+The user (28 Nov, 20:52 Brussels): the old hydrogen atom, plucked string and drum head too, and one more blue mathematical drawing.
+- **26 drawings:** the 22 of WS-2, plus `drum3`, `string3`, `hydro3` (round 3's code, own palettes, named "... first version") and `rose` (rose curves r = cos(k theta), k = 5/2, 3, 2, 7/3, 4/3, 7/2, 5/4; the point, the curve closing after d pi or 2 d pi with n or 2n petals, and cos(k theta) against theta on the right). One block `ws3_edit.py` after WSR4; no other code touched.
+- **Checks:** lint clean; taskWS_2 and taskWS_1b pass with the 26 (every drawing animated and still, no errors); smoke test at release. Audio path not touched.
+- Released at 21:52 UTC; `desktop/app-version.json` untouched. **Start screen complete.**

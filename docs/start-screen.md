@@ -371,3 +371,6 @@ index.html 5.63 MB, no song data in it; the Fractals song is in tools/test-songs
 
 ### Released: v0.337 (WS-2)
 The final set of 22 drawings with the Mandelbrot zoom. Next: WS-3.
+
+### Released: v0.340 (WS-3)
+26 drawings: round 3's drum head, plucked string and hydrogen atom beside the new ones, and the blue rose curves. Start screen complete.
