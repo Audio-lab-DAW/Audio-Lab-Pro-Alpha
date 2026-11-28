@@ -98,7 +98,7 @@ function registerScheme() {
   });
 }
 
-/* ---------- app icon: J3 Dipole Field by default (task IC4; Ocean Yellow before), any picker icon by choice (v0.203) ----------
+/* ---------- app icon: G3 Earth and Moon by default (task IC14; J3 Dipole Field from IC4, Ocean Yellow before), any picker icon by choice (v0.203) ----------
    The choice lives in app-icon.json in the user-data folder. macOS: the Dock icon while the app runs (Finder and Launchpad keep the
    bundle icon, which cannot change without breaking the app's signature). Windows: every window and the taskbar, plus the Start menu
    and desktop shortcuts (an .ico written to the user-data folder). */
@@ -111,9 +111,12 @@ function readIcons() {
 }
 // IC4_ICON (task IC4, 27 Nov 2026): the default became J3 "Dipole Field". A choice saved before IC4 carries no version; if it is the
 // old default (Ocean Yellow) it meant "the default", so it now gives J3. Choices saved from IC4 on carry v: 2 and are kept as they are.
-const IC4_ICON = { def: 'dipole-field' };
+// IC14 (28 Nov 2026): the default is G3 "Earth and Moon" (icons.json default). A user who picked J3 by hand keeps it (saved with v: 2).
+const IC4_ICON = { def: 'earth-moon' };
 function icDef() { return readIcons().default || IC4_ICON.def; }
-function findIcon(id) { for (const g of readIcons().groups || []) for (const ic of g.icons || []) if (ic.id === id) return ic; return null; }
+// IC14: icons the user removed from the picker (round 5) are listed under 'hidden': not shown, but a user who has one chosen keeps it.
+function findIcon(id) { const L = readIcons(); for (const g of L.groups || []) for (const ic of g.icons || []) if (ic.id === id) return ic; for (const ic of L.hidden || []) if (ic.id === id) return ic; return null; }
+function icHidden(id) { return (readIcons().hidden || []).some((ic) => ic.id === id); }
 const iconPrefFile = () => path.join(app.getPath('userData'), 'app-icon.json');
 function savedIcon() {
   try { const j = JSON.parse(fs.readFileSync(iconPrefFile(), 'utf8')), id = j.id; if (!j.v && id === readIcons().previous_default) return icDef(); if (findIcon(id)) return id; } catch (e) { /* none saved */ }
@@ -214,9 +217,11 @@ function updateShortcuts(id) {
   } catch (e) { /* shortcuts keep their icon */ }
 }
 ipcMain.handle('al:app-icons', () => {
-  const L = readIcons();
-  return { default: icDef(), current: curIcon || savedIcon(), base: `${SCHEME}://${HOST}/app-icons/`, platform: process.platform,
-    groups: (L.groups || []).map((g) => ({ key: g.key, name: g.name, icons: (g.icons || []).map((ic) => ({ id: ic.id, name: ic.name, file: ic.file })) })) };
+  const L = readIcons(), cur = curIcon || savedIcon();
+  const groups = (L.groups || []).map((g) => ({ key: g.key, name: g.name, icons: (g.icons || []).map((ic) => ({ id: ic.id, name: ic.name, file: ic.file })) }));
+  // IC14: a removed icon still in use is shown on its own, so the picker marks it and the user can go back to it
+  if (icHidden(cur)) { const ic = findIcon(cur); groups.push({ key: 'kept', name: 'Your icon', icons: [{ id: ic.id, name: ic.name, file: ic.file }] }); }
+  return { default: icDef(), current: cur, base: `${SCHEME}://${HOST}/app-icons/`, platform: process.platform, groups };
 });
 ipcMain.handle('al:set-app-icon', (e, id) => {
   id = String(id || '');

@@ -1,10 +1,46 @@
 {
- "default": "dipole-field",
+ "default": "earth-moon",
  "groups": [
   {
    "key": "dipole",
    "name": "Dipole field",
    "icons": [
+    {
+     "id": "earth-moon",
+     "name": "Earth and Moon",
+     "file": "earth-moon.png",
+     "small": {
+      "16": "small/earth-moon-16.png",
+      "32": "small/earth-moon-32.png",
+      "48": "small/earth-moon-48.png"
+     },
+     "design_code": "G3 P2, small S3a",
+     "added": "IC14"
+    },
+    {
+     "id": "magnetosphere",
+     "name": "Magnetosphere",
+     "file": "magnetosphere.png",
+     "small": {
+      "16": "small/magnetosphere-16.png",
+      "32": "small/magnetosphere-32.png",
+      "48": "small/magnetosphere-48.png"
+     },
+     "design_code": "E6d-1 P2, small S3a",
+     "added": "IC14"
+    },
+    {
+     "id": "globe-axes",
+     "name": "Globe and Axes",
+     "file": "globe-axes.png",
+     "small": {
+      "16": "small/globe-axes-16.png",
+      "32": "small/globe-axes-32.png",
+      "48": "small/globe-axes-48.png"
+     },
+     "design_code": "E6c-3 P2, small S3a",
+     "added": "IC14"
+    },
     {
      "id": "dipole-field",
      "name": "Dipole Field",
@@ -26,29 +62,6 @@
       "48": "small/dipole-field-paper-48.png"
      },
      "design_code": "J3 P8",
-     "added": "IC6"
-    },
-    {
-     "id": "field-orbits",
-     "name": "Field Orbits",
-     "file": "field-orbits.png",
-     "small": {
-      "16": "small/field-orbits-16.png",
-      "32": "small/field-orbits-32.png",
-      "48": "small/field-orbits-48.png"
-     },
-     "design_code": "J4 P2"
-    },
-    {
-     "id": "field-edge",
-     "name": "Field to the Edge",
-     "file": "field-edge.png",
-     "small": {
-      "16": "small/field-edge-16.png",
-      "32": "small/field-edge-32.png",
-      "48": "small/field-edge-48.png"
-     },
-     "design_code": "M3 P2",
      "added": "IC6"
     },
     {
@@ -74,29 +87,6 @@
      },
      "design_code": "M5 P2",
      "added": "IC6"
-    },
-    {
-     "id": "field-depth-paper",
-     "name": "Field Depth, Chart Paper",
-     "file": "field-depth-paper.png",
-     "small": {
-      "16": "small/field-depth-paper-16.png",
-      "32": "small/field-depth-paper-32.png",
-      "48": "small/field-depth-paper-48.png"
-     },
-     "design_code": "M5 P8",
-     "added": "IC6"
-    },
-    {
-     "id": "porthole-field",
-     "name": "Porthole Field",
-     "file": "porthole-field.png",
-     "small": {
-      "16": "small/porthole-field-16.png",
-      "32": "small/porthole-field-32.png",
-      "48": "small/porthole-field-48.png"
-     },
-     "design_code": "J6 P2"
     },
     {
      "id": "measured-field",
@@ -155,18 +145,6 @@
      "design_code": "KX6"
     },
     {
-     "id": "ink-electric",
-     "name": "Ink Electric",
-     "file": "ink-electric.png",
-     "design_code": "KX8"
-    },
-    {
-     "id": "charcoal-ember",
-     "name": "Charcoal Ember",
-     "file": "charcoal-ember.png",
-     "design_code": "KX5"
-    },
-    {
      "id": "teal-coral",
      "name": "Teal Coral",
      "file": "teal-coral.png",
@@ -181,96 +159,6 @@
    ]
   },
   {
-   "key": "spiro",
-   "name": "Spirograph & fractal",
-   "icons": [
-    {
-     "id": "golden-recursion",
-     "name": "Golden Recursion",
-     "file": "golden-recursion.png",
-     "design_code": "A4"
-    },
-    {
-     "id": "twelvefold",
-     "name": "Twelvefold",
-     "file": "twelvefold.png",
-     "design_code": "B2"
-    },
-    {
-     "id": "lotus-orbits",
-     "name": "Lotus Orbits",
-     "file": "lotus-orbits.png",
-     "design_code": "B4"
-    },
-    {
-     "id": "rose-curves",
-     "name": "Rose Curves",
-     "file": "rose-curves.png",
-     "design_code": "B5"
-    },
-    {
-     "id": "spirograph",
-     "name": "Spirograph",
-     "file": "spirograph.png",
-     "design_code": "B6"
-    },
-    {
-     "id": "frosted-spirograph",
-     "name": "Frosted Spirograph",
-     "file": "frosted-spirograph.png",
-     "design_code": "2G"
-    },
-    {
-     "id": "neon-spirograph",
-     "name": "Neon Spirograph",
-     "file": "neon-spirograph.png",
-     "design_code": "C1"
-    },
-    {
-     "id": "kaleido-tunnel",
-     "name": "Kaleido Tunnel",
-     "file": "kaleido-tunnel.png",
-     "design_code": "C4"
-    },
-    {
-     "id": "menger-core",
-     "name": "Menger Core",
-     "file": "menger-core.png",
-     "design_code": "D1"
-    },
-    {
-     "id": "nested-gyroscope",
-     "name": "Nested Gyroscope",
-     "file": "nested-gyroscope.png",
-     "design_code": "D4"
-    },
-    {
-     "id": "newton-atom",
-     "name": "Newton Atom",
-     "file": "newton-atom.png",
-     "design_code": "E3"
-    },
-    {
-     "id": "electric-seahorse",
-     "name": "Electric Seahorse",
-     "file": "electric-seahorse.png",
-     "design_code": "E4"
-    },
-    {
-     "id": "dendrite",
-     "name": "Dendrite",
-     "file": "dendrite.png",
-     "design_code": "F3"
-    },
-    {
-     "id": "phyllotaxis-core",
-     "name": "Phyllotaxis Core",
-     "file": "phyllotaxis-core.png",
-     "design_code": "F4"
-    }
-   ]
-  },
-  {
    "key": "real",
    "name": "Realistic 3D",
    "icons": [
@@ -279,12 +167,6 @@
      "name": "Three Rings",
      "file": "three-rings.png",
      "design_code": "RC2"
-    },
-    {
-     "id": "four-rings",
-     "name": "Four Rings",
-     "file": "four-rings.png",
-     "design_code": "RC3"
     }
    ]
   },
@@ -292,18 +174,6 @@
    "key": "decades",
    "name": "Decades",
    "icons": [
-    {
-     "id": "deco-medallion",
-     "name": "Deco Medallion",
-     "file": "deco-medallion.png",
-     "design_code": "FA5"
-    },
-    {
-     "id": "manhattan-blueprint",
-     "name": "Manhattan Blueprint",
-     "file": "manhattan-blueprint.png",
-     "design_code": "FA6"
-    },
     {
      "id": "space-race",
      "name": "Space Race",
@@ -315,36 +185,6 @@
      "name": "Atomic Orange",
      "file": "atomic-orange.png",
      "design_code": "FC8"
-    },
-    {
-     "id": "concentric-stripes",
-     "name": "Concentric Stripes",
-     "file": "concentric-stripes.png",
-     "design_code": "FD8"
-    },
-    {
-     "id": "synthwave",
-     "name": "Synthwave",
-     "file": "synthwave.png",
-     "design_code": "FE1"
-    },
-    {
-     "id": "home-computer",
-     "name": "Home Computer",
-     "file": "home-computer.png",
-     "design_code": "FE3"
-    },
-    {
-     "id": "pastel-tech",
-     "name": "Pastel Tech",
-     "file": "pastel-tech.png",
-     "design_code": "FE5"
-    },
-    {
-     "id": "laser-grid",
-     "name": "Laser Grid",
-     "file": "laser-grid.png",
-     "design_code": "FE8"
     }
    ]
   },
@@ -413,40 +253,16 @@
    "name": "Atom models in history",
    "icons": [
     {
-     "id": "dalton-1808",
-     "name": "Dalton 1808",
-     "file": "dalton-1808.png",
-     "design_code": "FF1"
-    },
-    {
-     "id": "dalton-single",
-     "name": "Dalton Single",
-     "file": "dalton-single.png",
-     "design_code": "FF2"
-    },
-    {
      "id": "dalton-sphere",
      "name": "Dalton Sphere",
      "file": "dalton-sphere.png",
      "design_code": "VC4"
     },
     {
-     "id": "thomson-1904",
-     "name": "Thomson 1904",
-     "file": "thomson-1904.png",
-     "design_code": "FF3"
-    },
-    {
      "id": "nagaoka-1904",
      "name": "Nagaoka 1904",
      "file": "nagaoka-1904.png",
      "design_code": "FF4"
-    },
-    {
-     "id": "rutherford-1911",
-     "name": "Rutherford 1911",
-     "file": "rutherford-1911.png",
-     "design_code": "FF5"
     },
     {
      "id": "rutherford-scattering",
@@ -481,5 +297,285 @@
    ]
   }
  ],
- "previous_default": "ocean-yellow"
+ "previous_default": "ocean-yellow",
+ "hidden": [
+  {
+   "id": "field-orbits",
+   "name": "Field Orbits",
+   "file": "field-orbits.png",
+   "small": {
+    "16": "small/field-orbits-16.png",
+    "32": "small/field-orbits-32.png",
+    "48": "small/field-orbits-48.png"
+   },
+   "design_code": "J4 P2",
+   "group": "dipole",
+   "removed": "round 5"
+  },
+  {
+   "id": "field-edge",
+   "name": "Field to the Edge",
+   "file": "field-edge.png",
+   "small": {
+    "16": "small/field-edge-16.png",
+    "32": "small/field-edge-32.png",
+    "48": "small/field-edge-48.png"
+   },
+   "design_code": "M3 P2",
+   "added": "IC6",
+   "group": "dipole",
+   "removed": "round 5"
+  },
+  {
+   "id": "field-depth-paper",
+   "name": "Field Depth, Chart Paper",
+   "file": "field-depth-paper.png",
+   "small": {
+    "16": "small/field-depth-paper-16.png",
+    "32": "small/field-depth-paper-32.png",
+    "48": "small/field-depth-paper-48.png"
+   },
+   "design_code": "M5 P8",
+   "added": "IC6",
+   "group": "dipole",
+   "removed": "round 5"
+  },
+  {
+   "id": "porthole-field",
+   "name": "Porthole Field",
+   "file": "porthole-field.png",
+   "small": {
+    "16": "small/porthole-field-16.png",
+    "32": "small/porthole-field-32.png",
+    "48": "small/porthole-field-48.png"
+   },
+   "design_code": "J6 P2",
+   "group": "dipole",
+   "removed": "round 5"
+  },
+  {
+   "id": "ink-electric",
+   "name": "Ink Electric",
+   "file": "ink-electric.png",
+   "design_code": "KX8",
+   "group": "colours",
+   "removed": "round 5"
+  },
+  {
+   "id": "charcoal-ember",
+   "name": "Charcoal Ember",
+   "file": "charcoal-ember.png",
+   "design_code": "KX5",
+   "group": "colours",
+   "removed": "round 5"
+  },
+  {
+   "id": "golden-recursion",
+   "name": "Golden Recursion",
+   "file": "golden-recursion.png",
+   "design_code": "A4",
+   "group": "spiro",
+   "removed": "round 5"
+  },
+  {
+   "id": "twelvefold",
+   "name": "Twelvefold",
+   "file": "twelvefold.png",
+   "design_code": "B2",
+   "group": "spiro",
+   "removed": "round 5"
+  },
+  {
+   "id": "lotus-orbits",
+   "name": "Lotus Orbits",
+   "file": "lotus-orbits.png",
+   "design_code": "B4",
+   "group": "spiro",
+   "removed": "round 5"
+  },
+  {
+   "id": "rose-curves",
+   "name": "Rose Curves",
+   "file": "rose-curves.png",
+   "design_code": "B5",
+   "group": "spiro",
+   "removed": "round 5"
+  },
+  {
+   "id": "spirograph",
+   "name": "Spirograph",
+   "file": "spirograph.png",
+   "design_code": "B6",
+   "group": "spiro",
+   "removed": "round 5"
+  },
+  {
+   "id": "frosted-spirograph",
+   "name": "Frosted Spirograph",
+   "file": "frosted-spirograph.png",
+   "design_code": "2G",
+   "group": "spiro",
+   "removed": "round 5"
+  },
+  {
+   "id": "neon-spirograph",
+   "name": "Neon Spirograph",
+   "file": "neon-spirograph.png",
+   "design_code": "C1",
+   "group": "spiro",
+   "removed": "round 5"
+  },
+  {
+   "id": "kaleido-tunnel",
+   "name": "Kaleido Tunnel",
+   "file": "kaleido-tunnel.png",
+   "design_code": "C4",
+   "group": "spiro",
+   "removed": "round 5"
+  },
+  {
+   "id": "menger-core",
+   "name": "Menger Core",
+   "file": "menger-core.png",
+   "design_code": "D1",
+   "group": "spiro",
+   "removed": "round 5"
+  },
+  {
+   "id": "nested-gyroscope",
+   "name": "Nested Gyroscope",
+   "file": "nested-gyroscope.png",
+   "design_code": "D4",
+   "group": "spiro",
+   "removed": "round 5"
+  },
+  {
+   "id": "newton-atom",
+   "name": "Newton Atom",
+   "file": "newton-atom.png",
+   "design_code": "E3",
+   "group": "spiro",
+   "removed": "round 5"
+  },
+  {
+   "id": "electric-seahorse",
+   "name": "Electric Seahorse",
+   "file": "electric-seahorse.png",
+   "design_code": "E4",
+   "group": "spiro",
+   "removed": "round 5"
+  },
+  {
+   "id": "dendrite",
+   "name": "Dendrite",
+   "file": "dendrite.png",
+   "design_code": "F3",
+   "group": "spiro",
+   "removed": "round 5"
+  },
+  {
+   "id": "phyllotaxis-core",
+   "name": "Phyllotaxis Core",
+   "file": "phyllotaxis-core.png",
+   "design_code": "F4",
+   "group": "spiro",
+   "removed": "round 5"
+  },
+  {
+   "id": "four-rings",
+   "name": "Four Rings",
+   "file": "four-rings.png",
+   "design_code": "RC3",
+   "group": "real",
+   "removed": "round 5"
+  },
+  {
+   "id": "deco-medallion",
+   "name": "Deco Medallion",
+   "file": "deco-medallion.png",
+   "design_code": "FA5",
+   "group": "decades",
+   "removed": "round 5"
+  },
+  {
+   "id": "manhattan-blueprint",
+   "name": "Manhattan Blueprint",
+   "file": "manhattan-blueprint.png",
+   "design_code": "FA6",
+   "group": "decades",
+   "removed": "round 5"
+  },
+  {
+   "id": "concentric-stripes",
+   "name": "Concentric Stripes",
+   "file": "concentric-stripes.png",
+   "design_code": "FD8",
+   "group": "decades",
+   "removed": "round 5"
+  },
+  {
+   "id": "synthwave",
+   "name": "Synthwave",
+   "file": "synthwave.png",
+   "design_code": "FE1",
+   "group": "decades",
+   "removed": "round 5"
+  },
+  {
+   "id": "home-computer",
+   "name": "Home Computer",
+   "file": "home-computer.png",
+   "design_code": "FE3",
+   "group": "decades",
+   "removed": "round 5"
+  },
+  {
+   "id": "pastel-tech",
+   "name": "Pastel Tech",
+   "file": "pastel-tech.png",
+   "design_code": "FE5",
+   "group": "decades",
+   "removed": "round 5"
+  },
+  {
+   "id": "laser-grid",
+   "name": "Laser Grid",
+   "file": "laser-grid.png",
+   "design_code": "FE8",
+   "group": "decades",
+   "removed": "round 5"
+  },
+  {
+   "id": "dalton-1808",
+   "name": "Dalton 1808",
+   "file": "dalton-1808.png",
+   "design_code": "FF1",
+   "group": "models",
+   "removed": "round 5"
+  },
+  {
+   "id": "dalton-single",
+   "name": "Dalton Single",
+   "file": "dalton-single.png",
+   "design_code": "FF2",
+   "group": "models",
+   "removed": "round 5"
+  },
+  {
+   "id": "thomson-1904",
+   "name": "Thomson 1904",
+   "file": "thomson-1904.png",
+   "design_code": "FF3",
+   "group": "models",
+   "removed": "round 5"
+  },
+  {
+   "id": "rutherford-1911",
+   "name": "Rutherford 1911",
+   "file": "rutherford-1911.png",
+   "design_code": "FF5",
+   "group": "models",
+   "removed": "round 5"
+  }
+ ]
 }
