@@ -1,4 +1,5 @@
 {
+  "uv_bench_electron.js": "a UV-2 benchmark run as an Electron main script by the hand-started uv-bench.yml, not a pass/fail test",
   "aivoice.py": "needs the voice model files (model dir), not in the repository",
   "aivoice_electron.py": "needs the voice model files and test audio, not in the repository",
   "taskD3.py": "a screen census driven by taskD3 runs (ROOT OUT W H LIGHT), not a pass/fail test",

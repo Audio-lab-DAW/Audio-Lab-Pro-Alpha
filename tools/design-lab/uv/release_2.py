@@ -20,7 +20,7 @@ def _ws(s):
     assert m, 'claim line'; return s[:m.start()] + LINE + s[m.end():]
 edit('docs/device-backlog-2026-11-25.md', _ws)
 edit('desktop/update-notes.txt', lambda s: "The arrangement redraws less: an edit repaints only the clips it changed, and with a graphics card a scroll repaints only the strip that comes into view (the rest of the picture is moved).\n" + s)
-edit('docs/view-build.md', lambda s: s.replace("| claimed 28 Nov 09:20 UTC |", "| **part a done** (v%s); part b next |" % V))
+edit('docs/view-build.md', lambda s: s.replace("**done** (v0.314); part b next", "**done** (v%s); part b next" % V))
 ENTRY = open('tools/design-lab/uv/entry_2.md', encoding='utf-8').read().replace('{V}', V)
 edit('docs/backlog-log.md', lambda s: s.rstrip('\n') + '\n\n' + ENTRY)
 print('UV-2a docs for v' + V)

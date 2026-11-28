@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# for: task UV-2
 """Task UV-2 (lane O, view engine), part a: S14 tiled arrangement on the 2D canvas.
 
 The real app at the user's size (2194 x 1139 CSS px at 1.75x), Fractals open, glass engine on (SwiftShader), as frametime.py.

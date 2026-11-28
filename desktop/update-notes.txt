@@ -1,3 +1,4 @@
+The arrangement redraws less: an edit repaints only the clips it changed, and with a graphics card a scroll repaints only the strip that comes into view (the rest of the picture is moved).
 Settings, Audio (v0.339): a Devices card with Listen through and Record from, and two setups, Listening and Recording. Recording fills itself with your audio interface for input and output; arming an audio track switches to it at once with a short notice and Back to Listening, and disarming switches back. Switching is instant and click-free.
 Browser: instruments and effects in a searchable list with categories; the chosen sound shows its waveform, key, tempo and presets (arrow keys step and play), and can start on the next bar. Cards brings back the big live cards.
 Master Stereo box: a LOW read-out beside the stereo correlation shows left/right agreement under 120 Hz (green from +0.7, amber below, red below 0), so you can see whether the bass is mono.
