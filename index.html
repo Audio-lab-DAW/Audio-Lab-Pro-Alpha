@@ -2906,6 +2906,7 @@ html.tm-caps #setBody h4{text-transform:uppercase;letter-spacing:.08em;font-size
 #set .st12w{margin-top:8px}
 #set .st12w[hidden]{display:none}
 .tdev .devh .tdn .mxlat{flex:none;margin-left:2px;font:var(--fw5,500) 9.5px/1 var(--ffu);color:var(--mut);opacity:.85;cursor:help;font-variant-numeric:tabular-nums}.tdev .devh .tdn .mxlat .lku{color:inherit}.tdev .devh .tdn .mxlat.off{color:var(--unit);opacity:1}
+.mxscr{display:flex;margin:3px 0 0}.mxscb{display:flex;align-items:center;gap:4px;box-sizing:border-box;width:100%;min-width:0;min-height:0;margin:0;padding:2px 5px;border-radius:5px;border:1px solid var(--ln);background:transparent;font:var(--fw5) var(--fs1)/12px var(--ffu);color:var(--mut);cursor:pointer;text-align:left}.mxscb .mxscl{flex:none;opacity:.8}.mxscb i{flex:none;width:6px;height:6px;border-radius:50%;background:var(--sc);box-shadow:inset 0 0 0 1px var(--mut)}.mxscb.set i{box-shadow:none}.mxscb .mxscn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mxscb b{flex:none;font-weight:400;opacity:.6}.mxscb:hover,.mxscb.set{color:var(--ink)}.mxscb:hover{border-color:var(--mut)}.mxscb.bad{border-color:#ff6b6b}.mxscb:focus-visible{outline:2px solid var(--acc);outline-offset:1px}.mxtail{display:flex;align-items:center;gap:5px;box-sizing:border-box;width:100%;min-height:0;margin:4px 0 0;padding:2px 6px;border-radius:5px;border:1px solid var(--ln);background:transparent;font:var(--fw5) var(--fs1)/12px var(--ffu);color:var(--mut);cursor:pointer;text-align:left}.mxtail i{flex:none;width:14px;height:8px;border-radius:4px;background:var(--ln);position:relative}.mxtail i:after{content:'';position:absolute;left:1px;top:1px;width:6px;height:6px;border-radius:50%;background:var(--mut)}.mxtail.on{color:var(--ink)}.mxtail.on i{background:#ff7a7a}.mxtail.on i:after{left:7px;background:#fff}.mxtail span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mxtail:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .dacv{display:flex;flex-direction:column;gap:3px;padding:6px 6px 5px;border-radius:7px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
 .dacv .dvh{display:flex;align-items:center;justify-content:space-between;font:var(--fw6) var(--fs1) var(--ffu);letter-spacing:.05em;color:#9aa0ad}.dacv .dvh output{font:var(--fw6) var(--fs1) var(--ffu);color:#e6e8ee}
 .dacv input{width:100%;height:14px;margin:0;accent-color:#4cc9f0;cursor:pointer}.dacv small{font-size:var(--fs1);color:#7d8292;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -4323,7 +4324,7 @@ function mkFx2(c,type){
    const chains=[[bq('lowpass',xs[0]),bq('lowpass',xs[0])],[bq('highpass',xs[0]),bq('highpass',xs[0]),bq('lowpass',xs[1]),bq('lowpass',xs[1])],[bq('highpass',xs[1]),bq('highpass',xs[1])]];
    for(const ch of chains){let n=i;for(const b of ch){n.connect(b);n=b}const k=c.createDynamicsCompressor(),g=c.createGain(),a=c.createAnalyser();a.fftSize=512;k.knee.value=6;k.attack.value=.002;n.connect(k);k.connect(g);g.connect(wet);g.connect(a);bands.push({k,g});an.push(a)}
    const oan=c.createAnalyser();oan.fftSize=1024;out.connect(oan);
-   return{in:i,out,an:oan,bands:an,comps:bands.map(b=>b.k),set:p=>{const D=p.depth/100;wet.gain.value=D;dry.gain.value=1-D;out.gain.value=Math.pow(10,(p.out-D*p.up/100*5-D*p.down/100*2)/20);[p.lo,p.mid,p.hi].forEach((bg,j)=>{const B=bands[j];B.k.threshold.value=-10-p.down/100*38;B.k.ratio.value=2+p.down/100*14;B.k.release.value=p.time/1000;B.g.gain.value=Math.pow(10,(bg+p.up/100*9)/20)})}}}
+   return{in:i,out,an:oan,bands:an,comps:bands.map(b=>b.k),mxB:bands,set:p=>{const D=p.depth/100;wet.gain.value=D;dry.gain.value=1-D;out.gain.value=Math.pow(10,(p.out-D*p.up/100*5-D*p.down/100*2)/20);[p.lo,p.mid,p.hi].forEach((bg,j)=>{const B=bands[j];B.k.threshold.value=-10-p.down/100*38;B.k.ratio.value=2+p.down/100*14;B.k.release.value=p.time/1000;B.g.gain.value=Math.pow(10,(bg+p.up/100*9)/20)})}}}
  if(type==='tdelay'){const i=c.createGain(),out=c.createGain(),wet=c.createGain(),an=c.createAnalyser();an.fftSize=1024;const sp=c.createChannelSplitter(2),mg=c.createChannelMerger(2),inL=c.createGain(),inR=c.createGain();i.connect(out);i.connect(sp);sp.connect(inL,0);sp.connect(inR,1);
    const mk=()=>{const d=c.createDelay(4),hp=c.createBiquadFilter(),lp=c.createBiquadFilter(),sh=c.createWaveShaper(),self=c.createGain(),cross=c.createGain();hp.type='highpass';lp.type='lowpass';d.connect(hp);hp.connect(lp);lp.connect(sh);sh.connect(self);self.connect(d);return{d,hp,lp,sh,self,cross}};
    const L=mk(),R=mk();inL.connect(L.d);inR.connect(R.d);L.sh.connect(R.cross);R.cross.connect(L.d);R.sh.connect(L.cross);L.cross.connect(R.d);L.sh.connect(mg,0,0);R.sh.connect(mg,0,1);mg.connect(wet);wet.connect(out);wet.connect(an);
@@ -4636,7 +4637,7 @@ function mkFxNode(c,type){
   if(type==='eq_old'){const bs=[...Array(7)].map(()=>c.createBiquadFilter());for(let i=0;i<6;i++)bs[i].connect(bs[i+1]);const og=c.createGain(),an=c.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=.8;bs[6].connect(og);og.connect(an);
     return{in:bs[0],out:og,an,anOut:1,bs,set:p=>{const ny=c.sampleRate/2-50;p.bands.forEach((b,i)=>{const f=bs[i];f.type=b.t;if(!b.on){f.gain.value=0;f.Q.value=.7;f.frequency.value=b.t==='highpass'?5:b.t==='lowpass'?ny:b.f;return}f.frequency.value=Math.min(b.f,ny);f.Q.value=b.q;f.gain.value=b.g});og.gain.value=Math.pow(10,p.out/20)}}}
   if(type==='comp'){const i=c.createGain(),an=c.createAnalyser(),k=c.createDynamicsCompressor(),g=c.createGain();an.fftSize=1024;i.connect(an);i.connect(k);k.connect(g);
-    return{in:i,out:g,an,k,set:p=>{k.threshold.value=p.threshold;k.ratio.value=p.ratio;k.knee.value=6;k.attack.value=p.attack/1000;k.release.value=p.release/1000;g.gain.value=Math.pow(10,p.makeup/20)}}}
+    return{in:i,out:g,mxG:g,an,k,set:p=>{k.threshold.value=p.threshold;k.ratio.value=p.ratio;k.knee.value=6;k.attack.value=p.attack/1000;k.release.value=p.release/1000;g.gain.value=Math.pow(10,p.makeup/20)}}}
   if(type==='drive'){const i=c.createGain(),ws=c.createWaveShaper(),dry=c.createGain(),wet=c.createGain(),out=c.createGain();ws.oversample='4x';{const dl=c.createDelay(.05);dl.delayTime.value=192/c.sampleRate;i.connect(dl);dl.connect(dry)}/* the oversampled path is 192 samples late: the dry path waits for it, or a part-wet mix would sound hollow */dry.connect(out);i.connect(ws);ws.connect(wet);wet.connect(out);let last=-1;
     return{in:i,out,set:p=>{if(p.drive!==last){last=p.drive;const k=p.drive*1.5,n=2048,cu=new Float32Array(n);for(let j=0;j<n;j++){const x=j/(n-1)*2-1;cu[j]=(1+k)*x/(1+k*Math.abs(x))}ws.curve=cu}const m=p.mix/100;wet.gain.value=m/(1+p.drive/60);dry.gain.value=1-m}}}
   if(type==='filter'){const f=c.createBiquadFilter();f.type='lowpass';return{in:f,out:f,set:p=>{f.frequency.value=p.freq;f.Q.value=p.q}}}
@@ -7398,7 +7399,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.349',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.350',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -8886,7 +8887,7 @@ async function renderMix(sr,b0,b1,tail,lim,only,fast,prog){SIDE_B0=b0;RQOFF=RQOK
   const ABK=only||fast?new Set():abxKeys(),ABD=[],FXN=new Map(),PX=PDC.mx||null;/* v0.205: a track that triggers a Ducker is built even when it is not heard (its fader at 0) */
   for(const t of S.tracks){const _aud=!!only||trkAudible(t,solo);if(only?t.id!==only:!_aud&&!ABK.has(t.id))continue;
     const tin=oc.createGain(),vol=oc.createGain(),pn=oc.createStereoPanner();vol.gain.value=_aud?t.vol:0;pn.pan.value=t.pan;let prev=tin,hin=tin;{const cc=PX?PX.c.get(t.id)||0:0;if(cc>0){const dl=oc.createDelay(1);dl.delayTime.value=cc/sr;hin=oc.createGain();tin.connect(dl);dl.connect(hin);prev=hin}}
-    for(const f of fast?[]:t.fx){if(!f.on)continue;const x=mkFxNode(oc,f.type);x.set(f.p);prev.connect(x.in);prev=x.out;FXN.set(f.id,{x,f,t});if(f.type==='duck'&&x.key)ABD.push([x,f.p&&f.p.src,t.id,f.id])}{const d=PDC.get(t.id)||0;if(d>0){const dl=oc.createDelay(1);dl.delayTime.value=d/sr;prev.connect(dl);prev=dl}}prev=mxUtilOff(oc,t,prev);prev.connect(vol);vol.connect(pn);NN.set(t.id,{tin,hin,pn,vol,pre:prev,aud:_aud});if(typeof vmOffTrk==='function')vmOffTrk(oc,t,vol,pn)}
+    for(const f of fast?[]:t.fx){if(!f.on)continue;const x=mkFxNode(oc,f.type);x.set(f.p);prev.connect(x.in);prev=x.out;FXN.set(f.id,{x,f,t});if(f.type==='duck'&&x.key)ABD.push([x,f.p&&f.p.src,t.id,f.id]);else if(mxScOk(f)){const M=mxKeyUp(oc,x,f);if(M)ABD.push([M,f.p.sc.src,t.id,f.id,f])}}{const d=PDC.get(t.id)||0;if(d>0){const dl=oc.createDelay(1);dl.delayTime.value=d/sr;prev.connect(dl);prev=dl}}prev=mxUtilOff(oc,t,prev);prev.connect(vol);vol.connect(pn);NN.set(t.id,{tin,hin,pn,vol,pre:prev,aud:_aud});if(typeof vmOffTrk==='function')vmOffTrk(oc,t,vol,pn)}
   for(const t of S.tracks){const n=NN.get(t.id);if(!n)continue;const gp=only?null:mxDestT(t),G=gp&&NN.get(gp.id);if(!(gp&&!G&&mxOutT(t)))mxOffD(oc,n.pn,G?G.hin:mst,PX?PX.eo.get(t.id):0);
     if(!only&&t.kind!=='return')for(const rid in t.sends||{}){const R=NN.get(rid),lv=t.sends[rid];if(!R||!(lv>0)||rid===t.id)continue;if(!mxSendOk(t,rid))continue;const pr=!!(t.sendPre&&t.sendPre[rid]),sg=oc.createGain();sg.gain.value=pr?(n.aud?lv:0):lv;(pr?n.pre:n.pn).connect(sg);mxOffD(oc,sg,R.hin,PX?PX.es.get(t.id+'>'+rid):0)}
     const tin=n.tin;
@@ -8894,7 +8895,7 @@ async function renderMix(sr,b0,b1,tail,lim,only,fast,prog){SIDE_B0=b0;RQOFF=RQOK
       const bFrom=Math.max(0,b0-cs),t0=secSpan(b0,cs+bFrom),ch=clipChain(oc,c,bFrom,t0,tin,60/bpmAt(cs+bFrom),t.read!==false);
       if(c.notes){if(t.inst&&!(BGF.tst&&BGF.tst(oc,t,c,tin,b0)))for(const n of ccSus(c,mfxNotes(t,c.notes))){if(n.m||n.s<c.off||n.s>=c.off+c.len)continue;const nb=cs+n.s-c.off;if(nb<b0||nb>=b1)continue;PVCH=ch;try{synthB(oc,t.inst,ch.in,n.p,secSpan(b0,nb),secSpan(nb,nb+Math.min(n.l,c.off+c.len-n.s)),n.v,c,n.s,60/bpmAt(nb))}finally{PVCH=null}}}
       else{const B=srcView(c);if(B){const x=oc.createBufferSource();x.buffer=B.buf;x.connect(ch.in);const[o1,d1]=clipAudioSpan(c,bFrom);x.start(t0,o1,d1)}}}}
-  for(const[x,sid,tid,fid] of ABD){const n=NN.get(sid);if(n&&sid!==tid&&!abxReach(trkById(tid),trkById(sid)))mxOffD(oc,n.pre,x.key,PX?PX.ek.get(fid):0)}
+  for(const[x,sid,tid,fid,ff] of ABD){const n=NN.get(sid);if(n&&sid!==tid&&!abxReach(trkById(tid),trkById(sid)))mxOffD(oc,ff?mxTapOff(n,ff,FXN):n.pre,x.key,PX?PX.ek.get(fid):0)}
   try{mxPaPlan(oc,b0,NN,FXN,mst,fast)}catch(e){console.warn('AudioLab automation in export',e)}
   }finally{SEEDR=null}
   if(prog){const step=Math.max(.5,Math.min(3,len/60));for(let q=step;q<len-.2;q+=step){const qn=oc.renderQuantumSize||128,tq=Math.round(q*sr/qn)*qn/sr;oc.suspend(tq).then(()=>{prog(tq/len);return new Promise(r=>setTimeout(r,0))}).then(()=>oc.resume()).catch(()=>{})}}
@@ -18321,7 +18322,7 @@ const abxX=(t,f)=>{if(!ctx||!t||!f)return null;const N=NODES.get(t.id);return N&
 const abxSrc=f=>f&&f.p&&typeof f.p.src==='string'?trkById(f.p.src):null;
 /* does the sound of b reach a (through groups, sends or the triggers of other ducks)? then a cannot make b duck: that would be a loop */
 function abxReach(b,a){const seen=new Set(),st=[b];while(st.length){const x=st.pop();if(!x||seen.has(x.id))continue;seen.add(x.id);if(x===a)return true;const g=mxRawDest(x);if(g)st.push(g);
-  if(x.kind!=='return')for(const rid in x.sends||{})if(x.sends[rid]>0)st.push(trkById(rid));for(const t of S.tracks)for(const f of t.fx||[])if(f.type==='duck'&&f.on&&f.p&&f.p.src===x.id)st.push(t)}return false}
+  if(x.kind!=='return')for(const rid in x.sends||{})if(x.sends[rid]>0)st.push(trkById(rid));for(const t of S.tracks)for(const f of t.fx||[])if(f.on&&mxKeySrcId(f)===x.id)st.push(t)}return false}
 /* ---- wiring the trigger: the source track after its effects, before its fader ---- */
 function abxWire(){if(!ctx)return;const K=MXSOL,sr=ctx.sampleRate;for(const t of S.tracks){const N=NODES.get(t.id);if(!N)continue;for(const f of t.fx||[]){if(f.type!=='duck')continue;const X=N.fxm.get(f.id);if(!X||!X.key)continue;
    const s=abxSrc(f),SN=s&&s!==t?NODES.get(s.id):null,tap=SN&&!abxReach(t,s)?SN.ut.out:null,e=tap&&K?(K.ek.get(f.id)||0)/sr:0;/* MX-2: the trigger arrives with the sound it ducks */
@@ -18329,7 +18330,7 @@ function abxWire(){if(!ctx)return;const K=MXSOL,sr=ctx.sampleRate;for(const t of
    const to=X.mxKE?X.mxKE.g:X.key;if(X.ksrc!==tap){if(X.ksrc){try{X.ksrc.disconnect(to)}catch(e){}}X.ksrc=tap;if(tap)tap.connect(to)}if(X.mxKE)mxDSet(X.mxKE.d,X.mxKE.g,e)}}}
 {const _sg=syncGraph;syncGraph=function(){const r=_sg.apply(this,arguments);try{abxWire()}catch(e){console.error('AudioLab ducker',e)}return r}}
 /* sources needed by a render even when they are not heard */
-function abxKeys(){const s=new Set();for(const t of S.tracks)for(const f of t.fx||[])if(f.type==='duck'&&f.on&&f.p&&typeof f.p.src==='string')s.add(f.p.src);return s}
+function abxKeys(){const s=new Set();for(const t of S.tracks)for(const f of t.fx||[]){const k=f.on&&mxKeySrcId(f);if(k)s.add(k)};return s}
 /* ---- the device ---- */
 function abxPaint(g,w,h,f,X,lab){const s=abxSrc(f),t=(abxFind(f.id)||{}).t,sc=s?s.color||'#ff7a7a':'#777',dc=t?t.color||'#4cc9f0':'#4cc9f0';g.fillStyle='#07080c';g.fillRect(0,0,w,h);
   const T=lab?14:4,B=h-4,Hh=B-T,yDb=db=>T+Hh*clamp(-db/60,0,1);
@@ -26772,7 +26773,7 @@ Object.assign(MX_HOOKS,{
   /* every link of the project: {k:'out'|'send'|'sc', a, b ('master' for the master), pre, lv, tap, lat (MX-2)} */
   links(){const L=[];for(const t of S.tracks){L.push({k:'out',a:t,b:mxDestT(t)||'master',pre:false,tap:null,lat:null});
       if(t.kind!=='return')for(const rid in t.sends||{}){const r=trkById(rid);if(r&&t.sends[rid]>0&&mxSendOk(t,rid))L.push({k:'send',a:t,b:r,lv:t.sends[rid],pre:!!(t.sendPre&&t.sendPre[rid]),tap:null,lat:null})}
-      for(const f of t.fx||[])if(f&&f.type==='duck'&&f.p&&typeof f.p.src==='string'){const s=trkById(f.p.src);if(s&&s!==t)L.push({k:'sc',a:s,b:t,fx:f,pre:true,tap:'fx',lat:null})}}return L},
+      for(const f of t.fx||[])if(f&&mxKeySrcId(f)){const s=trkById(mxKeySrcId(f));if(s&&s!==t)L.push({k:'sc',a:s,b:t,fx:f,pre:true,tap:mxTapOf(f),lat:null})}}return L},
   canLink:(a,b,k)=>mxCan(a,b,k||'out'),
   outOf:t=>mxDestT(t)||'master',
   setOut:(t,id)=>mxSetOut(t,id),
@@ -30195,7 +30196,7 @@ function mxSolve(sr,live){const R={T:0,d:new Map(),c:new Map(),eo:new Map(),es:n
   const add=(k,a,b,x)=>{const E=Object.assign({k,a,b},x||{});OUT.get(a.id).push(E);if(b){IN.get(b.id).push(E);if(k!=='key')bus.add(b.id)}};
   for(const t of TR){add('out',t,mxDestT(t)||null);
     if(t.kind!=='return')for(const rid in t.sends||{}){const r=byId.get(rid);if(r&&t.sends[rid]>0&&mxSendOk(t,rid))add('send',t,r,{rid})}
-    if(!t.fxByp){let pos=0;for(const f of t.fx||[]){if(!f||!f.on)continue;if(f.type==='duck'&&f.p&&typeof f.p.src==='string'){const s=byId.get(f.p.src);if(s&&s!==t&&!abxReach(t,s))add('key',s,t,{fx:f,pos})}pos+=fxLat(f,sr)}}}
+    if(!t.fxByp){let pos=0;for(const f of t.fx||[]){if(!f||!f.on)continue;{const sid=mxKeySrcId(f),s=sid&&byId.get(sid);if(s&&s!==t&&!abxReach(t,s))add('key',s,t,{fx:f,pos,tl:mxTapLat(s,f,sr)})}pos+=fxLat(f,sr)}}}
   /* producers before consumers (the loop checks keep this graph free of loops; a loop written by hand is cut where it closes) */
   const ord=[],deg=new Map();for(const t of TR)deg.set(t.id,IN.get(t.id).length);const q=TR.filter(t=>!deg.get(t.id));
   while(q.length){const t=q.shift();ord.push(t);for(const E of OUT.get(t.id))if(E.b){const n=deg.get(E.b.id)-1;deg.set(E.b.id,n);if(!n)q.push(E.b)}}
@@ -30203,7 +30204,7 @@ function mxSolve(sr,live){const R={T:0,d:new Map(),c:new Map(),eo:new Map(),es:n
   const pos=new Map(ord.map((t,i)=>[t.id,i])),fwd=E=>pos.get(E.a.id)<pos.get(E.b.id),isLV=t=>!!(LV&&LV.has(t.id)&&!bus.has(t.id));
   /* forward: the earliest each track's sound can be ready */
   const A=new Map();
-  for(const t of ord){let i=0;if(!isLV(t))for(const E of IN.get(t.id)){if(!fwd(E)||isLV(E.a))continue;const a=A.get(E.a.id);const need=E.k==='key'?a-E.pos:a;if(need>i)i=need}
+  for(const t of ord){let i=0;if(!isLV(t))for(const E of IN.get(t.id)){if(!fwd(E)||isLV(E.a))continue;const a=A.get(E.a.id);const need=E.k==='key'?(E.tl==null?a:a-R.L.get(E.a.id)+E.tl)-E.pos:a;if(need>i)i=need}
     A.set(t.id,i+R.L.get(t.id))}
   let T=0,ct=null;for(const t of TR){if(isLV(t))continue;if((t.kind==='group'||t.kind==='return')&&!IN.get(t.id).length)continue;/* an empty group or return makes no sound: it does not hold the others back */const E=OUT.get(t.id).find(e=>e.k==='out');if(E&&!E.b&&A.get(t.id)>T){T=A.get(t.id);ct=t}}
   R.T=T;R.A=A;
@@ -30212,11 +30213,11 @@ function mxSolve(sr,live){const R={T:0,d:new Map(),c:new Map(),eo:new Map(),es:n
   for(let k=ord.length-1;k>=0;k--){const t=ord[k],id=t.id,L=R.L.get(id),ed=OUT.get(id);
     if(isLV(t)){Iin.set(id,0);Rout.set(id,L);R.d.set(id,0);R.c.set(id,0);continue}
     const req=E=>!E.b?T:!fwd(E)?A.get(id):E.k==='key'?Iin.get(E.b.id)+E.pos:Iin.get(E.b.id);
-    let ro=Infinity;for(const E of ed){const v=req(E);if(v<ro)ro=v}if(!isFinite(ro))ro=T;
+    let ro=Infinity;for(const E of ed){if(E.tl!=null)continue;const v=req(E);if(v<ro)ro=v}if(!isFinite(ro))ro=T;
     let ii,dd;if(bus.has(id)){ii=Math.max(0,ro-L);dd=Math.max(0,ro-L-ii)}else{ii=A.get(id)-L;dd=Math.max(0,ro-ii-L)}
     Iin.set(id,ii);Rout.set(id,ii+L+dd);R.d.set(id,Math.min(sr,dd));
     if(t.kind!=='group'&&t.kind!=='return'&&ii>0)R.c.set(id,Math.min(sr,ii));
-    for(const E of ed){const e=Math.max(0,Math.min(sr,req(E)-(ii+L+dd)));if(!(e>0))continue;if(E.k==='out')R.eo.set(id,e);else if(E.k==='send')R.es.set(id+'>'+E.rid,e);else R.ek.set(E.fx.id,e)}}
+    for(const E of ed){const e=Math.max(0,Math.min(sr,req(E)-(E.tl!=null?ii+E.tl:ii+L+dd)));if(!(e>0))continue;if(E.k==='out')R.eo.set(id,e);else if(E.k==='send')R.es.set(id+'>'+E.rid,e);else R.ek.set(E.fx.id,e)}}
   R.I=Iin;
   /* the longest path, for the read-out: the track that sets it and the device on it with the most latency */
   if(ct&&T>0){let best=null,x=ct,n=0;const seen=new Set();while(x&&!seen.has(x.id)&&n++<64){seen.add(x.id);for(const f of x.fx||[]){const l=x.fxByp?0:fxLat(f,sr);if(l>0&&(!best||l>best.l))best={l,t:x,f}}x=mxDestT(x)}
@@ -30287,6 +30288,183 @@ Object.assign(MX_HOOKS,{
   pdcPlan:sr=>mxSolve(sr||mxSr(),false)});
 {const _lk=MX_HOOKS.links;MX_HOOKS.links=function(){const L=_lk.apply(this,arguments),sr=mxSr(),X=MXSOL||mxSolve(sr,false);
   for(const l of L){const n=l.k==='out'?X.eo.get(l.a.id):l.k==='send'?X.es.get(l.a.id+'>'+l.b.id):l.fx?X.ek.get(l.fx.id):0;l.lat=(n||0)/sr*1000}return L}}
+/* ===== task MX-3 (lane K, mixing engine): X1 sidechain from anything, X4 duck under the kick =====
+   X1. Compressor, Gate, Multiband, OTT and the EQ's dynamic bands can listen to another track (f.p.sc={src,tap,dev}; absent: the device as before,
+   bit for bit). Tap points: after its effects (default, as the Ducker), after its fader, before its effects, after one of its devices.
+   How each device is keyed (the inventory MX-3 starts with):
+   - Compressor, Multiband (3-band and Mid/Side) and OTT use the browser's compressor, which has no key input. With a source set, the browser compressor
+     stays in the path but is set neutral (threshold 0 dB, no knee, 1:1: a pure 6 ms delay), and a keyed gain stage after it (worklet al-mxkey) runs the
+     same algorithm as the browser's compressor (Chromium's DynamicsCompressorKernel: knee curve, ratio, automatic make-up, detector, adaptive release),
+     measured from the key. The browser's 6 ms pre-delay gives the same look-ahead as before. Multiband and OTT split the key with the same crossovers.
+   - Gate is a worklet with one input: with a source set it switches to al-mxgate (the Gate's own processor, reading the level from a second input).
+   - The EQ's dynamic bands measure their band on the main thread (DYNEQ): with a source set, the band's detector listens to the key instead.
+     The export does not render dynamic EQ movement (before MX-3 too), so a keyed dynamic band is heard while playing only; see the log.
+   Keys get MX-2's compensation (the key arrives with the sound the device works on), live and in export; the loop check covers every key.
+   X4. "Duck under the kick", tuned for tails: a switch on each return (its first device on the left, and the Output menu of its mixer strip), and a choice in
+   the cable menu whenever a cable is drawn to a track (to a sidechain or a Ducker): a Ducker at the end of the return, attack 0.5 ms, no hold, back in one
+   16th at the song tempo (15/bpm s, re-tuned when the tempo changes), keyed from the kick. Hooks: MX_HOOKS.scBadge (lane I), duckTails (lane D, lane C),
+   scSet, scPick, kick. */
+const MXSCT={comp:'Compressor',gate:'Gate',mband:'Multiband',ott:'OTT',eq:'EQ'};
+const MXTAP={fx:'after its effects',fader:'after its fader',pre:'before its effects',dev:'after a device'};
+/* the worklets: appended to the Ducker's worklet code (one bundle, so the Gate's processor is in reach) */
+function mxWLF(){
+ const L2=x=>20*Math.log10(x),D2=x=>Math.pow(10,x/20),HP=Math.PI/2;
+ /* the browser's compressor (Chromium DynamicsCompressorKernel), measured from a key */
+ class MxCK{constructor(sr){this.sr=sr;this.det=1;this.cg=1;this.maxA=-1;this.rate=1;this.sdg=1;this.key=''}
+  setp(th,ra,kn,at,rl){const key=th+'|'+ra+'|'+kn+'|'+at+'|'+rl;if(key===this.key)return;this.key=key;
+   this.lt=D2(th);this.slope=1/ra;this.kth=D2(th+kn);this.kthdb=L2(this.kth);this.k=this.kAt(1/ra,th,kn);this.yk=L2(this.knee(this.kth,this.k));this.mk=Math.pow(1/this.sat(1,this.k),.6);
+   this.atF=Math.max(.001,at)*this.sr;const rf=rl*this.sr,y1=rf*.09,y2=rf*.16,y3=rf*.42,y4=rf*.98;
+   this.kA=.9999999999999998*y1+1.8432219684323923e-16*y2-1.9373394351676423e-16*y3+8.824516011816245e-18*y4;
+   this.kB=-1.5788320352845888*y1+2.3305837032074286*y2-.9141194204840429*y3+.1623677525612032*y4;
+   this.kC=.5334142869106424*y1-1.272736789213631*y2+.9258856042207512*y3-.18656310191776226*y4;
+   this.kD=.08783463138207234*y1-.1694162967925622*y2+.08588057951595272*y3-.00429891410546283*y4;
+   this.kE=-.042416883008123074*y1+.1115693827987602*y2-.09764676325265872*y3+.028494263462021576*y4;this.srf=.0025*this.sr}
+  knee(x,k){return x<this.lt?x:this.lt+(1-Math.exp(-k*(x-this.lt)))/k}
+  sat(x,k){return x<this.kth?this.knee(x,k):D2(this.yk+this.slope*(L2(x)-this.kthdb))}
+  slopeAt(x,k){if(x<this.lt)return 1;const x2=x*1.001;return(L2(this.knee(x2,k))-L2(this.knee(x,k)))/(L2(x2)-L2(x))}
+  kAt(ds,th,kn){const x=D2(th+kn);let mn=.1,mx=1e4,k=5;for(let i=0;i<15;i++){if(this.slopeAt(x,k)<ds)mx=k;else mn=k;k=Math.sqrt(mn*mx)}return k}
+  env(){const sdg=Math.asin(Math.min(1,this.det))/HP;this.sdg=sdg;let cd=L2(this.cg/sdg);
+   if(sdg>this.cg){this.maxA=-1;if(!isFinite(cd))cd=-1;let x=Math.min(0,Math.max(-12,cd));x=.25*(x+12);const x2=x*x,x3=x2*x,x4=x2*x2;this.rate=D2(5/(this.kA+this.kB*x+this.kC*x2+this.kD*x3+this.kE*x4))}
+   else{if(!isFinite(cd))cd=1;if(this.maxA===-1||this.maxA<cd)this.maxA=cd;this.rate=1-Math.pow(.25/Math.max(.5,this.maxA),1/this.atF)}}
+  step(a){const att=a<=1e-4?1:this.sat(a,this.k)/a,adb=Math.max(2,-L2(att)),srr=D2(adb/this.srf)-1;this.det+=(att-this.det)*(att>this.det?srr:1);if(!(this.det<=1))this.det=1;
+   if(this.rate<1)this.cg+=(this.sdg-this.cg)*this.rate;else this.cg=Math.min(1,this.cg*this.rate);return Math.sin(HP*this.cg)}}
+ class MxKey extends AudioWorkletProcessor{constructor(o){super(o);const q=(o&&o.processorOptions)||{};this.p=q.p||{};this.live=!!q.live;this.K=new MxCK(sampleRate);this.c=0;this.n=0;this.mg=1;
+   this.port.onmessage=e=>{if(e.data&&e.data.p)this.p=e.data.p}}
+  process(I,O){const a=I[0],k=I[1],o=O[0],n=o[0].length,p=this.p,K=this.K;K.setp(+p.th||0,Math.max(1,+p.ra||1),Math.max(0,+p.kn||0),+p.at||.003,+p.rl||.25);
+   const aL=a&&a[0],aR=a&&(a[1]||a[0]),kL=k&&k[0],kR=k&&(k[1]||k[0]),oL=o[0],oR=o[1]||o[0],mk=K.mk;let mg=this.mg;
+   for(let i=0;i<n;i++){if((this.c++&31)===0)K.env();const x=kL?Math.max(Math.abs(kL[i]),Math.abs(kR[i])):0,g=K.step(x);if(g<mg)mg=g;const t=g*mk;oL[i]=aL?aL[i]*t:0;oR[i]=aR?aR[i]*t:0}
+   if(this.live){this.n+=n;if(this.n>=512){this.port.postMessage({g:mg});mg=1;this.n=0}}else mg=1;this.mg=mg;return true}}
+ registerProcessor('al-mxkey',MxKey);
+ /* the Gate, with its level measured from a second input (the same processor otherwise) */
+ if(typeof Gate==='function'){class MxGate extends Gate{process(I,O){const x=io(I,O);if(!x)return true;const[L,R,oL,oR,n]=x,Kq=I[1]&&I[1].length?I[1]:null,KL=Kq&&Kq[0],KR=Kq&&(Kq[1]||Kq[0]),p=this.p,thr=p.thr??-40,hy=p.hyst??4,fl=dB(p.floor??-80),look=Math.round((p.look||0)*sampleRate/1000),sr=sampleRate,
+    ca=1-Math.exp(-1/(Math.max(.05,p.att||1)/1000*sr)),cr=1-Math.exp(-1/(Math.max(1,p.rel||120)/1000*sr)),hold=(p.hold||40)/1000*sr,hpc=1-Math.exp(-TAU*(p.hpf||20)/sr),lpc=1-Math.exp(-TAU*Math.min(sr*.45,p.lpf||20000)/sr),ex=p.mode==='expander',ra=p.ratio||2,D=this.D,dec=Math.exp(-1/(.005*sr));
+   for(let i=0;i<n;i++){let d=KL?(KL[i]+KR[i])*.5:0;this.hp[0]+=hpc*(d-this.hp[0]);d-=this.hp[0];this.lp[0]+=lpc*(d-this.lp[0]);d=this.lp[0];const a=Math.abs(d);this.lv=a>this.lv?a:this.lv*dec+a*(1-dec);const ldb=lg(this.lv);
+    if(!this.open&&ldb>thr){this.open=true;this.hold=hold}else if(this.open){if(ldb>thr-hy)this.hold=hold;else if(--this.hold<=0)this.open=false}
+    let tg;if(ex){const under=Math.max(0,thr-ldb);tg=Math.max(fl,dB(-under*(ra-1)))}else tg=this.open?1:fl;if(ex&&this.open)tg=1;this.g+=(tg-this.g)*(tg>this.g?ca:cr);
+    this.dl[0][this.w]=L[i];this.dl[1][this.w]=R[i];const rp=(this.w-look+D)%D,g=this.g;if(p.listen){oL[i]=d;oR[i]=d}else{oL[i]=this.dl[0][rp]*g;oR[i]=this.dl[1][rp]*g}this.w=(this.w+1)%D;if(g<this.mg)this.mg=g;if(ldb>this.ml)this.ml=ldb;if(this.open)this.mo=1}
+   this.c+=n;if(this.c>=512){this.c=0;this.port.postMessage({lv:this.ml,g:this.mg,open:this.mo});this.mg=1;this.ml=-120;this.mo=0}return true}}
+  registerProcessor('al-mxgate',MxGate)}}
+ABXWL+='\n;('+mxWLF.toString()+')();';
+/* ---- which devices listen to which track ---- */
+function mxScOk(f){return!!(f&&MXSCT[f.type]&&f.p&&f.p.sc&&typeof f.p.sc.src==='string'&&f.p.sc.src)}
+function mxKeySrcId(f){if(!f||!f.p)return null;if(f.type==='duck')return typeof f.p.src==='string'?f.p.src:null;return mxScOk(f)?f.p.sc.src:null}
+function mxTapOf(f){return f&&f.type!=='duck'&&mxScOk(f)&&MXTAP[f.p.sc.tap]?f.p.sc.tap:'fx'}
+/* how much of the source's own latency is in the key (null: all of it, plus its compensation delay: the key is taken after its effects) */
+function mxTapLat(s,f,sr){const tp=mxTapOf(f);if(tp==='fx'||tp==='fader')return null;if(tp==='pre'||s.fxByp)return 0;let n=0;for(const d of s.fx||[]){if(!d||!d.on)continue;n+=fxLat(d,sr);if(d.id===f.p.sc.dev)return n}return null}
+function mxDevName(f){return f?(MXSCT[f.type]||(typeof FXN_NAME==='object'&&FXN_NAME[f.type])||(typeof fxName==='function'?fxName(f):f.type)):''}
+/* the params of each keyed compressor stage, from the device's own settings */
+function mxStages(X,f){const p=f.p||{};
+ if(f.type==='comp')return[{th:+p.threshold,ra:+p.ratio,kn:6,at:p.attack/1000,rl:p.release/1000}];
+ if(f.type==='ott'){const d=(+p.down||0)/100;return[0,1,2].map(()=>({th:-10-d*38,ra:2+d*14,kn:6,at:.002,rl:(+p.time||0)/1000}))}
+ if(f.type==='mband')return X.mxK.fk.map(k=>({th:k.threshold.value,ra:k.ratio.value,kn:k.knee.value,at:k.attack.value,rl:k.release.value}));
+ return[]}
+const mxNeutral=k=>{k.threshold.value=0;k.knee.value=0;k.ratio.value=1};
+function mxWhen(c,fn){if(typeof OfflineAudioContext!=='undefined'&&c instanceof OfflineAudioContext){(c._pre=c._pre||[]).push(fn);if(!c._wl)wlLoad(c)}else if(c._wl)fn();else{(c._wlq=c._wlq||[]).push(fn);wlLoad(c)}}
+function mxKW(c,X,i){const n=new AudioWorkletNode(c,'al-mxkey',{numberOfInputs:2,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit',processorOptions:{p:X.mxK.st[i]||{},live:c===ctx}});
+ const M=X.mxK;n.port.onmessage=e=>{const d=e.data;if(d&&d.g!=null)M.gr[i]=20*Math.log10(Math.max(1e-5,d.g))};return n}
+/* a Linkwitz-Riley split of the key, like the device's own crossover */
+function mxLR(c,src,type,f){const a=c.createBiquadFilter(),b=c.createBiquadFilter();for(const q of[a,b]){q.type=type;q.frequency.value=f;q.Q.value=.7071}src.connect(a);a.connect(b);return{out:b,set(v){a.frequency.value=v;b.frequency.value=v},n:[a,b]}}
+/* key up: the device gets a key input (X.mxK.key, at once, so a render can wire it) and its keyed engine (when the worklets are ready) */
+function mxKeyUp(c,X,f){if(!X||X.mxK)return X&&X.mxK;const key=c.createGain(),M={key,c,type:f.type,st:[],gr:[0,0,0,0,0],on:false,src:null,E:null,f};X.mxK=M;
+ if(f.type==='comp'&&X.mxG){const k0=X.k;M.k0=k0;X.k={get reduction(){return M.on?M.gr[0]:k0.reduction},threshold:k0.threshold,ratio:k0.ratio,knee:k0.knee,attack:k0.attack,release:k0.release};
+  M.s0=X.set;X.set=p=>{M.s0(p);mxKeyParams(X,f)};
+  mxWhen(c,()=>{if(X.mxK!==M||M.on)return;try{M.st=mxStages(X,f);const w=mxKW(c,X,0),G=X.mxG;k0.disconnect(G);k0.connect(w,0,0);key.connect(w,0,1);w.connect(G);M.w=[w];mxNeutral(k0);M.on=true}catch(e){console.warn('AudioLab sidechain',e)}})}
+ else if(f.type==='ott'&&X.mxB){M.s0=X.set;X.set=p=>{M.s0(p);mxKeyParams(X,f)};
+  mxWhen(c,()=>{if(X.mxK!==M||M.on)return;try{M.st=mxStages(X,f);const lo=mxLR(c,key,'lowpass',120),m1=mxLR(c,key,'highpass',120),mi=mxLR(c,m1.out,'lowpass',2500),hi=mxLR(c,key,'highpass',2500),ks=[lo.out,mi.out,hi.out];
+   M.w=X.mxB.map((B,j)=>{const w=mxKW(c,X,j);B.k.disconnect(B.g);B.k.connect(w,0,0);ks[j].connect(w,0,1);w.connect(B.g);mxNeutral(B.k);return w});M.on=true}catch(e){console.warn('AudioLab sidechain',e)}})}
+ else if(f.type==='mband'&&X.B){const all=[...X.B,...(X.MC||[])];M.real=all.map(b=>b.comp);
+  M.fk=all.map(b=>{const k=b.comp,P=v=>({value:v});const q={threshold:P(k.threshold.value),ratio:P(k.ratio.value),knee:P(k.knee.value),attack:P(k.attack.value),release:P(k.release.value)};const j=all.indexOf(b);Object.defineProperty(q,'reduction',{get(){return M.on?M.gr[j]:k.reduction}});return q});
+  M.s0=X.set;X.set=p=>{M.s0(p);mxKeyParams(X,f)};
+  mxWhen(c,()=>{if(X.mxK!==M||M.on)return;try{all.forEach((b,j)=>{for(const n of['threshold','ratio','knee','attack','release'])M.fk[j][n].value=b.comp[n].value});M.st=mxStages(X,f);const p=f.p||{},l2=mxLR(c,key,'lowpass',p.x2||2500),l1=mxLR(c,l2.out,'lowpass',p.x1||200),h1=mxLR(c,l2.out,'highpass',p.x1||200),h2=mxLR(c,key,'highpass',p.x2||2500);M.xo=[l1,h1,h2,l2];
+   const sp=c.createChannelSplitter(2),mid=c.createGain(),sl=c.createGain(),sr=c.createGain(),sid=c.createGain();key.connect(sp);sp.connect(mid,0);sp.connect(mid,1);mid.gain.value=.5;sp.connect(sl,0);sp.connect(sr,1);sl.gain.value=.5;sr.gain.value=-.5;sl.connect(sid);sr.connect(sid);
+   const ks=[l1.out,h1.out,h2.out,mid,sid];M.w=all.map((b,j)=>{const w=mxKW(c,X,j);b.comp.disconnect(b.mk);b.comp.connect(w,0,0);ks[j].connect(w,0,1);w.connect(b.mk);mxNeutral(b.comp);return w});
+   all.forEach((b,j)=>{b.comp=M.fk[j]});M.all=all;M.on=true}catch(e){console.warn('AudioLab sidechain',e)}})}
+ else if(f.type==='gate'&&X.mxO){mxWhen(c,()=>{if(X.mxK!==M||M.on||!X.node)return;try{const n0=X.node,G=new AudioWorkletNode(c,'al-mxgate',{numberOfInputs:2,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit',processorOptions:{p:X.sp?X.sp(X.p):X.p}});
+   G.port.onmessage=n0.port.onmessage;X.in.disconnect(n0);n0.disconnect(X.mxO);X.in.connect(G,0,0);key.connect(G,0,1);G.connect(X.mxO);M.n0=n0;X.node=G;M.on=true}catch(e){console.warn('AudioLab sidechain',e)}})}
+ else if(f.type==='eq'&&X.build){M.b0=X.build;X.build=p=>{M.b0(p);mxEqKey(X)};mxEqKey(X);M.on=true}
+ return M}
+function mxEqKey(X){const M=X.mxK;if(!M)return;for(const d of X.dets||[]){if(d.mxk)continue;try{X.in.disconnect(d.bp)}catch(e){}M.key.connect(d.bp);d.mxk=1}}
+/* key down: the device as it was (only live; a render builds its nodes fresh) */
+function mxKeyDown(X,f){const M=X&&X.mxK;if(!M)return;const c=M.c;try{if(M.src){try{M.src.disconnect(M.E?M.E.g:M.key)}catch(e){}}if(M.E){try{M.E.d.disconnect()}catch(e){}}
+  if(M.type==='comp'){X.set=M.s0;X.k=M.k0;if(M.on){const w=M.w[0];try{M.k0.disconnect(w)}catch(e){}w.disconnect();M.k0.connect(X.mxG)}X.set(f.p)}
+  else if(M.type==='ott'){X.set=M.s0;if(M.on)X.mxB.forEach((B,j)=>{const w=M.w[j];try{B.k.disconnect(w)}catch(e){}w.disconnect();B.k.connect(B.g);B.k.knee.value=6});X.set(f.p)}
+  else if(M.type==='mband'){X.set=M.s0;if(M.on)M.all.forEach((b,j)=>{const w=M.w[j];b.comp=M.real[j];try{b.comp.disconnect(w)}catch(e){}w.disconnect();b.comp.connect(b.mk);b.comp.knee.value=6});X.set(f.p)}
+  else if(M.type==='gate'){if(M.on){const G=X.node;try{X.in.disconnect(G)}catch(e){}G.disconnect();X.node=M.n0;X.in.connect(M.n0);M.n0.connect(X.mxO);X.set(X.p)}}
+  else if(M.type==='eq'){X.build=M.b0;X.sig='';if(X.p)X.set(X.p)}
+  try{M.key.disconnect()}catch(e){}}catch(e){console.warn('AudioLab sidechain',e)}X.mxK=null}
+/* settings into the keyed stages; the browser compressors stay neutral */
+function mxKeyParams(X,f){const M=X.mxK;if(!M)return;
+ if(M.type==='mband'&&M.xo){const p=f.p||{};M.xo[0].set(p.x1);M.xo[1].set(p.x1);M.xo[2].set(p.x2);M.xo[3].set(p.x2)}
+ if(!M.on)return;const st=mxStages(X,f),sg=JSON.stringify(st);if(sg!==M.sg){M.sg=sg;M.st=st;(M.w||[]).forEach((w,i)=>w.port.postMessage({p:st[i]}))}
+ if(M.type==='comp')mxNeutral(M.k0);else if(M.type==='ott')X.mxB.forEach(B=>mxNeutral(B.k))}
+/* the live tap on the source track */
+function mxTapNode(SN,s,f){const tp=mxTapOf(f);if(tp==='pre')return SN.mxh||SN.in;if(tp==='fader')return SN.pan;if(tp==='dev'&&!s.fxByp){const d=(s.fx||[]).find(x=>x.id===f.p.sc.dev&&x.on),x=d&&SN.fxm.get(d.id);if(x)return x.out}return SN.ut.out}
+/* the offline tap (renderMix: n = the source's nodes, FXN = every device built) */
+function mxTapOff(n,f,FXN){const tp=mxTapOf(f);if(tp==='pre')return n.hin||n.tin;if(tp==='fader')return n.pn;if(tp==='dev'){const e=FXN.get(f.p.sc.dev);if(e&&e.x)return e.x.out}return n.pre}
+/* live: every keyed device after each syncGraph (nothing runs while nothing changes) */
+function mxScSync(){if(!ctx)return;const K=MXSOL,sr=ctx.sampleRate;
+ for(const t of S.tracks){const N=NODES.get(t.id);if(!N)continue;for(const f of t.fx||[]){if(!MXSCT[f.type])continue;const X=N.fxm.get(f.id);if(!X)continue;const want=mxScOk(f);
+   if(!want){if(X.mxK)mxKeyDown(X,f);continue}const M=X.mxK||mxKeyUp(ctx,X,f);if(!M)continue;M.f=f;mxKeyParams(X,f);
+   const s=trkById(f.p.sc.src),SN=s&&s!==t?NODES.get(s.id):null,tap=SN&&!abxReach(t,s)?mxTapNode(SN,s,f):null,e=tap&&K?(K.ek.get(f.id)||0)/sr:0;
+   if(e>0&&!M.E){const E=mxEdge();E.d.connect(M.key);if(M.src){try{M.src.disconnect(M.key)}catch(err){}M.src.connect(E.g)}M.E=E}
+   const to=M.E?M.E.g:M.key;if(M.src!==tap){if(M.src){try{M.src.disconnect(to)}catch(err){}}M.src=tap;if(tap)tap.connect(to)}if(M.E)mxDSet(M.E.d,M.E.g,e)}}
+ mxTailTune()}
+{const _sg=syncGraph;syncGraph=function(){const r=_sg.apply(this,arguments);try{mxScSync()}catch(e){console.error('AudioLab sidechain',e)}return r}}
+/* ---- choosing the source ---- */
+function mxScCan(f,src){const me=(abxFind(f.id)||{}).t,s=trkById(src);if(!s)return{ok:false,why:'That track no longer exists.'};if(s===me)return{ok:false,why:'A device cannot listen to its own track here: choose Its own sound.'};
+ if(me&&abxReach(me,s))return{ok:false,why:me.name+' already plays into '+s.name+', so this would make a loop.'};return{ok:true,why:''}}
+function mxScSet(f,src,tap,dev){if(!f||!MXSCT[f.type])return{ok:false,why:'This device has no sidechain.'};
+ if(!src){if(!f.p.sc)return{ok:true};pushUndo();delete f.p.sc;changed(true);try{renderFx()}catch(e){}try{cabSoon()}catch(e){}return{ok:true}}
+ const c=mxScCan(f,src);if(!c.ok){try{toast(c.why)}catch(e){}return c}pushUndo();f.p.sc={src,tap:MXTAP[tap]?tap:'fx'};if(tap==='dev'&&dev)f.p.sc.dev=dev;changed(true);try{renderFx()}catch(e){}try{cabSoon()}catch(e){}return{ok:true}}
+function mxScPick(f,x,y){if(!f||!MXSCT[f.type])return;const me=(abxFind(f.id)||{}).t,cur=mxScOk(f)?f.p.sc:null,dn=mxDevName(f);
+ const it=[{head:'What should '+dn+(me?' on '+me.name:'')+' listen to?'},{label:'Its own sound',sub:'No sidechain: it reacts to '+(me?me.name:'this track'),check:!cur,act:()=>mxScSet(f,null)},'-'];
+ const qs=S.tracks.filter(q=>q!==me&&q.kind!=='group'&&!(me&&abxReach(me,q)));
+ for(const q of qs){const on=cur&&cur.src===q.id,k=[{label:'After its effects',sub:'The usual choice: '+q.name+' as you hear it, before its fader',check:on&&cur.tap==='fx',act:()=>mxScSet(f,q.id,'fx')},
+   {label:'After its fader',sub:'Follows its volume and mute',check:on&&cur.tap==='fader',act:()=>mxScSet(f,q.id,'fader')},{label:'Before its effects',sub:'Its sound before any device on it',check:on&&cur.tap==='pre',act:()=>mxScSet(f,q.id,'pre')}];
+  const ds=(q.fx||[]).filter(d=>d&&d.on);if(ds.length){k.push('-');for(const d of ds)k.push({label:'After '+mxDevName(d),sub:'Its sound right after this device',check:on&&cur.tap==='dev'&&cur.dev===d.id,act:()=>mxScSet(f,q.id,'dev',d.id)})}
+  it.push({label:q.name,dot:q.color,check:!!on,sub:on?MXTAP[cur.tap]||'':(q.kind==='return'?'return':''),kids:k})}
+ if(!qs.length)it.push({label:'No other track to listen to',dis:true});openMenu(x,y,it)}
+/* the Sidechain row in each keyable device (under its presets) */
+function mxScRows(){const box=document.getElementById('fxin');if(!box)return;for(const d of box.querySelectorAll('.dev.fxd[data-id],.dev.eq2[data-id]')){const fd=abxFind(d.dataset.id),f=fd&&fd.f;if(!f||!MXSCT[f.type])continue;
+  const fs=d.querySelector('.dfs')||d.querySelector('.eqside');if(!fs)continue;fs.querySelector('.mxscr')?.remove();const sc=mxScOk(f)?f.p.sc:null,s=sc&&trkById(sc.src),bad=!!(s&&!mxScCan(f,s.id).ok);
+  const w=document.createElement('div');w.className='mxscr';const b=document.createElement('button');b.type='button';b.className='mxscb'+(s?' set':'')+(bad?' bad':'');b.dataset.mxsc=f.id;b.style.setProperty('--sc',s?s.color||'#cfd3db':'transparent');
+  b.innerHTML='<span class="mxscl">Sidechain</span><i></i><span class="mxscn">'+esc(s?s.name:'Own sound')+'</span><b aria-hidden="true">▾</b>';
+  b.title='Sidechain: which sound this '+mxDevName(f)+' reacts to. Now: '+(s?s.name+', '+(MXTAP[sc.tap]||MXTAP.fx)+(sc.tap==='dev'?' ('+mxDevName((s.fx||[]).find(x=>x.id===sc.dev))+')':''):'its own sound')+'.'+(bad?' That would make a loop, so it listens to nothing for now.':'')+' Click to let another track, for example the kick, drive it.'+(f.type==='eq'?' Only the dynamic bands listen.':'');
+  b.setAttribute('aria-haspopup','menu');w.appendChild(b);const pr=fs.querySelector('.dspr');if(pr)pr.after(w);else fs.appendChild(w)}}
+/* ---- X4: duck under the kick, tuned for tails ---- */
+function mxKick(){try{const h=typeof NI_HOOKS==='object'&&NI_HOOKS&&NI_HOOKS.kickBass;if(typeof h==='function'){const r=h();const k=r&&(r.kick||r.k);const t=typeof k==='string'?trkById(k):k&&k.id?trkById(k.id):null;if(t)return t}}catch(e){}
+ return S.tracks.find(t=>t.kind!=='group'&&t.kind!=='return'&&/\bkick\b/i.test(t.name||''))||S.tracks.find(t=>t.kind!=='group'&&t.kind!=='return'&&/kick|bd\b/i.test(t.name||''))||null}
+const mxTailRl=()=>Math.round(clamp(15000/(S.bpm||120),10,1500));
+function mxTailOf(r){return r&&(r.fx||[]).find(f=>f.type==='duck'&&f.p&&f.p.mxTail)||null}
+function mxDuckTails(ret,kick){if(!ret||ret==='master')return null;kick=kick||mxKick();if(!kick||kick===ret)return null;if(abxReach(ret,kick)){try{toast(ret.name+' already plays into '+kick.name+', so this would make a loop.')}catch(e){}return null}
+ pushUndo();let f=mxTailOf(ret);if(!f){f=mkFx('duck');ret.fx.push(f)}Object.assign(f.p,{amt:70,th:-30,gain:0,at:.5,hd:0,rl:mxTailRl(),cv:0,la:0,ff:120,fo:'low',ls:false,src:kick.id,mxTail:true});f.on=true;
+ changed(true);try{renderFx()}catch(e){}try{cabSoon()}catch(e){}try{toast(ret.name+' now ducks under '+kick.name+' for one 16th note on every hit.')}catch(e){}return f}
+function mxTailOff(ret){const f=mxTailOf(ret);if(!f)return;pushUndo();ret.fx.splice(ret.fx.indexOf(f),1);changed(true);try{renderFx()}catch(e){}try{cabSoon()}catch(e){}}
+function mxTailTune(){const rl=mxTailRl();for(const t of S.tracks)for(const f of t.fx||[])if(f.type==='duck'&&f.p&&f.p.mxTail&&f.p.rl!==rl){f.p.rl=rl;const N=ctx&&NODES.get(t.id),X=N&&N.fxm.get(f.id);if(X)X.set(f.p)}}
+function mxTailToggle(ret,x,y){if(mxTailOf(ret)){mxTailOff(ret);return}const k=mxKick();if(k&&k!==ret){mxDuckTails(ret,k);return}
+ const qs=S.tracks.filter(q=>q!==ret&&q.kind!=='group'&&q.kind!=='return'&&!abxReach(ret,q));openMenu(x||200,y||200,[{head:'No track called Kick: which track is the kick?'},...qs.map(q=>({label:q.name,dot:q.color,act:()=>mxDuckTails(ret,q)}))])}
+const MXTAILTIP='Duck under the kick: this return dips each time the kick hits and comes back within one 16th note at the song tempo, so reverb and delay tails stay out of the way of the kick. Tuned for tails: fast attack, no hold.';
+function mxTailBtn(){const D=document.querySelector('#fxin .tdev2[data-id]');if(!D)return;D.querySelector('.mxtail')?.remove();const t=trkById(D.dataset.id);if(!t||t.kind!=='return')return;const f=mxTailOf(t),k=f?trkById(f.p.src):mxKick();
+ const b=document.createElement('button');b.type='button';b.className='mxtail'+(f?' on':'');b.dataset.mxtail=t.id;b.setAttribute('aria-pressed',f?'true':'false');
+ b.innerHTML='<i></i><span>Duck under '+esc(k?k.name:'the kick')+'</span>';b.title=MXTAILTIP+(f?' On: click to turn it off.':k?'':' There is no track called Kick yet: click to choose one.');
+ const a=D.querySelector('.tdfx');if(a)a.after(b);else{const z=D.querySelector('.tdb2');if(z)z.appendChild(b)}}
+{const _rf=renderFx;renderFx=function(){const r=_rf.apply(this,arguments);try{mxScRows();mxTailBtn()}catch(e){console.error('AudioLab sidechain row',e)}return r}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.mxscb[data-mxsc]');if(b){e.stopPropagation();e.preventDefault();const fd=abxFind(b.dataset.mxsc),r=b.getBoundingClientRect();if(fd)mxScPick(fd.f,r.left,r.bottom+2);return}
+ const t=e.target.closest&&e.target.closest('.mxtail[data-mxtail]');if(t){e.stopPropagation();e.preventDefault();const r=t.getBoundingClientRect();mxTailToggle(trkById(t.dataset.mxtail),r.left,r.bottom+2)}},true);
+/* the Output menu of a return's mixer strip offers the same switch */
+{const _om=mxOutMenu;mxOutMenu=function(t,x,y){const r=_om.apply(this,arguments);try{if(t&&t.kind==='return'&&Array.isArray(MENU)&&!ctxm.hidden){const on=!!mxTailOf(t),k=on?trkById(mxTailOf(t).p.src):mxKick();
+  openMenu(x,y,[...MENU,'-',{label:'Duck under '+(k?k.name:'the kick')+', tuned for tails',sub:MXTAILTIP,check:on,act:()=>mxTailToggle(t,x,y)}])}}catch(e){console.error(e)}return r}}
+/* the cable menu: a cable to a track offers its devices' sidechains and the tails Ducker */
+{const _ao=abxOpts;abxOpts=function(a,b){const it=_ao.apply(this,arguments);try{if(!a||!b||b==='master'||a===b||a==='master')return it;const loop=abxReach(b,a),add=[];
+  for(const f of b.fx||[]){if(!MXSCT[f.type])continue;const cur=mxScOk(f)&&f.p.sc.src===a.id,dn=mxDevName(f);add.push({ic:'fol',col:'#ff9a3c',t:cur?dn+' already listens to '+a.name:dn+' on '+b.name+' listens to '+a.name,d:cur?'':'Sidechain: the '+dn+' reacts to '+a.name+' instead of its own sound.',dis:cur||loop,why:loop&&!cur?b.name+' already plays into '+a.name+', so this would make a loop.':'',act:()=>{mxScSet(f,a.id,'fx');try{renderFx()}catch(e){}}})}
+  const tf=mxTailOf(b);add.push({ic:'duck',col:'#ff7a7a',t:tf&&tf.p.src===a.id?b.name+' already ducks under '+a.name+' for tails':'Duck under '+a.name+', tuned for tails',d:'A Ducker on '+b.name+' that dips each time '+a.name+' hits and comes back within one 16th note. Good for reverb and delay returns.',dis:loop||!!(tf&&tf.p.src===a.id),why:loop?b.name+' already plays into '+a.name+', so this would make a loop.':'',act:()=>mxDuckTails(b,a)});
+  let j=-1;it.forEach((x,i)=>{if(x&&x!=='-'&&(x.ic==='duck'||x.ic==='win')&&j<0)j=i});if(j<0)it.push(...add);else it.splice(j+1,0,...add)}catch(e){console.error('AudioLab cable menu',e)}return it}}
+Object.assign(MX_HOOKS,{
+  /* lane I: the source shown in a device's title strip, or null */
+  scBadge(t,f){const s=f&&trkById(mxKeySrcId(f));return s?{name:s.name,color:s.color||'#cfd3db',tap:f.type==='duck'?'fx':mxTapOf(f),id:s.id}:null},
+  scSet:mxScSet,scCan:mxScCan,scPick:mxScPick,kick:mxKick,
+  /* lane D and lane C: puts the tails Ducker on a return, keyed from the kick (or the given track), and returns it */
+  duckTails:mxDuckTails,duckTailsOff:mxTailOff});
 function askChoice(title,text,btns,icon){return new Promise(res=>{const m=$('#cdlg');$('#cdT').textContent=title;$('#cdP').textContent=text;$('#cdI').innerHTML=icon||'';$('#cdI').hidden=!icon;$('#cdI').classList.toggle('del',/M4 7h16/.test(icon||''));
   $('#cdB').innerHTML=btns.map((b,i)=>`<button data-i="${i}" class="${b.cls||''}">${esc(b.label)}</button>`).join('');m.hidden=false;
   const done=v=>{m.hidden=true;m.onclick=null;document.removeEventListener('keydown',kd,true);res(v)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null)}};document.addEventListener('keydown',kd,true);
@@ -32111,7 +32289,7 @@ function wlLoad(c){if(c._wlp)return c._wlp;if(!c.audioWorklet)return c._wlp=Prom
   const ok=()=>{c._wl=1;const q=c._wlq||[];c._wlq=[];q.forEach(f=>f())};
   return c._wlp=c.audioWorklet.addModule(WLU).then(ok).catch(()=>c.audioWorklet.addModule('data:application/javascript;base64,'+btoa(unescape(encodeURIComponent((typeof SNDR_WL==='string'?SNDR_WL:'')+WLSRC+(typeof VWL==='string'?VWL:'')+'\n;'+(typeof PWL==='string'?PWL:'')+'\n;'+(typeof GWL==='string'?GWL:'')+'\n;'+(typeof EWL==='string'?EWL:'')+'\n;'+(typeof VGWL==='string'?VGWL:'')+'\n;'+(typeof VFMWL==='string'?VFMWL:'')+'\n;'+(typeof VDLWL==='string'?VDLWL:'')+'\n;'+(typeof ORBWL==='string'?ORBWL:'')+'\n;'+(typeof SBSWL==='string'?SBSWL:'')+'\n;'+(typeof BBIWL==='string'?BBIWL:'')+'\n;'+(typeof PSBWL==='string'?PSBWL:'')+'\n;'+(typeof BDWL==='string'?BDWL:'')+'\n;'+(typeof CRKWL==='string'?CRKWL:'')+'\n;'+(typeof ABXWL==='string'?ABXWL:''))))).then(ok)).catch(e=>{console.warn('worklet failed',e)})}
 /* a worklet effect wrapped in plain gain nodes; passes audio through until the worklet is ready */
-function wk(c,name,P0){const i=c.createGain(),out=c.createGain(),w={in:i,out,node:null,m:{},p:P0||{},set(p){this.p=p;if(this.node)this.node.port.postMessage({p:this.sp?this.sp(p):p})},cmd(cm){if(this.node)this.node.port.postMessage({c:cm})}};
+function wk(c,name,P0){const i=c.createGain(),out=c.createGain(),w={in:i,out,mxO:out,node:null,m:{},p:P0||{},set(p){this.p=p;if(this.node)this.node.port.postMessage({p:this.sp?this.sp(p):p})},cmd(cm){if(this.node)this.node.port.postMessage({c:cm})}};
   const mk=()=>{if(w.node)return;try{const n=new AudioWorkletNode(c,name,{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit',processorOptions:{p:w.sp?w.sp(w.p):w.p}});n.port.onmessage=e=>{Object.assign(w.m,e.data);if(w.onmsg)w.onmsg(e.data)};try{i.disconnect(out)}catch(e){}i.connect(n);n.connect(out);w.node=n}catch(e){console.warn('worklet node',e)}};
   /* Offline renders (export, freeze, bounce): messages sent to a worklet are not delivered while rendering, so an effect made here kept its factory settings
      (measured: limiter gain, crusher bits and gate threshold had no effect in exports). The worklet is now created when rendering starts, with the settings it was given. */

@@ -7682,3 +7682,7 @@ Starred card F18, step FT-F18b, with AE3's X15. **Phase Rotate**, a new effect (
 - One plan (`mxSolve` behind `pdcMap(sr,live)`) lines up outputs, sends before and after the fader, returns, outputs into tracks and Ducker triggers, live and in export; latency changes while playing fade (8 ms) instead of clicking; a small grey latency read-out in the track's first device; exports now render `S.pauto` (device, volume, pan, master automation). Hooks `MX_HOOKS` lat, devLat, pathLat, pdcPlan.
 - Intended change: Fractals' Drums-group sends now wait for the dry sound (full mix beats 64 to 72 -20.61 → -20.52 dB); single tracks unchanged.
 - Tests: taskMX_2 41 of 41 (the no-click check failed once in four runs, the known headless recorder flake), Fractals Kick and Bass unchanged, lint clean. Left: `i:`, `c:`, `x:` automation not yet in exports; lane I devLat on hover, lane C pathLat for the routing map.
+
+## 28 November 2026, v0.350: task MX-3, sidechain from anything and Duck under the kick (lane K, mixing engine)
+- A Sidechain row on Compressor, Gate, Multiband, OTT and the EQ's dynamic bands (any track, tapped after its effects, after its fader, before its effects or after one device; one loop check; MX-2 compensation on every key, live and in export); Duck under the kick on each return, its Output menu and the cable menu. Hooks `MX_HOOKS` scBadge, scSet, scPick, kick, duckTails.
+- Tests: taskMX_3 40 of 40, lint clean. Left: lane I shows `scBadge` in the title strip.
