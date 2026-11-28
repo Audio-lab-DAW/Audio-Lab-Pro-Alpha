@@ -7254,7 +7254,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.324',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.325',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -18046,19 +18046,28 @@ function PS2_BASS(meta,reorder,fl,db,r3){
 /* level trims in dB per preset, measured by tools/engine-tests/presets_all.py (loudest 100 ms of a phrase in the preset's own register, K-weighted) against the instrument's default preset; pads 3 dB, keys 1.5 dB, plucks and mallets 1 dB, FX 2 dB lower. The drum designers and the Kick designer make every hit at the same peak, so they have no trims; a gain stops at 1 (the top of its knob) */
 function PS2_LEVELS(){const L={"sfx":{"psyriser":-0.7,"riserw":3.8,"riserdk":0.8,"uplift":-0.4,"tension":-2.5,"whoosh":12.0,"downer":-0.4,"downlong":0.5,"dive":-1.7,"psydive":-2.9,"revcrash":-4.1,"revshort":-2.4,"sweep":11.5,"sweepdn":11.7,"vowel":12.0,"vowelwob":12.0,"wind":12.0,"storm":12.0,"zap":-2.2,"psyzap":0.3,"zaplong":-4.5,"pew":-7.2,"pewup":-5.7,"laser":-8.9,"laserwob":-6.5,"blaster":-5.2,"bubble":-3.2,"blip":-1.5,"impact":-4.1,"impbig":-5.1,"impdry":-2.7,"boom":-3.0,"boomlong":-5.9,"slam":-4.3,"slamdk":-5.5,"tom":-3.3,"snap":11.9,"snaproom":8.3,"shaker":-0.4,"rim":9.1,"metal":-5.7,"metalbell":-7.5,"cowbell":1.2,"multi":-6.3},"perc":{"init":-2.2,"xylo":2.2,"vibes":-7.5,"glock":-7.2,"tubular":-6.0,"crystal":-5.7,"musicbox":-4.0,"gamelan":-5.9,"bowl":-9.4,"steel":-4.0,"handpan":-5.6,"logdrum":0.7,"tabla":6.3,"block":3.9,"kalimba":-0.6,"harp":-1.7,"pizz":4.4,"psyblip":7.1,"psyping":-2.5,"psyperc":7.3},"sampler":{"yplain":6.6,"yone":12.0,"yloop":12.0,"yrev":12.0,"yfreeze":12.0,"ystretch":12.0,"choirlead":5.0,"choirrev":-0.3,"choirvox":0.9,"glasspad":12.0,"rainwash":12.0,"choirup":2.0,"choirtime":3.1,"frozen":12.0,"stutter":12.0,"glassglitch":12.0,"glasskeys":0.6,"glasspluck":12.0,"rain":12.0,"glassrev":9.9,"choirwob":2.2},"emit":{"init":-3.5,"duo":4.5,"rain":-0.8,"pan":1.2,"shimmer":11.6,"glasspad":9.3,"scan":-4.6,"cloud":-6.7,"drone":-5.7,"pinball":2.1,"two":-2.3,"bursts":12.0,"sparks":12.0,"fire":12.0,"breath":12.0,"psyspray":-12.1},"vgrain":{"init":-3.0,"swarm":3.9,"magnet":5.5,"river":12.0,"pad":-1.2,"oct":2.1,"low":-2.5,"back":-1.0,"frozen":-2.2,"keys":-2.7,"pluck":12.0,"chop":1.0,"stutter":12.0,"glitch":12.0,"drift":9.2},"grid":{"supersaw":-3.9,"hoover":-5.0,"squarelead":-8.0,"flute":-2.8,"brass":-2.0,"arcade":-1.5,"scream":-11.3,"foldlead":-6.3,"reese":-1.7,"acid":-2.5,"growl":-2.8,"wobble":1.7,"dxbass":-1.8,"pluckbass":3.3,"moog":-1.9,"rolling":11.2,"talkbass":-2.0,"karplus":6.6,"steel":12.0,"marimba":-6.4,"pluck":-0.5,"kalimba":-6.4,"harp":9.0,"bellpluck":-0.5,"koto":-6.1,"fm":-7.1,"tubular":-11.4,"glass":-11.7,"epiano":-8.0,"organ":-10.1,"clav":-3.0,"wurli":-12.7,"musicbox":-10.4,"vibes":-9.9,"solina":-14.0,"eminent":-13.6,"juno":-11.8,"choir":-10.4,"cz":-5.8,"morph":-10.4,"drone":-9.4,"warmpad":-11.3,"glasspad":-9.5,"shimmer":-14.0,"darkpad":-6.7,"dfam":-5.3,"kick":-3.5,"snare":4.3,"hat":12.0,"clap":12.0,"cowbell":3.4,"rim":12.0,"bleeps":-6.5,"laser":-2.4,"chip":5.2,"noise":3.3,"wind":7.0,"vowel":12.0,"riser":7.9,"computer":-6.6,"underwater":-7.8}};for(const i in L)PSLV[i]=Object.assign(PSLV[i]||{},L[i])}
 /*PSLIB2-END*/
-/* App icon picker (v0.203, task V): J3 Dipole Field is the default since task IC4 (Ocean Yellow before; a stored Ocean Yellow without the
+/* App icon picker (v0.203, task V): G3 Earth and Moon is the default since task IC14 (J3 Dipole Field from IC4) (Ocean Yellow before; a stored Ocean Yellow without the
    version mark '-v' was the old default and now means the default). In the desktop app the host sets the Dock icon (Mac) or the window,
    taskbar and shortcut icons (Windows) and remembers the choice; in the browser the tab icon changes and localStorage remembers it.
    The pictures stay outside this file: desktop/icon-assets/picker/ on the website, audiolab://app/app-icons/ in the desktop app. */
-const APIC_WEB='desktop/icon-assets/picker/',APIC_KEY='audiolab-app-icon',APIC_DEF='dipole-field',APIC_OLD='ocean-yellow';
+const APIC_WEB='desktop/icon-assets/picker/',APIC_KEY='audiolab-app-icon',APIC_DEF='earth-moon',APIC_OLD='ocean-yellow';
 function apicStored(){try{const id=localStorage.getItem(APIC_KEY);return id===APIC_OLD&&!localStorage.getItem(APIC_KEY+'-v')?null:id}catch(e){return null}}
 let apicData=null;
 function apicHost(){const d=window.audiolabDesktop;return d&&d.isDesktop?d:null}
-function apicFav(id,def){try{for(const l of document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]')){if(l.dataset.apic0==null)l.dataset.apic0=l.getAttribute('href')||'';l.setAttribute('href',!id||id===(def||APIC_DEF)?l.dataset.apic0:APIC_WEB+'thumb/'+id+'.png')}}catch(e){}}
+function apicFav(id,def){try{for(const l of document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]')){if(l.dataset.apic0==null)l.dataset.apic0=l.getAttribute('href')||'';l.setAttribute('href',!id||id===(def||APIC_DEF)?l.dataset.apic0:icFavSrc(id,l))}}catch(e){}}
+/* task IC6: the tab icon of a picked icon is its own 32 px small picture (icons.json 'small'); the list is read once when the
+   picker has not loaded it yet; apple-touch-icon and icons without small pictures keep the 128 px thumbnail */
+let icFavList=null;
+function icFavSrc(id,l){const big=APIC_WEB+'thumb/'+id+'.png';if(l&&l.rel==='apple-touch-icon')return big;
+  const gs=(apicData&&apicData.groups)||icFavList;
+  if(!gs){if(icFavList===null&&!apicHost()){icFavList=0;fetch(APIC_WEB+'icons.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.groups){icFavList=j.groups;if(apicStored()===id)apicFav(id,j.default)}}).catch(()=>{})}return big}
+  const ic=gs.flatMap(g=>g.icons||[]).find(i=>i.id===id),sm=ic&&ic.small&&ic.small['32'];return sm?APIC_WEB+sm:big}
 async function apicLoad(){const h=apicHost();
   if(h){if(typeof h.listAppIcons!=='function')return{old:1};const r=await h.listAppIcons();return{groups:r.groups||[],def:r.default||APIC_DEF,cur:r.current,base:r.base,plat:r.platform||h.platform}}
   const r=await fetch(APIC_WEB+'icons.json');if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();let cur=apicStored();
-  const def=j.default||APIC_DEF;if(!j.groups.some(g=>g.icons.some(i=>i.id===cur)))cur=def;return{groups:j.groups,def,cur,base:APIC_WEB,plat:'web'}}
+  const def=j.default||APIC_DEF,gs=j.groups.slice();if(!gs.some(g=>g.icons.some(i=>i.id===cur))){const k=icKept(j,cur);if(k)gs.push(k);else cur=def}return{groups:gs,def,cur,base:APIC_WEB,plat:'web'}}
+/* task IC14: an icon removed from the picker (icons.json 'hidden') that is still the stored choice stays in use, shown alone */
+function icKept(j,id){const ic=id&&(j.hidden||[]).find(i=>i.id===id);return ic?{key:'kept',name:'Your icon',icons:[ic]}:null}
 function apicTip(ic,D){return(ic.id===D.cur?ic.name+': the icon in use':'Use the '+ic.name+' icon')+(ic.id===D.def?' (the default)':'')}
 function apicRender(){const box=document.getElementById('apicBox');if(!box||!apicData)return;const D=apicData;
   if(D.old){box.innerHTML='<p class="hint">Update the app to change its icon.</p>';return}
@@ -18066,17 +18075,25 @@ function apicRender(){const box=document.getElementById('apicBox');if(!box||!api
   const has=g=>g.icons.some(i=>i.id===D.def)?1:0,gs=D.groups.slice().sort((a,b)=>has(b)-has(a));
   const note=D.plat==='win32'?'On Windows the chosen icon shows on the window, the taskbar and the Start menu and desktop shortcuts.':(D.plat==='web'?'In the browser the chosen icon shows in the tab. ':'')+'On a Mac the chosen icon shows in the Dock while AudioLab Pro runs; Finder and Launchpad keep the default icon.';
   box.innerHTML=gs.map(g=>`<div class="apicg">${esc(g.name)}</div><div class="apicgrid">${g.icons.map(ic=>`<button type="button" class="apict${ic.id===D.cur?' on':''}" data-apic="${esc(ic.id)}" aria-pressed="${ic.id===D.cur}" title="${esc(apicTip(ic,D))}"><img src="${esc(D.base+'thumb/'+ic.id+'.png')}" alt="" loading="lazy" decoding="async" width="50" height="50"><span>${esc(ic.name)}</span>${ic.id===D.def?'<em>Default</em>':''}</button>`).join('')}</div>`).join('')+`<p class="hint apicnote">${esc(note)}</p>`}
-async function apicPick(id){const D=apicData;if(!D||!D.groups)return;const ic=D.groups.flatMap(g=>g.icons).find(i=>i.id===id);if(!ic||id===D.cur)return;
+async function apicPick(id,by){const D=apicData;if(!D||!D.groups)return;const ic=D.groups.flatMap(g=>g.icons).find(i=>i.id===id);if(!ic||id===D.cur)return;
   const h=apicHost();
   if(h){try{const r=await h.setAppIcon(id);if(!r||!r.ok){toast('That icon could not be used.');return}D.cur=r.current||id}catch(e){toast('That icon could not be used.');return}}
   else{D.cur=id;try{localStorage.setItem(APIC_KEY,id);localStorage.setItem(APIC_KEY+'-v','2')}catch(e){}apicFav(id,D.def)}
   for(const b of document.querySelectorAll('#apicBox [data-apic]')){const on=b.dataset.apic===D.cur,it=D.groups.flatMap(g=>g.icons).find(i=>i.id===b.dataset.apic);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);if(it)b.title=apicTip(it,D)}
-  toast('App icon: '+ic.name+'.')}
+  toast('App icon: '+ic.name+'.');icPicked(id,by)}
+/* task IC14: the hook for lane S (themes): APIC_HOOKS.pick(id,by) loads the list if the Colours page has not yet, then picks;
+   APIC_HOOKS.picked holds listeners called (id,by) after each pick ('hand' for a click on a tile) */
+function icPicked(id,by){for(const f of APIC_HOOKS.picked)try{f(id,by||'hand')}catch(e){}}
+function icEnsure(){if(apicData&&apicData.groups)return Promise.resolve(apicData);if(apicData&&apicData.loading&&apicData.p)return apicData.p;
+  const p=apicLoad().then(d=>{apicData=d;apicRender();return d}).catch(()=>{apicData={err:1};apicRender();return apicData});apicData={loading:1,p};return p}
+const APIC_HOOKS={picked:[],def:()=>(apicData&&apicData.def)||APIC_DEF,
+  list:()=>icEnsure().then(d=>d&&d.groups?d.groups.filter(g=>g.key!=='kept').flatMap(g=>g.icons.map(i=>i.id)):[]),
+  current:()=>apicData&&apicData.cur||null,pick:(id,by)=>icEnsure().then(d=>d&&d.groups?apicPick(id,by||'hook'):undefined)};
 {const box=document.getElementById('apicBox');
  if(!apicHost()){const id=apicStored();if(id&&id!==APIC_DEF)apicFav(id,APIC_DEF)}
  if(box){box.addEventListener('click',e=>{const b=e.target.closest('[data-apic]');if(b)apicPick(b.dataset.apic)});
   /* loaded the first time the Colours page is shown, so Settings opens as fast as before */
-  const go=()=>{if(apicData)return;apicData={loading:1};apicLoad().then(d=>{apicData=d;apicRender()}).catch(()=>{apicData={err:1};apicRender()})};
+  const go=()=>{if(apicData)return;icEnsure()};
   if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){io.disconnect();go()}});io.observe(box)}else go()}}
 /* Loop bar while playing (task AC). Before, every mouse move of a loop drag went straight to the transport: a loop drawn slowly from just
    behind the playhead was a tiny loop behind the playhead for a moment, and the scheduler went round it up to three times every 25 ms

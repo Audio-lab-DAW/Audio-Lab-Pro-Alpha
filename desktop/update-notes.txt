@@ -80,3 +80,4 @@ Tooltips (v0.319): the controls that had no tooltip now have one (tempo, Setting
 Hi-Fi Sampler and Tom designer (v0.320): notes played away from the sample's own pitch are pitched with a cleaner method, so high notes keep their top end without harsh extra tones. Hi-Fi off sounds exactly as before.
 Gain staging and your energy line (v0.322): right-click the logo for Gain staging… (tracks too hot or too quiet, the master's headroom); in the energy lane, Draw your line… marks where the song falls short of the energy you want.
 Hi-Fi (v0.324): songs made before Hi-Fi now open with Hi-Fi on like new songs; turn it off in Settings > Project for a lighter song.
+App icon (v0.325): Earth and Moon (G3) is the new app icon with a small version drawn for 32 px and below; Magnetosphere and Globe and Axes join the icon picker in Settings, Colours (the Dock shows the new icon with the next desktop build).
