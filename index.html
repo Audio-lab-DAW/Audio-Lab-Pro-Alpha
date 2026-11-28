@@ -2751,6 +2751,17 @@ body.fxmin #ovLead{animation:none}
 #niHp .nhw{color:var(--mut);font-variant-numeric:tabular-nums}#niHp .nhw b{color:#ffb547;font-weight:var(--fw6)}
 #niHp .nhg button{min-height:22px;padding:0 8px;font-size:var(--fs1);white-space:nowrap}
 #niHp .nhempty{grid-column:1/-1;color:#4cc9f0}#niHp .nhs,#niHp .nhnote{font-size:var(--fs1);color:var(--mut);line-height:1.35}
+/* lane D (task NI-7b): the gain staging check. dB on every number, amber for quiet, red for hot */
+#niGain .fwb{flex-direction:column;gap:6px;padding:6px 10px 10px;overflow:auto}
+#niGain .ngt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:var(--fs1);color:var(--mut)}
+#niGain .ngt button,#niGain .ngr button{min-height:22px;padding:0 8px;font-size:var(--fs1);white-space:nowrap}#niGain .ngst{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+#niGain .ngl{display:flex;flex-direction:column;gap:3px;font-size:var(--fs1)}
+#niGain .ngr{display:grid;grid-template-columns:minmax(90px,1fr) minmax(160px,3fr) auto;gap:8px;align-items:center;padding:2px 6px;border-radius:4px;cursor:pointer;border-left:2px solid transparent}
+#niGain .ngr:hover{background:rgba(255,255,255,.05)}#niGain .ngr.bad{border-left-color:#ff6b6b}#niGain .ngr.warn{border-left-color:#ffb547}
+#niGain .ngn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);display:flex;align-items:center;gap:5px}#niGain .ngn i{flex:none;width:9px;height:9px;border-radius:2px;background:var(--c)}
+#niGain .ngw{color:var(--ink);font-variant-numeric:tabular-nums}#niGain .ngr.bad .ngw{color:#ff8f8f}#niGain .ngr.warn .ngw{color:#ffc46b}
+#niGain .ngok{color:#4cc9f0}#niGain .ngempty{color:var(--mut)}
+#niGain .ngm{font-size:var(--fs1);color:var(--ink);font-variant-numeric:tabular-nums}#niGain .ngnote{font-size:var(--fs1);color:var(--mut);line-height:1.35}
 .dacv{display:flex;flex-direction:column;gap:3px;padding:6px 6px 5px;border-radius:7px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
 .dacv .dvh{display:flex;align-items:center;justify-content:space-between;font:var(--fw6) var(--fs1) var(--ffu);letter-spacing:.05em;color:#9aa0ad}.dacv .dvh output{font:var(--fw6) var(--fs1) var(--ffu);color:#e6e8ee}
 .dacv input{width:100%;height:14px;margin:0;accent-color:#4cc9f0;cursor:pointer}.dacv small{font-size:var(--fs1);color:#7d8292;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -7230,7 +7241,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.321',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.322',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -8442,6 +8453,7 @@ $('#bLogo').addEventListener('contextmenu',e=>{e.preventDefault();const p=curP()
    {label:'Level journey…',sub:'the level after each device of the selected track',ic:I('M6 3v14M6 6h8M6 10h5M6 14h9','#4cc9f0'),act:()=>NI_jourOpen()},
    {label:'Mono loss…',sub:'what each track loses in mono, and which tracks cancel',ic:I('M3 12h4l3-7 4 14 3-7h4','#4cc9f0'),act:()=>NI_mlOpen()},
    {label:'High-pass hints…',sub:'low end a track does not need, with a one-click gentle cut',ic:I('M2 15c3 0 4-9 7-9h9','#3ecf8e'),act:()=>NI_hpOpen()},
+   {label:'Gain staging…',sub:'tracks too hot into their devices or too quiet, the master\'s headroom',ic:I('M4 16V9M8 16V5M12 16V8M16 16V3M2 6h18','#ffb547'),act:()=>NI_gsOpen()},
    {label:NI_hrOn()?'Harmonic ruler: on':'Harmonic ruler: off',sub:'note names of the strongest peaks under every spectrum view',ic:I('M2 15h16M4 15V9M7 15V6M10 15V10M13 15V5M16 15V11','#f5c84c'),act:()=>NI_hrShow(!NI_hrOn())},
    {label:'Undo',key:'⌘Z',crow:'undo',crowL:'Undo',dis:!UNDO.length,ic:I('M7 7H13a4 4 0 0 1 0 8H8M7 7l3-3M7 7l3 3'),act:()=>undo()},
    {label:'Stop all sound (panic)',ic:I('M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM5 5l10 10','#ff5a5a'),act:()=>panic()},
@@ -23202,7 +23214,7 @@ function NI_arcMenu(cx,cy){const A=NI.arc,c=UI.niArcCmp||'typ';openMenu(cx,cy,[{
     {label:'Typical psytrance arc',on:c==='typ',tip:'Intro, build, drop, break, build, second drop, outro. Lined up with your sections when they have names like Intro, Build, Drop, Break and Outro, otherwise spread over the song. Drawn within your song\'s own range: compare the shape, not the height',act:()=>NI_arcCmp('typ')},
     {label:A.ref?'Reference: '+A.ref.name:'A reference track',on:c==='ref',dis:!A.ref,tip:A.ref?'The energy arc of this reference, spread over your song':'Reference tracks are not in AudioLab yet. Once they are, their arc can be shown here',act:()=>NI_arcCmp('ref')}]},'-',
   {label:'Always show the three ingredients',sub:'loudness, tracks playing and brightness, not only while pointing',check:!!UI.niArcIng,act:()=>{UI.niArcIng=!UI.niArcIng;saveUI();dirty=true}},
-  {label:'Hide the energy arc',act:()=>NI_arcShow(false)}])}
+  ...NI_alMenuItems(),{label:'Hide the energy arc',act:()=>NI_arcShow(false)}])}
 arr.addEventListener('pointermove',e=>{if(!NI_arcH())return;const A=NI.arc,{x,y}=arrPt(e),w=NI_arcIn(x,y);
   if(w==='lane'){const b=Math.floor(V.x+(x-X0)/V.ppb);if(b!==A.hov){A.hov=b;dirty=true}NI_arcTitle(NI_ARC_TIP)}
   else{if(A.hov>=0){A.hov=-1;dirty=true}if(w==='label')NI_arcTitle(NI_ARC_TIP);else NI_arcTitle('')}},true);
@@ -23637,6 +23649,141 @@ function NI_hpOpen(){const H=NI.hp,z=ZOOM,vw=innerWidth/z,vh=innerHeight/z;
 function NI_hpClose(fromWin){const H=NI.hp;clearInterval(H.tm);H.tm=0;H.tok++;H.busy=false;if(!fromWin&&H.w)H.w.hidden=true}
 NI_HOOKS.hpHints={open:NI_hpOpen,measure:o=>NI_hpMeasure(o),cut:(id,hz)=>NI_hpCut(id,hz),line:t=>NI_hpLine(t)};
 /* ===== end of lane D NI-31 ===== */
+/* ===== lane D (task NI-7b): X23 the gain staging check for the whole mix (AE3 pick, folded into I13 level journey) =====
+   Every track that plays in the range is measured with NI-7's one-track render (a tap after its clips or instrument and after each device
+   that is on, and after its fader and pan; nothing in the live path). Problems, one line each with a jump to the track:
+   - hot: a peak over -1 dBFS anywhere before the fader (into a device, or out of the last device into the fader)
+   - quiet into a level-sensitive device (compressor, drive, OTT, limiter...): peaks under -30 dBFS going in
+   - barely heard: peaks under -40 dBFS after the fader
+   The master: its peak after its own chain over the same range (renderMixChunked without the safety limiter), as headroom; a problem
+   when it is over -1 dBFS and no limiter on the master holds it. Groups and returns are not measured on their own (their sound comes from
+   other tracks); what goes into them is in their tracks' lines. */
+NI.gs={w:null,tok:0,res:null,busy:false,tm:0,key:'',pend:null,runs:0};
+const NI_GS_HOT=-1,NI_GS_QIN=-30,NI_GS_QOUT=-40;
+const NI_gsSens=f=>/comp|ott|drive|dist|satur|gate|limit|clip|crush|duck|tape|tube|glue|maxim|exciter|fold|amp|side|dynam|de-?ess|transient|expand/i.test(f.type+' '+((FXDEF[f.type]||{}).name||''));
+const NI_gsLim=f=>/limit|maxim|clip/i.test(f.type+' '+((FXDEF[f.type]||{}).name||''));
+const NI_gsDb=v=>v<=-140?'silent':(v<0?'−':'+')+INS.fmt(Math.abs(Math.round(v*10)/10),'dBFS');
+/* the problems of one measured track: res = NI_jourMeasure(t, b0, b1) */
+function NI_gsJudge(t,res){const st=res.steps,P=[],live=st.filter(s=>s.k==='src'||(s.k==='fx'&&!s.midi)),fd=st.find(s=>s.k==='fader');if(!fd||fd.peak==null)return P;
+  if(fd.peak<=-140&&live.every(s=>!(s.peak>-140)))return P;/* silent here */
+  /* the point after step s: into the next device that is on, or into the fader */
+  const into=s=>{const i=st.indexOf(s);for(let j=i+1;j<st.length;j++){if(st[j].k==='fx'&&!st[j].midi)return{f:st[j].f,name:st[j].name};if(st[j].k==='fader')return{name:'the fader'}}return{name:'the fader'}};
+  let hot=null;for(const s of live)if(s.peak>NI_GS_HOT&&(!hot||s.peak>hot.s.peak))hot={s,to:into(s)};
+  if(hot){const by=Math.ceil((hot.s.peak-NI_GS_HOT+.5)*2)/2,from=hot.s.k==='src'?(t.inst?'its instrument':'its clips'):hot.s.name;
+    P.push({kind:'hot',t,step:hot.s,to:hot.to,peak:hot.s.peak,by,txt:`hot into ${hot.to.name}: peaks at ${NI_gsDb(hot.s.peak)} after ${from}`,
+      tip:`${t.name} peaks at ${NI_gsDb(hot.s.peak)} going into ${hot.to.name}, over ${NI_gsDb(NI_GS_HOT)} before the fader. Devices that react to level (compressors, drive) behave differently that hot. Turn ${hot.s.k==='src'?(t.inst?'the instrument\'s volume':'the clip gain'):'the output of '+hot.s.name} down by about ${INS.fmt(by,'dB')} and the fader up by the same.`})}
+  const qd=[];for(const s of live){const to=into(s);if(to.f&&NI_gsSens(to.f)&&s.peak>-140&&s.peak<NI_GS_QIN)qd.push({s,to})}
+  if(qd.length){const q=qd.reduce((a,b)=>b.s.peak<a.s.peak?b:a);P.push({kind:'quiet',t,step:q.s,to:q.to,peak:q.s.peak,txt:`quiet into ${q.to.name}: peaks at ${NI_gsDb(q.s.peak)}`,
+    tip:`${t.name} reaches ${q.to.name} at only ${NI_gsDb(q.s.peak)} (peak). ${q.to.name} reacts to level, so its settings may not do what they say at this level. Raise what feeds it, or lower its threshold.`})}
+  if(fd.peak>-140&&fd.peak<NI_GS_QOUT)P.push({kind:'low',t,step:fd,peak:fd.peak,txt:`barely heard: peaks at ${NI_gsDb(fd.peak)} after its fader`,
+    tip:`${t.name} peaks at only ${NI_gsDb(fd.peak)} after its fader and pan, so it adds little to the mix here. Raise it, or mute it if it is not needed.`});
+  return P}
+/* the master's peak after its own chain over [b0, b1) */
+async function NI_gsMaster(b0,b1){const buf=await renderMixChunked(44100,b0,b1,0,false,null,null,false);const L=buf.getChannelData?buf.getChannelData(0):buf.L,R=buf.getChannelData?buf.getChannelData(Math.min(1,buf.numberOfChannels-1)):buf.R;
+  let pk=0;for(let i=0;i<L.length;i++){const a=Math.abs(L[i]),b=Math.abs(R[i]);if(a>pk)pk=a;if(b>pk)pk=b}const peak=pk>0?20*Math.log10(pk):-150,lim=(S.mfx||[]).find(f=>f.on&&NI_gsLim(f));
+  return{peak,head:-peak,lim:lim?((FXDEF[lim.type]||{}).name||lim.type):null}}
+/* the check over the range (NI-7's: the loop or the 8 bars around the playhead). o: {prog(done, total), isOk()} */
+async function NI_gsMeasure(o){o=o||{};const r=NI_jourRange(),b0=r.b0,b1=r.b1;
+  const L=S.tracks.filter(t=>t.kind!=='group'&&t.kind!=='return'&&!t.mute&&(t.clips||[]).some(c=>!c.mute&&c.start<b1&&c.start+c.len>b0));
+  const tracks=[],probs=[];let k=0;
+  for(const t of L){if(o.isOk&&!o.isOk())return{cancelled:true};if(o.prog)try{o.prog(k,L.length+1)}catch(_){}k++;
+    let m;try{m=await NI_jourMeasure(t,b0,b1)}catch(e){console.warn('NI gain staging',t.name,e);continue}
+    const fd=m.steps.find(s=>s.k==='fader'),src=m.steps.find(s=>s.k==='src');tracks.push({t,id:t.id,name:t.name,inPeak:src&&src.peak,outPeak:fd&&fd.peak,outRms:fd&&fd.rms});probs.push(...NI_gsJudge(t,m))}
+  if(o.isOk&&!o.isOk())return{cancelled:true};if(o.prog)try{o.prog(L.length,L.length+1)}catch(_){}
+  const master=await NI_gsMaster(b0,b1);
+  if(master.peak>NI_GS_HOT&&!master.lim)probs.push({kind:'master',t:null,peak:master.peak,txt:`peaks at ${NI_gsDb(master.peak)}: ${master.peak>=0?'it clips':'under 1 dB of headroom'}`,
+    tip:`The master peaks at ${NI_gsDb(master.peak)} after its own effects, with no limiter on it. Lower the loudest tracks (or all faders a little) so it peaks around −6 dBFS while you mix.`});
+  const ord={master:0,hot:1,quiet:2,low:3};probs.sort((a,b)=>ord[a.kind]-ord[b.kind]||b.peak-a.peak);
+  return{b0,b1,how:r.how,tracks,probs,master}}
+function NI_gsOpen(){const G=NI.gs,z=ZOOM,vw=innerWidth/z,vh=innerHeight/z;
+  const w=fwin('niGain','Gain staging',{x:Math.round(vw*.2),y:Math.round(vh*.17),w:Math.round(Math.min(560,vw*.46)),h:Math.round(Math.min(420,vh*.62))},()=>NI_gsClose(true));
+  if(!G.w||G.w!==w){G.w=w;w.querySelector('.fwt').title='Tracks too hot going into their devices or too quiet, and the master\'s headroom';{const c=w.querySelector('.fwc');if(c)c.title='Close the gain staging check'}
+    w.querySelector('.fwb').innerHTML=`<div class="ngt"><span title="What this window checks">Levels into each device and out of each fader</span><button data-ng="again" title="Measure again">Measure again</button><span class="ngst" aria-live="polite"></span></div>
+      <div class="ngl"></div><div class="ngm"></div>
+      <div class="ngnote" title="How it is measured">Each track on its own, offline: peaks after its clips or instrument, after each device and after its fader. Hot means over −1 dBFS before the fader; quiet means under −30 dBFS into a compressor, drive or limiter, or under −40 dBFS after the fader. Nothing is added to what you hear.</div>`;
+    w.querySelector('[data-ng="again"]').onclick=()=>{G.key='';NI_gsRun()};
+    w.querySelector('.ngl').addEventListener('click',e=>{const j=e.target.closest('[data-ngj]');if(j){e.stopPropagation();if(trkById(j.dataset.ngj)){selectTrack(j.dataset.ngj);try{NI_jourOpen(j.dataset.ngj)}catch(_){}}return}
+      const r=e.target.closest('[data-ngt]');if(r&&trkById(r.dataset.ngt))selectTrack(r.dataset.ngt)})}
+  clearInterval(G.tm);G.tm=setInterval(NI_gsTick,300);NI_gsRun();return w}
+function NI_gsClose(fromWin){const G=NI.gs;clearInterval(G.tm);G.tm=0;G.tok++;G.busy=false;if(!fromWin&&G.w)G.w.hidden=true}
+function NI_gsKey(){const r=NI_jourRange();return r.b0+'|'+r.b1+'|'+NI_sig()+'|'+JSON.stringify(S.mfx||[])}
+function NI_gsTick(){const G=NI.gs,w=G.w;if(!w||w.hidden){clearInterval(G.tm);G.tm=0;return}if(play.on||G.busy)return;const k=NI_gsKey();if(k===G.key){G.pend=null;return}
+  if(!G.pend||G.pend.k!==k)G.pend={k,t:performance.now()};else if(performance.now()-G.pend.t>800){G.pend=null;NI_gsRun()}}
+async function NI_gsRun(){const G=NI.gs,w=G.w;if(!w||w.hidden)return;const tok=++G.tok,st=w.querySelector('.ngst'),ok=()=>tok===G.tok&&!w.hidden,pj=PJ&&PJ.cur;G.key=NI_gsKey();G.busy=true;G.runs++;st.textContent='Measuring…';
+  try{const res=await NI_gsMeasure({prog:(d,n)=>{if(ok())st.textContent=d<n-1?`Measuring track ${d+1} of ${n-1}…`:'Measuring the master…'},isOk:()=>ok()&&(PJ&&PJ.cur)===pj});
+    if(!ok())return;if(res.cancelled){st.textContent='Stopped: the song changed.';return}G.res=res;NI_gsShow(res);const a=NI_bb(res.b0),b=NI_bb(res.b1),n=res.probs.length;
+    st.textContent=(n?`${n} to look at`:'nothing to fix')+`, bars ${a.bar} to ${b.bar-1} (${res.how})`;st.title='What was found, and the range measured'}
+  catch(e){if(!ok())return;console.warn('NI gain staging',e);st.textContent='Could not measure: '+(e&&e.message||e)}finally{if(tok===G.tok)G.busy=false}}
+function NI_gsShow(res){const w=NI.gs.w,l=w.querySelector('.ngl'),m=w.querySelector('.ngm'),cls={master:'bad',hot:'bad',quiet:'warn',low:'warn'};
+  let h='';if(!res.tracks.length)h='<div class="ngempty" title="Move the playhead or set a loop over a part that plays">No track plays in this range.</div>';
+  else if(!res.probs.length)h=`<div class="ngok" title="${res.tracks.length} tracks measured">Nothing to fix: every track enters its devices under −1 dBFS and comes out of its fader at a usable level.</div>`;
+  for(const p of res.probs){if(p.kind==='master'){h+=`<div class="ngr ${cls[p.kind]}" title="${esc(p.tip)}"><span class="ngn"><i style="--c:#ececf1"></i>Master</span><span class="ngw">${esc(p.txt)}</span><span></span></div>`;continue}
+    h+=`<div class="ngr ${cls[p.kind]}" data-ngt="${esc(p.t.id)}" title="${esc(p.tip)}"><span class="ngn"><i style="--c:${esc(p.t.color||'#8b8b97')}"></i>${esc(p.t.name)}</span><span class="ngw">${esc(p.txt)}</span>`+
+      `<button type="button" data-ngj="${esc(p.t.id)}" title="Select ${esc(p.t.name)} and open its level journey (the level after each of its devices)">Journey</button></div>`}
+  l.innerHTML=h;const M=res.master;
+  m.innerHTML=`<span title="The master's peak over this range, after its own effects, without the safety limiter. Headroom is how far that peak sits under 0 dBFS">Master: peaks at ${NI_gsDb(M.peak)}${M.peak<0?`, ${INS.fmt(Math.round(-M.peak*10)/10,'dB')} of headroom`:', no headroom'}${M.lim?` (after its ${esc(M.lim)})`:''}</span>`}
+NI.gs.open=NI_gsOpen;NI.gs.close=()=>NI_gsClose(false);NI.gs.measure=NI_gsMeasure;NI.gs.judge=NI_gsJudge;
+NI_HOOKS.gainStaging={open:NI_gsOpen,measure:o=>NI_gsMeasure(o)};
+/* ===== end of lane D NI-7b ===== */
+/* ===== lane D (task NI-10a): I7 draw the arc, part 1 =====
+   Draw the energy you want over the song, in NI-6's energy lane, on its own scale (0 to 1). Stored with the song as S.ni_arc
+   ({v:1, line:[one value per beat, or null]}); a project without it has no line. Where the measured energy sits clearly under the line
+   (0.06 or more, for at least a bar, gaps of up to 2 beats joined) the stretch is marked: "bars 9 to 12 sit about 20 dB under your line".
+   The dB is the loudness change that would close the gap if loudness alone moved (energy is 55 % loudness over a 30 dB scale).
+   Drawing is one undo step per stroke; nothing is measured that NI-6 does not already measure; drawn only in drawArr's normal redraw. */
+NI.al={draw:false,st:null,sh:null,shKey:'',strokes:0};
+const NI_AL_MIN=.06,NI_AL_COL='#3ecf8e';
+function NI_alLine(){const a=S.ni_arc;return a&&a.v===1&&Array.isArray(a.line)?a.line:null}
+function NI_alHas(){const L=NI_alLine();return!!L&&L.some(v=>v!=null)}
+/* set the line over [b0, b1) from v0 to v1 (a straight piece); v null erases */
+function NI_alSet(b0,b1,v0,v1){if(!S.ni_arc||S.ni_arc.v!==1||!Array.isArray(S.ni_arc.line))S.ni_arc={v:1,line:[]};const L=S.ni_arc.line,a=Math.max(0,Math.floor(Math.min(b0,b1))),e=Math.max(a+1,Math.ceil(Math.max(b0,b1)));
+  while(L.length<e)L.push(null);for(let b=a;b<e;b++){if(v0==null){L[b]=null;continue}const f=e-a>1?(b-a)/(e-a-1):0,v=b0<=b1?v0+(v1-v0)*f:v1+(v0-v1)*f;L[b]=Math.round(clamp(v,0,1)*1000)/1000}
+  while(L.length&&L[L.length-1]==null)L.pop();if(!L.length)delete S.ni_arc;NI.al.shKey=''}
+function NI_alClear(){if(!NI_alHas())return;pushUndo();delete S.ni_arc;NI.al.shKey='';changed(false);dirty=true;toast('Your energy line is cleared. Undo brings it back.')}
+/* the stretches under the line: [{b0, b1, gap (energy), db, txt}] */
+function NI_alShort(){const L=NI_alLine();if(!L)return[];const d=NI.arc.data(),k=NI_sig()+'|'+JSON.stringify(L).length+'|'+L.reduce((a,v,i)=>a+(v==null?0:v*(i+1)),0)+'|'+(d.all-d.left)+'|'+d.nb;
+  if(NI.al.shKey===k&&NI.al.sh)return NI.al.sh;const out=[],n=Math.min(L.length,d.nb);let b=0;
+  while(b<n){const s=i=>i<n&&L[i]!=null&&!d.unk[i]&&L[i]-d.E[i]>=NI_AL_MIN;if(!s(b)){b++;continue}let e=b+1,gap=0,last=b;
+    for(;e<n;e++){if(s(e)){last=e;gap=0}else if(++gap>2)break}let a=b,z=last+1;const nx=z;
+    /* the edges: NI-6 smooths over 4 beats, so trim the beats where the gap is under half of the stretch's middle gap */
+    {const gs=[];for(let i=a;i<z;i++)if(L[i]!=null&&!d.unk[i])gs.push(L[i]-d.E[i]);gs.sort((p,q)=>p-q);const md=gs.length?gs[gs.length>>1]:0,gp=i=>L[i]==null||d.unk[i]?0:L[i]-d.E[i];
+     while(a<z-1&&gp(a)<md/2)a++;while(z-1>a&&gp(z-1)<md/2)z--}
+    let sum=0,c=0;for(let i=a;i<z;i++)if(L[i]!=null&&!d.unk[i]){sum+=Math.max(0,L[i]-d.E[i]);c++}
+    if(z-a>=4&&c){const g=sum/c,db=Math.round(g/NI_ARC_W.l*30),A0=NI_bb(a),Z=NI_bb(z-1);out.push({b0:a,b1:z,gap:g,db,bar0:A0.bar,bar1:Z.bar,txt:`${A0.bar===Z.bar?'bar '+A0.bar:'bars '+A0.bar+' to '+Z.bar} ${A0.bar===Z.bar?'sits':'sit'} about ${db} dB under your line`})}
+    b=nx}
+  NI.al.sh=out;NI.al.shKey=k;return out}
+/* drawn after NI-6's lane, on the same scale */
+function NI_alDraw(g,w){const L=NI_alLine(),A=NI.al;if(!L&&!A.draw)return;const d=NI.arc.data(),y=NI_arcY(),h=NI_ARC_H,right=!!UI.tracksRight,xr=right?X0+arrW:w,top=y+5,bh=h-10,Y=v=>top+(1-v)*bh,bx=b=>X0+(b-V.x)*V.ppb;
+  g.save();g.beginPath();g.rect(X0,y,xr-X0,h-1);g.clip();
+  if(L){const b0=Math.max(0,Math.floor(V.x)-1),b1=Math.min(L.length,Math.ceil(V.x+(xr-X0)/V.ppb)+1),sh=NI_alShort();
+    /* the shortfall: the band between the line and the energy, and its size */
+    g.fillStyle='rgba(255,107,107,.32)';for(const r of sh){if(r.b1<b0||r.b0>b1)continue;g.beginPath();g.moveTo(bx(r.b0),Y(L[r.b0]));for(let b=r.b0;b<r.b1;b++)if(L[b]!=null)g.lineTo(bx(b+.5),Y(L[b]));g.lineTo(bx(r.b1),Y(L[r.b1-1]??0));
+      for(let b=r.b1-1;b>=r.b0;b--)g.lineTo(bx(b+.5),Y(d.unk[b]?L[b]??0:Math.min(L[b]??0,d.E[b])));g.closePath();g.fill()}
+    g.strokeStyle=NI_AL_COL;g.lineWidth=1.6;g.beginPath();let on=false;for(let b=b0;b<b1;b++){const v=L[b];if(v==null){on=false;continue}const x=bx(b+.5),yy=Y(v);if(on)g.lineTo(x,yy);else{g.moveTo(bx(b),yy);g.lineTo(x,yy);on=true}if(b+1>=L.length||L[b+1]==null)g.lineTo(bx(b+1),yy)}g.stroke();
+    g.font='600 9px '+INS.look().mono;g.textBaseline='middle';for(const r of sh){const x0=Math.max(X0+4,bx(r.b0)+4),x1=bx(r.b1);if(x1<X0||x0>xr)continue;const t='−'+r.db+'\u2009dB',tw=g.measureText(t).width+8;if(x1-x0<tw)continue;
+      const yy=Math.min(top+bh-7,Y(L[r.b0]??.5)+9);g.fillStyle='rgba(8,10,14,.85)';rr(g,x0,yy-6.5,tw,13,3);g.fill();g.fillStyle='#ff8f8f';g.fillText(t,x0+4,yy)}g.textBaseline='alphabetic'}
+  if(A.draw){const t='Drawing your line: drag across the lane. Alt-drag erases. Esc or right-click ends.';g.font='9px Inter,system-ui,sans-serif';const tw=g.measureText(t).width+8;g.fillStyle='rgba(8,10,14,.8)';rr(g,X0+4,y+3,tw,13,3);g.fill();g.fillStyle=NI_AL_COL;g.fillText(t,X0+8,y+12.5)}
+  g.restore()}
+function NI_alMode(on){const A=NI.al;A.draw=!!on;A.st=null;if(on&&!UI.niArc)NI_arcShow(true);dirty=true;if(on)toast('Draw the energy you want: drag across the energy lane under the sections. Alt-drag erases; Esc ends.')}
+/* the stretches as one sentence, for a toast and the menu */
+function NI_alSay(){const sh=NI_alShort(),d=NI.arc.data();if(!NI_alHas())return'';if(!d.complete)return'Still measuring the song: the shortfall shows as it fills in.';
+  if(!sh.length)return'The song reaches your line everywhere it is drawn.';return sh.slice(0,3).map(r=>r.txt).join('; ')+(sh.length>3?`; and ${sh.length-3} more`:'')+'.'}
+{const lp=e=>{const{x,y}=arrPt(e),Y0=NI_arcY(),top=Y0+5,bh=NI_ARC_H-10;return{b:V.x+(x-X0)/V.ppb,v:clamp(1-(y-top)/bh,0,1),inLane:NI_arcH()&&y>=Y0&&y<Y0+NI_ARC_H&&x>=X0&&x<=X0+arrW}};
+ document.addEventListener('pointerdown',e=>{const A=NI.al;if(!A.draw||e.target!==arr||e.button!==0)return;const p=lp(e);if(!p.inLane)return;e.stopImmediatePropagation();e.preventDefault();
+   pushUndo();A.st={b:p.b,v:p.v,er:e.altKey};NI_alSet(p.b,p.b+1,e.altKey?null:p.v,p.v);dirty=true;try{arr.setPointerCapture(e.pointerId)}catch(_){}},true);
+ document.addEventListener('pointermove',e=>{const A=NI.al;if(!A.st)return;const p=lp(e),s=A.st;if(Math.floor(p.b)!==Math.floor(s.b)||Math.abs(p.v-s.v)>.002){NI_alSet(s.b,p.b,s.er?null:s.v,p.v);A.st={b:p.b,v:p.v,er:s.er};dirty=true}},true);
+ const end=e=>{const A=NI.al;if(!A.st)return;A.st=null;A.strokes++;changed(false);dirty=true;const t=NI_alSay();if(t)toast(t)};
+ document.addEventListener('pointerup',end,true);document.addEventListener('pointercancel',end,true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&NI.al.draw){NI_alMode(false);e.stopPropagation()}},true);
+ arr.addEventListener('contextmenu',e=>{if(!NI.al.draw)return;const p=lp(e);if(!p.inLane)return;e.preventDefault();e.stopImmediatePropagation();NI_alMode(false)},true)}
+{const base=NI_arcDraw;NI_arcDraw=function(g,w){base.apply(this,arguments);try{NI_alDraw(g,w)}catch(e){console.warn('NI draw the arc',e)}}}
+/* the energy lane's menu: draw, clear, and the stretches (click to go there) */
+function NI_alMenuItems(){const it=[{label:NI.al.draw?'Stop drawing your line':'Draw your line…',sub:'the energy you want over the song; the parts under it are marked',act:()=>NI_alMode(!NI.al.draw)}];
+  if(NI_alHas()){for(const r of NI_alShort().slice(0,6))it.push({label:r.txt.charAt(0).toUpperCase()+r.txt.slice(1),sub:'go there',act:()=>{if(play.on)stop();pos=r.b0;syncTransportUI();dirty=true}});
+    it.push({label:'Clear your line',act:()=>NI_alClear()})}it.push('-');return it}
+NI.al.set=NI_alSet;NI.al.clear=NI_alClear;NI.al.short=NI_alShort;NI.al.mode=NI_alMode;NI.al.line=NI_alLine;NI.al.say=NI_alSay;
+NI_HOOKS.arcLine={line:NI_alLine,short:NI_alShort,set:NI_alSet,mode:NI_alMode};
+/* ===== end of lane D NI-10a ===== */
 /* ===== task LK (lane A): look tokens =====
    One object LOOK (and the CSS custom properties at the top of the style block, see the LK block before .dacv) holds the look values that the drawers read
    instead of literals, so later tasks (DS design round 2, MD1, SC, DV) change values here, not in the drawers. The user's DR3 picks (27 Nov):
@@ -28476,6 +28623,8 @@ const SCA=[
  {id:'ni.levelJourney',g:'view',l:'Level journey of the selected track (level after each device)',d:'',ic:'M6 3v14M6 6h8M6 10h5M6 14h9',run:()=>NI_jourOpen()},
  {id:'ni.monoLoss',g:'view',l:'Mono loss map (what each track loses in mono, band by band)',d:'',ic:'M3 12h4l3-7 4 14 3-7h4',run:()=>NI_mlOpen()},
  {id:'ni.hpHints',g:'view',l:'High-pass hints (tracks with low end they do not need, one-click gentle cut)',d:'',ic:'M2 15c3 0 4-9 7-9h9',run:()=>NI_hpOpen()},
+ {id:'ni.gainStaging',g:'view',l:'Gain staging check (tracks too hot into their devices or too quiet, the master\'s headroom)',d:'',ic:'M4 16V9M8 16V5M12 16V8M16 16V3M2 6h18',run:()=>NI_gsOpen()},
+ {id:'ni.drawArc',g:'view',l:'Draw your energy line (the energy you want over the song; the parts under it are marked)',d:'',ic:'M2 14c3-6 5-8 8-4s5 2 8-6',run:()=>NI_alMode(!NI.al.draw)},
  {id:'ni.harmonicRuler',g:'view',l:'Harmonic ruler on / off (note names of the strongest peaks under every spectrum view)',d:'',ic:'M2 15h16M4 15V9M7 15V6M10 15V10M13 15V5M16 15V11',run:()=>NI_hrShow(!NI_hrOn())},
  {id:'tour',g:'help',l:'Guided tour',d:'F1',nat:1,ic:'M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM8 8a2 2 0 1 1 3 1.7c-.7.4-1 .9-1 1.6M10 14v.5',run:()=>{if(typeof tutSet==='function')tutSet(true)}}
 ];

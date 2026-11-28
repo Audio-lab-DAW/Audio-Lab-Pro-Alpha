@@ -146,6 +146,8 @@ macros (DL8), toolbars, scripts (DL13) and the Assistant (DL15); docs/extensions
 | `ni.monoLoss` | Mono loss map (what each track loses in mono, band by band) (lane D, task NI-8; listed by the scheduling chat after RG's report) |  |  | 0.292 |
 | `ni.harmonicRuler` | Harmonic ruler on / off (note names of the strongest peaks under every spectrum view) (lane D, task NI-9) |  |  | 0.299 |
 | `ni.hpHints` | High-pass hints (tracks with low end they do not need, one-click gentle cut) (lane D, task NI-31) |  |  | 0.317 |
+| `ni.gainStaging` | Gain staging check (tracks too hot into their devices or too quiet, the master's headroom) (lane D, task NI-7b) |  |  | 0.322 |
+| `ni.drawArc` | Draw your energy line (the energy you want over the song; the parts under it are marked) (lane D, task NI-10a) |  |  | 0.322 |
 
 ## Sound quality
 
