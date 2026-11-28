@@ -1,0 +1,195 @@
+// The native instruments' "does it work" checks (task NB2, N5): for every registered instrument (or the ones named
+// on the command line), with a pattern of notes at 48 kHz:
+//   sound   it makes sound (peak above -40 dB) and no runaway level (peak under +6 dB)
+//   finite  no NaN or infinity anywhere, also with every knob at both ends
+//   ends    after the notes it falls to silence (last 100 ms under -100 dB)
+//   blocks  the same bits at 37, 128 and 512 frames per call (notes on their exact frame) and on a second render
+//   knobs   every main knob, moved to either end, changes the sound
+//   cpu     time per second of sound (one core), and the tail of silence is not slower than sound (denormals)
+// inst_check [--wav DIR] [preset ...]   (writes DIR/<preset>.wav to listen to)
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include <vector>
+#include "../instrument.h"
+
+using namespace al::inst;
+
+namespace {
+const double SR = 48000;
+struct N { double t, dur; int pitch; double vel; };
+
+std::vector<N> patternFor(const std::string& preset) {
+    std::vector<N> v;
+    if (preset == "drums") {
+        for (int i = 0; i < 16; i++) v.push_back({.05 + i * .22, .1, 36 + i, .9});
+        for (int i = 0; i < 8; i++) v.push_back({3.7 + i * .125, .05, i % 2 ? 42 : 46, .8});   // hats choking the open hat
+        v.push_back({3.7, .1, 36, 1});
+        return v;
+    }
+    if (preset == "kick") {
+        const int p[] = {36, 36, 40, 43, 36, 31, 36, 36};
+        for (int i = 0; i < 8; i++) v.push_back({.05 + i * .4138, .1, p[i], i == 2 ? .6 : 1});
+        for (int i = 0; i < 4; i++) v.push_back({3.4 + i * .06, .05, 36, 1});   // fast retriggers: the choke
+        return v;
+    }
+    // melodic: a 145 BPM sixteenth line with rests, accents (velocity above .88), a few overlaps (slides), a held note and a chord
+    const double s16 = 60.0 / 145 / 4;
+    const int line[] = {40, 40, 40, 52, 40, 43, 40, 47, 40, 40, 45, 40, 52, 40, 43, 38};
+    for (int i = 0; i < 16; i++) {
+        if (i % 4 == 0) continue;
+        const bool slide = i == 6 || i == 13;
+        v.push_back({.05 + i * s16, slide ? s16 * 1.3 : s16 * .6, line[i], i % 3 == 0 ? .95 : .75});
+    }
+    v.push_back({1.8, 1.0, 45, .8});
+    for (int p : {57, 60, 64}) v.push_back({3.0, .6, p, .7});
+    return v;
+}
+
+struct Render { std::vector<float> L, R; double sec = 0, tailSec = 0; };
+
+Render render(Instrument& I, const std::vector<N>& pat, int block, double len, double tail) {
+    const long total = (long)((len + tail) * SR), soundEnd = (long)(len * SR);
+    Render r; r.L.assign(total, 0); r.R.assign(total, 0);
+    struct E { long f; int on, pitch; double vel; };
+    std::vector<E> ev;
+    for (const N& n : pat) { ev.push_back({(long)std::llround(n.t * SR), 1, n.pitch, n.vel}); ev.push_back({(long)std::llround((n.t + n.dur) * SR), 0, n.pitch, 0}); }
+    std::stable_sort(ev.begin(), ev.end(), [](const E& a, const E& b) { return a.f < b.f; });
+    size_t k = 0;
+    for (long pos = 0; pos < total; pos += block) {
+        const int n = (int)std::min<long>(block, total - pos);
+        while (k < ev.size() && ev[k].f < pos + n) {
+            const int off = (int)(ev[k].f - pos);
+            if (ev[k].on) I.noteOn(off, ev[k].pitch, ev[k].vel); else I.noteOff(off, ev[k].pitch);
+            k++;
+        }
+        const auto t0 = std::chrono::steady_clock::now();
+        I.process(&r.L[pos], &r.R[pos], n);
+        const double dt = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        (pos >= soundEnd ? r.tailSec : r.sec) += dt;
+    }
+    return r;
+}
+
+std::unique_ptr<Instrument> fresh(const std::string& preset) {
+    auto I = makeInstrument(preset);
+    I->prepare(SR);
+    I->setTempo(145);
+    return I;
+}
+
+double peakOf(const Render& r, long a = 0, long b = -1) {
+    if (b < 0) b = (long)r.L.size();
+    double p = 0;
+    for (long i = a; i < b; i++) p = std::max(p, (double)std::max(std::fabs(r.L[i]), std::fabs(r.R[i])));
+    return p;
+}
+bool finite(const Render& r) {
+    for (size_t i = 0; i < r.L.size(); i++) if (!std::isfinite(r.L[i]) || !std::isfinite(r.R[i])) return false;
+    return true;
+}
+double diffRms(const Render& a, const Render& b) {
+    double s = 0;
+    for (size_t i = 0; i < a.L.size(); i++) { const double d = a.L[i] - b.L[i], e = a.R[i] - b.R[i]; s += d * d + e * e; }
+    return std::sqrt(s / (2.0 * a.L.size()));
+}
+double rms(const Render& a) {
+    double s = 0;
+    for (size_t i = 0; i < a.L.size(); i++) s += (double)a.L[i] * a.L[i] + (double)a.R[i] * a.R[i];
+    return std::sqrt(s / (2.0 * a.L.size()));
+}
+bool same(const Render& a, const Render& b) {
+    return a.L.size() == b.L.size() && !std::memcmp(a.L.data(), b.L.data(), a.L.size() * 4) && !std::memcmp(a.R.data(), b.R.data(), a.R.size() * 4);
+}
+void writeWav(const std::string& path, const Render& r) {
+    FILE* f = std::fopen(path.c_str(), "wb");
+    if (!f) return;
+    const uint32_t n = (uint32_t)r.L.size(), data = n * 8, sr = (uint32_t)SR, br = sr * 8;
+    const uint16_t fmt = 3, ch = 2, ba = 8, bits = 32;
+    const uint32_t riff = 36 + data, f16 = 16;
+    std::fwrite("RIFF", 1, 4, f); std::fwrite(&riff, 4, 1, f); std::fwrite("WAVEfmt ", 1, 8, f); std::fwrite(&f16, 4, 1, f);
+    std::fwrite(&fmt, 2, 1, f); std::fwrite(&ch, 2, 1, f); std::fwrite(&sr, 4, 1, f); std::fwrite(&br, 4, 1, f);
+    std::fwrite(&ba, 2, 1, f); std::fwrite(&bits, 2, 1, f); std::fwrite("data", 1, 4, f); std::fwrite(&data, 4, 1, f);
+    for (uint32_t i = 0; i < n; i++) { std::fwrite(&r.L[i], 4, 1, f); std::fwrite(&r.R[i], 4, 1, f); }
+    std::fclose(f);
+}
+}  // namespace
+
+int main(int argc, char** argv) {
+    std::string wav;
+    std::vector<std::string> only;
+    for (int i = 1; i < argc; i++) {
+        if (!std::strcmp(argv[i], "--wav") && i + 1 < argc) wav = argv[++i];
+        else only.push_back(argv[i]);
+    }
+    // this week's five (the other names registered are the same instruments under the app's preset keys)
+    if (only.empty()) for (const char* k : {"kick", "drums", "psyb", "acid", "analog"}) if (makeInstrument(k)) only.push_back(k);
+    int fails = 0;
+    for (const std::string& name : only) {
+        if (!makeInstrument(name)) { std::printf("%-8s FAIL not registered\n", name.c_str()); fails++; continue; }
+        const auto pat = patternFor(name);
+        const double len = 4.6, tail = 3.0;
+        auto I = fresh(name);
+        const Render ref = render(*I, pat, 128, len, tail);
+        std::vector<std::string> bad;
+        const double pk = peakOf(ref), pkDb = 20 * std::log10(std::max(1e-12, pk));
+        if (pk < .01) bad.push_back("silent");
+        if (pk > 2.0) bad.push_back("runaway level");
+        if (!finite(ref)) bad.push_back("NaN or inf");
+        const double endPk = peakOf(ref, (long)ref.L.size() - (long)(.1 * SR));
+        if (endPk > 1e-5) bad.push_back("does not end (" + std::to_string(endPk) + ")");
+        for (int b : {37, 512}) { auto J = fresh(name); if (!same(ref, render(*J, pat, b, len, tail))) bad.push_back("differs at " + std::to_string(b) + " frames per call"); }
+        { auto J = fresh(name); if (!same(ref, render(*J, pat, 128, len, tail))) bad.push_back("second render differs"); }
+        int knobs = 0, knobsOk = 0;
+        const double r0 = std::max(1e-9, rms(ref));
+        for (const ParamInfo& pi : I->params()) {
+            if (!pi.main) continue;
+            knobs++;
+            bool moved = false, ok = true;
+            for (double v : {pi.min, pi.max}) {
+                if (v == pi.def) continue;
+                auto J = fresh(name);
+                J->set(pi.key, v);
+                const Render x = render(*J, pat, 128, len, tail);
+                if (!finite(x) || peakOf(x) > 4.0) { ok = false; bad.push_back(pi.key + "=" + std::to_string(v) + " NaN or runaway"); }
+                if (diffRms(ref, x) > 1e-4 * r0) moved = true;
+            }
+            if (!moved) bad.push_back("knob " + pi.key + " does nothing");
+            else if (ok) knobsOk++;
+        }
+        const double cpu = ref.sec / len * 100, tailCpu = ref.tailSec / tail * 100;
+        if (cpu > 25) bad.push_back("CPU " + std::to_string(cpu) + "%");
+        if (tailCpu > std::max(2.0, cpu * 1.5)) bad.push_back("silent tail is slow (denormals?)");
+        std::printf("%-8s %s  peak %.1f dB, knobs %d of %d, CPU %.2f%% of a core (tail %.2f%%)%s\n", name.c_str(), bad.empty() ? "ok  " : "FAIL",
+                    pkDb, knobsOk, knobs, cpu, tailCpu, bad.empty() ? "" : ":");
+        for (const std::string& b : bad) std::printf("           - %s\n", b.c_str());
+        if (!bad.empty()) fails++;
+        if (!wav.empty()) writeWav(wav + "/" + name + ".wav", ref);
+    }
+    // the project's own objects reach the instruments (the bridge hands t.inst to setJson)
+    {
+        const char* cases[][2] = {
+            {"pluck", "{\"preset\":\"pluck\",\"wave\":\"triangle\",\"det\":0,\"cutoff\":5000,\"res\":6,\"a\":0.002,\"d\":0.18,\"s\":0,\"r\":0.2,\"gain\":0.5}"},
+            {"reese", "{\"preset\":\"reese\",\"wave\":\"sawtooth\",\"det\":22,\"cutoff\":900,\"res\":2,\"a\":0.01,\"d\":0.3,\"s\":0.9,\"r\":0.2,\"gain\":0.35}"},
+            {"sub", "{\"preset\":\"sub\",\"wave\":\"sine\",\"det\":0,\"cutoff\":900,\"res\":1,\"a\":0.003,\"d\":0.2,\"s\":0.9,\"r\":0.1,\"gain\":0.6}"},
+            {"square", "{\"preset\":\"square\",\"wave\":\"square\",\"det\":5,\"cutoff\":2400,\"res\":3,\"a\":0.005,\"d\":0.2,\"s\":0.7,\"r\":0.2,\"gain\":0.3}"},
+            {"kick", "{\"preset\":\"kick\",\"tune\":36,\"click\":80,\"ctype\":\"knock\",\"kt\":true,\"gain\":0.5}"},
+            {"drums", "{\"preset\":\"drums\",\"gain\":0.5,\"pads\":[{\"type\":\"kd\",\"k\":{\"tune\":28,\"len\":0.6},\"tune\":0,\"dec\":1,\"tone\":0.5,\"lvl\":0.8,\"pan\":0},{\"type\":\"clap\",\"tune\":3,\"lvl\":1,\"pan\":-0.5,\"mute\":false}]}"}};
+        for (auto& c : cases) {
+            if (!makeInstrument(c[0])) continue;
+            al::JValue v; std::string err;
+            if (!al::parseJson(c[1], v, err)) { std::printf("json     FAIL %s: %s\n", c[0], err.c_str()); fails++; continue; }
+            const auto pat = patternFor(c[0]);
+            auto A = fresh(c[0]), B = fresh(c[0]);
+            B->setJson(v);
+            const Render a = render(*A, pat, 128, 4.6, 1), b = render(*B, pat, 128, 4.6, 1);
+            const bool ok = finite(b) && peakOf(b) > .01 && diffRms(a, b) > 1e-4 * rms(a);
+            std::printf("json     %s %s from the project's object\n", ok ? "ok  " : "FAIL", c[0]);
+            if (!ok) fails++;
+        }
+    }
+    std::printf("%s: %d of %zu instruments work\n", fails ? "FAIL" : "PASS", (int)only.size() - fails, only.size());
+    return fails ? 1 : 0;
+}

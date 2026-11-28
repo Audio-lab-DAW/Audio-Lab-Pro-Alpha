@@ -1,0 +1,20 @@
+# The native instruments (task NB2): Kick, Drum kit, Psy Bass, Acid, Analog. Builds on its own (no sound card, no
+# SDK, no cargo):  cmake -S native/instruments -B build-inst && cmake --build build-inst && build-inst/inst_check
+# The engine (task NB) links the object library al_instruments (every instrument registers itself by preset key).
+cmake_minimum_required(VERSION 3.20)
+project(audiolab_instruments LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+set(AL_NATIVE ${CMAKE_CURRENT_SOURCE_DIR}/..)
+# an OBJECT library, so the linker keeps every instrument's registration
+add_library(al_instruments OBJECT kick.cpp drumkit.cpp analog.cpp)
+# the Kick's hit (engine/core/inst_kick.h) uses the browser's maths functions: LLVM libc, header only (as al_jsmath)
+target_include_directories(al_instruments PUBLIC ${AL_NATIVE}/third_party/llvm-libc ${AL_NATIVE}/third_party/llvm-libc/include)
+target_compile_definitions(al_instruments PUBLIC LIBC_NAMESPACE=__llvm_libc_al)
+target_compile_options(al_instruments PRIVATE -ffp-contract=off -fno-fast-math -Wall -Wextra -Wno-unused-parameter)
+add_executable(inst_check tests/inst_check.cpp $<TARGET_OBJECTS:al_instruments>)
+target_include_directories(inst_check PRIVATE ${AL_NATIVE}/third_party/llvm-libc ${AL_NATIVE}/third_party/llvm-libc/include)
+target_compile_definitions(inst_check PRIVATE LIBC_NAMESPACE=__llvm_libc_al)

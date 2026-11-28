@@ -1,0 +1,132 @@
+// The native instruments' interface and registry (task NB2, lane NB2: native/instruments/).
+//
+// An instrument takes notes and writes a stereo block. Notes land on the exact frame given (offset inside the next
+// process() call), so the output does not depend on the block size. Settings use the app's own keys and units
+// (the instrument's object in the project: I.cut, I.res, ...), so the bridge can hand the project's JSON to
+// setJson() as it is. Nothing here knows about drawing.
+//
+// Registration: REGISTER_AL_INSTRUMENT("psyb", PsyBass) puts a factory under the app's preset key
+// (t.inst.preset). The engine (task NB) looks a track's instrument up with makeInstrument(preset).
+#pragma once
+#include <algorithm>
+#include <functional>
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+#include "../engine/core/json_value.h"
+
+namespace al {
+namespace inst {
+
+struct ParamInfo {
+    std::string key, label, unit;
+    double min, max, def;
+    bool main = true;   // a main knob (this week's knobs, N9); false: a fine one
+};
+
+class Instrument {
+public:
+    Instrument() { ev_.reserve(kMaxEvents); }
+    virtual ~Instrument() = default;
+    static constexpr size_t kMaxEvents = 1024;
+
+    // ---- control side (not the audio thread unless said) ----
+    virtual void prepare(double sampleRate) { sr_ = sampleRate; reset(); }
+    virtual const std::vector<ParamInfo>& params() const = 0;
+    // a number in the app's units; clamped to the knob's range
+    void set(const std::string& key, double v) {
+        for (const ParamInfo& p : params())
+            if (p.key == key) { v = std::max(p.min, std::min(p.max, v)); vals_[key] = v; changed(key); return; }
+        setExtra(key, v);
+    }
+    double get(const std::string& key) const {
+        auto it = vals_.find(key);
+        if (it != vals_.end()) return it->second;
+        for (const ParamInfo& p : params()) if (p.key == key) return p.def;
+        return 0;
+    }
+    virtual void setText(const std::string& key, const std::string& v) { (void)key; (void)v; }
+    // the instrument's object from the project: numbers, booleans and texts by key (instruments with nested
+    // settings, the Drum kit's pads, read those themselves)
+    virtual void setJson(const JValue& o) {
+        for (auto& kv : o.o) {
+            if (kv.second.t == JValue::Number) set(kv.first, kv.second.n);
+            else if (kv.second.t == JValue::Bool) set(kv.first, kv.second.b ? 1 : 0);
+            else if (kv.second.t == JValue::String) setText(kv.first, kv.second.s);
+        }
+    }
+    void setTempo(double bpm) { bpm_ = bpm > 1 ? bpm : 120; }
+
+    // ---- audio thread ----
+    // events for the next process() call, at frame `offset` of it (0 .. n-1); any order
+    void noteOn(int offset, int pitch, double vel) { queue(offset, 1, pitch, vel); }
+    void noteOff(int offset, int pitch) { queue(offset, 0, pitch, 0); }
+    void allNotesOff(int offset = 0) { queue(offset, 2, 0, 0); }
+    // writes n frames (does not add)
+    void process(float* L, float* R, int n) {
+        int done = 0;
+        size_t k = 0;
+        while (done < n) {
+            while (k < ev_.size() && ev_[k].off <= done) { fire(ev_[k]); k++; }
+            int end = n;
+            if (k < ev_.size()) end = std::min(n, std::max(done + 1, ev_[k].off));
+            renderSpan(L + done, R + done, end - done);
+            done = end;
+        }
+        for (; k < ev_.size(); k++) fire(ev_[k]);   // events past the block: at its end
+        ev_.clear();
+    }
+    double sampleRate() const { return sr_; }
+
+protected:
+    virtual void reset() {}
+    virtual void changed(const std::string& key) { (void)key; }
+    virtual void setExtra(const std::string& key, double v) { (void)key; (void)v; }
+    virtual void onNoteOn(int pitch, double vel) = 0;
+    virtual void onNoteOff(int pitch) = 0;
+    virtual void onAllOff() = 0;
+    virtual void renderSpan(float* L, float* R, int n) = 0;
+    double p(const std::string& key) const { return get(key); }
+
+    double sr_ = 48000, bpm_ = 120;
+    std::map<std::string, double> vals_;
+
+private:
+    struct Ev { int off, kind, pitch; double vel; };
+    // kept in frame order (stable: same frame keeps arrival order), no allocation on the audio thread
+    void queue(int off, int kind, int pitch, double vel) {
+        if (ev_.size() >= kMaxEvents) return;
+        Ev e{std::max(0, off), kind, pitch, vel};
+        size_t i = ev_.size();
+        ev_.push_back(e);
+        while (i > 0 && ev_[i - 1].off > e.off) { ev_[i] = ev_[i - 1]; i--; }
+        ev_[i] = e;
+    }
+    void fire(const Ev& e) {
+        if (e.kind == 1) { if (e.vel > 0) onNoteOn(e.pitch, e.vel); else onNoteOff(e.pitch); }
+        else if (e.kind == 0) onNoteOff(e.pitch);
+        else onAllOff();
+    }
+    std::vector<Ev> ev_;
+};
+
+using InstrumentFactory = std::function<std::unique_ptr<Instrument>()>;
+inline std::map<std::string, InstrumentFactory>& instrumentRegistry() {
+    static std::map<std::string, InstrumentFactory> r;
+    return r;
+}
+struct RegisterInstrument {
+    RegisterInstrument(const char* preset, InstrumentFactory f) { instrumentRegistry()[preset] = std::move(f); }
+};
+inline std::unique_ptr<Instrument> makeInstrument(const std::string& preset) {
+    auto it = instrumentRegistry().find(preset);
+    return it == instrumentRegistry().end() ? nullptr : it->second();
+}
+#define AL_INST_CAT2(a, b) a##b
+#define AL_INST_CAT(a, b) AL_INST_CAT2(a, b)
+#define REGISTER_AL_INSTRUMENT(preset, Type) \
+    static ::al::inst::RegisterInstrument AL_INST_CAT(al_inst_reg_, __COUNTER__)(preset, [] { return std::unique_ptr<::al::inst::Instrument>(new Type()); })
+
+}  // namespace inst
+}  // namespace al

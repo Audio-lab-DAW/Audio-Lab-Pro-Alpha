@@ -7335,3 +7335,6 @@ NI-10b (the moves toward the line), NI-11a and b (I31 Ask the mix), NI-12 and on
 
 As the streamlining note decided (X3): what was built is out (NI-31 in v0.317, NI-7b and NI-10a in v0.322). The Assistant and Time Machine ideas wait (L3); the rest of the plan (NI-10b and on) waits too. Open for lane D next week: the NI-3 whole-song memory problem (a long song can crash the page after about 1,200 offline renders).
 - Released as v0.323 at 21:15 UTC once the gate's freeze was lifted (script run again on fresh main, v0.322; lint clean, start-up smoke test none / keyboard / push1-loop).
+
+## 28 November 2026: task NB2 (native instruments) part 1
+- native/instruments/: interface and registry, Kick, Drum kit, Analog working; inst_check green on Linux (gcc, clang, ASan+UBSan). Next: Psy Bass, Acid. Cheat sheet docs/lanes/nb2-next.md.

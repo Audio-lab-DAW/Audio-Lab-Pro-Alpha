@@ -1,0 +1,54 @@
+name: Native instruments (task NB2)
+
+# The native instruments' "does it work" checks (native/instruments/, tests/inst_check.cpp): sound, no NaN, no
+# runaway level, every main knob acts, the same bits at any block size, CPU. Linux on every push that touches
+# them; the Apple Silicon job only when started by hand with "mac" ticked (once per batch, rule N8).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'native/instruments/**'
+      - 'native/engine/core/inst_kick.h'
+      - 'native/engine/core/json_value.h'
+      - '.github/workflows/native-instruments.yml'
+  workflow_dispatch:
+    inputs:
+      mac:
+        description: 'Also build and check on the Apple Silicon runner'
+        type: boolean
+        default: true
+
+concurrency:
+  group: native-instruments-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release build and checks
+        run: |
+          cmake -S native/instruments -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j4
+          build/inst_check
+      - name: AddressSanitizer + UndefinedBehaviorSanitizer
+        run: |
+          cmake -S native/instruments -B build-san -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-O1 -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined"
+          cmake --build build-san -j4
+          build-san/inst_check
+  mac:
+    if: github.event_name == 'workflow_dispatch' && inputs.mac
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release build and checks (arm64)
+        run: |
+          cmake -S native/instruments -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j3
+          build/inst_check

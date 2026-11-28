@@ -782,3 +782,11 @@ The user: "It's not important that they sound exactly the same. They just need t
 - This week's devices (X1): about 10 effects (EQ, Compressor, Limiter, Filter, Delay, Reverb, Drive, Ducker, Gate, Gain/Utility) and 5 instruments (Kick, Psy Bass, Acid, Analog, Drum kit), plus VST3 hosting.
 
 - **Keep the work already done (the user, 21:45):** "You don't have to throw away the old work. Keep whatever you have already." The devices already ported (about 17 effects and the Kick hit) and the native code built so far stay as they are; N6 applies only to devices not yet ported, and a ported device is only reworked if it does not work.
+
+## The native instruments (task NB2, 28 November 2026)
+`native/instruments/` (builds on its own: `cmake -S native/instruments -B build-inst`, then `build-inst/inst_check`;
+workflow `native-instruments.yml`, Mac by hand). The interface and registry are `instrument.h` (by the app's preset
+key, settings in the app's keys and units, `setJson` takes the track's `inst` object). **Working: Kick** (NB-N3j's
+hit kept), **Drum kit** (16 pads, every pad type), **Analog** (the basic synth presets). Each passes the checks
+(sound, no NaN or runaway level, silence after the notes, the same bits at any block size, every main knob acts,
+CPU under 0.5 % of a core). Next: Psy Bass, Acid. Licences: no third-party code (textbook methods, written fresh).
