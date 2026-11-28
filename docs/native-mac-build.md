@@ -763,3 +763,10 @@ This overrides every "old projects must still load / keep their sound / render b
 - **The start screen** (lane Q) lists only projects the current format opens; a file it cannot open gets a short plain message, never a crash.
 - **Still kept:** a project saved by the current version reopens with everything; the mixer, timing and sync stay exact; stable ids.
 - From the first public release on, compatibility starts again (projects made by released versions must open); until then, none is needed.
+
+## The user on native devices (28 November 2026, 21:43 Brussels): they just need to work
+
+The user: "It's not important that they sound exactly the same. They just need to work. Older projects do not need to work, and it's just important that it works. You don't have to constantly check if the sound is identical. You can improve on the code, on the engine. You can improve on small things. It doesn't need to be exactly the same."
+- Native devices no longer have to match the web devices at all (this replaces 'close in level and character' and the web-vs-native 0.5 dB rule of R4). No A/B matching renders.
+- A device is done when it **works**: it makes sound, every main knob changes the sound as its name says, no clicks, NaN, denormal stalls or runaway levels, CPU within budget, presets and automation reach it. Write it fresh in clean C++ and improve it freely; it should sound good.
+- Two native exports of one song in one version stay byte-identical (the deterministic-render check stays).

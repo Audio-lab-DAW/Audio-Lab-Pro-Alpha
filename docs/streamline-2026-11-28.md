@@ -42,3 +42,10 @@ The user: "Let's release a version on GitHub when all the important processes ar
 - **X6 comfort modes (P):** finish the step in hand (CF-2), then 'comfort modes paused for next week'.
 - **Kept to the end this week:** design round 2 (A), settings (B), instruments and meters (E), menus and dialogs (F), devices (I), live playing (J), mixing with Dual Path Latency (K), built-in sound improvements (L), sound quality (N), view engine (O), start screen with WS-3 (Q), themes (S), the icon (IC14), About Design and Sound engine (AB2), the faster gate (GT1).
 - Any lane: a step that is almost done (built and tested) is released even if its area is paused.
+
+## The user on native devices (28 November 2026, 21:43 Brussels): they just need to work
+
+The user: "It's not important that they sound exactly the same. They just need to work. Older projects do not need to work, and it's just important that it works. You don't have to constantly check if the sound is identical. You can improve on the code, on the engine. You can improve on small things. It doesn't need to be exactly the same."
+- Native devices no longer have to match the web devices at all (this replaces 'close in level and character' and the web-vs-native 0.5 dB rule of R4). No A/B matching renders.
+- A device is done when it **works**: it makes sound, every main knob changes the sound as its name says, no clicks, NaN, denormal stalls or runaway levels, CPU within budget, presets and automation reach it. Write it fresh in clean C++ and improve it freely; it should sound good.
+- Two native exports of one song in one version stay byte-identical (the deterministic-render check stays).
