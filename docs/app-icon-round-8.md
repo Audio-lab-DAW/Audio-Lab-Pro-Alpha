@@ -47,3 +47,9 @@ As docs/app-icon-round-7.md, "What the implementation task does after the pick",
 2. **Small**: `small8.small(id, 'P2', pt, scale, frame)` replaces S1 of round 3 at 32 px and below (`icon.icns` 16 and 32 pt at 1x and 2x, `icon.ico` 16, 20, 24, 32, doc icons' small tiers, favicons).
 3. **Other** goes into the picker (`desktop/icon-assets/picker/`, 512 px, a 128 thumb), group "Earth and Moon"; J3 stays as an option; the 32 removals of round 5 leave the list, the stored choice is never reset.
 4. Regenerate on the macOS runner, run the "Mac icon proof" job and `tools/ui-tests/taskAH_electron.js`; one line in `desktop/update-notes.txt`; `index.html` waits while `desktop/release-freeze.json` is on main; installed apps get it through the release gate only.
+
+## The user's round 8 picks (28 November 2026, 20:54 Brussels): round 9 (IC13, Fable)
+
+The user: "Let's pick E6e-1. E6d-1 for maybe in the settings. And for E6e-1, let's have some flatter variations where the magnetic field is more flat. And let's have some variations that look like the centre of E6c-3, where you have the grid over the Earth. And for the small icons, S3a looks good. Come back with some more variations and do everything in Fable. And you can do some research online how to improve this design-wise."
+- Main: **E6e-1** (the Moon on its orbit). In the picker (Settings): **E6d-1** (the magnetosphere). Small icon: **S3a**.
+- Round 9: variations of E6e-1 with a **flatter magnetic field** (field lines flattened toward the orbit plane, less tall), and variations of E6e-1 whose **Earth has the globe grid of E6c-3** (graticule) at its centre; still crisp, no blurred rings; design research online to improve it.
