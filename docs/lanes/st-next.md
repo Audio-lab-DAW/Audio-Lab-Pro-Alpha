@@ -9,4 +9,5 @@ S1 to S11 released (S11 as v0.339, Devices card, role cards, Listening/Recording
 ## Anchors and hooks
 ST5 (pages, tick, go, sec), ST10 (card, row, hold, outName, open, live), ST11 (setups; build/paint wrap openSettings), ST12 (state/paint). Cards are built once on the first openSettings after ST10.build; each step wraps openSettings and ST5.tick once.
 Lane J: arming may change output and input first (S11). Lane F: `#st11Note` can move into OV5's notify.
+Open (for S13): S11's Recording fallback (no interface found) uses the Listening input or the system default, which can be a Bluetooth headset mic (call mode, 16 kHz); the project doc asks never to open a Bluetooth input unless chosen. Built and tested (taskST_S11 96/96) but not released: in ST11 add `noBt(){const L=ST11.ins(),d=L.find(x=>x.def);if(!d||d.type!=='bt')return '';const w=L.find(x=>ST11.real(x.id)&&!['bt','virtual'].includes(x.type));return w?w.id:''}` and in `rec()` use `s.L.i||ST11.noBt()` as the fallback.
 Open: hardware check on the user's Mac (device names, helper read-out) is still the user's.
