@@ -74,3 +74,4 @@ Fast MIDI notes (v0.315): in the next desktop app every instrument that plays he
 Tooltips (v0.316): a card on an amber line from the control, with its name, key, value now, default and scope; the next one shows at once, you can move onto it to read, Esc hides it, and Tab shows it too.
 High-pass hints (v0.317): right-click the logo, High-pass hints… lists tracks with low end they do not need, each with a one-click gentle cut on its Pro EQ (Undo takes it back).
 About has a Design page now: every app icon, splash and start screen design, round by round, with the picks (v0.318).
+Tooltips (v0.319): the controls that had no tooltip now have one (tempo, Settings buttons, the browsers, Save and Open, Export), and any other named control shows its name and value.

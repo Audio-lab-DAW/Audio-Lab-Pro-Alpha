@@ -7230,7 +7230,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.318',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.319',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -27833,7 +27833,7 @@ function ovT3Lab(el){if(!el||!el.getAttribute)return'';let t=el.getAttribute('ar
   if(!t){const l=el.querySelector&&el.querySelector('.mlab');t=l?(l.firstChild&&l.firstChild.nodeType===3?l.firstChild.textContent:l.textContent):(el.children.length<3?el.textContent:'')}
   t=String(t||'').replace(/[⌘⇧⌥⌃]+\S*/g,'').replace(/\s+/g,' ').trim();return t.length>1&&t.length<=34?t:''}
 function ovT3Parse(el,raw){const p=String(raw).split('|'),ti=(p[0]||'').trim(),de=(p[1]||'').trim();let nm='',tx='',key='';
-  if(de){nm=ti;tx=de}
+  if(de){nm=ti||ovT3Lab(el);tx=de}
   else{const m=ti.match(/^(.+?)\.\s+(?=\S)/),c=ti.match(/^([^.:]{2,24}):\s+(?=\S)/),fs=m?m[1]:ti.replace(/\.$/,''),w=fs.replace(/\([^()]*\)/g,'').trim().split(/\s+/).length;
     if(fs.length<=34&&w<=5&&!/^(Double-click|Click|Right-click|Drag|Hold|Press|Scroll|Shift|Tap)\b/.test(fs)){nm=fs;tx=m?ti.slice(m[0].length):''}
     else if(c&&c[1].trim().split(/\s+/).length<=3&&ti.length-c[0].length>20){nm=c[1].trim();tx=ti.slice(c[0].length);tx=tx[0].toUpperCase()+tx.slice(1)}
@@ -27880,7 +27880,7 @@ function ovT3Off(){let P;try{P=OV_T3}catch(e){return}if(!P)return;if(P.vis){P.vi
    ST_HOOKS.helpFor), kept aside here (no attribute written into lane B's rows) */
 function ovT3Tgt(t){let el=null;try{el=tipTarget(t)}catch(e){}const row=t&&t.closest&&t.closest('#set [data-stid]');
   if(row&&(!el||el.contains(row))&&typeof ST_HOOKS==='object'&&ST_HOOKS.helpFor){if(el===row)return el;const h=ST_HOOKS.helpFor(row);if(h&&h.text){OV_T3.rt.set(row,(h.label||'')+'|'+h.text);return row}}
-  return el}
+  return el||ovT3Named(t)}
 function ovT3Start(t,kb){const P=OV_T3,el=ovT3Tgt(t);if(!el)return;if(el===P.dis)return;P.dis=null;tipText(el);tipFor=el;P.src=el;P.kb=!!kb;tipT=setTimeout(()=>{if(tipFor===el)tipShow(el)},ovT3Delay())}
 function ovT3Br(e){const b=OV_T3.br;return!!b&&e.clientX>=Math.min(b.x0,b.x1)&&e.clientX<=Math.max(b.x0,b.x1)&&e.clientY>=Math.min(b.y0,b.y1)&&e.clientY<=Math.max(b.y0,b.y1)}
 function ovT3Move(e){const P=OV_T3;if(!P.vis||!P.ptr)return;const t=e.target;if(ovT3In(t)||(tipFor&&tipFor.contains(t))||ovT3Br(e))return;tipHide();if(e.pointerType!=='touch')ovT3Start(t)}
@@ -27892,6 +27892,49 @@ document.addEventListener('focusin',e=>{const P=OV_T3,t=e.target;if(!t||t.nodeTy
   if(t.matches('input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button]),textarea,[contenteditable=""],[contenteditable=true]'))return;
   const el=ovT3Tgt(t);if(!el||el===tipFor)return;tipHide();P.dis=null;ovT3Start(t,true)},true);
 document.addEventListener('focusout',e=>{const P=OV_T3;if(P.kb&&tipFor&&!(e.relatedTarget&&tipFor.contains(e.relatedTarget)))tipHide()},true);
+/* task OV6b (lane F, overlays, pick T3): texts for the controls that had none, as entries of the tooltip table (TIPS, read by
+   tipText), only where the control has no text of its own (:not([data-tip])); and a last resort for any other labelled control
+   (aria-label or its <label>): the callout shows its name and its value now. Nothing is written into other lanes' markup. */
+const OV_TIPS={
+ '#bpm:not([data-tip])':'Tempo|Beats per minute of the song. Type a new tempo, or use the arrows next to it.',
+ '#bpmUp:not([data-tip])':'Tempo up|Makes the song a little faster.',
+ '#bpmDn:not([data-tip])':'Tempo down|Makes the song a little slower.',
+ '.addfxb:not([data-tip])':'Add effect|Opens the effects browser to add an effect at the end of this track\'s chain.',
+ '.fwc:not([data-tip])':'Close window|Closes this window. Open it again from the same button or menu.',
+ '#setX:not([data-tip])':'Close|Closes Settings. Every change is already applied, so there is nothing to save.',
+ '#setDone:not([data-tip])':'Done|Closes Settings. Every change is already applied, so there is nothing to save.',
+ '#setQ:not([data-tip])':'Search settings|Type a word to find a setting on any page.',
+ '.pmlink button:not([data-tip])':'Performance|Opens the Performance page: Light mode, effects and frame rate.',
+ '#genTour:not([data-tip])':'Guided tour (F1)|Walks you through the main parts of AudioLab, one step at a time.',
+ '#genKeys:not([data-tip])':'Keyboard shortcuts (⌘/)|Every shortcut at a glance, and where you change them.',
+ '#pmSl:not([data-tip])':'How light|How far Light mode goes: each step draws less, so a slower computer stays smooth.',
+ '#presBtn:not([data-tip])':'Layout presets|Saved layouts of the panels. Pick one, or keep the layout you have now as a new preset.',
+ '#set .zm button:not([data-tip])':'Preview|A picture of a track header at this size. Its buttons do nothing here.',
+ '#phRst:not([data-tip])':'Standard playhead|Puts the playhead back to how it looks when AudioLab is new.',
+ '#ttPre button:not([data-tip])':'Test tone pitch|Sets the test tone to this pitch at once.',
+ '#ifdProfSel:not([data-tip])':'Device profile|Tells AudioLab which audio device you use, so its notes and limits fit. Automatic reads the device name.',
+ '#pfSave:not([data-tip])':'Save (⌘S)|Saves the project to its file.',
+ '#pfSaveAs:not([data-tip])':'Save as (⇧⌘S)|Saves a copy of the project under a new name or in a new place.',
+ '#pfOpen:not([data-tip])':'Open (⌘O)|Opens a project file from your computer.',
+ '#exGo:not([data-tip])':'Export mix|Renders the song with these settings and saves the audio file.',
+ '.kbm [data-km=piano]:not([data-tip])':'Piano|Shows the keyboard piano as piano keys.',
+ '.kbm [data-km=qwerty]:not([data-tip])':'QWERTY|Shows which key of your computer keyboard plays which note.',
+ '.kbm [data-km=pads]:not([data-tip])':'Pads|Shows the keys as drum pads.',
+ '.ibgo:not([data-tip])':'|Jumps to this group in the list.',
+ '#ibPlane .ibc:not([data-tip])':'|Click to hear it, double-click to use it. Enter does the same as a click.',
+ '#ibGrpOn:not([data-tip])':'Groups|Sorts the list into groups, with a button for each group.',
+ '#ibAutoOn:not([data-tip])':'Autoplay|Plays a short phrase with each sound you select.',
+ '#ibPh:not([data-tip])':'Phrase to play|What Autoplay plays when you select a sound.',
+ '#ibKeys .wk:not([data-tip])':'|Plays this note with the selected sound.',
+ '#exFastB:not([data-tip])':'Fast render|Uses every CPU core and the app waits until it is done. Off: a gentle render in the background while you keep working.',
+ '.ibzoom button:not([data-tip])':'|Changes how large the sounds in the list are drawn. Fit shows them all.',
+ '#ibCancel:not([data-tip])':'Cancel|Closes the browser without changing the track.',
+ '#ibAdd:not([data-tip])':'Add|Puts the selected sound on the track.'};
+try{Object.assign(TIPS,OV_TIPS)}catch(e){}
+/* a labelled control with no text: its name (aria-label, or the text of its label) and its value now */
+function ovT3Named(t){const c=t&&t.closest&&t.closest('button,select,input[type=checkbox],input[type=range],[role=slider],[role=switch]');if(!c||c.closest('#tip,#ctxm'))return null;
+  let n=(c.getAttribute('aria-label')||'').trim();if(!n){const l=c.closest('label');if(l){const s=l.querySelector('span,b');n=((s?s.textContent:[...l.childNodes].filter(x=>x.nodeType===3).map(x=>x.textContent).join(' '))||'').replace(/\s+/g,' ').trim()}}
+  if(!n||n.length>34||/^[a-z]{1,2}$/.test(n))return null;OV_T3.rt.set(c,n+'|');return c}
 function askChoice(title,text,btns,icon){return new Promise(res=>{const m=$('#cdlg');$('#cdT').textContent=title;$('#cdP').textContent=text;$('#cdI').innerHTML=icon||'';$('#cdI').hidden=!icon;$('#cdI').classList.toggle('del',/M4 7h16/.test(icon||''));
   $('#cdB').innerHTML=btns.map((b,i)=>`<button data-i="${i}" class="${b.cls||''}">${esc(b.label)}</button>`).join('');m.hidden=false;
   const done=v=>{m.hidden=true;m.onclick=null;document.removeEventListener('keydown',kd,true);res(v)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null)}};document.addEventListener('keydown',kd,true);
