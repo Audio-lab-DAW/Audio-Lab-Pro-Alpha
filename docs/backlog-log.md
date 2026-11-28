@@ -7133,3 +7133,10 @@ The release gate's freeze (`desktop/release-freeze.json`, since 16:41 UTC) was o
 The final drawing set from round 4 (all except the old PH4) and a new PH4 fractal, into index.html as WSR4; index.html waits for the 17:28 freeze.
 - 19:57 UTC: built and tested (ws2_edit.py, round5/r5_frac.js Mandelbrot zoom, taskWS_2 11/11, taskWS_1b 18/18, taskWS_1 53/53, lint clean on v0.314 + WS-F + WS-2); index.html waits for the 17:28 freeze, release_ws2.py ready.
 - 20:01 UTC: WS-2 re-fired; already built (c27c5d5). release_ws2.py now waits for WS-F on main (released by its own check-in) and the freeze; lane Q's check-in releases WS-2 only. Next: WS-3.
+
+## task TM1 (lane S, themes): built and tested, index.html held by the release gate's freeze of 17:28 UTC
+- Eight themes (Orbit night A1 default, Chart paper B1, Space Race C2N, Chalkboard D2, Blueprint E2 + E2L, Cutaway nucleus G2, Rutherford H1, Patent drawing J2 + J2D) as `TM_THEMES` and `themes/*.tokens.json`; `tmApply` live, no reload, nothing per frame; `TM_HOOKS` (applied, tokens, mode, contrast); the Theme block at the top of Settings, Appearance (cards, Follow system appearance, Icon follows theme placed for TM3); settings `appearance.theme/themeFollow/iconFollow`; commands `view.themeNext`, `view.themePick`. Details and decisions: docs/themes-build.md, "TM1 as built".
+- C2N (darker, mission control): 27 of 27 rules, track colours 17.4 under four visions (`tools/design-lab/tm/c2_nasa.py`).
+- Light themes paint the arrangement and keep the dark glass chrome until the lanes adopt the tokens (TM5). Lane A: clip titles on light lanes are faint in Light mode. Lane O: a `UV_HOOKS.flush` would help.
+- Checked on v0.314 + TM1: taskTM1 69/69; `gate.py --here --quick --skip-ui` ALL PASSED (lint clean, smoke 14 of 14 clean, frame times same, windows 19 ok, Fractals Kick -19.05560 dB, Bass -35.48685 dB unchanged).
+- Next TM run, once `desktop/release-freeze.json` is gone: `python3 tools/design-lab/tm/tm1_edit.py index.html --release <highest+0.001>`, `node desktop/scripts/sync-app.js`, lint, smoke, taskTM1, freeze check, push; then TM2.

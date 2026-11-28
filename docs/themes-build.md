@@ -15,7 +15,7 @@ guide). Themes never touch audio: no audio node, no worklet, no export path is r
 | Step | What | Status |
 |---|---|---|
 | TM0 | this plan | done (28 Nov, docs only) |
-| TM1 | tokens, eight theme files, `tmApply`, the Settings row, default A1 | next |
+| TM1 | tokens, eight theme files, `tmApply`, the Settings row, default A1 | built and tested (taskTM1 69/69, lint clean, Fractals levels unchanged); `index.html` waits for the release freeze, then `tm1_edit.py index.html --release <v>` |
 | TM2 | the contrast check as a release-gate step, A's known misses as the baseline | to do |
 | TM3 | the app icon follows the theme | to do |
 | TM4 | the Settings (gear) button and the theme's small marks drawn per theme | to do |
@@ -122,6 +122,31 @@ round 2 rules in the page (`tmContrast` against `th2/check.py`'s numbers within 
 Mixer, Devices, a context menu, Export and a tooltip in each theme, every `data-al` control visible and inside its panel, no
 overlap; a project saved and reopened in each theme (the theme is not in the project, the project reopens with everything);
 Fractals levels unchanged (Kick −19.05560 dB, Bass −35.48685 dB with the master at −10 dB, `export_same.py`).
+
+### TM1 as built (28 Nov 2026)
+
+- Files: `tools/design-lab/tm/c2_nasa.py` (C2N, written to `tm/themes.json` and `themes/*.tokens.json`; `--check` measures them),
+  `tm1_block.js`, `tm1_block.css`, `tm1_edit.py` (inserts the block; `--release <v>` also sets VERSION, the update-notes line and the rows
+  in docs/settings-ids.md, docs/commands.md and docs/ids.md), test `tools/ui-tests/taskTM1.py`.
+- **C2N measured:** 27 of 27 rules; track colours 17.4 under all four visions; background OKLCH lightness 0.158 to 0.133; glass floor 27 %
+  (tint 65 %); the fit lifted the insignia-blue fill to `#3564B6` so its white text reads; the tracks moved inside the round 2 limits.
+- **Names:** the Time Machine already uses `TM` and `tmHash`, `tmSnap` ...; lane S's state object is `TMS`, and every new `tm*` name was
+  checked against the file (the edit script asserts it).
+- **Orbit night** keeps today's surfaces and the hue sliders exactly; A1's repairs apply: `--mut`, `LOOK.mut`/`lab`, ruler numbers,
+  `--blf` (filled buttons `#2f6fe6`).
+- **Dark themes** (Space Race, Chalkboard, Blueprint night, Cutaway, Rutherford, Patent photostat) repaint the chrome through the old
+  variables (`--bg --pn --pn2 --ln --ink --mut --blue --bl3 --blf --blu1 --blu2 --gtr --gtr2 --sel --sel3 --meas --unit --lim-*`), `TH` and
+  `LOOK`; `LOOK.ink/unit/over` take the display tokens (`inkD unitD overD`) because the device displays read them.
+- **Light themes** (Chart paper, Patent drawing, Blueprint's whiteprint): about 130 places in the chrome draw light text with literal
+  colours, so a generated override layer made track names unreadable on dark headers. Until lanes adopt the tokens, a light theme paints
+  the arrangement (lanes, ruler, grid, sections, hints, the selection) and keeps Orbit night's dark glass chrome, the studio looks' proven
+  "light arrangement" mode (`TH.under`, glass at least 90 %). `html.tm-light` and the `--tm-*` tokens are set for the lanes.
+- **Adjust** over a theme other than Orbit night: Background mixes the surfaces toward black or white, Tint toward the hue; halved until
+  no rule that passed fails (`tmContrast`, WCAG 2.2 and APCA 0.1.9, same numbers as `th1/colour.py` within 0.02).
+- **Placement:** the Theme block is built detached and moved to the top of Appearance once lane B's `ST5.build` has made that page (it must
+  not be the Colours page's first card: lane B's `colors` alias points at that card).
+- **For other lanes:** lane A, clip titles on light lanes are faint in Light mode (drawn in the clip's colour), the map stays dark; lane O,
+  `UV_HOOKS.flush` would let TM drop the tile cache on a theme change (TM calls it when it exists).
 
 ## TM2: the contrast check as a release-gate step
 
