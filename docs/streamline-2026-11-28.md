@@ -49,3 +49,13 @@ The user: "It's not important that they sound exactly the same. They just need t
 - Native devices no longer have to match the web devices at all (this replaces 'close in level and character' and the web-vs-native 0.5 dB rule of R4). No A/B matching renders.
 - A device is done when it **works**: it makes sound, every main knob changes the sound as its name says, no clicks, NaN, denormal stalls or runaway levels, CPU within budget, presets and automation reach it. Write it fresh in clean C++ and improve it freely; it should sound good.
 - Two native exports of one song in one version stay byte-identical (the deterministic-render check stays).
+
+## Native streamlining, the user's yes (28 November 2026, 21:45 Brussels): N1 N3 N5 N6 N7 N8 N9
+- **N1** port the shared DSP toolkit first (filters, saturation, envelopes, LFOs, oversampling, smoothing); devices then mostly wire it.
+- **N3** several devices per build.
+- **N5** only 'does it work' checks (sound out, main knobs act as named, no clicks, NaN, denormal stalls or runaway levels, CPU budget); no matching renders.
+- **N6** write each device fresh in clean C++, simpler and better, not a line-by-line translation.
+- **N7** use proven open-source DSP building blocks where the licence allows (MIT, BSD, ISC, zlib or similar; check each, write the licence next to the code and in docs/native-mac-build.md; no GPL code in the app).
+- **N8** develop and test on a fast Linux build of the engine core (no UI), and build on the Mac runner only once per batch.
+- **N9** the most-used knobs this week, the fine ones next week.
+- This week's devices (X1): about 10 effects (EQ, Compressor, Limiter, Filter, Delay, Reverb, Drive, Ducker, Gate, Gain/Utility) and 5 instruments (Kick, Psy Bass, Acid, Analog, Drum kit), plus VST3 hosting.
