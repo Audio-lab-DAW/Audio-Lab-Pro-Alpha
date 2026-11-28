@@ -55,3 +55,7 @@ As docs/app-icon-round-8.md, "What the implementation task does after the pick",
 2. **Small**: `small9.small(id, 'P2', pt, scale, frame)` at 32 px and below.
 3. **Picker**: E6d-1 from `designs8.render('E6d-1', 'P2', 512)` into `desktop/icon-assets/picker/`, group "Earth and Moon".
 4. Regenerate on the macOS runner, run the "Mac icon proof" job; one line in `desktop/update-notes.txt`; `index.html` waits while `desktop/release-freeze.json` is on main; installed apps get it through the release gate only.
+
+## The user's picks (28 November 2026, 21:07 Brussels): final
+
+`Round 9 picks: main G3 | picker E6d-1 | small S3a`. "Okay, all this is done." The icon rounds are finished; task IC14 ships them.
