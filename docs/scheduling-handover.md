@@ -28,7 +28,7 @@ For a fresh scheduling chat (the user's Q3): start by reading this file, then do
 | O | UV view engine | trig_01QeWfXD4fE8h8GWBH5YtZG7 | building |
 | P | CF comfort | trig_01WAyYDj226CQFZxXVYitYYE | winding down |
 | Q | WS start screen (WS-F, WS-2, WS-3) | trig_01HJ5Yj5SzBwu12qBHJUmm2Z | building |
-| R | SG stem split loading bar | trig_014TrfQnKFRTsWB4bxyKfbcf | done |
+| R | SG stem split loading bar | trig_014TrfQnKFRTsWB4bxyKfbcf | done (switched off) |
 | S | TM themes | trig_018xDJoHeyubbTH8BueenKpP | building |
 | - | NB native: toolkit, effects, VST3, packaging | trig_01GZPED76DuzQ8QVHZ4w6Xyp | building |
 | - | NB2 native: instruments | trig_01XG3K9942sX1vT8PNbHDtpB | building |
@@ -43,3 +43,9 @@ For a fresh scheduling chat (the user's Q3): start by reading this file, then do
 - Then the final Mac DMG and Windows installer (MB1), and the native Mac app when NB and NB2 are ready.
 - Next week: Push 1 with the user, extensions scripts and own themes, lessons, the science look, the remaining ideas and features, the other native devices.
 - Open for the user: the ASIO licence (D7), any time.
+
+## Switched off (finished one-off tasks, Q5)
+IC5 to IC13, TH1, TH2, WS-0c, WS-0d, SG1, SG2, MG1, NL5, the old in-chat check. Kept: RG (stale freeze only), MB1 (final builds), LM (paused).
+
+## Starting the fresh scheduling chat
+Open a new chat in the AudioLab Pro project and say: "continue the AudioLab scheduling". It reads this file first.
