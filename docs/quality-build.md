@@ -11,7 +11,7 @@ One step per run; each run does the next step not yet logged as "task SQ<n>" in 
 |---|---|---|
 | SQ1 | The Quality switch (Q0a + Q0b), shown as one switch "Hi-Fi", and the DC blocker after biased shapers (Q10) | **done**, v0.296 (released 28 Nov, after the gate's freeze) |
 | SQ3 | Resample once (Q11): a windowed-sinc resampler in a worker; built-in sounds, bounces, stem results and export-rate buffers converted once and cached per rate, under the song's quality (Classic keeps the linear path bit for bit) | **done**, v0.310 |
-| SQ3b | The sinc (or cubic) read for pitched samples (Q12), under the device's quality: part a, the Sampler's Classic and One shot modes and the drum designers with Key tracking (main-thread sources); part b, the grain, emit and vgrain worklets | part a **built and tested** 28 Nov (waits for the gate's freeze); part b next |
+| SQ3b | The sinc (or cubic) read for pitched samples (Q12), under the device's quality: part a, the Sampler's Classic and One shot modes and the drum designers with Key tracking (main-thread sources); part b, the grain, emit and vgrain worklets | part a **done**, v0.320; part b next |
 | SQ4 | The Limiter style "True peak 4x" (Q13: BS.1770 detection with the meter's filter from lane E, 4x final clip); the export safety limiter replaced by it at -1 dBTP (Q14: only exports that would clip change); the export report (Q15: true peak, overs, clipped samples) through lane F's notification or dialog code. Then: sound quality complete | |
 
 (There is no SQ2: al-poly's Hi-Fi oscillators and Acid went to lane L with the picks.)
@@ -78,7 +78,7 @@ Other rates, Hi-Fi off / on: 48 to 96 kHz at 10 kHz -18.8 / -140.3 dB, at 20 kHz
 - The resampler (`sqRsBank`, `sqRsRun`): U/D = out rate / in rate reduced by their gcd; fc = min(1, out/in) * 0.96; W = ceil(32/fc); T = 2W taps; for each phase ph in 0..U-1 the taps t = 0..T-1 sit at d = ph/U + (W-1-t), value sinc(fc*d) * I0(10*sqrt(1-(fc*d/32)^2)) / I0(10) when |fc*d| < 32, else 0 (sinc(0) = 1, sin from fdlibm as V8 uses it, I0 the plain series to 1e-21 relative, at most 63 terms), each phase divided by its own sum. Output i reads input taps j = k-W+1+t (0 outside the buffer), k and ph advanced exactly in integers (ph += D; k += floor(ph/U); ph -= that * U); the sum in double in tap order (no FMA), rounded to float once. Output length ceil(n*U/D).
 - When: only in a Hi-Fi song, for a buffer played at another rate than its own; exports convert every buffer first. NB resamples on load the same way and keeps the copy per rate.
 
-## SQ3b part a: the pitched read for the Sampler and the drum designers (built 28 Nov)
+## SQ3b part a: the pitched read for the Sampler and the drum designers (done, v0.320)
 
 ### What changes
 - With Hi-Fi on for the device (`sqOf(inst)==='clean'`), a note of the Sampler in its Classic or One shot mode, or of a drum designer with Key tracking on (the Tom designer by default), played at another pitch than the sample's own, plays a copy of the sample already read at that pitch with a windowed sinc, at the rate it plays at (so a 44.1 kHz built-in sound is pitched and rate-changed in one step). The note at the sample's own pitch only gets SQ3's rate change (SQ3's copy, now also for a Hi-Fi device in a Hi-Fi off song).

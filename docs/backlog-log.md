@@ -7044,6 +7044,28 @@ Port `sndFltCore` with the kit (`snd_kit.h`): the Engine's per-block targets (fl
 ### Left
 SND-R next (one random stream per device, the user's D2), then SND-2 Compressor v2 (B26) and on as `docs/sounds-build.md` lists. For lane N (SQ1): the Auto Filter's `q` is set and read by `sndAfClean`; when the Quality switch is released, its per-project "Hi-Fi everywhere" sets `p.q` and rebuilds the node, as the device's own menu does.
 
+## 28 November 2026, v0.320: task SQ3b part a, the pitched read for the Sampler and the drum designers (lane N, sound quality, the user's AE1 pick Q12)
+
+Fired by the scheduler. Built on 28 Nov while the release gate's freeze (16:41 and 17:28 UTC) held index.html; the edit script, the test and the plan were pushed first (04d54a7). Edit script `tools/engine-lab/sq/sq3b.py` (inserts `sq3b.js` right after SQ3's block; re-runnable, asserted anchors), test `tools/ui-tests/taskSQ3b.py` (61 checks).
+
+### Built
+- With Hi-Fi on for the device, a note of the Sampler (Classic and One shot modes) or of a drum designer with Key tracking on (the Tom designer), played away from the sample's own pitch, plays a copy of the sample read at that pitch with a windowed sinc (Kaiser, 32 zero crossings, beta 10, a table of 2048 points per zero crossing; the cut-off lowered to 0.96 of the new Nyquist when the pitch goes up), at the rate it plays at: pitch and rate change in one step. The root note gets SQ3's rate change only. Hi-Fi off is today's linear path, untouched.
+- How: `sampPlay` and `pzPlay` wrapped; while a Hi-Fi note is built its buffer sources hold their buffer until `start()`, where the pitch is known; the copy plays at rate 1 with offset, duration and loop points divided by the pitch ratio. Live: a new pitch plays as before once while a worker makes its copy; the song's notes of Hi-Fi Samplers are converted ahead when it starts. Renders that make files convert on the spot (the same bits as the worker). Cache: per sample, rate and pitch, at most 160 MB.
+- The Sampler and the Tom designer show the Hi-Fi switch, its tooltip says what changes. Hooks `SQ_HOOKS.pitched`, `pitchedNow`, `warmPitched`.
+
+### Proven
+- `taskSQ3b.py` 61 of 61 (both levels): +7 semitones (the research doc's case, `alias_report`): 1 kHz -63.9 dB off, -144.2 dB on; 5 kHz -35.5 / -128.8; 10 kHz -22.2 / -123.2 (the off column is the research doc's, reproduced); the level flat with Hi-Fi on (linear loses 1.23 dB at 15 kHz). -12 st at 8 kHz -22.9 / -121.1; +19 st at 3 kHz -44.7 / -140.3; a 44.1 kHz sample at +7 st -20.4 / -124.2 dB. A constant passes within 1e-6. Worker and main thread the same bits (20 s stereo: 3.2 s in the worker, 1.8 s on the spot, 2-core cloud machine). Sampler Classic (looped) and One shot notes and a key-tracked Tom note: level within 0.05 dB of Hi-Fi off, the same first sample, two renders the same bits; Hi-Fi off and devices following a Hi-Fi off song bit-identical with and without the hook. Live: the first note asks the worker, the next plays the copy; the song's notes converted ahead; no jobs left while idle; the Sampler's Hi-Fi switch with its tooltip; no console errors.
+- `taskSQ3.py` 45/45, `taskSQ1.py` 57/57, lint clean. Release gate on the working copy (`gate.py --here --quick --skip-ui --ref 0.314`, v0.314 + SQ3b): lint clean; start-up smoke test, all 14 scenarios clean; frame times p50 16.7 ms, p95 50.0 ms (reference the same); windows 19 checks; Fractals Kick -19.05560 dB, Bass -35.48685 dB with their checksums, 9 repeatable export lines bit-identical to v0.314 (measured by the gate on this build; Drum kit, Plant, Sampler and Sampler grains are not repeatable from run to run on either build).
+- Release run on v0.319 (after the gate's freeze ended at 20:3x UTC and five releases landed): the edit script re-run on the fresh file, lint clean, `taskSQ3b.py` 61/61, start-up smoke test (the light gate's scenarios none, keyboard, push1-loop, 20 s) clean.
+
+### Left
+- SQ3b part b (next): the grain, emit and vgrain worklets (the Sampler's Grains mode, Emit, Vector Grain) read with linear interpolation; a cheap higher-order read under the device's Hi-Fi, through a small hook lane L's processors can take (they are lane L's code).
+- SQ4: the Limiter style "True peak 4x" (Q13), the export safety limiter at -1 dBTP (Q14), the export report (Q15).
+- The user's decision R1 (one sound, no v1 kept): old songs still open with Hi-Fi off and the one-time note is still shown; to be aligned with R1 in a later step (say which one the user wants: old songs following the app's default changes their sound).
+
+### What NB must port
+- The kernel table (K(u) = sinc(u) * I0(10*sqrt(1-(u/32)^2))/I0(10), 2048 points per unit) and the read: R = playbackRate (float32) * sample rate / output rate; fc = min(1,1/R)*0.96; W = ceil(32/fc); output i at pos = i*R, taps t = -W+1..W at d = |t-fr|*fc*2048 table units, linear between table points, sum of w*x and sum of w in double in tap order, divided, rounded to float once; length ceil(n/R). Details in `docs/quality-build.md`.
+
 ## 27 November 2026, v0.314: task UV-1, direct trackpad and zoom without page layout (lane O, picks S9 and S13; E19 folded in)
 
 First step of the view engine (new lane O, prefix `uv`). Plan `docs/view-build.md`. Edit script `tools/design-lab/uv/uv_1.py` (anchored, asserted), test `tools/ui-tests/taskUV_1.py` (34 checks, all pass). The step was claimed in Where it stands before it started.
