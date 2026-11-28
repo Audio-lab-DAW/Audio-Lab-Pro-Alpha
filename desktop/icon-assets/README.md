@@ -1,19 +1,19 @@
-# AudioLab Pro icon assets: G3 "Earth and Moon" with the S3a small icon (task IC14, 28 November 2026)
+# AudioLab Pro icon assets: G3 "Earth and Moon" with the S3e small icon (task IC14, 28 November 2026)
 
 The user's final picks (`docs/app-icon-round-9.md`): main **G3** (E6e-1, the Moon on its orbit in the Earth's flattened field, with
-E6c-3's globe grid and both axes) in Orbit night (P2), small **S3a** at 32 px and below, **E6d-1** (the magnetosphere) and **E6c-3** (the globe with two axes) in the picker.
+E6c-3's globe grid and both axes) in Orbit night (P2), small **S3e** (S3a with a flatter orbit; the user changed S3a to S3e at 21:14 Brussels) at 32 px and below, **E6d-1** (the magnetosphere) and **E6c-3** (the globe with two axes) in the picker.
 Everything is drawn from code: `python3 tools/icon-lab/ic14/ship14.py` (round 9's `designs9.py` and `small9.py`) writes every file below.
 
 | Size | Picture |
 |---|---|
 | 40 px and up | G3, its own drawing per size (round 6's levels: everything from 128 px, the grid and axes go below) |
-| 32 px and below | **S3a**, pixel-fitted per point size; the 2x of 16 and 32 pt is drawn for its point size |
+| 32 px and below | **S3e**, pixel-fitted per point size; the 2x of 16 and 32 pt is drawn for its point size |
 
-- `icon.icns` 16 and 32 pt (1x, 2x) S3a, 128 pt and up G3 on the Apple grid; `icon.ico` 16 to 32 S3a, 40 to 256 G3; `dock-icon.png`,
-  `icon.png` G3 at 1024 on the Apple grid; favicons 16 and 32 S3a, 48 to 512 (apple-touch, PWA) G3.
+- `icon.icns` 16 and 32 pt (1x, 2x) S3e, 128 pt and up G3 on the Apple grid; `icon.ico` 16 to 32 S3e, 40 to 256 G3; `dock-icon.png`,
+  `icon.png` G3 at 1024 on the Apple grid; favicons 16 and 32 S3e, 48 to 512 (apple-touch, PWA) G3.
 - `mac-icon/AppIcon.icon`: one layer (G3 full bleed), fill #132044 for default, dark and tinted (Dark stays navy), specular off.
 - Picker: group "Dipole field" starts with **Earth and Moon** (`earth-moon`, G3, the default) and **Magnetosphere** (`magnetosphere`,
-  E6d-1) and **Globe and Axes** (`globe-axes`, E6c-3, added by the user at 21:08), small versions S3a at 16 and 32 and their own drawing at 48; J3 (`dipole-field`) and the other kept icons stay. The 32 icons
+  E6d-1) and **Globe and Axes** (`globe-axes`, E6c-3, added by the user at 21:08), small versions S3e at 16 and 32 and their own drawing at 48; J3 (`dipole-field`) and the other kept icons stay. The 32 icons
   the user removed in round 5 are under `hidden` in `icons.json`: not shown, files kept, a user who has one chosen keeps it (shown alone
   as "Your icon"). A user who picked J3 by hand keeps J3.
 

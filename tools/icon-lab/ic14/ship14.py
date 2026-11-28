@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Task IC14: the user's final icon picks (28 Nov 2026, 21:07 Brussels): 'Round 9 picks: main G3 | picker E6d-1 | small S3a'.
+"""Task IC14: the user's final icon picks (28 Nov 2026, 21:07 Brussels): 'Round 9 picks: main G3 | picker E6d-1 | small S3a', changed at 21:14 Brussels to S3e.
 IC6's pipeline (ic6/ship6.py) with round 9's Python renderers in place of the SVG ones:
   main     G3 in P2 (round9/designs9.py: E6e-1 with E6c-3's globe grid and both axes); 40 px and up its own drawing
-  small    S3a (round9/small9.py, round 8's pixels): 32 px and below, pixel-fitted per point size at 1x and 2x
-  picker   group "Dipole field" gains Earth and Moon (G3, the default), Magnetosphere (E6d-1) and Globe and Axes (E6c-3), small versions S3a at 16
+  small    S3e (round9/small9.py: S3a with a flatter orbit): 32 px and below, pixel-fitted per point size at 1x and 2x
+  picker   group "Dipole field" gains Earth and Moon (G3, the default), Magnetosphere (E6d-1) and Globe and Axes (E6c-3), small versions S3e at 16
            and 32 and their own drawing at 48; the 32 icons the user removed in round 5 leave the list ("hidden" in
            icons.json, files kept, so a user who has one chosen keeps it); J3 and every other kept icon stay.
 Writes: desktop/icon-assets/icon.icns, icon.ico, icon.png, dock-icon.png, web-*.png; desktop/build/icon.*; desktop/dock-icon.png;
@@ -20,7 +20,7 @@ D = os.path.join(ROOT, 'desktop'); IA = os.path.join(D, 'icon-assets'); PK = os.
 OUT = os.path.join(HERE, 'out'); PNG = os.path.join(OUT, 'png')
 sys.path.insert(0, os.path.join(HERE, '..', 'round9'))
 
-MAIN, OTHER, SMALL = 'G3', 'E6d-1', 'S3a'
+MAIN, OTHER, SMALL = 'G3', 'E6d-1', 'S3e'   # S3a until the user's change at 21:14 Brussels (docs/app-icon-round-9.md, the end)
 NEW = [dict(id='earth-moon', name='Earth and Moon', design=MAIN, default=True),
        dict(id='magnetosphere', name='Magnetosphere', design=OTHER),
        dict(id='globe-axes', name='Globe and Axes', design='E6c-3')]   # added by the user at 21:08 (docs/app-icon-round-9.md, the end)
@@ -62,7 +62,7 @@ def smalls():
     for pt in (16, 20, 24, 32):
         for sc in (1, 2):
             for fr in ('full', 'mac'):
-                n = 's3a-%s-%d%s' % (fr, pt, 'x2' if sc == 2 else '')
+                n = 'sm-%s-%d%s' % (fr, pt, 'x2' if sc == 2 else '')
                 s.small(SMALL, 'P2', pt, sc, fr).save(os.path.join(PNG, n + '.png'), optimize=True); r[n] = 1
     return r
 
@@ -80,8 +80,8 @@ if __name__ == '__main__':
     def sized(n, px):
         d = raw(n); assert Image.open(io.BytesIO(d)).size == (px, px), (n, px); return d
 
-    # ---- icon.icns: 16 and 32 pt at 1x and 2x S3a (each 2x drawn for its point size), 128 pt and up G3 on the Apple grid
-    plan = [('icp4', 16, 's3a-mac-16'), ('ic11', 32, 's3a-mac-16x2'), ('icp5', 32, 's3a-mac-32'), ('ic12', 64, 's3a-mac-32x2'),
+    # ---- icon.icns: 16 and 32 pt at 1x and 2x S3e (each 2x drawn for its point size), 128 pt and up G3 on the Apple grid
+    plan = [('icp4', 16, 'sm-mac-16'), ('ic11', 32, 'sm-mac-16x2'), ('icp5', 32, 'sm-mac-32'), ('ic12', 64, 'sm-mac-32x2'),
             ('ic07', 128, 'g3-mac-128'), ('ic13', 256, 'g3-mac-256'), ('ic08', 256, 'g3-mac-256'), ('ic14', 512, 'g3-mac-512'),
             ('ic09', 512, 'g3-mac-512'), ('ic10', 1024, 'g3-mac-1024')]
     ch = b''
@@ -89,9 +89,9 @@ if __name__ == '__main__':
         d = sized(n, px); ch += t.encode() + struct.pack('>I', len(d) + 8) + d
     open(os.path.join(IA, 'icon.icns'), 'wb').write(b'icns' + struct.pack('>I', len(ch) + 8) + ch)
 
-    # ---- icon.ico: edge to edge; 32 px and below S3a, 40 px and up G3's own drawing
+    # ---- icon.ico: edge to edge; 32 px and below S3e, 40 px and up G3's own drawing
     def full(px):
-        return 's3a-full-%d' % px if px <= 32 else 'g3-full-%d' % px
+        return 'sm-full-%d' % px if px <= 32 else 'g3-full-%d' % px
     sizes = (16, 20, 24, 32, 40, 48, 64, 96, 128, 256)
     imgs = [sized(full(s), s) for s in sizes]
     hdr = struct.pack('<HHH', 0, 1, len(sizes)); off = 6 + 16 * len(sizes); ent = b''
@@ -104,10 +104,10 @@ if __name__ == '__main__':
     for f in ('icon.icns', 'icon.ico', 'icon.png'): shutil.copy(os.path.join(IA, f), os.path.join(D, 'build', f))
     shutil.copy(F('g3-mac-1024'), os.path.join(D, 'dock-icon.png'))
 
-    # ---- website and PWA: 16 and 32 S3a, 48 and up G3 (edge to edge, as before)
+    # ---- website and PWA: 16 and 32 S3e, 48 and up G3 (edge to edge, as before)
     def resized(n, px):
         im = Image.open(F(n)).convert('RGBA').resize((px, px), Image.LANCZOS); b = io.BytesIO(); im.save(b, 'PNG', optimize=True); return b.getvalue()
-    web = {16: raw('s3a-full-16'), 32: raw('s3a-full-32'), 48: raw('g3-full-48'), 180: resized('g3-full-256', 180),
+    web = {16: raw('sm-full-16'), 32: raw('sm-full-32'), 48: raw('g3-full-48'), 180: resized('g3-full-256', 180),
            192: resized('g3-full-256', 192), 512: raw('g3-full-512')}
     for px, d in web.items(): open(os.path.join(IA, 'web-%d.png' % px), 'wb').write(d)
     for name, px in [('favicon-16.png', 16), ('favicon-32.png', 32), ('favicon-48.png', 48), ('apple-touch-icon.png', 180), ('icon-192.png', 192), ('icon-512.png', 512)]:
@@ -118,8 +118,8 @@ if __name__ == '__main__':
         i = o['id']
         shutil.copy(F('opt-%s-512' % i), os.path.join(PK, i + '.png'))
         shutil.copy(F('opt-%s-thumb' % i), os.path.join(PK, 'thumb', i + '.png'))
-        shutil.copy(F('s3a-full-16'), os.path.join(PK, 'small', '%s-16.png' % i))
-        shutil.copy(F('s3a-full-32'), os.path.join(PK, 'small', '%s-32.png' % i))
+        shutil.copy(F('sm-full-16'), os.path.join(PK, 'small', '%s-16.png' % i))
+        shutil.copy(F('sm-full-32'), os.path.join(PK, 'small', '%s-32.png' % i))
         shutil.copy(F('opt-%s-s48' % i), os.path.join(PK, 'small', '%s-48.png' % i))
     jp = os.path.join(PK, 'icons.json'); J = json.load(open(jp))
     hidden = {ic['id']: ic for ic in J.get('hidden', [])}
