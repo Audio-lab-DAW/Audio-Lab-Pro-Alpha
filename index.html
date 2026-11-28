@@ -842,6 +842,7 @@ body.modmap #fxin .macdev .mitem{outline:1px dashed #f5c84c;cursor:crosshair}
 .mxme .mxbar em{position:absolute;top:-2px;bottom:-2px;width:3px;margin-left:-1.5px;border-radius:1px;background:#e8ecf4;left:0;display:none}
 .mxme .mxtg.ok b,.mxme .mxtg.ok em{color:#6fe6ae}.mxme .mxtg.ok em{background:#3ecf8e}.mxme .mxtg.hot b{color:#f5c84c}.mxme .mxtg.hot em{background:#f5c84c}.mxme .mxtg.over b{color:#ff8a8a}.mxme .mxtg.over em{background:#ff6b6b}
 .mxme .mxco .mxbar i{position:absolute;top:0;bottom:0;left:50%;width:0;background:#3ecf8e;border-radius:1px}.mxme .mxco.neg .mxbar i{background:#ff4d6d}.mxme .mxco.neg b{color:#ff8a8a}
+.mxme .mxco .inlo{margin-left:auto;padding-left:6px;font:600 9px var(--mono,ui-monospace,monospace);color:#3ecf8e;white-space:nowrap}.mxme .mxco .inlo.a{color:#f5b84c}.mxme .mxco .inlo.r{color:#ff6b6b}/* IN-X19 */
 .mxme .mxco .mxbar u{position:absolute;top:-1px;bottom:-1px;left:50%;width:1px;background:rgba(255,255,255,.35)}
 .mxme .mxsc{display:flex;justify-content:space-between;margin-top:2px;font:var(--fw6) var(--fs1)/7px var(--ffu);color:#6f7482;line-height:1}
 #mixWin.mxnotp .mxme .mxtp,#mixWin.mxnotgt .mxme .mxtg,#mixWin.mxnocorr .mxme .mxco{display:none}
@@ -7291,7 +7292,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.332',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.333',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -10724,7 +10725,7 @@ function mxsTick(){const w=document.getElementById('mixWin');if(!w||w.hidden||!M
   if(o.pkr&&slow)for(const el of MXPKE){const H0=MXH.get(el.dataset.pk),v=H0&&H0.pkm>1e-6?20*Math.log10(H0.pkm):-90,t=v>-89?(v>0?'+':'')+v.toFixed(1):'–';if(el._t!==t){el._t=t;el.textContent=t;el.classList.toggle('ov',v>0)}}
   if(slow){mxsMaster();fdCssUp()}
   if(o.mCorr){const me=w.querySelector('.mxme .mxco');if(me){let c=null;if(ctx&&typeof anL!=='undefined'&&anL&&anR){const n=Math.min(anL.fftSize,1024),a=MXCB[0].subarray(0,n),b=MXCB[1].subarray(0,n);anL.getFloatTimeDomainData(a);anR.getFloatTimeDomainData(b);let sl=0,sr=0,sc=0;for(let i=0;i<n;i++){const l=a[i],r=b[i];sl+=l*l;sr+=r*r;sc+=l*r}if(sl+sr>1e-7)c=sl*sr>1e-14?sc/Math.sqrt(sl*sr):0}
-      MXCO=c===null?null:MXCO===null?c:MXCO*.8+c*.2;const t=MXCO===null?'–':(MXCO>=0?'+':'')+MXCO.toFixed(2);if(me._t!==t){me._t=t;inoMaster(me,MXCO);/* IN-O */const v=MXCO||0,em=me.querySelector('em'),fi=me.querySelector('i');em.style.display=MXCO===null?'none':'block';em.style.left=((v+1)*50).toFixed(1)+'%';fi.style.left=(Math.min(v,0)+1)*50+'%';fi.style.width=Math.abs(v)*50+'%';me.classList.toggle('neg',v<0)}}}}
+      MXCO=c===null?null:MXCO===null?c:MXCO*.8+c*.2;try{if(ctx&&typeof anL!=='undefined'&&anL&&anR)INX.show(me,MXCB[0],MXCB[1],Math.min(anL.fftSize,1024))}catch(e){}/* IN-X19 */const t=MXCO===null?'–':(MXCO>=0?'+':'')+MXCO.toFixed(2);if(me._t!==t){me._t=t;inoMaster(me,MXCO);/* IN-O */const v=MXCO||0,em=me.querySelector('em'),fi=me.querySelector('i');em.style.display=MXCO===null?'none':'block';em.style.left=((v+1)*50).toFixed(1)+'%';fi.style.left=(Math.min(v,0)+1)*50+'%';fi.style.width=Math.abs(v)*50+'%';me.classList.toggle('neg',v<0)}}}}
 {const _rmS=renderMixer;renderMixer=function(){const r=_rmS.apply(this,arguments);try{mxsMount();mxFit()}catch(e){console.error('AudioLab mixer settings',e)}return r}}
 {const _dmS=drawMixer;drawMixer=function(){const r=_dmS.apply(this,arguments);try{mxsTick()}catch(e){}return r}}
 {const _muS=mtrUI;mtrUI=function(){const r=_muS.apply(this,arguments);try{fdCssUp();mxsSync()}catch(e){}return r}}
@@ -28690,6 +28691,19 @@ function sciAboutDraw(c,w,h,t,kind,M){const gr=c.createRadialGradient(w/2,h*.417
   /* B3: dipole field arcs rising from below the window's lower edge */
   else D.field(c,w/2,h*1.09,w*.62,0,t,1.9,{a:.2});
   if(M&&M.veil){c.imageSmoothingEnabled=true;c.drawImage(M.veil,0,0,w,h)}}
+/* ===== lane E (task IN-X19): low-band correlation on the master's Stereo box =====
+   The master's Stereo box (IN-O) shows the whole signal's correlation. Under 120 Hz what matters is that left and right agree (a bass that
+   is not mono loses power on a mono speaker and on vinyl-style playback). This adds "LOW" beside it: the correlation of the same 1024 samples
+   after two one-pole low-passes at 120 Hz (the first 256 samples skipped while the filters settle), smoothed like the box's own value.
+   Green from +0.7 up, amber below, red below 0. A reading only; no audio node is made. The Bass mono switch (MX-4) is lane K's. */
+const INX={lp:120,sm:null,
+  low(a,b,n,sr){const k=1-Math.exp(-2*Math.PI*INX.lp/(sr||48000));let l1=0,l2=0,r1=0,r2=0,sl=0,sr2=0,sc=0;
+    for(let i=0;i<n;i++){l1+=k*(a[i]-l1);l2+=k*(l1-l2);r1+=k*(b[i]-r1);r2+=k*(r1-r2);if(i>=256){sl+=l2*l2;sr2+=r2*r2;sc+=l2*r2}}
+    return sl+sr2>1e-12?(sl*sr2>1e-24?sc/Math.sqrt(sl*sr2):0):null},
+  show(me,a,b,n){const h=me.querySelector('.mxmh');if(!h)return;let e=h.querySelector('.inlo');if(!e){e=document.createElement('span');e.className='inlo';
+      e.title='Stereo correlation below 120 Hz. Bass is safest in mono: near +1 the low end stays full on a mono speaker; low or negative values mean the bass loses power when summed.';h.appendChild(e)}
+    const c=INX.low(a,b,n,ctx&&ctx.sampleRate);INX.sm=c===null?null:INX.sm===null?c:INX.sm*.85+c*.15;const v=INX.sm,t=v===null?'':'LOW '+INS.num(v,2,true),cl=v===null?'':v<0?'r':v<.7?'a':'g';
+    if(e._t!==t){e._t=t;e.textContent=t}if(e._c!==cl){e._c=cl;e.className='inlo'+(cl?' '+cl:'')}}};
 function askChoice(title,text,btns,icon){return new Promise(res=>{const m=$('#cdlg');$('#cdT').textContent=title;$('#cdP').textContent=text;$('#cdI').innerHTML=icon||'';$('#cdI').hidden=!icon;$('#cdI').classList.toggle('del',/M4 7h16/.test(icon||''));
   $('#cdB').innerHTML=btns.map((b,i)=>`<button data-i="${i}" class="${b.cls||''}">${esc(b.label)}</button>`).join('');m.hidden=false;
   const done=v=>{m.hidden=true;m.onclick=null;document.removeEventListener('keydown',kd,true);res(v)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null)}};document.addEventListener('keydown',kd,true);

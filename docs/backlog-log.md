@@ -7443,3 +7443,8 @@ Last step of `docs/design-round-4-instruments.md` (picks C1, D1). Edit script `t
 New About tab "Sound engine": a short plain intro and 25 cards in 5 groups; the AudioLab Pro Technology tag only on Dual Path Latency (not released yet, says so) and the released NI views the research found nowhere else. Details and what was left untagged and why: docs/about-design-history.md. Lint clean, smoke clean, no sideways scroll at 420 px. `desktop/app-version.json` untouched.
 ## 28 November 2026, v0.332: task SC-B (lane G): About as the random set Y1
 Released the held SC-B: About draws the Earth 3 in 5, the orbit corner 1 in 5, field arcs 1 in 5, chosen each time it opens (Light mode and Science drawings off: Earth only). taskSC_B 19/19, lint clean. Electron smoke not run here (no Electron download); gate covers it. Science look paused for next week (docs/lanes/sc-next.md).
+
+## 28 November 2026, v0.333: task IN-X19, low-band correlation (lane E, instruments)
+
+Master Stereo box: "LOW" beside the correlation, the correlation of the same samples after two 120 Hz low-passes (`INX.low`, `INX.show`; edit script `tools/design-lab/in/in_x19.py`, test `taskIN_X19.py` 7 of 7, `taskIN_O.py` 28 of 28, lint clean). Green from +0.7, amber below, red below 0; a reading only, no audio node. IN-X25 (target band in the loudness history) is already drawn by IN-L (the green band at the chosen target ±1 LU): nothing new. IN-X17 (band listen) waits for lane K's `MX_HOOKS.bandFilter` (MX-4, not on main yet).
+
