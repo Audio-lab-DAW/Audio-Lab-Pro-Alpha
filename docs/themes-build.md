@@ -15,7 +15,7 @@ guide). Themes never touch audio: no audio node, no worklet, no export path is r
 | Step | What | Status |
 |---|---|---|
 | TM0 | this plan | done (28 Nov, docs only) |
-| TM1 | tokens, eight theme files, `tmApply`, the Settings row, default A1 | built and tested (taskTM1 69/69, lint clean, Fractals levels unchanged); `index.html` waits for the release freeze, then `tm1_edit.py index.html --release <v>` |
+| TM1 | tokens, eight theme files, `tmApply`, the Settings row, default A1 | released on main as v0.342 (taskTM1 69/69, lint clean, smoke clean) |
 | TM2 | the contrast check as a release-gate step, A's known misses as the baseline | to do |
 | TM3 | the app icon follows the theme | to do |
 | TM4 | the Settings (gear) button and the theme's small marks drawn per theme | to do |

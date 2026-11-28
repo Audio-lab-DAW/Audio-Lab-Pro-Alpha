@@ -168,3 +168,9 @@ Not yet in `CONTROLS` (its areas are the transport, the track headers and the mi
 - `browser.inTempo`: In tempo, next bar (0.335)
 - `browser.play`: play the preview again (0.335)
 - `browser.device`: the live device in the preview (0.335)
+
+## Settings, the Theme block (lane S, task TM1): written as `data-al` by the code itself
+
+- `settings.theme.card`: a theme card, with `data-tm` = the theme id (0.342)
+- `settings.theme.follow`: Follow system appearance (0.342)
+- `settings.theme.icon`: Icon follows theme (0.342)

@@ -113,6 +113,9 @@ Every setting of AudioLab has one stable id, shown in the Workshop's settings li
 | `project.newLufs` | Loudness target for new projects | `newLufs` | 0.295 |
 | `project.newLane` | Show the tempo lane in new projects | `newLane` | 0.295 |
 | `appearance.scOn` | Science drawings | `scOn` | 0.295 |
+| `appearance.theme` | Theme | `theme` | 0.342 |
+| `appearance.themeFollow` | Follow system appearance | `themeFollow` | 0.342 |
+| `appearance.iconFollow` | Icon follows theme | `iconFollow` | 0.342 |
 | `audio.playBuf` | Playing buffer | `playBuf` | 0.295 |
 | `audio.outCheck` | Check the output device | `outCheck` | 0.295 |
 | `audio.setupNow` | Setup in use (Listening or Recording; task ST-S11) | `setupNow` | 0.339 |

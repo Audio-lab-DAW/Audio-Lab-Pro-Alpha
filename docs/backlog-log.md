@@ -7611,3 +7611,4 @@ On the runner's small window the arrangement drawing is a small part of a frame,
 
 ### Left
 UV-2b: the glass engine reads the tiles (moves its small copy of the arrangement and reduces only the painted strips instead of the whole picture, `UV_HOOKS.tiles()`). Then UV-3 (S10 grab and fling, S11 coalesced and predicted points), then "view engine complete".
+- **TM1 released 28 Nov 2026 as v0.342 (lane S):** eight themes in Settings, Appearance, switched live, default A1; taskTM1 69/69, lint clean, smoke none+keyboard clean. Next: TM2 (contrast check as a gate step).
