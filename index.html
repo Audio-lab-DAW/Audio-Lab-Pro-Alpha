@@ -3698,6 +3698,18 @@ body.child #ptabs{display:none!important}
 #liteNote{position:fixed;top:44px;left:50%;transform:translateX(-50%);z-index:9950;display:flex;align-items:center;gap:10px;max-width:min(640px,94vw);padding:9px 10px 9px 14px;border-radius:11px;background:rgba(22,24,32,.92);border:1px solid rgba(255,190,90,.45);box-shadow:0 10px 34px rgba(0,0,0,.55);font-size:var(--fs2);color:#d9dce6;animation:lnin .25s ease}#liteNote b{color:#ffc46b;white-space:nowrap}#liteNote span{flex:1;min-width:0}#liteNote button{min-height:24px;padding:0 10px;font-size:var(--fs1)}#liteNote .lnx{padding:0;width:24px}@keyframes lnin{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translateX(-50%)}}
 #toast{position:fixed;left:50%;bottom:160px;transform:translate(-50%,10px);background:rgba(36,36,46,.75);border:1px solid rgba(255,255,255,.12);padding:8px 14px;border-radius:9px;opacity:0;pointer-events:none;transition:.2s;max-width:90vw;z-index:40}
 #toast.show{opacity:1;transform:translate(-50%,0)}
+/* task OV5 (lane F): the notification stack and its bell (N1) */
+#ovNt{position:fixed;left:50%;bottom:160px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;z-index:2147481000;max-width:min(92vw,520px);pointer-events:none}
+.ovn{pointer-events:auto;display:flex;align-items:center;gap:12px;background:rgba(36,36,46,.95);color:var(--tx,#e8e8ee);border:1px solid var(--ov-ln);border-left:2px solid var(--ov-hi);border-radius:var(--ov-r-card);padding:8px 8px 8px 14px;font-size:12.5px;line-height:1.35;box-shadow:0 6px 22px rgba(0,0,0,.35)}
+.ovn.done{border-left-color:#4cc98a}.ovn.warn{border-left-color:var(--ov-amb)}.ovn.error{border-left-color:#ff5d6c}
+.ovn .ovnT{flex:1;min-width:0;overflow-wrap:anywhere}.ovn .ovnA{display:flex;align-items:center;gap:4px;flex:none}
+.ovn button{font:inherit;font-size:11.5px;background:transparent;color:var(--ov-hi);border:0;border-radius:6px;padding:3px 8px;cursor:pointer}
+.ovn button:hover,.ovn button:focus-visible{background:var(--ov-tint)}.ovn button.q{color:var(--ov-mut)}.ovn button.x{color:var(--ov-mut);padding:3px 6px}
+@media (prefers-reduced-motion:no-preference){body:not(.lite):not(.lkm1) .ovn{animation:ovIn calc(var(--ov-mo)*var(--ov-card)) var(--ov-ease)}}
+.ovn.out{opacity:0;transition:opacity calc(var(--ov-mo)*var(--ov-out)) linear}
+#ovNtBell{position:fixed;right:12px;bottom:118px;z-index:2147480400;display:flex;align-items:center;gap:3px;background:rgba(36,36,46,.9);color:var(--ov-mut);border:1px solid var(--ov-ln);border-radius:12px;padding:3px 7px;cursor:pointer;font:var(--ov-lab)}
+#ovNtBell svg{width:14px;height:14px}#ovNtBell:hover,#ovNtBell:focus-visible{color:var(--tx,#e8e8ee);background:var(--ov-tint)}#ovNtBell[hidden]{display:none}
+body.fxzero .ovn,body.fxmin .ovn{background:rgb(36,36,46)}
 @media(prefers-reduced-motion:reduce){#pr,#toast{transition:none}}
 #tr{gap:5px!important;padding:0 6px!important}
 #tr .lcd{padding:2px 7px;gap:7px;font-size:var(--fs2)}
@@ -4471,7 +4483,7 @@ const cvVis=c=>CVIS.get(c)!==false;
 function fitRect(c){let r=FITC.get(c);if(!r||r.v!==FITV||r.z!==ZOOM){/* layout size, not getBoundingClientRect: transforms (open/close animations, genie, boot reveal) must never shrink the backing store */const cw=c.clientWidth||c.offsetWidth,ch=c.clientHeight||c.offsetHeight;const b=cw?{width:cw*ZOOM,height:ch*ZOOM}:c.getBoundingClientRect();r={width:b.width,height:b.height,v:FITV,z:ZOOM};if(!c._fo){c._fo=1;FITRO.observe(c);FITIO.observe(c)}if(b.width||c._fo>1)FITC.set(c,r);c._fo=2}return r}
 function fit(c){const r=fitRect(c),d=window.devicePixelRatio||1,z=ZOOM;const w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}const g=c.getContext('2d');g.setTransform(d*z,0,0,d*z,0,0);return{g,w:r.width/z,h:r.height/z}}
 function rr(g,x,y,w,h,r){g.beginPath();if(g.roundRect)g.roundRect(x,y,Math.max(0,w),Math.max(0,h),r);else g.rect(x,y,w,h)}
-function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),4200)}
+function toast(m){if(typeof notify==='function'){notify({text:String(m)});return}const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),4200)}
 let IBCTX=null;const curT=()=>IBCTX||(selT==='__m'?MSTO:S.tracks.find(t=>t.id===selT));
 function findClip(id){for(const t of S.tracks){const c=t.clips.find(c=>c.id===id);if(c)return{t,c}}return null}
 const songEnd=()=>{let e=0;for(const t of S.tracks)for(const c of t.clips)e=Math.max(e,c.start+c.len);return e};
@@ -7384,7 +7396,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.347',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.348',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -30116,6 +30128,44 @@ const ST12={done:false,key:'',why:'',
   h.querySelectorAll('.st12x').forEach(b=>b.classList.toggle('on',b.dataset.st12===ST12.why))}};
 {const _o12=openSettings;openSettings=function(){const x=_o12.apply(this,arguments);try{ST12.build();ST12.paint()}catch(e){console.warn('settings signal path (ST-S12)',e)}return x}}
 {const _t12=ST5.tick;ST5.tick=function(){const x=_t12.apply(this,arguments);try{if(ST12.done&&ST5.cur==='audio')ST12.paint()}catch(e){}return x}}
+/* task OV5 (lane F, overlays, pick N1): one notification centre. notify({kind,text,action,keep,node,id,mute}) -> the card.
+   kind: 'info' | 'done' | 'warn' | 'error' (the left edge colour); action: {label,run} (a button; the card stays until used or closed
+   when keep:true); node: an element put inside the card (lane R: SG_HOOKS.card(job)); id: the same id again updates that card;
+   mute: true shows "Do not show again" (kept in UI.ovMuted by id). At most LOOK.ov.cards on screen (the oldest goes to the log),
+   the drain is LOOK.ov.ms.drain, paused while the pointer or the keyboard focus is on a card. Every notice goes to the log
+   (the last 50, the bell chip opens it as a menu). toast(m) is notify({text:m}). */
+const OVN={list:[],log:[],el:null,bell:null};
+function ovnEl(){if(OVN.el)return OVN.el;const e=document.createElement('div');e.id='ovNt';e.setAttribute('role','status');e.setAttribute('aria-live','polite');document.body.appendChild(e);
+  const b=document.createElement('button');b.type='button';b.id='ovNtBell';b.hidden=true;b.setAttribute('aria-label','Recent notifications');b.setAttribute('data-tip','Recent notifications|The last things AudioLab told you.');
+  b.innerHTML='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14V9a5 5 0 0 1 10 0v5l1.5 2h-13zM8.5 17.5h3"/></svg><b></b>';
+  b.addEventListener('click',()=>ovnLog());document.body.appendChild(b);OVN.el=e;OVN.bell=b;return e}
+function ovnTime(t){const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function ovnLog(){const b=OVN.bell,r=b.getBoundingClientRect(),z=ZOOM||1,L=OVN.log.slice(-12).reverse();
+  const items=[{head:'Recent notifications'}].concat(L.length?L.map(o=>({label:o.text.slice(0,90),sub:ovnTime(o.t)})):[{label:'Nothing yet',dis:true}]);
+  if(L.length)items.push('-',{label:'Clear the list',act:()=>{OVN.log.length=0;ovnBell()}});
+  openMenu(r.left/z,Math.max(0,(r.top-8)/z-34*Math.min(items.length,14)),items)}
+function ovnBell(){if(!OVN.bell)return;OVN.bell.hidden=!OVN.log.length;const n=OVN.bell.querySelector('b');if(n)n.textContent=OVN.log.length>9?'9+':String(OVN.log.length)}
+function ovnDrop(c,toLog){const i=OVN.list.indexOf(c);if(i<0)return;OVN.list.splice(i,1);clearTimeout(c.tm);const el=c.el;c.el=null;
+  if(el){el.classList.add('out');const ms=ovMs('out');if(ms>0)setTimeout(()=>el.remove(),ms);else el.remove()}}
+function ovnArm(c){clearTimeout(c.tm);if(c.keep||c.hold)return;c.tm=setTimeout(()=>ovnDrop(c),ovLook().ms.drain)}
+function notify(o){if(typeof o==='string')o={text:o};if(!o||!o.text&&!o.node)return null;
+  try{if(o.id&&UI.ovMuted&&UI.ovMuted[o.id])return null}catch(e){}
+  const root=ovnEl(),text=String(o.text||'');let c=o.id?OVN.list.find(x=>x.id===o.id):null;
+  if(!c)c=OVN.list.find(x=>x.text===text&&!o.node&&!x.node);
+  if(!c){c={id:o.id||null,text,keep:!!o.keep,hold:false,tm:0,el:document.createElement('div')};OVN.list.push(c);
+    while(OVN.list.length>(ovLook().cards||3))ovnDrop(OVN.list[0]);root.appendChild(c.el)}
+  c.text=text;c.keep=!!o.keep;const k=['info','done','warn','error'].includes(o.kind)?o.kind:'info',el=c.el;el.className='ovn '+k;el.setAttribute('role',k==='error'?'alert':'status');
+  el.textContent='';const t=document.createElement('span');t.className='ovnT';t.textContent=text;el.appendChild(t);
+  if(o.node&&o.node.nodeType===1)el.appendChild(o.node);
+  const row=document.createElement('span');row.className='ovnA';
+  if(o.action&&o.action.label){const a=document.createElement('button');a.type='button';a.textContent=o.action.label;a.addEventListener('click',()=>{ovnDrop(c);try{o.action.run&&o.action.run()}catch(e){}});row.appendChild(a)}
+  if(o.mute&&o.id){const m=document.createElement('button');m.type='button';m.className='q';m.textContent='Do not show again';m.addEventListener('click',()=>{try{UI.ovMuted=UI.ovMuted||{};UI.ovMuted[o.id]=1;saveUI()}catch(e){}ovnDrop(c)});row.appendChild(m)}
+  const x=document.createElement('button');x.type='button';x.className='x';x.setAttribute('aria-label','Dismiss');x.textContent='✕';x.addEventListener('click',()=>ovnDrop(c));row.appendChild(x);el.appendChild(row);
+  el.onpointerenter=()=>{c.hold=true;clearTimeout(c.tm)};el.onpointerleave=()=>{c.hold=false;ovnArm(c)};
+  el.onfocusin=el.onpointerenter;el.onfocusout=el.onpointerleave;
+  if(text){OVN.log.push({t:Date.now(),text,kind:k});if(OVN.log.length>50)OVN.log.shift();ovnBell()}
+  ovnArm(c);return c}
+window.OV_HOOKS=window.OV_HOOKS||{};OV_HOOKS.notify=notify;OV_HOOKS.notifyLog=()=>{ovnEl();ovnLog()};
 function askChoice(title,text,btns,icon){return new Promise(res=>{const m=$('#cdlg');$('#cdT').textContent=title;$('#cdP').textContent=text;$('#cdI').innerHTML=icon||'';$('#cdI').hidden=!icon;$('#cdI').classList.toggle('del',/M4 7h16/.test(icon||''));
   $('#cdB').innerHTML=btns.map((b,i)=>`<button data-i="${i}" class="${b.cls||''}">${esc(b.label)}</button>`).join('');m.hidden=false;
   const done=v=>{m.hidden=true;m.onclick=null;document.removeEventListener('keydown',kd,true);res(v)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null)}};document.addEventListener('keydown',kd,true);
