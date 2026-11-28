@@ -7686,3 +7686,7 @@ Starred card F18, step FT-F18b, with AE3's X15. **Phase Rotate**, a new effect (
 ## 28 November 2026, v0.350: task MX-3, sidechain from anything and Duck under the kick (lane K, mixing engine)
 - A Sidechain row on Compressor, Gate, Multiband, OTT and the EQ's dynamic bands (any track, tapped after its effects, after its fader, before its effects or after one device; one loop check; MX-2 compensation on every key, live and in export); Duck under the kick on each return, its Output menu and the cable menu. Hooks `MX_HOOKS` scBadge, scSet, scPick, kick, duckTails.
 - Tests: taskMX_3 40 of 40, lint clean. Left: lane I shows `scBadge` in the title strip.
+
+## 28 November 2026, v0.351: task MX-4, spectral ducking and Bass mono (lane K, mixing engine)
+- The Ducker's Listen to gets Spectral (32 bands, its 1024-sample frame compensated by MX-2); a Bass mono switch on every track's first device and on the master (Linkwitz-Riley 48 dB/oct on the side, matching all-pass on the mid, 50 to 500 Hz). Hooks `MX_HOOKS` bandFilter, bassMono, setBassMono, specBands, specEdges.
+- Tests: taskMX_4 49 of 49, lint clean. Left: lane E's band listen (X17) can now use `MX_HOOKS.bandFilter`.
