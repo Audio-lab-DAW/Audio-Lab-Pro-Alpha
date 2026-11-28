@@ -346,3 +346,11 @@ Every round 4 drawing is under 1 ms a picture (the slowest in the whole set is t
 
 ### Round 4 answer
 (waiting for the user's line)
+
+## The user's final answer (28 November 2026, 20:35 Brussels): build the final set
+
+The user: "For the start screen, they're all good, except for the PH4 fractal ones. It doesn't look like a fractal at all. And when the scan goes from left to right, I want it to be even. Maybe we can have some sort of fractal that zooms in or something else that's scientific like this. So pick all the other ones. Just for this one, we'll make a different one. And then we're gonna be done."
+
+`Start screen final: all except PH4`, and a new PH4:
+- Lane Q builds the final random set from round 4 (WS-0d) now (step WS-2), no more pick rounds.
+- **New PH4**, designed by lane Q in the same step: a real, recognisable fractal, for example a slow, smooth zoom into the Mandelbrot set's boundary (or a Julia set) drawn in the start screen's style; if a scan is used, it moves at an even speed. Mathematically correct, light on CPU (render progressively or from a small precomputed tile set; no per-frame cost when the start screen is closed), a Reduce motion still frame. The user does not need to pick it again; if it cannot be made light enough, leave PH4 out of the set and say so.
