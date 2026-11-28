@@ -1,4 +1,5 @@
 # v0.172: update window, Audio devices window, "Interface and DAC" settings. Usage: python3 ifd.py ../../index.html outdir
+# for: task ST-S10 (lane B): the buffer and sample rate are set on Audio (#bufSel, #srSel); the DAC page only links there (st10DBuf)
 import sys,json,os
 import sys as _ws_sys, os as _ws_os; _ws_sys.path.insert(0, _ws_os.path.join(_ws_os.path.dirname(_ws_os.path.abspath(__file__)), '../test-songs')); from alsong import alsong  # task WS-F: the test songs
 from playwright.sync_api import sync_playwright
