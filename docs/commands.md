@@ -103,6 +103,8 @@ macros (DL8), toolbars, scripts (DL13) and the Assistant (DL15); docs/extensions
 | `view.closeWindows` | Close all floating windows |  | `closewins` | 0.273 |
 | `view.mapHide` | Hide the map (it comes up at its edge) or put it back (lane P, task CF-1) |  |  | 0.301 |
 | `view.workshop` | Workshop: advanced settings by id |  |  | 0.295 |
+| `view.whatIsChanged` | What is changed: every customisation, with reset |  |  | 0.328 |
+| `help.safeMode` | Restart in safe mode (or leave it) |  |  | 0.328 |
 
 ## Help and tools
 

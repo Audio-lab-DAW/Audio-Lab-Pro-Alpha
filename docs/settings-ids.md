@@ -15,6 +15,7 @@ Every setting of AudioLab has one stable id, shown in the Workshop's settings li
 | `general.splash` | Splash screen at start | `splash` | 0.295 |
 | `general.tourBtn` | Guided tour button in the top bar | `tourBtn` | 0.295 |
 | `general.askClose` | Ask before closing with unsaved changes | `askClose` | 0.295 |
+| `general.wsStart` | Show the start screen at start-up (lane Q, task WS-1, named in XT-DL4) | `wsStart` | 0.328 |
 | `audio.outDev` | Output device | `outDev` | 0.295 |
 | `audio.buffer` | Buffer size | `buffer` | 0.295 |
 | `audio.renderBlocks` | Render blocks | `renderBlocks` | 0.295 |
