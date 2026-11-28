@@ -2848,6 +2848,8 @@ button.xtsfb{cursor:pointer}.xtsafe.fold{padding:3px}.xtsafe.fold>:not(.xtsfb){d
 .dsbq svg{width:14px;height:14px;fill:none;stroke:var(--mut);stroke-width:1.6;stroke-linecap:round;flex:none}
 .dsbq input{flex:1;min-width:0;border:0;background:none;outline:0;color:var(--ink);font-size:var(--fs2);padding:0;min-height:0;height:22px;box-shadow:none}.dsbq:focus-within{border-color:rgba(140,180,255,.6)}
 .dsbkeys{font-size:var(--fs1);color:var(--mut);white-space:nowrap;margin-left:10px;flex:none}#dsbView{flex:none;min-height:26px;padding:0 10px}
+/* task WS-2 (lane Q): a shade of the drawing's colour behind the name, for the drawings that run the full width */
+#wsS[data-wide="1"] .wsLogo::before{content:'';position:absolute;left:-44px;top:-34px;width:340px;height:94px;background:radial-gradient(closest-side,var(--wsshade,rgba(5,7,12,.9)) 45%,transparent);z-index:-1;pointer-events:none}
 .dacv{display:flex;flex-direction:column;gap:3px;padding:6px 6px 5px;border-radius:7px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
 .dacv .dvh{display:flex;align-items:center;justify-content:space-between;font:var(--fw6) var(--fs1) var(--ffu);letter-spacing:.05em;color:#9aa0ad}.dacv .dvh output{font:var(--fw6) var(--fs1) var(--ffu);color:#e6e8ee}
 .dacv input{width:100%;height:14px;margin:0;accent-color:#4cc9f0;cursor:pointer}.dacv small{font-size:var(--fs1);color:#7d8292;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -7327,7 +7329,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.336',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.337',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -27650,10 +27652,520 @@ const WSR2=(function(){var PI=Math.PI,TAU=PI*2,D=document;
  FN.dipF1=flow(1);FN.dipF2=flow(2);
  api.PAL=PAL;api.FN=FN;api.KINDS=['chladni','pend','twodip','interf','vdp','liss','trap','four'];
  return api})();
+/* ---- task WS-2 (lane Q): the final drawing set (round 4) and the Mandelbrot zoom (PH4) ---- */
+/* Task WS-0d (lane Q): round 4 drawings (the final set) for the start screen and the splash. Nothing here changes SPLBG or R2 (WSR2).
+   Same shape as SPLBG.FN: fn(c,w,h,t,P,d), drawn in a frame of w x h (the splash's 577 x 427) with the picture centred at (w/2, h*.345).
+   P is a palette like SPLBG.PAL (L lines, T trails, O dots and labels, as "r,g,b"; the dipole also reads an optional A, the aurora's colour).
+   d is a per-picture scratch object. Two optional hints in d, both set by the host:
+     d.ext  half of the visible width in frame units (the start screen's band is much wider than the splash card); default w/2.
+   Every picture is a pure function of t on its first call (a still frame at any t is complete), then advances by the time between calls.
+   Global options: R4.cnt (0 fewer, 1 today, 2 more: the dipole's particle count), R4.dir (1 Jupiter, -1 Earth). */
+const WSR4=(function(){var PI=Math.PI,TAU=PI*2,RG={};
+ function K(w){return Math.max(1,Math.min(1.8,w/640))}
+ function dot(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
+ function lab(c,w,tx,x,y,al,col){c.font='500 '+Math.max(8,Math.min(13,w/72)).toFixed(1)+'px ui-monospace,"SF Mono",Menlo,Consolas,monospace';if('letterSpacing'in c)c.letterSpacing='0.12em';c.textAlign=al;c.textBaseline='middle';c.fillStyle=col;c.fillText(tx,x,y);if('letterSpacing'in c)c.letterSpacing='0px'}
+ function rgba(s,a){return 'rgba('+s+','+(+a).toFixed(3)+')'}
+ function rgb(s){return RG[s]||(RG[s]=s.split(',').map(Number))}
+ function mix(a,b,q){var A=rgb(a),B=rgb(b);q=q<0?0:q>1?1:q;return Math.round(A[0]+(B[0]-A[0])*q)+','+Math.round(A[1]+(B[1]-A[1])*q)+','+Math.round(A[2]+(B[2]-A[2])*q)}
+ /* the lines fade out behind the name and the bar, as in the splash's dipole */
+ function fadeName(c,w,h){c.save();c.globalCompositeOperation='destination-out';c.translate(w/2,h*.86);c.scale(w*.5,h*.35);var g=c.createRadialGradient(0,0,.78,0,0,1);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()}
+ function hash(i){var x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)}
+ /* seconds since the last call; 0 on the first call and after a jump (so a picture rebuilds its state from t) */
+ function step(d,t){var dt=d.lt==null?-1:t-d.lt;d.lt=t;return dt>=0&&dt<.25?dt:-1}
+ function ease(x){x=x<0?0:x>1?1:x;return x*x*(3-2*x)}
+ return{PAL:{},FN:{},BAND:{},NAME:{},STILL:{},cnt:1,dir:1,np:0,U:{K:K,dot:dot,lab:lab,rgba:rgba,rgb:rgb,mix:mix,fadeName:fadeName,hash:hash,step:step,ease:ease}}})();
+/* ===== The dipole (S1) with the F1 field flow kept exactly as built in WS-1: out of the north half, along the line, in at the south, up through the ball
+   (Jupiter). Field lines r = L sin^2(theta); |B| ~ sqrt(1 + 3 cos^2 theta) / r^3; speed V (B/2)^0.2; the ball a uniformly magnetised sphere (straight chords inside).
+   Only what a particle looks like changes: the four readings the user picked (P2 density, P3 energy, P4 radiation belt, P5 aurora), which the start screen
+   treats as four drawings of its random set. R4.cnt (0, 1, 2) is the particle count; 1 is the build's. ===== */
+(function(R4){var U=R4.U,PI=Math.PI,TAU=PI*2,K=U.K,dot=U.dot,lab=U.lab,rgba=U.rgba,mix=U.mix,hash=U.hash;
+ var Ls=[.2,.3,.44,.62,.86,1.2,1.7,2.4],GAP=[2.3,1.55,1.05];
+ R4.PAL.dip={g:'#0e1a34',bg:'#06080f',e:'#040508',ink:'#eaf0ff',a:'#6096ff',b:'#9fc2ff',d:'#ffc43c',p:'#b9d0ff',m:'#8190b2',n:'#75829f',L:'96,150,255',T:'96,150,255',O:'255,196,60',A:'120,255,214'};
+ /* the frame: field lines, the chords through the ball, the ball. sub: more lines drawn faintly (P2). Leaves the context rotated; end() restores it */
+ function frame(c,w,h,t,P,sub){var R=w*.5,rp=R*.058,i,j,sg,th,s,r;c.save();c.translate(w/2,h*.345);c.rotate(.17+Math.sin(t*.15)*.03);c.lineWidth=1;
+  if(sub){c.strokeStyle='rgba('+P.L+',.085)';c.beginPath();for(i=0;i<sub.length;i++){var L0=sub[i],a0=Math.asin(Math.sqrt(rp/L0)),s0=PI-2*a0;for(sg=-1;sg<=1;sg+=2)for(j=0;j<=30;j++){th=a0+s0*j/30;s=Math.sin(th);r=L0*s*s;j?c.lineTo(sg*r*s,-r*Math.cos(th)):c.moveTo(sg*r*s,-r*Math.cos(th))}}c.stroke()}
+  for(i=0;i<8;i++){var L=Ls[i]*R,t0=Math.asin(Math.sqrt(rp/L)),sp=PI-2*t0;c.strokeStyle='rgba('+P.L+',.22)';c.beginPath();for(sg=-1;sg<=1;sg+=2)for(j=0;j<=40;j++){th=t0+sp*j/40;s=Math.sin(th);r=L*s*s;j?c.lineTo(sg*r*s,-r*Math.cos(th)):c.moveTo(sg*r*s,-r*Math.cos(th))}c.stroke()}
+  c.strokeStyle='rgba('+P.L+',.12)';c.beginPath();for(i=0;i<8;i++){var x=rp*Math.sqrt(rp/(Ls[i]*R)),y=rp*Math.sqrt(1-rp/(Ls[i]*R));c.moveTo(x,-y);c.lineTo(x,y);c.moveTo(-x,-y);c.lineTo(-x,y)}c.stroke();
+  c.strokeStyle='rgba('+P.L+',.2)';c.beginPath();for(i=-1;i<=1;i++){var yy=-rp*Math.sin(i*.55),hw=rp*Math.cos(i*.55);c.moveTo(-hw,yy);c.lineTo(hw,yy)}c.moveTo(0,-rp*1.5);c.lineTo(0,rp*1.5);c.stroke();
+  c.strokeStyle='rgba('+P.L+',.55)';c.beginPath();c.arc(0,0,rp,0,TAU);c.stroke()}
+ function end(c,w,h){c.restore();U.fadeName(c,w,h)}
+ /* one line as a table (the F1 table of round 2): from the top of the ball out along the line to the bottom, then up through the ball; T = travel time */
+ function mkLine(L,rp,k){var t0=Math.asin(Math.sqrt(rp/L)),N=260,X=[],Y=[],B=[],In=[],j;
+  for(j=0;j<=N;j++){var th=t0+(PI-2*t0)*j/N,s=Math.sin(th),r=L*s*s,cth=Math.cos(th);X.push(r*s);Y.push(-r*cth);B.push(Math.sqrt(1+3*cth*cth)/Math.pow(r/rp,3));In.push(0)}
+  var xi=rp*Math.sqrt(rp/L),yi=rp*Math.sqrt(1-rp/L);for(j=1;j<24;j++){X.push(xi);Y.push(yi-2*yi*j/24);B.push(2);In.push(1)}X.push(X[0]);Y.push(Y[0]);B.push(B[0]);In.push(1);
+  var T=[0],tm=0,V=110*k;for(j=1;j<X.length;j++){var ds=Math.hypot(X[j]-X[j-1],Y[j]-Y[j-1]),bm=(B[j]+B[j-1])/2;tm+=ds/(V*Math.pow(bm/2,.2));T.push(tm)}
+  return{X:X,Y:Y,B:B,In:In,T:T,tm:tm,N:N,L:L}}
+ var O={x:0,y:0,i:0,f:0,inn:0};
+ function at(tb,tau){var T=tb.T,lo=0,hi=T.length-1,m;while(hi-lo>1){m=(lo+hi)>>1;if(T[m]<tau)lo=m;else hi=m}var f=(tau-T[lo])/((T[hi]-T[lo])||1);O.x=tb.X[lo]+(tb.X[hi]-tb.X[lo])*f;O.y=tb.Y[lo]+(tb.Y[hi]-tb.Y[lo])*f;O.i=lo;O.f=f;O.inn=tb.In[lo]&&tb.In[hi];return O}
+ function prep(d,w){if(d.w!==w){d.w=w;var R=w*.5,k=K(w);d.tb=Ls.map(function(l){return mkLine(l*R,R*.058,k)});d.x=null}return d.tb}
+ function wrap(u,tm){return((u%tm)+tm)%tm}
+ /* the F1 schedule: on each line dots evenly spaced in travel time, the two sides half a gap apart. fn(tb, line, side, j, table time, gap between dots) */
+ function each(tbs,t,gap,fn){var dir=R4.dir,n0=0,i,j,sg;for(i=0;i<tbs.length;i++){var tb=tbs[i],n=Math.max(1,Math.floor(tb.tm/gap));n0+=2*n;for(sg=-1;sg<=1;sg+=2)for(j=0;j<n;j++){var tau=wrap(t+j*tb.tm/n+(sg>0?0:tb.tm/n/2),tb.tm);fn(tb,i,sg,j,dir<0?tb.tm-tau:tau,tb.tm/n)}}R4.np=n0;return n0}
+
+ /* P2 field strength as density. Field lines are drawn so that their spacing shows the field's strength (Faraday's picture). Forty more lines, evenly spaced where they
+    leave the ball, are drawn faintly, and every line carries the same flow: the dots crowd exactly where the lines crowd, that is, where the field is strong.
+    A dot dims as it slows down far out (alpha as its speed), so the light per length of line is even and what is left is the crowding of the lines. */
+ var GAP2=[3.7,2.5,1.65];
+ R4.FN.dipP2=function(c,w,h,t,P,d){var k=K(w),R=w*.5,rp=R*.058,i;prep(d,w);if(!d.x){d.x=1;var ta=Math.asin(Math.sqrt(.058/2.4)),tb0=Math.asin(Math.sqrt(.058/.2)),M=40;d.sub=[];for(i=0;i<M;i++){var th=ta+(tb0-ta)*(i+.5)/M,s=Math.sin(th);d.sub.push(rp/(s*s))}d.st=d.sub.map(function(L){return mkLine(L,rp,k)})}
+  frame(c,w,h,t,P,d.sub);var gap=GAP2[R4.cnt],dir=R4.dir,n0=0,j,sg,pi=new Path2D(),po=[new Path2D(),new Path2D(),new Path2D(),new Path2D()],ro=.9*k,ri=.6*k;
+  for(i=0;i<d.st.length;i++){var tb=d.st[i],n=Math.max(1,Math.round(tb.tm/gap));n0+=2*n;for(sg=-1;sg<=1;sg+=2)for(j=0;j<n;j++){var tau=wrap(t+(j+hash(i*7+sg))*tb.tm/n,tb.tm),p=at(tb,dir<0?tb.tm-tau:tau),x=sg*p.x;if(p.inn){pi.moveTo(x+ri,p.y);pi.arc(x,p.y,ri,0,TAU)}else{var v=Math.pow(tb.B[p.i]/2,.2),b=po[v>.62?3:v>.36?2:v>.2?1:0];b.moveTo(x+ro,p.y);b.arc(x,p.y,ro,0,TAU)}}}
+  c.fillStyle='rgba('+P.O+',.3)';c.fill(pi);[.45,.62,.8,.95].forEach(function(a,q){c.fillStyle='rgba('+P.O+','+a+')';c.fill(po[q])});d.np=R4.np=n0;end(c,w,h)};
+
+ /* P3 energy. Belt particles come with a steep spectrum of energies: many slow ones, few fast ones. Size, brightness and colour show a particle's energy
+    (cool and small to hot and large, the hottest with a ring). Above about 1 MeV electrons all move at nearly the speed of light, so they keep the same pace. */
+ R4.FN.dipP3=function(c,w,h,t,P,d){var k=K(w),tbs=prep(d,w),B=[new Path2D(),new Path2D(),new Path2D(),new Path2D()],pi=new Path2D(),pr=new Path2D();frame(c,w,h,t,P);
+  d.np=each(tbs,t,GAP[R4.cnt],function(tb,i,sg,j,tau){var p=at(tb,tau),x=sg*p.x,e=Math.pow(hash(i*31+j*7+sg*3),2.3),r=(.62+1.35*e)*k,b=e<.12?0:e<.34?1:e<.62?2:3;
+   if(p.inn){pi.moveTo(x+r*.7,p.y);pi.arc(x,p.y,r*.7,0,TAU);return}B[b].moveTo(x+r,p.y);B[b].arc(x,p.y,r,0,TAU);if(b===3){pr.moveTo(x+r+2.4*k,p.y);pr.arc(x,p.y,r+2.4*k,0,TAU)}});
+  var C=[rgba(mix(P.T,P.O,.25),.7),rgba(mix(P.T,P.O,.7),.82),rgba(P.O,.92),rgba(P.O,1)],n;c.fillStyle='rgba('+P.O+',.28)';c.fill(pi);for(n=0;n<4;n++){c.fillStyle=C[n];c.fill(B[n])}c.strokeStyle='rgba('+P.O+',.38)';c.lineWidth=1;c.stroke(pr);
+  end(c,w,h);var lx=w*.5+w*.37,ly=h*.345-66*k;lab(c,w,'ENERGY',lx-44*k,ly,'right','rgba('+P.L+',.75)');for(n=0;n<4;n++)dot(c,lx-34*k+n*11*k,ly,(.7+.5*n)*k,C[n]);c.strokeStyle='rgba('+P.O+',.38)';c.beginPath();c.arc(lx-34*k+33*k,ly,4.6*k,0,TAU);c.stroke()};
+
+ /* P4 radiation belt. The flow stays; added are the particles that do not reach the ball: charges trapped on the inner lines, each circling its line and bouncing
+    between two mirror points set by its pitch angle at the equator (B_mirror = B_eq / sin^2 alpha). Together they fill a belt, as at Jupiter and in Earth's Van Allen belts. */
+ function rat(th){var s=Math.sin(th),c2=Math.cos(th);return Math.sqrt(1+3*c2*c2)/Math.pow(s,6)}
+ var NT=[34,60,96];
+ R4.FN.dipP4=function(c,w,h,t,P,d){var k=K(w),R=w*.5,tbs=prep(d,w),i,j,q,sg;if(!d.x){d.x=1;d.tr=[];for(i=0;i<NT[2];i++){var al=(36+44*hash(i*5+1))*PI/180,bm=1/(Math.sin(al)*Math.sin(al)),lo=.05,hi=PI/2;for(j=0;j<40;j++){var m=(lo+hi)/2;if(rat(m)>bm)lo=m;else hi=m}
+    var Lr=.2+.33*hash(i*11+3);d.tr.push({L:Lr*R,lm:PI/2-hi,om:1.9/(.35+Lr*1.6),ph:hash(i*3+7)*TAU,sg:i%2?1:-1,rho:(1.1+5.5*(Lr-.2))*k,wg:15/(.6+Lr*3),g0:hash(i*13)*TAU})}}
+  frame(c,w,h,t,P);var La=.2*R,Lb=.535*R,rp=R*.058;c.fillStyle='rgba('+P.T+',.055)';
+  for(sg=-1;sg<=1;sg+=2){c.beginPath();for(q=0;q<2;q++){var L=q?La:Lb,a0=Math.asin(Math.sqrt(rp/L)),th;for(j=0;j<=30;j++){th=q?PI-a0-(PI-2*a0)*j/30:a0+(PI-2*a0)*j/30;var s=Math.sin(th),r=L*s*s;(j||q)?c.lineTo(sg*r*s,-r*Math.cos(th)):c.moveTo(sg*r*s,-r*Math.cos(th))}}c.closePath();c.fill()}
+  d.np=each(tbs,t,GAP[R4.cnt],function(tb,i,sg,j,tau){var p=at(tb,tau);if(p.inn)dot(c,sg*p.x,p.y,.72*k,'rgba('+P.O+',.3)');else dot(c,sg*p.x,p.y,k,'rgba('+P.O+',.88)')});
+  var n=NT[R4.cnt],pt=new Path2D(),pd=new Path2D(),rd=.95*k;for(i=0;i<n;i++){var o=d.tr[i],pen=0;for(q=5;q>=0;q--){var tt=t-q*.035,th2=PI/2+o.lm*Math.sin(o.om*tt+o.ph),s2=Math.sin(th2),c2=Math.cos(th2),r2=o.L*s2*s2,dr=2*o.L*s2*c2,tx=dr*s2+r2*c2,ty=-dr*c2+r2*s2,tl=Math.hypot(tx,ty)||1,
+     off=o.rho*s2*s2*s2*Math.sin(o.wg*tt+o.g0),x=o.sg*(r2*s2-ty/tl*off),y=-r2*c2+tx/tl*off;pen?pt.lineTo(x,y):pt.moveTo(x,y);pen=1;if(!q){pd.moveTo(x+rd,y);pd.arc(x,y,rd,0,TAU)}}}
+  c.lineWidth=k;c.strokeStyle='rgba('+P.T+',.5)';c.stroke(pt);c.fillStyle=rgba(mix(P.T,'255,255,255',P.A?.45:0),.95);c.fill(pd);c.lineWidth=1;d.np+=n;R4.np=d.np;end(c,w,h);
+  lab(c,w,'RADIATION BELT',w*.5+w*.37,h*.345-66*k,'right','rgba('+P.T+',.8)')};
+
+ /* P5 aurora. Where the lines meet the ball near its poles, the flow runs into the planet's upper air, which glows: the auroral ovals. Each dot is drawn as a streak
+    (its path over the last 70 ms, so fast dots are long), and the foot of its line flashes as it passes through; the two ovals are seen edge-on as short bars. */
+ R4.FN.dipP5=function(c,w,h,t,P,d){var k=K(w),R=w*.5,rp=R*.058,tbs=prep(d,w),dir=R4.dir,A=P.A||P.T,ps=new Path2D(),ph=new Path2D(),pi=new Path2D(),gap=GAP[R4.cnt],i,sg,j;frame(c,w,h,t,P);
+  d.np=each(tbs,t,gap,function(tb,i,sg,j,tau){var p=at(tb,tau),x=sg*p.x,y=p.y;if(p.inn){pi.moveTo(x+.72*k,y);pi.arc(x,y,.72*k,0,TAU);return}ph.moveTo(x+.95*k,y);ph.arc(x,y,.95*k,0,TAU);
+   var u=tau-dir*.07;if(u>0&&u<tb.T[tb.N]){p=at(tb,u);ps.moveTo(x,y);ps.lineTo(sg*p.x,p.y)}});
+  c.lineCap='round';c.lineWidth=1.25*k;c.strokeStyle='rgba('+P.O+',.5)';c.stroke(ps);c.lineCap='butt';c.fillStyle='rgba('+P.O+',.3)';c.fill(pi);c.fillStyle='rgba('+P.O+',.95)';c.fill(ph);
+  /* the feet: a ray up each line and a glow, flashing when a dot goes through (out at the north, in at the south) */
+  for(i=0;i<8;i++){var tb=tbs[i],n=Math.max(1,Math.floor(tb.tm/gap)),per=tb.tm/n;for(sg=-1;sg<=1;sg+=2)for(j=0;j<2;j++){var age=wrap(t+(sg>0?0:per/2)+(dir<0?1:-1)*(j?tb.T[tb.N]:0),per),f=Math.exp(-age/.32),e=j?tb.N:0,stp=j?-1:1,x0=sg*tb.X[e],y0=tb.Y[e],q=e,len=0;
+    c.strokeStyle=rgba(A,.16+.7*f);c.lineWidth=1.3*k;c.beginPath();c.moveTo(x0,y0);while(len<(5+7*f)*k&&q+stp>=0&&q+stp<=tb.N){q+=stp;len=Math.hypot(tb.X[q]-tb.X[e],tb.Y[q]-tb.Y[e]);c.lineTo(sg*tb.X[q],tb.Y[q])}c.stroke();
+    dot(c,x0,y0,(2.2+2.6*f)*k,rgba(A,.07+.2*f));dot(c,x0,y0,1.1*k,rgba(A,.35+.6*f))}}
+  c.lineWidth=1.2*k;c.strokeStyle=rgba(A,.55);c.beginPath();for(j=-1;j<=1;j+=2){[.2,.44].forEach(function(th){c.moveTo(-rp*Math.sin(th),j*rp*Math.cos(th));c.lineTo(rp*Math.sin(th),j*rp*Math.cos(th))})}c.stroke();c.lineWidth=1;
+  end(c,w,h);lab(c,w,'AURORAL OVALS',w*.5+w*.37,h*.345-66*k,'right',rgba(A,.8))};
+ R4.BAND.dipP2=R4.BAND.dipP3=R4.BAND.dipP4=R4.BAND.dipP5=1;
+})(WSR4);
+/* ===== The phase portrait (R5, green) reworked: four pictures of a system's motion drawn in its state space. ===== */
+(function(R4){var U=R4.U,PI=Math.PI,TAU=PI*2,K=U.K,dot=U.dot,lab=U.lab,rgba=U.rgba,mix=U.mix,step=U.step;
+ R4.PAL.ph={g:'#0b2019',bg:'#050a08',e:'#030605',ink:'#e8fff3',a:'#3ecf8e',b:'#a3f7c9',d:'#ffd23a',p:'#b8f5d6',m:'#83a597',n:'#729184',L:'62,207,142',T:'163,247,201',O:'255,210,58'};
+ R4.PAL.phLor=R4.PAL.phFlow=R4.PAL.phPoin=R4.PAL.phFrac=R4.PAL.ph;
+
+ /* PH1 the Lorenz attractor: dx = 10(y - x), dy = x(28 - z) - y, dz = xy - (8/3)z (Lorenz 1963). The faint curve is one long orbit; it never closes and never
+    crosses itself. Nine tracers start 0.001 apart: they travel as one dot for a while, then part and end up anywhere on the butterfly (sensitive dependence).
+    Shown swinging slowly about the z axis (never edge-on, so both wings always read). Time 0.8 units a second; a new start every 24 s. */
+ function lor(s,h){var x=s[0],y=s[1],z=s[2],B=8/3,a1=10*(y-x),b1=x*(28-z)-y,c1=x*y-B*z,x2=x+a1*h/2,y2=y+b1*h/2,z2=z+c1*h/2,a2=10*(y2-x2),b2=x2*(28-z2)-y2,c2=x2*y2-B*z2,
+   x3=x+a2*h/2,y3=y+b2*h/2,z3=z+c2*h/2,a3=10*(y3-x3),b3=x3*(28-z3)-y3,c3=x3*y3-B*z3,x4=x+a3*h,y4=y+b3*h,z4=z+c3*h,a4=10*(y4-x4),b4=x4*(28-z4)-y4,c4=x4*y4-B*z4;
+  s[0]=x+h/6*(a1+2*a2+2*a3+a4);s[1]=y+h/6*(b1+2*b2+2*b3+b4);s[2]=z+h/6*(c1+2*c2+2*c3+c4)}
+ var LZ=null,LN=3800;
+ function lzPath(){if(LZ)return LZ;var s=[1,1,1],i;for(i=0;i<1500;i++)lor(s,.008);LZ=new Float32Array(LN*3);for(i=0;i<LN;i++){lor(s,.008);LZ[3*i]=s[0];LZ[3*i+1]=s[1];LZ[3*i+2]=s[2]}return LZ}
+ R4.FN.phLor=function(c,w,h,t,P,d){var cx=w/2,cy=h*.345,k=K(w),sc=Math.min(w*.0066,h*.0089),NTR=9,TL=64,Tc=24,rate=.8,q=Math.floor(t/Tc),u=t-q*Tc,p=lzPath(),i,j,dt=step(d,t);
+  function init(){d.q=q;d.s=[];d.tr=[];d.hx=[];d.ht=[];var b=((q*977)%LN+LN)%LN;for(i=0;i<NTR;i++){d.s.push([p[3*b]+i*.001,p[3*b+1],p[3*b+2]]);d.tr.push([]);d.hx.push([])}d.sim=0}
+  function adv(hh){for(i=0;i<NTR;i++){var s=d.s[i],tr=d.tr[i];lor(s,hh);tr.push(s[0],s[1],s[2]);if(tr.length>TL*3)tr.splice(0,3)}d.sim+=hh;if(d.sim>=d.ht.length*.04){d.ht.push(d.sim);for(i=0;i<NTR;i++)d.hx[i].push(d.s[i][0])}}
+  if(d.q!==q||dt<0){init();var want=u*rate;while(d.sim<want-1e-9)adv(Math.min(.0125,want-d.sim))}else if(dt>0){var hh=dt*rate,n=Math.ceil(hh/.02);for(j=0;j<n;j++)adv(hh/n)}
+  var a=.6+.35*Math.sin(t*.11),ca=Math.cos(a),sa=Math.sin(a),ce=Math.cos(.22),se=Math.sin(.22);
+  function X(x,y){return cx+(x*ca+y*sa)*sc}function Y(x,y,z){return cy-((z-24)*ce+(-x*sa+y*ca)*se)*sc}
+  c.lineWidth=1;c.lineJoin='round';c.strokeStyle=rgba(P.L,.25);c.beginPath();for(i=0;i<LN;i++){var x=p[3*i],y=p[3*i+1],z=p[3*i+2];i?c.lineTo(X(x,y),Y(x,y,z)):c.moveTo(X(x,y),Y(x,y,z))}c.stroke();
+  /* the two fixed points the orbit circles */
+  c.strokeStyle=rgba(P.L,.5);c.beginPath();for(i=-1;i<=1;i+=2){var fx=X(i*8.485,i*8.485),fy=Y(i*8.485,i*8.485,27);c.moveTo(fx-3*k,fy);c.lineTo(fx+3*k,fy);c.moveTo(fx,fy-3*k);c.lineTo(fx,fy+3*k)}c.stroke();
+  var f=Math.min(1,u/.8)*Math.min(1,(Tc-u)/1.2),pa=new Path2D(),pb=new Path2D(),far=0;
+  for(i=0;i<NTR;i++){var tr=d.tr[i],m=tr.length/3,hm=Math.max(0,m-TL/2|0);for(j=0;j<m;j++){var px=X(tr[3*j],tr[3*j+1]),py=Y(tr[3*j],tr[3*j+1],tr[3*j+2]);if(j<hm)j?pa.lineTo(px,py):pa.moveTo(px,py);else{if(j===hm){if(j)pa.lineTo(px,py);pb.moveTo(px,py)}else pb.lineTo(px,py)}}
+   if(i){var s0=d.s[0],s1=d.s[i];far=Math.max(far,Math.hypot(s1[0]-s0[0],s1[1]-s0[1],s1[2]-s0[2]))}}
+  c.strokeStyle=rgba(P.T,.3*f);c.stroke(pa);c.lineWidth=1.3;c.strokeStyle=rgba(P.T,.75*f);c.stroke(pb);c.lineWidth=1;
+  for(i=0;i<NTR;i++){var s2=d.s[i];dot(c,X(s2[0],s2[1]),Y(s2[0],s2[1],s2[2]),1.7*k,rgba(P.O,.95*f))}
+  var bw=Math.min(w*.3,h*.42);lab(c,w,'LORENZ  σ 10  ρ 28  β 8/3',cx-bw,cy-84*k,'left',rgba(P.L,.7));
+  lab(c,w,'9 STARTS 0.001 APART',cx+bw,cy-84*k,'right',rgba(P.O,.85));lab(c,w,'NOW '+(far<.01?far.toFixed(3):far<1?far.toFixed(2):far.toFixed(1))+' APART',cx+bw,cy-70*k,'right',rgba(P.O,.85*f));
+  /* in the wide band: x of each of the nine against time. One line at first, then they part */
+  var E=d.ext||w*.5;if(E>w*.6){var xa=cx+bw+46*k,xb=cx+E-26*k,ln=xb-xa,hs=1.75*k,nh=d.ht.length;c.strokeStyle=rgba(P.L,.2);c.beginPath();c.moveTo(xa,cy+.5);c.lineTo(xb,cy+.5);c.moveTo(Math.round(xa)+.5,cy-40*k);c.lineTo(Math.round(xa)+.5,cy+40*k);c.stroke();
+   for(i=NTR-1;i>=0;i--){var hx=d.hx[i];c.strokeStyle=rgba(P.T,(i?.34:.8)*f);c.beginPath();for(j=0;j<nh;j++){var xx=xa+d.ht[j]/(Tc*rate)*ln,yy=cy-hx[j]*hs;j?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.stroke();if(nh)dot(c,xa+d.ht[nh-1]/(Tc*rate)*ln,cy-d.s[i][0]*hs,1.4*k,rgba(P.O,.9*f))}
+   lab(c,w,'X OF EACH START, OVER TIME',xa+6*k,cy-84*k,'left',rgba(P.L,.7))}};
+ R4.BAND.phLor=.82;
+
+ /* PH2 the flow of the Van der Pol oscillator, x'' - mu (1 - x^2) x' + x = 0, over the whole plane (x across, dx/dt up). Streaks follow the flow, coloured by its speed
+    (dim and green where slow, bright where fast); every one of them is drawn onto the same closed loop, the limit cycle. mu breathes between 0.3 and 3:
+    the loop goes from a near circle (a sine tone) to a sharp-cornered relaxation shape. Dashed: the curve where dx/dt stops changing (the nullcline). */
+ function vdp(s,h,mu){var x=s[0],y=s[1],a1=y,b1=mu*(1-x*x)*y-x,x2=x+a1*h/2,y2=y+b1*h/2,a2=y2,b2=mu*(1-x2*x2)*y2-x2,x3=x+a2*h/2,y3=y+b2*h/2,a3=y3,b3=mu*(1-x3*x3)*y3-x3,x4=x+a3*h,y4=y+b3*h,a4=y4,b4=mu*(1-x4*x4)*y4-x4;
+  s[0]=x+h/6*(a1+2*a2+2*a3+a4);s[1]=y+h/6*(b1+2*b2+2*b3+b4)}
+ R4.FN.phFlow=function(c,w,h,t,P,d){var cx=w/2,cy=h*.345,k=K(w),E=d.ext||w*.5,sx=44,sy=16,HY=6.1,XM=3.75,mu=1.65+1.35*Math.sin(t*.12),dt=step(d,t),i,j,N=130,HV=6.5;
+  function X(v){return cx+v*sx}function Y(v){return cy-v*sy}
+  function spawn(o){o.x=(Math.random()*2-1)*XM;o.y=(Math.random()*2-1)*HY;o.tr=[X(o.x),Y(o.y)];o.life=1.6+Math.random()*2.6;o.age=0;o.sp=0}
+  function adv(h2){for(i=0;i<d.p.length;i++){var o=d.p[i],tr=o.tr;o.age+=h2;if(o.age>o.life||Math.abs(o.x)>XM||Math.abs(o.y)>HY){tr.splice(0,4);if(tr.length<4)spawn(o);continue}
+    var vx=o.y,vy=mu*(1-o.x*o.x)*o.y-o.x,ux=vx*sx,uy=-vy*sy,m=Math.hypot(ux,uy)||1,sp=Math.min(1,Math.log(1+Math.hypot(vx,vy))/3.6),ds=(22+46*sp)*h2;o.sp=sp;o.x+=ux/m*ds/sx;o.y-=uy/m*ds/sy;
+    var px=X(o.x),py=Y(o.y),n=tr.length;if(n<4||Math.hypot(px-tr[n-4],py-tr[n-3])>3.2){tr.push(px,py);if(tr.length>30)tr.splice(0,2)}else{tr[n-2]=px;tr[n-1]=py}}}
+  if(!d.p||d.n!==N||dt<0){d.n=N;d.p=[];for(i=0;i<N;i++){var o={};spawn(o);o.age=Math.random()*o.life*.6;d.p.push(o)}d.cs=[2,0];d.hv=[];d.hc=0;for(i=0;i<2500;i++)vdp(d.cs,.02,mu);for(j=0;j<HV*60;j++){vdp(d.cs,1/60,mu);d.hv.push(d.cs[1])}for(j=0;j<70;j++)adv(1/60)}
+  else if(dt>0){adv(dt);var ns=Math.max(1,Math.ceil(dt/.02));for(j=0;j<ns;j++)vdp(d.cs,dt/ns,mu);d.hc+=dt*60;while(d.hc>=1){d.hc-=1;d.hv.push(d.cs[1]);if(d.hv.length>HV*60)d.hv.shift()}}
+  /* axes and ticks */
+  c.lineWidth=1;c.strokeStyle=rgba(P.L,.2);c.beginPath();c.moveTo(X(-XM),cy+.5);c.lineTo(X(XM),cy+.5);c.moveTo(cx+.5,Y(HY));c.lineTo(cx+.5,Y(-HY));for(i=-Math.floor(XM);i<=XM;i++){c.moveTo(X(i),cy-3*k);c.lineTo(X(i),cy+3*k)}for(i=-6;i<=6;i+=2){c.moveTo(cx-3*k,Y(i));c.lineTo(cx+3*k,Y(i))}c.stroke();
+  /* nullcline y = x / (mu (1 - x^2)) */
+  c.setLineDash([3,5]);c.strokeStyle=rgba(P.L,.2);c.beginPath();var pen=0;for(var xv=-XM;xv<=XM;xv+=.04){var den=mu*(1-xv*xv),yv=Math.abs(den)<1e-3?99:xv/den;if(Math.abs(yv)>HY){pen=0;continue}pen?c.lineTo(X(xv),Y(yv)):c.moveTo(X(xv),Y(yv));pen=1}c.stroke();c.setLineDash([]);
+  /* the streaks, in four speed classes */
+  var B=[new Path2D(),new Path2D(),new Path2D(),new Path2D()];for(i=0;i<d.p.length;i++){var tr=d.p[i].tr,b=B[Math.min(3,d.p[i].sp*4|0)];if(tr.length<4)continue;b.moveTo(tr[0],tr[1]);for(j=2;j<tr.length;j+=2)b.lineTo(tr[j],tr[j+1])}
+  var C=[rgba(P.L,.3),rgba(P.L,.55),rgba(P.T,.62),rgba(mix(P.T,P.O,.55),.8)];c.lineJoin='round';for(i=0;i<4;i++){c.strokeStyle=C[i];c.stroke(B[i])}
+  /* the limit cycle at this mu, from the point that rides it */
+  var s=[d.cs[0],d.cs[1]];c.strokeStyle=rgba(P.T,.85);c.lineWidth=1.4;c.beginPath();c.moveTo(X(s[0]),Y(s[1]));for(i=0;i<460;i++){vdp(s,.02,mu);c.lineTo(X(s[0]),Y(s[1]))}c.stroke();c.lineWidth=1;
+  dot(c,X(d.cs[0]),Y(d.cs[1]),2.3*k,rgba(P.O,.95));
+  lab(c,w,'VAN DER POL  μ '+mu.toFixed(2),X(-XM),cy-86*k,'left',rgba(P.O,.85));lab(c,w,'LIMIT CYCLE',X(XM),cy-86*k,'right',rgba(P.T,.8));lab(c,w,'X',X(XM),cy+10*k,'right',rgba(P.L,.7));lab(c,w,'DX/DT',cx+8*k,cy-72*k,'left',rgba(P.L,.7));
+  /* in the wide band: the same motion against time (the newest at the left, level with the dot): a sine at small mu, a buzz at large mu */
+  if(E>w*.6){var xa=X(XM)+34*k,xb=cx+E-26*k,hv=d.hv,nh=hv.length,pv=(xb-xa)/(HV*60);c.strokeStyle=rgba(P.L,.2);c.beginPath();c.moveTo(xa,cy+.5);c.lineTo(xb,cy+.5);c.moveTo(Math.round(xa)+.5,Y(HY));c.lineTo(Math.round(xa)+.5,Y(-HY));c.stroke();
+   c.setLineDash([3,4]);c.strokeStyle=rgba(P.O,.3);c.beginPath();c.moveTo(X(d.cs[0]),Y(d.cs[1]));c.lineTo(xa,Y(d.cs[1]));c.stroke();c.setLineDash([]);
+   c.strokeStyle=rgba(P.T,.8);c.lineWidth=1.4;c.beginPath();for(i=0;i<nh;i++){var xx=xa+i*pv,yy=Y(hv[nh-1-i]);i?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.stroke();c.lineWidth=1;dot(c,xa,Y(d.cs[1]),1.8*k,rgba(P.O,.95));
+   lab(c,w,'DX/DT OVER TIME',xa+6*k,cy-86*k,'left',rgba(P.L,.7))}};
+ R4.BAND.phFlow=.84;
+
+ /* PH3 a Poincare section. The driven Duffing oscillator, x'' + 0.3 x' - x + x^3 = 0.5 cos(1.2 t), is chaotic. Photograph it once per turn of the drive, always at
+    the same drive phase, and the points fall on a strange attractor: a sheet stretched and folded over itself. Here 1500 states are shown at one drive phase,
+    and the phase is swept: the sheet stretches, folds and comes back onto itself once per turn (11.6 s). The amber dot is one state and its path. */
+ var DF=null,DN=1500,DW=1.2,DTP=TAU/1.2,DH=DTP/100;
+ function duf(xs,vs,n,tau,h2){var c0=.5*Math.cos(DW*tau),c1=.5*Math.cos(DW*(tau+h2/2)),c2=.5*Math.cos(DW*(tau+h2)),i;for(i=0;i<n;i++){var x=xs[i],v=vs[i],a1=v,b1=-.3*v+x-x*x*x+c0,x2=x+a1*h2/2,v2=v+b1*h2/2,a2=v2,b2=-.3*v2+x2-x2*x2*x2+c1,
+    x3=x+a2*h2/2,v3=v+b2*h2/2,a3=v3,b3=-.3*v3+x3-x3*x3*x3+c1,x4=x+a3*h2,v4=v+b3*h2,a4=v4,b4=-.3*v4+x4-x4*x4*x4+c2;xs[i]=x+h2/6*(a1+2*a2+2*a3+a4);vs[i]=v+h2/6*(b1+2*b2+2*b3+b4)}}
+ function dufSec(){if(DF)return DF;var x=new Float32Array([.1]),v=new Float32Array([.1]),i,j;DF=new Float32Array(DN*2);for(i=-40;i<DN;i++){for(j=0;j<100;j++)duf(x,v,1,j*DH,DH);if(i>=0){DF[2*i]=x[0];DF[2*i+1]=v[0]}}return DF}
+ R4.FN.phPoin=function(c,w,h,t,P,d){var cx=w/2,cy=h*.345,k=K(w),sx=Math.min(w*.14,h*.19),sy=sx*1.12,rate=.45,dt=step(d,t),i,tau=(t*rate)%DTP;
+  if(!d.xs||dt<0){var S=dufSec();d.xs=new Float32Array(DN);d.vs=new Float32Array(DN);for(i=0;i<DN;i++){d.xs[i]=S[2*i];d.vs[i]=S[2*i+1]}var n=Math.floor(tau/DH);d.tr=[];for(i=0;i<n;i++){duf(d.xs,d.vs,DN,i*DH,DH);d.tr.push(d.xs[0],d.vs[0])}d.tau=n*DH;if(d.tr.length>180)d.tr.splice(0,d.tr.length-180)}
+  else if(dt>0){duf(d.xs,d.vs,DN,d.tau,dt*rate);d.tau+=dt*rate;d.tr.push(d.xs[0],d.vs[0]);if(d.tr.length>180)d.tr.splice(0,2)}
+  function X(v){return cx+v*sx}function Y(v){return cy-v*sy}
+  c.lineWidth=1;c.strokeStyle=rgba(P.L,.2);c.beginPath();c.moveTo(X(-2),cy+.5);c.lineTo(X(2),cy+.5);c.moveTo(cx+.5,Y(1.15));c.lineTo(cx+.5,Y(-1.15));for(i=-1;i<=1;i+=2){c.moveTo(X(i),cy-3*k);c.lineTo(X(i),cy+3*k);c.moveTo(cx-3*k,Y(i));c.lineTo(cx+3*k,Y(i))}c.stroke();
+  c.fillStyle=rgba(P.T,.8);var z=Math.max(1,1.25*k),xs=d.xs,vs=d.vs;for(i=0;i<DN;i++)c.fillRect(cx+xs[i]*sx-z/2,cy-vs[i]*sy-z/2,z,z);
+  var tr=d.tr;if(tr.length>3){c.strokeStyle=rgba(P.O,.4);c.beginPath();for(i=0;i<tr.length;i+=2)i?c.lineTo(X(tr[i]),Y(tr[i+1])):c.moveTo(X(tr[i]),Y(tr[i+1]));c.stroke()}
+  dot(c,X(xs[0]),Y(vs[0]),2.2*k,rgba(P.O,.95));
+  /* the drive's phase as a small dial */
+  var ph=DW*d.tau,dx=X(2)-10*k,dy=Y(1.15)+12*k,dr=9*k;c.strokeStyle=rgba(P.L,.45);c.beginPath();c.arc(dx,dy,dr,0,TAU);c.stroke();c.strokeStyle=rgba(P.O,.9);c.beginPath();c.moveTo(dx,dy);c.lineTo(dx+dr*Math.sin(ph),dy-dr*Math.cos(ph));c.stroke();
+  var deg=Math.round(((ph*180/PI)%360+360)%360);lab(c,w,'DRIVE PHASE '+(deg<100?deg<10?'  ':' ':'')+deg+'°',dx-dr-8*k,dy,'right',rgba(P.O,.85));
+  lab(c,w,'POINCARÉ SECTION  DUFFING',X(-2),Y(1.15)+12*k,'left',rgba(P.L,.7));lab(c,w,'X',X(2),cy+10*k,'right',rgba(P.L,.7));lab(c,w,'DX/DT',cx+8*k,Y(1.15)+26*k,'left',rgba(P.L,.7))};
+ R4.BAND.phPoin=.78;
+
+})(WSR4);
+/* ===== The Fourier series (R8, pink) reworked: four pictures of a shape built from sines. ===== */
+(function(R4){var U=R4.U,PI=Math.PI,TAU=PI*2,K=U.K,dot=U.dot,lab=U.lab,rgba=U.rgba,mix=U.mix,ease=U.ease;
+ R4.PAL.fs={g:'#1a1031',bg:'#08060f',e:'#040308',ink:'#f6eeff',a:'#ff7ac8',b:'#b583ff',d:'#ffd23a',p:'#e8c4ff',m:'#9a88b4',n:'#86789f',L:'181,131,255',T:'255,122,200',O:'255,210,58'};
+ R4.PAL.fsWind=R4.PAL.fsStack=R4.PAL.fsGibbs=R4.PAL.fsUnc=R4.PAL.fs;
+
+ /* FS1 how a harmonic is found. Take two periods of a wave f and wind them round a circle, k turns to a period: z = f(angle) e^(-i k angle). For most k the curve balances about the
+    centre. When k is a whole number n, the centre of mass of the curve is exactly the wave's nth Fourier coefficient, c_n = (1/2 pi) integral of f e^(-i n angle):
+    it leaps out to half the amplitude of harmonic n, or sits at the centre when the wave has no such harmonic, and the curve closes on itself. The winding number runs from 0.5 to 6.5 (lingering on
+    the whole numbers) and the distance of the centre of mass is plotted as it goes: the spectrum appears, with peaks at the wave's harmonics 2, 3 and 5. */
+ var WA=[0,0,1,.55,0,.8,0],WS=2.35,WN=480,WF=null,WSP=null,WT=20,WHD=2.6;
+ function wf(){if(WF)return WF;WF=new Float32Array(WN+1);for(var i=0;i<=WN;i++){var s=0,n;for(n=1;n<7;n++)s+=WA[n]*Math.cos(n*2*TAU*i/WN);WF[i]=s/WS}return WF}
+ function wcm(kk,o){var F=wf(),re=0,im=0,i;for(i=0;i<WN;i++){var a=kk*2*TAU*i/WN;re+=F[i]*Math.cos(a);im-=F[i]*Math.sin(a)}o[0]=re/WN;o[1]=im/WN;return o}
+ function wsp(){if(WSP)return WSP;WSP=new Float32Array(351);var o=[0,0];for(var i=0;i<=350;i++){wcm(i*.02,o);WSP[i]=Math.hypot(o[0],o[1])}return WSP}
+ R4.FN.fsWind=function(c,w,h,t,P,d){var cx=w/2,cy=h*.345,k=K(w),E=d.ext||w*.5,wide=E>w*.6,F=wf(),SP=wsp(),Tc=WT+WHD,u=((t%Tc)+Tc)%Tc,s=Math.min(1,u/WT),uu=.5+6*s,kk=uu-.13*Math.sin(TAU*uu),fo=Math.min(1,(Tc-u)/.7)*Math.min(1,.3+u/.5),
+   Rw=wide?66:70,ccx=wide?cx-76:cx-128,xs0=wide?cx+56:cx-18,xs1=wide?cx+E*.6:cx+252,ys=cy+(wide?52:58),hs=(wide?86:64)/.213,wx0=wide?cx-E*.6:xs0,wx1=wide?cx-186:xs1,wy=wide?cy-38:cy-56,wa=wide?30:17,i,o=[0,0];
+  function XK(v){return xs0+(xs1-xs0)*v/7}
+  c.lineWidth=1;c.lineJoin='round';
+  /* the wave, one period, with a tick at every full turn of the winding */
+  c.strokeStyle=rgba(P.L,.22);c.beginPath();c.moveTo(wx0,wy+.5);c.lineTo(wx1,wy+.5);c.stroke();
+  c.strokeStyle=rgba(P.O,.6);c.beginPath();for(i=0;i<=2*kk+1e-6;i++){var tx=wx0+(wx1-wx0)*i/(2*kk);c.moveTo(tx,wy-wa-3*k);c.lineTo(tx,wy+wa+3*k)}c.stroke();
+  c.strokeStyle=rgba(P.L,.85);c.lineWidth=1.3;c.beginPath();for(i=0;i<=WN;i+=2){var x=wx0+(wx1-wx0)*i/WN;i?c.lineTo(x,wy-F[i]*wa):c.moveTo(x,wy-F[0]*wa)}c.stroke();c.lineWidth=1;
+  lab(c,w,'TWO PERIODS OF A WAVE',wx0,wy-wa-11*k,'left',rgba(P.L,.7));lab(c,w,'1 TURN',wx0+(wx1-wx0)/(2*kk)+5*k,wy+wa+2*k,'left',rgba(P.O,.8));
+  /* the wave wound round the circle */
+  c.strokeStyle=rgba(P.L,.2);c.beginPath();c.arc(ccx,cy,Rw,0,TAU);c.moveTo(ccx-Rw-5*k,cy+.5);c.lineTo(ccx+Rw+5*k,cy+.5);c.moveTo(ccx+.5,cy-Rw-5*k);c.lineTo(ccx+.5,cy+Rw+5*k);c.stroke();
+  c.strokeStyle=rgba(P.T,.9*fo);c.lineWidth=1.4;c.beginPath();for(i=0;i<=WN;i++){var a=kk*2*TAU*i/WN,zx=ccx+F[i]*Rw*Math.cos(a),zy=cy+F[i]*Rw*Math.sin(a);i?c.lineTo(zx,zy):c.moveTo(zx,zy)}c.stroke();c.lineWidth=1;
+  wcm(kk,o);var mx=ccx+o[0]*Rw,my=cy-o[1]*Rw,mag=Math.hypot(o[0],o[1]);c.strokeStyle=rgba(P.O,.8);c.beginPath();c.moveTo(ccx,cy);c.lineTo(mx,my);c.stroke();dot(c,mx,my,2.6*k,rgba(P.O,1));
+  lab(c,w,kk.toFixed(2)+' TURNS A PERIOD',ccx,cy-Rw-13*k,'center',rgba(P.T,.9));
+  /* the centre of mass against the winding number: the spectrum, as far as it has been measured */
+  c.strokeStyle=rgba(P.L,.28);c.beginPath();c.moveTo(xs0-4*k,ys+.5);c.lineTo(xs1,ys+.5);c.moveTo(Math.round(xs0)-.5,ys);c.lineTo(Math.round(xs0)-.5,ys-.213*hs-6*k);for(i=1;i<=6;i++){c.moveTo(XK(i),ys);c.lineTo(XK(i),ys+4*k)}c.stroke();
+  for(i=1;i<=6;i++)lab(c,w,''+i,XK(i),ys+11*k,'center',WA[i]&&kk>i-.02?rgba(P.O,.9):rgba(P.L,.7));
+  var ne=Math.min(350,Math.floor(kk/.02));c.strokeStyle=rgba(P.T,.92*fo);c.lineWidth=1.5;c.beginPath();for(i=25;i<=ne;i++){i>25?c.lineTo(XK(i*.02),ys-SP[i]*hs):c.moveTo(XK(.5),ys-SP[25]*hs)}c.lineTo(XK(kk),ys-mag*hs);c.stroke();c.lineWidth=1;
+  for(i=1;i<=6;i++)if(WA[i]&&kk>=i)dot(c,XK(i),ys-WA[i]/WS/2*hs,2*k,rgba(P.O,.95*fo));
+  c.setLineDash([2,3]);c.strokeStyle=rgba(P.O,.4);c.beginPath();c.moveTo(XK(kk),ys);c.lineTo(XK(kk),ys-mag*hs);c.stroke();c.setLineDash([]);dot(c,XK(kk),ys-mag*hs,2.3*k,rgba(P.O,1));
+  var near=Math.round(kk),hit=Math.abs(kk-near)<.06&&near>=1&&near<=6;
+  lab(c,w,hit?(WA[near]?'HARMONIC '+near+' FOUND':'NO HARMONIC '+near):'CENTRE OF MASS',xs1,ys-.213*hs-(wide?2:6)*k,'right',rgba(P.O,hit?.95:.75));lab(c,w,'TURNS',xs1,ys+11*k,'right',rgba(P.L,.7))};
+ R4.BAND.fsWind=.86;R4.STILL.fsWind=15;
+
+ /* FS2 one sound, two views. A square, a sawtooth or a triangle wave (front, bright) is the sum of the sine waves stacked behind it, harmonic 1 to 8;
+    seen from the side, the same stack is the spectrum: one bar per harmonic (amber). b_n: square 4/(pi n) for odd n; sawtooth 2/(pi n), alternating sign;
+    triangle 8/(pi n)^2 for odd n, alternating sign. The wave changes every 11 s and the bars glide to the new recipe. */
+ var WV=[['SQUARE',function(n){return n%2?4/(PI*n):0}],['SAWTOOTH',function(n){return(n%2?2:-2)/(PI*n)}],['TRIANGLE',function(n){return n%2?((n-1)/2%2?-1:1)*8/(PI*PI*n*n):0}]];
+ R4.FN.fsStack=function(c,w,h,t,P,d){var cx=w/2,cy=h*.345,k=K(w),E=d.ext||w*.5,wide=E>w*.6,NH=8,T=11,q=Math.floor(t/T),u=t-q*T,f=ease((u-(T-1.6))/1.6),Wa=WV[((q%3)+3)%3],Wb=WV[(((q+1)%3)+3)%3],
+   xa=wide?cx-E*.5:w*.07,xb=wide?cx+E*.5:w*.76,dx=9.5,dy=-12.2,y0=cy+50,A=23,kap=TAU/176,om=TAU*.2,n,x,a=[];
+  for(n=1;n<=NH;n++)a[n]=Wa[1](n)*(1-f)+Wb[1](n)*f;
+  c.lineWidth=1;c.lineJoin='round';
+  /* the floor: one base line per harmonic, and the two depth edges */
+  c.strokeStyle=rgba(P.L,.1);c.beginPath();for(n=0;n<=NH;n++){c.moveTo(xa+n*dx,y0+n*dy+.5);c.lineTo(xb+n*dx,y0+n*dy+.5)}c.stroke();
+  c.strokeStyle=rgba(P.L,.28);c.beginPath();c.moveTo(xa,y0);c.lineTo(xa+NH*dx,y0+NH*dy);c.moveTo(xb,y0);c.lineTo(xb+(NH+.6)*dx,y0+(NH+.6)*dy);c.stroke();
+  for(n=NH;n>=1;n--){var am=a[n]*A,al=.16+.6*Math.min(1,Math.abs(a[n])/1.27);c.strokeStyle=rgba(P.L,al);c.beginPath();for(x=xa;x<=xb;x+=3){var yy=y0+n*dy-am*Math.sin(n*(kap*(x-cx)-om*t));x===xa?c.moveTo(x+n*dx,yy):c.lineTo(x+n*dx,yy)}c.stroke()}
+  c.strokeStyle=rgba(P.T,.9);c.lineWidth=1.5;c.beginPath();for(x=xa;x<=xb;x+=2){var s=0,ph=kap*(x-cx)-om*t;for(n=1;n<=NH;n++)s+=a[n]*Math.sin(n*ph);x===xa?c.moveTo(x,y0-s*A):c.lineTo(x,y0-s*A)}c.stroke();
+  /* the spectrum on the end wall */
+  c.lineWidth=2;c.strokeStyle=rgba(P.O,.9);c.beginPath();for(n=1;n<=NH;n++){var bx=Math.round(xb+n*dx)+1,by=y0+n*dy;c.moveTo(bx,by);c.lineTo(bx,by-Math.abs(a[n])*A*1.35-.5)}c.stroke();c.lineWidth=1;
+  for(n=1;n<=NH;n++)dot(c,Math.round(xb+n*dx)+1,y0+n*dy-Math.abs(a[n])*A*1.35-.5,1.6*k,rgba(P.O,.95));
+  lab(c,w,'1',xb+dx+8*k,y0+dy+8*k,'left',rgba(P.O,.85));lab(c,w,'8',xb+8*dx+8*k,y0+8*dy+8*k,'left',rgba(P.O,.85));lab(c,w,'HARMONIC',xb+NH*dx+10*k,y0+NH*dy-A*1.35-10*k,'right',rgba(P.O,.85));
+  lab(c,w,f>.5?Wb[0]:Wa[0],xa+NH*dx,y0+NH*dy-A*1.35-10*k,'left',rgba(P.T,.5+.4*Math.abs(1-2*f)));lab(c,w,'TIME →',xb-6*k,y0+A*1.2+11*k,'right',rgba(P.L,.7))};
+ R4.BAND.fsStack=.86;
+
+ /* FS3 the Gibbs effect. Add odd harmonics one at a time and the sum closes in on a square wave everywhere except at the jump: the overshoot beside it gets
+    narrower but never lower. It stays at 8.95 % of the jump (the Wilbraham-Gibbs constant: peak 1.179 for a wave of +/-1). The earlier sums linger as ghosts.
+    From 1 to 24 terms (harmonic 47) in 18 s, then a rest. */
+ R4.FN.fsGibbs=function(c,w,h,t,P,d){var cx=w/2,cy=h*.345,k=K(w),E=d.ext||w*.5,Pp=264,A=44,ST2=.75,NT=24,Tc=NT*ST2+3.5,u=((t%Tc)+Tc)%Tc,nt=Math.min(NT,1+Math.floor(u/ST2)),f=nt>=NT&&u>=NT*ST2?1:ease((u/ST2-(nt-1))/.55),
+   xa=cx-E-2,M=Math.ceil((2*E+4)/1.5)+1,i,j,n,fo=Math.min(1,(Tc-u)/.8)*Math.min(1,.25+u/.6);
+  function sum(nn){var o=new Float32Array(M);for(i=0;i<M;i++){var ph=TAU*(xa+i*1.5-cx)/Pp,s=0;for(n=1;n<=nn;n++)s+=Math.sin((2*n-1)*ph)/(2*n-1);o[i]=s*4/PI}return o}
+  if(d.M!==M||d.q!==Math.floor(t/Tc)||d.nt>nt){d.M=M;d.q=Math.floor(t/Tc);d.nt=0;d.g=[];d.base=null}
+  if(d.nt!==nt){if(d.base&&d.nt===nt-1){var nb=new Float32Array(M),kk=2*d.nt-1;for(i=0;i<M;i++)nb[i]=d.base[i]+4/PI*Math.sin(kk*TAU*(xa+i*1.5-cx)/Pp)/kk;if(d.nt>0){d.g.unshift(nb);if(d.g.length>5)d.g.pop()}d.base=nb}else{d.base=sum(nt-1);d.g=[];for(j=1;j<=5&&nt-j>=1;j++)d.g.push(sum(nt-j))}d.nt=nt}
+  c.lineWidth=1;c.lineJoin='round';
+  /* the square wave aimed at, and the level the overshoot keeps */
+  c.setLineDash([2,4]);c.strokeStyle=rgba(P.L,.22);c.beginPath();var j0=Math.floor((xa-cx)/(Pp/2))-1;for(j=j0;cx+j*Pp/2<cx+E+Pp;j++){var xs=cx+j*Pp/2,up=((j%2)+2)%2===0;c.moveTo(xs,cy+(up?A:-A));c.lineTo(xs,cy+(up?-A:A));c.lineTo(xs+Pp/2,cy+(up?-A:A))}c.stroke();
+  c.strokeStyle=rgba(P.O,.34);c.beginPath();c.moveTo(cx-E,cy-1.179*A);c.lineTo(cx+E,cy-1.179*A);c.moveTo(cx-E,cy+1.179*A);c.lineTo(cx+E,cy+1.179*A);c.stroke();c.setLineDash([]);
+  c.strokeStyle=rgba(P.L,.2);c.beginPath();c.moveTo(cx-E,cy+.5);c.lineTo(cx+E,cy+.5);c.stroke();
+  var GA=[.24,.17,.12,.08,.05];for(j=d.g.length-1;j>=1;j--){var g=d.g[j];c.strokeStyle=rgba(P.L,GA[j]*fo);c.beginPath();for(i=0;i<M;i++)i?c.lineTo(xa+i*1.5,cy-g[i]*A):c.moveTo(xa,cy-g[0]*A);c.stroke()}
+  var kk2=2*nt-1,am=f*4/PI/kk2,b=d.base;c.strokeStyle=rgba(P.T,.92*fo);c.lineWidth=1.5;c.beginPath();for(i=0;i<M;i++){var v=b[i]+am*Math.sin(kk2*TAU*(xa+i*1.5-cx)/Pp);i?c.lineTo(xa+i*1.5,cy-v*A):c.moveTo(xa,cy-v*A)}c.stroke();c.lineWidth=1;
+  /* the first peak on each side of every jump: at a quarter period divided by the number of terms */
+  var off=Pp/(4*nt),pv=0;for(n=1;n<=nt;n++)pv+=Math.sin((2*n-1)*TAU*off/Pp)/(2*n-1)*(n===nt?f:1);pv*=4/PI;
+  for(j=j0;cx+j*Pp/2<cx+E+Pp;j++){var xj=cx+j*Pp/2,sg=((j%2)+2)%2===0?1:-1;dot(c,xj+off,cy-sg*pv*A,2*k,rgba(P.O,.95*fo));dot(c,xj-off,cy+sg*pv*A,2*k,rgba(P.O,.95*fo))}
+  lab(c,w,'OVERSHOOT 8.95 %',cx+w*.45,cy-1.179*A-9*k,'right',rgba(P.O,.85));lab(c,w,(nt<10?' ':'')+nt+(nt===1?' TERM ':' TERMS')+'  UP TO HARMONIC '+kk2,cx-w*.45,cy-1.179*A-9*k,'left',rgba(P.L,.75))};
+ R4.BAND.fsGibbs=1;
+
+ /* FS4 short in time, wide in frequency. A train of pulses built from 30 harmonics with a bell-shaped spectrum, a_n = exp(-n^2 / 2 s^2). Narrow the spectrum and the
+    pulse spreads out; widen it and the pulse sharpens to a click. The two widths (amber) always multiply to the same number: dt * df = 1 / (2 pi), the uncertainty
+    relation of every sound. s breathes between 1.6 and 11 harmonics over 18 s. */
+ R4.FN.fsUnc=function(c,w,h,t,P,d){var cx=w/2,cy=h*.345,k=K(w),E=d.ext||w*.5,wide=E>w*.6,NH=30,Pp=196,A=64,sg=Math.exp(Math.log(1.6)+(Math.log(11)-Math.log(1.6))*(.5-.5*Math.cos(TAU*t/18))),
+   xa=wide?cx-E*.56:w*.05,xb=wide?cx+E*.16:w*.56,xs=wide?cx+E*.27:w*.64,bs=wide?7.2:6.2,xc=xa+(xb-xa)*.5,yb=cy+40,a=[],sa=0,n,x;
+  for(n=1;n<=NH;n++){a[n]=Math.exp(-n*n/(2*sg*sg));sa+=a[n]}
+  c.lineWidth=1;c.lineJoin='round';c.strokeStyle=rgba(P.L,.26);c.beginPath();c.moveTo(xa,yb+.5);c.lineTo(xb,yb+.5);c.moveTo(xs-4*k,yb+.5);c.lineTo(xs+(NH+1)*bs,yb+.5);c.moveTo(Math.round(xs)-.5,yb);c.lineTo(Math.round(xs)-.5,yb-A-4*k);c.stroke();
+  /* the pulse train: the sum of the 30 harmonics */
+  c.strokeStyle=rgba(P.T,.92);c.lineWidth=1.5;c.beginPath();for(x=xa;x<=xb;x+=2){var ph=TAU*(x-xc)/Pp,s=0;for(n=1;n<=NH;n++)s+=a[n]*Math.cos(n*ph);s/=sa;x===xa?c.moveTo(x,yb-s*A):c.lineTo(x,yb-s*A)}c.stroke();c.lineWidth=1;
+  /* the spectrum and its bell */
+  c.strokeStyle=rgba(P.L,.3);c.beginPath();for(x=0;x<=NH+.5;x+=.5){var v=Math.exp(-x*x/(2*sg*sg));x?c.lineTo(xs+x*bs,yb-v*A):c.moveTo(xs,yb-A)}c.stroke();
+  c.lineWidth=2;c.strokeStyle=rgba(P.T,.85);c.beginPath();for(n=1;n<=NH;n++){var bx=Math.round(xs+n*bs),hh=a[n]*A;if(hh<.6)continue;c.moveTo(bx,yb);c.lineTo(bx,yb-hh)}c.stroke();c.lineWidth=1;
+  /* the two widths: one standard deviation each way in time, one in frequency */
+  var wt=Pp/(TAU*sg),wf=sg*bs,yk=yb+10*k;c.strokeStyle=rgba(P.O,.9);c.beginPath();c.moveTo(xc-wt,yk);c.lineTo(xc+wt,yk);c.moveTo(xc-wt,yk-3*k);c.lineTo(xc-wt,yk+3*k);c.moveTo(xc+wt,yk-3*k);c.lineTo(xc+wt,yk+3*k);
+  c.moveTo(xs,yk);c.lineTo(xs+wf,yk);c.moveTo(xs,yk-3*k);c.lineTo(xs,yk+3*k);c.moveTo(xs+wf,yk-3*k);c.lineTo(xs+wf,yk+3*k);c.stroke();
+  lab(c,w,'ΔT',xc+wt+7*k,yk,'left',rgba(P.O,.9));lab(c,w,'ΔF',xs+wf+7*k,yk,'left',rgba(P.O,.9));
+  lab(c,w,'TIME',xa,yb-A-6*k,'left',rgba(P.L,.7));lab(c,w,'FREQUENCY',xs+(NH+1)*bs,yb-A-6*k,'right',rgba(P.L,.7));lab(c,w,'ΔT · ΔF = 1 / 2π',wide?(xb+xs)/2:xb,yb-A-6*k,wide?'center':'right',rgba(P.O,.85))};
+ R4.BAND.fsUnc=.95;
+})(WSR4);
+/* ===== Six new drawings N1 to N6, each with its own palette. ===== */
+(function(R4){var U=R4.U,PI=Math.PI,TAU=PI*2,K=U.K,dot=U.dot,lab=U.lab,rgba=U.rgba,mix=U.mix,ease=U.ease,step=U.step;
+ R4.PAL.drum={g:'#18220a',bg:'#080a05',e:'#040503',ink:'#f6ffe8',a:'#aadc50',b:'#d6f596',d:'#ffd23a',p:'#d9f2a8',m:'#93a57f',n:'#80916e',L:'170,220,80',T:'214,245,150',O:'255,210,58'};
+ R4.PAL.string={g:'#151b2a',bg:'#07080c',e:'#040407',ink:'#f1f4fb',a:'#9fb6dc',b:'#e0e8f6',d:'#ffc43c',p:'#ccd8ee',m:'#8c93a6',n:'#7b8193',L:'150,175,215',T:'224,232,246',O:'255,196,60'};
+ R4.PAL.mach={g:'#2a0c1a',bg:'#0b0508',e:'#060305',ink:'#ffeef4',a:'#ff5a96',b:'#ff9ac0',d:'#ffd23a',p:'#ffc0d6',m:'#ad8a98',n:'#977885',L:'255,90,150',T:'255,150,190',O:'255,210,58'};
+ R4.PAL.hydro={g:'#14123a',bg:'#07070f',e:'#040408',ink:'#f0eeff',a:'#786eff',b:'#b4a8ff',d:'#ffc43c',p:'#cfc8ff',m:'#8d89b8',n:'#7b77a3',L:'120,110,255',T:'180,170,255',O:'255,196,60'};
+ R4.PAL.chirp={g:'#0c1f26',bg:'#06090c',e:'#030507',ink:'#e8fbf8',a:'#3fd0c9',b:'#8fe3d0',d:'#ffd27a',p:'#b7efe6',m:'#86a3a6',n:'#748f92',L:'63,208,201',T:'143,227,208',O:'255,210,122'};
+ R4.PAL.light={g:'#101a2e',bg:'#06080e',e:'#040508',ink:'#eef4ff',a:'#5ac8ff',b:'#ff6e8c',d:'#ffc43c',p:'#bfe6ff',m:'#8794ad',n:'#76829a',L:'255,110,140',T:'90,200,255',O:'255,196,60'};
+
+ /* N1 a drum head, struck. A round membrane held at its rim moves in modes J_m(j_mn r) cos(m angle) cos(2 pi f t): m still lines across the middle and n - 1 still
+    circles (amber, dashed). Each mode is struck (the amber flash), swings at its own pitch and dies away, as on a real drum. The pitches are not harmonics:
+    1, 1.59, 2.14, 2.30, 2.65, 2.92 times the lowest (the zeros of the Bessel functions), which is why a drum has no clear note. The lowest is shown at 1.25 swings
+    a second and the others at their true ratios. Bright mesh: above the resting plane; dim: below. The faint second mesh is the opposite end of the swing. */
+ var DM=[[0,1,2.4048],[1,1,3.8317],[2,1,5.1356],[0,2,5.5201],[3,1,6.3802],[1,2,7.0156]],DZ={0:[2.4048,5.5201],1:[3.8317,7.0156],2:[5.1356],3:[6.3802]};
+ function bj(m,x){var s=0,i,n=40;for(i=0;i<n;i++){var ta=(i+.5)*PI/n;s+=Math.cos(m*ta-x*Math.sin(ta))}return s/n}
+ R4.FN.drum=function(c,w,h,t,P,d){var cx=w/2,cy=h*.345+2,k=K(w),rho=Math.min(w*.265,h*.36),sq=.4,NR=12,NS=60,T=8,q=Math.floor(t/T),u=t-q*T,mi=((q%6)+6)%6,M=DM[mi],m=M[0],i,j,Hs=24*k;
+  if(d.mi!==mi){d.mi=mi;d.J=[];var mx=0,ia=0;for(i=0;i<=NR;i++)d.J.push(bj(m,M[2]*i/NR));for(i=0;i<=200;i++){var v=Math.abs(bj(m,M[2]*i/200));if(v>mx+1e-9){mx=v;ia=i/200}}for(i=0;i<=NR;i++)d.J[i]/=mx;d.J[NR]=0;d.ra=ia}
+  if(!d.ct){d.ct=[];d.sn=[];for(j=0;j<=NS;j++){d.ct.push(Math.cos(TAU*j/NS));d.sn.push(Math.sin(TAU*j/NS))}}
+  var env=Math.exp(-u/3)*ease((T-u)/.9),A0=46*k*env,A=A0*Math.sin(TAU*1.25*M[2]/2.4048*u),ct=d.ct,sn=d.sn,cm=[],J=d.J;for(j=0;j<=NS;j++)cm.push(Math.cos(m*TAU*j/NS));
+  /* the shell under the hoop */
+  c.lineWidth=1;c.lineJoin='round';c.strokeStyle=rgba(P.L,.3);c.beginPath();c.moveTo(cx-rho,cy);c.lineTo(cx-rho,cy+Hs);c.ellipse(cx,cy+Hs,rho,rho*sq,0,PI,0,true);c.lineTo(cx+rho,cy);c.stroke();
+  c.strokeStyle=rgba(P.L,.16);c.beginPath();for(i=-3;i<=3;i++){var lx=cx+rho*Math.sin(i*.44),ly=cy+rho*sq*Math.cos(i*.44);c.moveTo(lx,ly+3*k);c.lineTo(lx,ly+Hs-3*k)}c.stroke();
+  /* the opposite end of the swing, faintly */
+  var g=new Path2D(),Ag=-A0*(A<0?-1:1);for(i=3;i<NR;i+=3){g.moveTo(cx+rho*i/NR,cy-Ag*J[i]*cm[0]);for(j=1;j<=NS;j++)g.lineTo(cx+rho*i/NR*ct[j],cy+rho*i/NR*sn[j]*sq-Ag*J[i]*cm[j])}
+  for(j=0;j<NS;j+=5){g.moveTo(cx,cy-Ag*J[0]*cm[j]);for(i=1;i<=NR;i++)g.lineTo(cx+rho*i/NR*ct[j],cy+rho*i/NR*sn[j]*sq-Ag*J[i]*cm[j])}c.strokeStyle=rgba(P.L,.13*Math.min(1,env*3));c.stroke(g);
+  /* the mesh: far half first; each piece bright when above the resting plane, dim when below */
+  var B=[new Path2D(),new Path2D(),new Path2D(),new Path2D()];
+  function seg(i1,j1,i2,j2){var z1=A*J[i1]*cm[j1],z2=A*J[i2]*cm[j2],far=sn[j1]+sn[j2]<-1e-9||(i1!==i2&&sn[j1]<0),b=B[(far?0:2)+(z1+z2>0?1:0)];b.moveTo(cx+rho*i1/NR*ct[j1],cy+rho*i1/NR*sn[j1]*sq-z1);b.lineTo(cx+rho*i2/NR*ct[j2],cy+rho*i2/NR*sn[j2]*sq-z2)}
+  for(i=1;i<NR;i++)for(j=0;j<NS;j++)seg(i,j,i,j+1);for(j=0;j<NS;j+=2)for(i=0;i<NR;i++)seg(i,j,i+1,j);
+  c.strokeStyle=rgba(P.L,.2);c.stroke(B[0]);c.strokeStyle=rgba(P.T,.34);c.stroke(B[1]);c.strokeStyle=rgba(P.L,.5);c.stroke(B[2]);c.strokeStyle=rgba(P.T,.85);c.stroke(B[3]);
+  c.strokeStyle=rgba(P.L,.8);c.lineWidth=1.5;c.beginPath();c.ellipse(cx,cy,rho,rho*sq,0,0,TAU);c.stroke();c.lineWidth=1;
+  /* the still lines of this mode, on the resting plane */
+  c.setLineDash([2,3]);c.strokeStyle=rgba(P.O,.25+.45*Math.min(1,env*2.5));c.beginPath();for(j=0;j<m;j++){var a=(PI/2+j*PI)/m;c.moveTo(cx-rho*Math.cos(a),cy-rho*Math.sin(a)*sq);c.lineTo(cx+rho*Math.cos(a),cy+rho*Math.sin(a)*sq)}
+  if(M[1]===2){var rn=DZ[m][0]/M[2]*rho;c.moveTo(cx+rn,cy);c.ellipse(cx,cy,rn,rn*sq,0,0,TAU)}c.stroke();c.setLineDash([]);
+  /* the strike */
+  if(u<.45){var sf=1-u/.45,sx=cx+rho*d.ra,rr=(3+26*(1-sf))*k;c.strokeStyle=rgba(P.O,.9*sf);c.beginPath();c.ellipse(sx,cy,rr,rr*sq,0,0,TAU);c.stroke();dot(c,sx,cy,2.4*k,rgba(P.O,sf))}
+  lab(c,w,'MODE ('+m+','+M[1]+')',cx-rho,cy-rho*sq-24*k,'left',rgba(P.O,.9));lab(c,w,(M[2]/2.4048).toFixed(2)+' × LOWEST',cx+rho,cy-rho*sq-24*k,'right',rgba(P.O,.9))};
+ R4.BAND.drum=.84;R4.STILL.drum=40.72;
+
+ /* N2 a plucked string. Pull a string aside at one point and let go: the corner splits in two and the two run to and fro (d'Alembert), which is the same as the sum
+    of the string's harmonics with b_n = 2 sin(n pi p) / (n^2 pi^2 p (1 - p)) for a pluck at the fraction p. Pluck at 1/3 and every third harmonic is missing; at 1/2
+    all the even ones. The string swings 1.8 times a second here; the fan behind it is where it was over the last 0.09 s, so the shape stays readable while
+    it moves. The high harmonics die first, so the corners round off into the fundamental. Bars: the harmonics 1 to 16 as they ring. A new pluck every 9 s. */
+ var PL=[[1/5,'1/5'],[1/2,'1/2'],[1/3,'1/3'],[1/8,'1/8']],SNH=24,SNJ=160,SF0=1.8,SNG=8;
+ R4.FN.string=function(c,w,h,t,P,d){var cx=w/2,cy=h*.345-6,k=K(w),E=d.ext||w*.5,wide=E>w*.6,xl=wide?cx-E*.8:w*.07,xr=wide?cx+E*.8:w*.93,Ln=xr-xl,H=44,T=9,q=Math.floor(t/T),u=t-q*T,pi=((q%4)+4)%4,p=PL[pi][0],pp=PL[((pi+3)%4)][0],n,j,g,PRE=.9;
+  if(!d.S){d.S=new Float32Array((SNH+1)*(SNJ+1));for(n=1;n<=SNH;n++)for(j=0;j<=SNJ;j++)d.S[n*(SNJ+1)+j]=Math.sin(n*PI*j/SNJ);d.y=new Float32Array(SNJ+1)}
+  function bn(n,pv){return 2*Math.sin(n*PI*pv)/(n*n*PI*PI*pv*(1-pv))}
+  function dec(n,tau){return Math.exp(-tau*(.07+.0035*n*n))}
+  /* the shape at the time uu of this pluck's cycle. While the finger pulls (0.9 s) the old ringing fades and the string is drawn aside; then it is let go */
+  function shape(uu){var y=d.y,e=ease(uu/PRE),tau=uu-PRE;y.fill(0);for(n=1;n<=SNH;n++){var a=uu<PRE?bn(n,pp)*Math.cos(n*TAU*SF0*(T-PRE+uu))*dec(n,T-PRE+uu)*(1-e)+bn(n,p)*e:bn(n,p)*Math.cos(n*TAU*SF0*tau)*dec(n,tau);if(Math.abs(a)<1e-4)continue;var o=n*(SNJ+1);for(j=0;j<=SNJ;j++)y[j]+=a*d.S[o+j]}return y}
+  c.lineWidth=1;c.lineJoin='round';
+  /* the two extreme shapes of the ideal motion, faintly: the pluck and its mirror image half a period later */
+  var xp=xl+Ln*p;c.setLineDash([2,4]);c.strokeStyle=rgba(P.L,.2);c.beginPath();c.moveTo(xl,cy);c.lineTo(xp,cy-H);c.lineTo(xr,cy);c.lineTo(xr-Ln*p,cy+H);c.closePath();c.stroke();c.setLineDash([]);
+  c.strokeStyle=rgba(P.L,.2);c.beginPath();c.moveTo(xl-10*k,cy+.5);c.lineTo(xr+10*k,cy+.5);c.stroke();
+  /* where the string was: eight earlier shapes, 1/90 s apart */
+  if(u>PRE)for(g=SNG;g>=1;g--){var ug=u-g/90;if(ug<PRE)continue;var yg=shape(ug);c.strokeStyle=rgba(P.L,.46*(1-g/(SNG+1)));c.beginPath();for(j=0;j<=SNJ;j++){var xg=xl+Ln*j/SNJ;j?c.lineTo(xg,cy-yg[j]*H):c.moveTo(xg,cy)}c.stroke()}
+  var y=shape(u);c.strokeStyle=rgba(P.T,.96);c.lineWidth=1.7;c.beginPath();for(j=0;j<=SNJ;j++){var x=xl+Ln*j/SNJ;j?c.lineTo(x,cy-y[j]*H):c.moveTo(x,cy)}c.stroke();c.lineWidth=1;
+  c.strokeStyle=rgba(P.L,.7);c.beginPath();c.moveTo(xl,cy-9*k);c.lineTo(xl,cy+9*k);c.moveTo(xr,cy-9*k);c.lineTo(xr,cy+9*k);c.stroke();dot(c,xl,cy,2*k,rgba(P.L,.9));dot(c,xr,cy,2*k,rgba(P.L,.9));
+  /* the finger */
+  var fy=cy-y[Math.round(p*SNJ)]*H;if(u<PRE){dot(c,xp,fy,2.6*k,rgba(P.O,.95));c.strokeStyle=rgba(P.O,.6);c.beginPath();c.moveTo(xp,fy-5*k);c.lineTo(xp,fy-15*k);c.stroke()}
+  lab(c,w,'PLUCKED AT '+PL[pi][1],xp,cy-H-12*k,p>.4?'center':'left',rgba(P.O,.85));
+  /* the harmonics as they ring */
+  var e2=ease(u/PRE),tau2=u-PRE,bx=cx-8*9.5*k,by=cy+H+36*k;c.strokeStyle=rgba(P.L,.3);c.beginPath();c.moveTo(bx,by+.5);c.lineTo(bx+17*9.5*k,by+.5);c.stroke();c.lineWidth=2;c.strokeStyle=rgba(P.O,.9);c.beginPath();
+  for(n=1;n<=16;n++){var en=u<PRE?Math.abs(bn(n,pp))*dec(n,T-PRE+u)*(1-e2)+Math.abs(bn(n,p))*e2:Math.abs(bn(n,p))*dec(n,tau2),hh=Math.sqrt(en/1.3)*26*k,xx=Math.round(bx+n*9.5*k);if(hh>.7){c.moveTo(xx,by);c.lineTo(xx,by-hh)}}c.stroke();c.lineWidth=1;
+  lab(c,w,'HARMONICS 1 TO 16',bx-8*k,by-8*k,'right',rgba(P.L,.7))};
+ R4.BAND.string=.9;R4.STILL.string=37.04;
+
+ /* N3 Doppler and the Mach cone. A source sends out a wave every 0.14 s; each one spreads at the speed of sound. As the source speeds up the waves bunch ahead
+    of it (a higher pitch) and stretch behind; past Mach 1 it outruns them and they pile into a cone with sin(half angle) = 1 / Mach. The amber line is the true
+    envelope of the circles drawn. The speed swings between Mach 0.4 and 1.6 over 22 s. */
+ R4.FN.mach=function(c,w,h,t,P,d){var cx=w/2,cy=h*.345,k=K(w),E=d.ext||w*.5,cs=58,te=.14,life=2.5,NF=Math.ceil(life/te),span=2*E+330,W=TAU/22,i;
+  function Mn(tt){return 1+.6*Math.sin(W*tt)}function Xu(tt){return cs*(tt+.6/W*(1-Math.cos(W*tt)))}function wr(xu){return cx-E-165+((xu%span)+span)%span}
+  var xs=wr(Xu(t)),M=Mn(t),tk=Math.floor(t/te)*te,env=[];
+  c.lineWidth=1;c.setLineDash([3,5]);c.strokeStyle=rgba(P.L,.16);c.beginPath();c.moveTo(cx-E,cy+.5);c.lineTo(cx+E,cy+.5);c.stroke();c.setLineDash([]);
+  for(i=0;i<=NF;i++){var t0=tk-i*te,age=t-t0,r=cs*age,xe=wr(Xu(t0)),al=Math.pow(Math.max(0,1-age/life),1.3);if(al<=0)continue;c.strokeStyle=rgba(P.L,.62*al);c.beginPath();c.arc(xe,cy,Math.max(.1,r),0,TAU);c.stroke();
+   var Me=Mn(t0);if(Me>1.001&&xe<=xs+1)env.push(xe+r/Me,r*Math.sqrt(1-1/(Me*Me)),al)}
+  if(M>1.001&&env.length>3){for(var sg=-1;sg<=1;sg+=2){c.strokeStyle=rgba(P.O,.7);c.beginPath();c.moveTo(xs,cy);for(i=0;i<env.length;i+=3)c.lineTo(env[i],cy+sg*env[i+1]);c.stroke()}}
+  dot(c,xs,cy,2.6*k,rgba(P.O,1));
+  var lx=Math.max(cx-E+70*k,Math.min(cx+E-70*k,xs));lab(c,w,'MACH '+M.toFixed(2),lx,cy-16*k,'center',rgba(P.O,.9));
+  lab(c,w,M>1.001?'CONE HALF ANGLE '+Math.round(Math.asin(1/M)*180/PI)+'°':'WAVES BUNCH AHEAD',cx+w*.45,cy-78*k,'right',rgba(P.O,.85));lab(c,w,M>1.001?'FASTER THAN ITS SOUND':'SLOWER THAN ITS SOUND',cx-w*.45,cy-78*k,'left',rgba(P.L,.75));
+  U.fadeName(c,w,h)};
+ R4.BAND.mach=1;
+
+ /* N4 the hydrogen atom. Where the electron is likely to be found: 2600 points drawn from |psi|^2 in space for the states 2p, 3d, 3p, 4d, 4f, 4p (m = 0), turning
+    slowly about the atom's axis, which leans towards you; near points are brighter than far ones. These are the atom's standing waves, with still surfaces like a
+    drum's; the two tints are the two signs of psi. One state fades into the next every 10 s. The bar gives the scale in Bohr radii (0.0529 nm). */
+ var HS=[[2,1,'2P',10,5],[3,2,'3D',21,10],[3,1,'3P',24,10],[4,2,'4D',36,20],[4,3,'4F',33,20],[4,1,'4P',40,20]],HC=[],HNP=2600;
+ function psi(s,x,z){var r=Math.sqrt(x*x+z*z)+1e-9,ct=z/r,n=s[0],l=s[1],R=n===2?r*Math.exp(-r/2):n===3?(l===2?r*r:r*(6-r))*Math.exp(-r/3):(l===3?r*r*r:l===2?r*r*(12-r):r*(80-20*r+r*r))*Math.exp(-r/4);return R*(l===1?ct:l===2?3*ct*ct-1:ct*(5*ct*ct-3))}
+ /* points of one state: distance from the axis, height, angle about the axis, sign. The weight is |psi|^2 times the distance from the axis (the ring's size) */
+ function hcloud(si){if(HC[si])return HC[si];var S=HS[si],Rm=S[3],sd=si*7919+13,rnd=function(){sd=(sd*48271)%2147483647;return sd/2147483647},mx=0,a,b,i,o={rho:new Float32Array(HNP),z:new Float32Array(HNP),ph:new Float32Array(HNP),sg:new Int8Array(HNP)};
+  for(a=1;a<=70;a++)for(b=0;b<=70;b++){var v=psi(S,a/70*Rm,(b/35-1)*Rm);mx=Math.max(mx,v*v*a/70*Rm)}
+  for(i=0;i<HNP;){var x=rnd()*Rm,z=(rnd()*2-1)*Rm,pv=psi(S,x,z);if(pv*pv*x>rnd()*mx*1.1){o.rho[i]=x;o.z[i]=z;o.ph[i]=rnd()*TAU;o.sg[i]=pv<0?-1:1;i++}}return HC[si]=o}
+ R4.FN.hydro=function(c,w,h,t,P,d){var cx=w/2,cy=h*.345,k=K(w),RP=Math.min(w*.148,h*.2),T=10,q=Math.floor(t/T),u=t-q*T,si=((q%6)+6)%6,sp=(si+5)%6,S=HS[si],Sp=HS[sp],e=ease(u/1.8),rv=Sp[3]+(S[3]-Sp[3])*e,sc=RP/rv,
+   ang=t*.2,tl=.36,cT=Math.cos(tl),sT=Math.sin(tl),z1=Math.max(1,1.05*k),z2=Math.max(1.2,1.5*k),i,pass;
+  c.lineWidth=1;c.setLineDash([3,5]);c.strokeStyle=rgba(P.L,.22);c.beginPath();c.moveTo(cx+.5,cy-RP*1.1);c.lineTo(cx+.5,cy+RP*1.1);c.stroke();c.setLineDash([]);
+  var CA=rgba(P.T,1),CB=rgba(P.B||mix(P.L,'255,120,200',.45),1);
+  function cloud(o,al){if(al<=.004)return;var rho=o.rho,zz=o.z,ph=o.ph,sg=o.sg,n=HNP,X=d.X||(d.X=new Float32Array(HNP)),Y=d.Y||(d.Y=new Float32Array(HNP)),D=d.D||(d.D=new Float32Array(HNP));
+   for(i=0;i<n;i++){var a=ph[i]+ang,dy=rho[i]*Math.sin(a);X[i]=cx+rho[i]*Math.cos(a)*sc;Y[i]=cy-(zz[i]*cT-dy*sT)*sc;D[i]=dy}
+   for(pass=0;pass<4;pass++){var near=pass>1,pos=pass%2===0,zs=near?z2:z1;c.fillStyle=pos?CA:CB;c.globalAlpha=al*(near?.95:.3);for(i=0;i<n;i++)if((D[i]>0)===near&&(sg[i]>0)===pos)c.fillRect(X[i]-zs/2,Y[i]-zs/2,zs,zs)}c.globalAlpha=1}
+  cloud(hcloud(sp),1-e);cloud(hcloud(si),e);
+  dot(c,cx,cy,2.4*k,rgba(P.O,.95));
+  var bl=S[4]*sc,bx=cx+RP*1.3,by=cy+RP*.9;c.strokeStyle=rgba(P.O,.85);c.beginPath();c.moveTo(bx,by);c.lineTo(bx+bl,by);c.moveTo(bx,by-3*k);c.lineTo(bx,by+3*k);c.moveTo(bx+bl,by-3*k);c.lineTo(bx+bl,by+3*k);c.stroke();lab(c,w,S[4]+' BOHR RADII',bx,by-10*k,'left',rgba(P.O,.85));
+  lab(c,w,'HYDROGEN  '+S[2],cx-RP*1.3,cy-RP*.9,'right',rgba(P.O,.9));lab(c,w,'N '+S[0]+'  L '+S[1]+'  M 0',cx-RP*1.3,cy-RP*.9+14*k,'right',rgba(P.L,.75));lab(c,w,'AXIS',cx+8*k,cy-RP*1.04,'left',rgba(P.L,.7));
+  dot(c,bx+4*k,by-RP*.5,2.2*k,CA);lab(c,w,'ψ +',bx+12*k,by-RP*.5,'left',rgba(P.L,.75));dot(c,bx+4*k,by-RP*.5+13*k,2.2*k,CB);lab(c,w,'ψ −',bx+12*k,by-RP*.5+13*k,'left',rgba(P.L,.75))};
+ R4.BAND.hydro=.9;R4.STILL.hydro=15;
+
+ /* N5 the first gravitational wave heard on Earth, GW150914 (LIGO, 14 September 2015): two black holes of 36 and 29 suns circling ever faster and merging.
+    The wave's frequency follows f = 35 Hz (tau / 0.17 s)^(-3/8) and its size f^(2/3), with tau the time left to the merger: a chirp from 35 to about 250 Hz in 0.2 s,
+    inside the range of hearing, then the ring-down. Shown 47 times slower. The orbit turns once for every two waves, its size as tau^(1/4). */
+ R4.FN.chirp=function(c,w,h,t,P,d){var cx=w/2,cy=h*.345,k=K(w),E=d.ext||w*.5,wide=E>w*.6,T0=8,Tc=11.5,TM=.12,NC=9.52,u=((t%Tc)+Tc)%Tc,A=44,v=52,
+   ox=wide?cx-E*.34:w*.17,xa=wide?cx-E*.19:w*.34,xn=wide?cx+E*.62:w*.9,i,x;
+  function phi(tau){return TAU*NC*(1-Math.pow(Math.max(tau,TM)/T0,.625))}
+  var PM=phi(TM),FR=TAU*5.3;
+  function hOf(uu){uu=((uu%Tc)+Tc)%Tc;var tau=T0-uu;if(tau>TM)return Math.min(1,uu/.7)*Math.pow(tau/T0,-.25)/2.857*Math.cos(phi(tau));var s=TM-tau;return Math.exp(-s/.2)*Math.cos(PM+FR*s)}
+  c.lineWidth=1;c.lineJoin='round';c.strokeStyle=rgba(P.L,.2);c.beginPath();c.moveTo(xa,cy+.5);c.lineTo(xn+14*k,cy+.5);c.stroke();
+  c.strokeStyle=rgba(P.T,.92);c.lineWidth=1.5;c.beginPath();for(x=xa;x<=xn;x+=1.5){var y=cy-A*hOf(u-(xn-x)/v)*Math.min(1,(x-xa)/40);x===xa?c.moveTo(x,y):c.lineTo(x,y)}c.stroke();c.lineWidth=1;
+  var hn=hOf(u);c.setLineDash([2,3]);c.strokeStyle=rgba(P.O,.45);c.beginPath();c.moveTo(xn,cy-A*1.25);c.lineTo(xn,cy+A*1.25);c.stroke();c.setLineDash([]);dot(c,xn,cy-A*hn,2.3*k,rgba(P.O,1));
+  /* the two black holes about their centre of mass */
+  var tau=T0-u,am=44*k;function body(uu,j){var ta=Math.max(TM,T0-uu),a=am*Math.pow(ta/T0,.25),ph=phi(ta)/2+(j?PI:0),r=a*(j?36/65:29/65);return[ox+r*Math.cos(ph),cy-r*Math.sin(ph)*.72]}
+  c.strokeStyle=rgba(P.L,.16);c.beginPath();c.ellipse(ox,cy,am*.5,am*.5*.72,0,0,TAU);c.stroke();
+  if(tau>TM){for(var j=0;j<2;j++){c.strokeStyle=rgba(P.T,.5);c.beginPath();for(i=0;i<=26;i++){var b=body(Math.max(0,u-i*.035),j);i?c.lineTo(b[0],b[1]):c.moveTo(b[0],b[1])}c.stroke();var b0=body(u,j);dot(c,b0[0],b0[1],(j?2.6:3.1)*k,rgba(P.O,1))}}
+  else{var s=TM-tau,f=Math.max(0,1-s/1.6);dot(c,ox,cy,3.9*k,rgba(P.O,1));for(i=0;i<3;i++){var rr=(s-i*.22)*70*k;if(rr>0&&rr<am*1.5){c.strokeStyle=rgba(P.T,.6*f*(1-rr/(am*1.5)));c.beginPath();c.ellipse(ox,cy,rr,rr*.72,0,0,TAU);c.stroke()}}}
+  var fr=tau>TM?35*Math.pow(tau/T0,-.375):250;lab(c,w,tau>TM?'F '+(fr<100?' ':'')+Math.round(fr)+' HZ':s<1.2?'MERGED  250 HZ':'RING-DOWN',xn,cy-A*1.25-9*k,'right',rgba(P.O,.9));
+  lab(c,w,'GW150914  STRAIN',xa,cy-A*1.25-9*k,'left',rgba(P.L,.75));lab(c,w,'36 + 29 SUNS',ox,cy+am*.72+10*k,'center',rgba(P.L,.75));
+  /* 20 ms of real time */
+  var bl=.02*47*v,bx=xn-bl-8*k,by=cy+A*1.25;c.strokeStyle=rgba(P.O,.8);c.beginPath();c.moveTo(bx,by);c.lineTo(bx+bl,by);c.moveTo(bx,by-3*k);c.lineTo(bx,by+3*k);c.moveTo(bx+bl,by-3*k);c.lineTo(bx+bl,by+3*k);c.stroke();lab(c,w,'20 MS',bx-7*k,by,'right',rgba(P.O,.85))};
+ R4.BAND.chirp=.9;
+
+ /* N6 light. A plane electromagnetic wave: the electric field E (up and down) and the magnetic field B (towards and away from you) swing in step, at right angles
+    to each other and to the direction of travel, E x B pointing along it; in vacuum E = c B. One wavelength is marked. */
+ R4.FN.light=function(c,w,h,t,P,d){var cx=w/2,cy=h*.345,k=K(w),E=d.ext||w*.5,lam=168,AE=46,bx=-.52*56,by=.36*56,xa=cx-E-8,xb=cx+E+8,x,ph,pe=new Path2D(),pb=new Path2D(),ee=new Path2D(),eb=new Path2D(),v=.33,n=0;
+  for(x=xa-((xa-cx)%8+8)%8;x<=xb;x+=8){ph=TAU*((x-cx)/lam-v*t);var s=Math.sin(ph);pb.moveTo(x,cy);pb.lineTo(x+bx*s,cy+by*s);pe.moveTo(x,cy);pe.lineTo(x,cy-AE*s)}
+  for(x=xa;x<=xb;x+=3){ph=TAU*((x-cx)/lam-v*t);var s2=Math.sin(ph);n?ee.lineTo(x,cy-AE*s2):ee.moveTo(x,cy-AE*s2);n?eb.lineTo(x+bx*s2,cy+by*s2):eb.moveTo(x+bx*s2,cy+by*s2);n=1}
+  c.lineWidth=1;c.lineJoin='round';c.strokeStyle=rgba(P.L,.3);c.stroke(pb);c.strokeStyle=rgba(P.L,.85);c.lineWidth=1.4;c.stroke(eb);c.lineWidth=1;
+  c.strokeStyle=rgba(P.O,.4);c.beginPath();c.moveTo(xa,cy+.5);c.lineTo(xb,cy+.5);c.stroke();
+  c.strokeStyle=rgba(P.T,.34);c.stroke(pe);c.strokeStyle=rgba(P.T,.92);c.lineWidth=1.4;c.stroke(ee);c.lineWidth=1;
+  /* one wavelength, riding on two crests of E */
+  var xc=cx-lam*.75+((lam*(.25+v*t))%lam+lam)%lam,yk=cy-AE-10*k;c.strokeStyle=rgba(P.O,.9);c.beginPath();c.moveTo(xc,yk);c.lineTo(xc+lam,yk);c.moveTo(xc,yk-3*k);c.lineTo(xc,yk+3*k);c.moveTo(xc+lam,yk-3*k);c.lineTo(xc+lam,yk+3*k);c.stroke();lab(c,w,'λ',xc+lam/2,yk-9*k,'center',rgba(P.O,.9));
+  var ax=cx+w*.44;c.strokeStyle=rgba(P.O,.9);c.beginPath();c.moveTo(ax-7*k,cy-4*k);c.lineTo(ax,cy);c.lineTo(ax-7*k,cy+4*k);c.stroke();lab(c,w,'C',ax+9*k,cy,'left',rgba(P.O,.9));
+  lab(c,w,'E  ELECTRIC',cx-w*.45,cy-AE-22*k,'left',rgba(P.T,.9));lab(c,w,'B  MAGNETIC',cx-w*.45+104*k,cy-AE-22*k,'left',rgba(P.L,.9))};
+ R4.BAND.light=1;
+ /* the drawings that run the full width of the band: the host puts a soft shade of the card's colour behind the name for these */
+ R4.WIDE={fsStack:1,fsGibbs:1,fsUnc:1,string:1,mach:1,light:1};
+ R4.NAME={dipP2:'Dipole field, density',dipP3:'Dipole field, energy',dipP4:'Dipole field, radiation belt',dipP5:'Dipole field, aurora',phLor:'Lorenz attractor',phFlow:'Phase flow',phPoin:'Poincaré section',phFrac:'Fractal road to chaos',
+  fsWind:'Winding a wave',fsStack:'Harmonic stack',fsGibbs:'Gibbs effect',fsUnc:'Time and frequency',drum:'Drum head',string:'Plucked string',mach:'Mach cone',hydro:'Hydrogen atom',chirp:'Gravitational wave',light:'Light wave'};
+ /* the final random set of the start screen, in the order of the Settings list. moons is SPLBG's; interf, liss and trap are WSR2's (round 2), unchanged */
+ R4.SET=['dipP5','dipP3','dipP2','dipP4','moons','interf','liss','trap','phLor','phFlow','phPoin','phFrac','fsWind','fsStack','fsGibbs','fsUnc','drum','string','mach','hydro','chirp','light'];
+})(WSR4);
+/* Task WS-2 (lane Q): the new PH4, a zoom into the Mandelbrot set (replaces round 4's road to chaos, the user's answer of 28 Nov, 20:35 Brussels).
+   The set of c where z -> z^2 + c, started at 0, stays bounded. On the real axis at c = -1.7549 sits a small copy of the whole set (the period 3 copy;
+   its cusp is at -1.75 exactly, the whole set's at 0.25). The map S(c) = c3 + L c (c3 the copy's centre, L = 0.25 / (-1.75 - c3)^-1, about 1/51) takes the
+   whole set onto the copy, so zooming in about S's fixed point F = c3 / (1 - L) turns the whole set into the copy: after 51 times the same shape is back,
+   and the zoom starts again (a 2.5 s dissolve covers the small differences between the copy and the whole). The zoom runs at one even speed, twice as close
+   every 3.5 s (a still picture: the whole set, the copy boxed). Drawn as in a field drawing: the set's edge bright (distance estimate), the lines of equal potential and the field lines (external rays)
+   round it faint, the inside a faint fill. Each level (twice as close as the one before) is one picture computed once, a few rows a call (about 2 ms),
+   and kept while the start screen is shown (8 pictures of about 730 x 208); after the first pass a picture costs only a few image draws.
+   Sources: Douady and Hubbard (1982), the potential and external rays; Milnor, Dynamics in One Complex Variable, the distance estimate. */
+(function(R4){var U=R4.U,K=U.K,lab=U.lab,rgba=U.rgba,rgb=U.rgb,PI=Math.PI,TAU=PI*2,
+  C3=-1.7548776662466927,LAM=(-1.75-C3)/.25,FR=C3/(1-LAM),ZEND=Math.log(1/LAM)/Math.LN2,RATE=1/3.5,DIS=2.5,LMIN=-1,LMAX=Math.ceil(ZEND)+1,
+  C0=-.62,HH0=1.34,SS=1.25,RR=1e6;
+ function now(){return typeof performance!=='undefined'?performance.now():Date.now()}
+ /* one level: IW x IH pixels, half height HH0 / 2^i, F at the same place in every level */
+ function lvNew(i,IW,IH,q){var o={i:i,q:q,W:Math.max(8,Math.round(IW/q)),H:Math.max(4,Math.round(IH/q)),row:0,done:false,cv:null};o.ps=2*HH0/Math.pow(2,i)/o.H;
+  o.fx=o.W/2-(C0-FR)/(2*HH0/o.H);o.fy=o.H/2;o.mi=Math.round(160+70*Math.max(0,i));
+  o.lg=new Float32Array(o.W*o.H);o.an=new Float32Array(o.W*o.H);o.de=new Float32Array(o.W*o.H);return o}
+ /* rows of one level until the time budget runs out (ms; Infinity for all of it) */
+ function lvRows(o,ms){var t0=now(),W=o.W,H=o.H,ps=o.ps,mi=o.mi,lg=o.lg,an=o.an,de=o.de,py,px;
+  for(py=o.row;py<H;py++){var ci=(o.fy-(py+.5))*ps,b=py*W;
+   for(px=0;px<W;px++){var cr=FR+((px+.5)-o.fx)*ps,j=b+px,x=cr-.25,q=x*x+ci*ci;
+    if(q*(q+x)<.25*ci*ci||(cr+1)*(cr+1)+ci*ci<.0625){lg[j]=NaN;an[j]=0;de[j]=0;continue}
+    var zr=0,zi=0,dr=0,di=0,sr=0,si=0,ck=8,n=0,m2=0,ins=true;
+    for(;n<mi;n++){var t=2*(zr*dr-zi*di)+1;di=2*(zr*di+zi*dr);dr=t;var zr2=zr*zr,zi2=zi*zi;zi=2*zr*zi+ci;zr=zr2-zi2+cr;m2=zr*zr+zi*zi;
+     if(m2>RR){ins=false;break}
+     if(zr===sr&&zi===si)break;if(Math.abs(zr-sr)<1e-10&&Math.abs(zi-si)<1e-10)break;if(n===ck){sr=zr;si=zi;ck*=2}}
+    if(ins){lg[j]=NaN;an[j]=0;de[j]=0;continue}
+    var lz=.5*Math.log(m2);lg[j]=Math.log(lz)/Math.LN2-n;an[j]=Math.atan2(zi,zr)/TAU;de[j]=Math.sqrt(m2)*lz/Math.sqrt(dr*dr+di*di)/ps}
+   if(now()-t0>ms){o.row=py+1;return false}}
+  o.row=H;return true}
+ /* the lines: the edge from the distance estimate, the potential's levels 2^-m and the rays where arg z_n = 0, each faded where they crowd */
+ function lvPaint(o,P,ms){var W=o.W,H=o.H,lg=o.lg,an=o.an,de=o.de,T=rgb(P.T),L=rgb(P.L),cv=o.cv,t0=now();
+  if(!cv){cv=o.cv=document.createElement('canvas');cv.width=W;cv.height=H;o.prow=0;o.im=cv.getContext('2d').createImageData(W,H)}var D=o.im.data,px,py;
+  for(py=o.prow;py<H;py++){if(py>o.prow&&now()-t0>ms){o.prow=py;return false}for(px=0;px<W;px++){var j=py*W+px,v=lg[j],a1=0,a2=0,a3=0;
+   if(v!==v)a3=.07;else{
+    var dd=de[j];a1=dd<3?Math.exp(-dd*dd*.8):0;
+    var r=px+1<W?lg[j+1]:lg[j-1],u=py+1<H?lg[j+W]:lg[j-W],gx=r===r?Math.abs(r-v):0,gy=u===u?Math.abs(u-v):0,g=Math.max(gx,gy,1e-6);
+    var f=v-Math.round(v),e=Math.max(0,1-Math.abs(f)/g*.9)*Math.max(0,Math.min(1,(.42-g)/.22));
+    var A=an[j],ar=px+1<W?an[j+1]:an[j-1],au=py+1<H?an[j+W]:an[j-W],h1=Math.abs(ar-A),h2=Math.abs(au-A);h1=Math.min(h1,1-h1);h2=Math.min(h2,1-h2);
+    var ga=Math.max(h1,h2,1e-6),ray=Math.abs(A)<.25&&ga<.2?Math.max(0,1-Math.abs(A)/ga*.9)*Math.max(0,Math.min(1,(.16-ga)/.08)):0;
+    a2=Math.max(e*.5,ray*.34)}
+   var aT=Math.max(a1*.95,a3),a=aT+a2*(1-aT),k=j*4;if(a<=0){D[k+3]=0;continue}
+   D[k]=(T[0]*aT+L[0]*a2*(1-aT))/a;D[k+1]=(T[1]*aT+L[1]*a2*(1-aT))/a;D[k+2]=(T[2]*aT+L[2]*a2*(1-aT))/a;D[k+3]=Math.min(255,a*255)}}
+  cv.getContext('2d').putImageData(o.im,0,0);o.lg=o.an=o.de=o.im=null;o.done=true;return true}
+ /* the work: the levels the picture needs now first, then the ones after; previews (a quarter of the size) only when nothing is there yet */
+ function work(d,P,z,ms){var Z=d.Z,i0=Math.floor(z),need=[i0,i0+1,i0+2,LMIN,0,1,2,3,4,5,6],i,o,t0=now();
+  for(i=0;i<need.length;i++){var l=need[i];if(l<LMIN||l>LMAX)continue;o=Z.lv[l];if(o&&o.done)continue;
+   if(!o)o=Z.lv[l]=lvNew(l,Z.IW,Z.IH,1);var left=ms-(now()-t0);if(left<=0)return;if(o.row<o.H&&!lvRows(o,left))return;left=ms-(now()-t0);if(left<=0||!lvPaint(o,P,left))return}}
+ function best(Z,l){var o=Z.lv[l];if(o&&o.done)return o;o=Z.pv[l];return o&&o.done?o:null}
+ /* draws the picture at zoom z (levels, 2^z times closer than level 0) into the box, with alpha al */
+ function view(c,Z,z,bx,by,bw,bh,al){var i0=Math.floor(z),l,FX=bx+Z.fx/Z.IW*bw,FY=by+.5*bh,drawn=null;c.save();c.beginPath();c.rect(bx,by,bw,bh);c.clip();c.globalAlpha=al;
+  var L=[];for(l=Math.min(LMAX,i0+2);l>=LMIN;l--){var o=best(Z,l);if(!o)continue;var s=Math.pow(2,z-l);L.push([o,s]);if(s>=1)break}
+  /* finest first; each coarser one only outside what is drawn already */
+  for(var n=0;n<L.length;n++){var o2=L[n][0],s2=L[n][1],w2=bw*s2,h2=bh*s2,x2=FX-Z.fx/Z.IW*w2,y2=FY-.5*h2;
+   c.save();if(drawn){c.beginPath();c.rect(bx,by,bw,bh);c.rect(drawn[0],drawn[1],drawn[2],drawn[3]);c.clip('evenodd')}
+   c.drawImage(o2.cv,x2,y2,w2,h2);c.restore();drawn=[x2,y2,w2,h2];if(x2<=bx&&y2<=by&&x2+w2>=bx+bw&&y2+h2>=by+bh)break}
+  c.restore()}
+ R4.PAL.phFrac=R4.PAL.ph;
+ R4.FN.phFrac=function(c,w,h,t,P,d){var wide=(d.ext||0)>w*.6,cx=w/2+(wide?44:0),cy=h*.345,k=K(w),FH=Math.min(w*.74,h*1.02)*.39,FW=wide?FH*3.5:FH/.39,x0=cx-FW/2,y0=cy-FH/2-2*k,
+   IW=Math.round(FW*SS),IH=Math.round(FH*SS),first=!d.Z,T=Math.max(0,t),cyc=ZEND/RATE,u=T%cyc,z=u*RATE,ld=u>cyc-DIS?(u-(cyc-DIS))/DIS:0;
+  if(!d.Z||d.Z.IW!==IW||d.Z.IH!==IH||d.Z.pc!==P.T+P.L){d.Z={IW:IW,IH:IH,pc:P.T+P.L,lv:{},pv:{}};d.Z.fx=IW/2-(C0-FR)/(2*HH0/IH)}
+  var Z=d.Z,i0=Math.floor(z),l;
+  if(first){/* a still picture, or the first of many: what is shown now complete at once (full size when it is quick, else a quarter of the size first) */
+   if(z<.5&&!ld){var o=Z.lv[0]=lvNew(0,IW,IH,1);lvRows(o,Infinity);lvPaint(o,P,Infinity)}
+   else{for(l=i0;l<=i0+1;l++){var p=Z.pv[l]=lvNew(l,IW,IH,4);lvRows(p,Infinity);lvPaint(p,P,Infinity)}
+    if(ld)for(l=LMIN;l<=0;l++){var p2=Z.pv[l]=lvNew(l,IW,IH,4);lvRows(p2,Infinity);lvPaint(p2,P,Infinity)}}}
+  else work(d,P,z,2);
+  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+  view(c,Z,z,x0,y0,FW,FH,1-U.ease(ld));if(ld>0)view(c,Z,z-ZEND,x0,y0,FW,FH,U.ease(ld));
+  /* the copy that comes next: S applied to the box, boxed in amber while it grows */
+  var g=Math.pow(2,z)*LAM,FX=x0+Z.fx/IW*FW,FY=y0+FH/2,bw=FW*g,bh=FH*g,ba=Math.min(1,(bw-5*k)/(12*k))*(1-U.ease((z-(ZEND-1.6))/1.1));
+  if(ba>0&&bw<FW){c.lineWidth=1;c.strokeStyle=rgba(P.O,.8*ba);c.strokeRect(FX-(FX-x0)*g,FY-(FY-y0)*g,bw,bh);
+   lab(c,w,'A SMALL COPY',FX-(FX-x0)*g+bw/2,FY-(FY-y0)*g-8*k,'center',rgba(P.O,.85*ba))}
+  /* the frame and its read-outs: the real part at both ends */
+  var zz=ld>0&&ld>.5?z-ZEND:z,pw=2*HH0/Math.pow(2,zz)/FH,re0=FR+(x0-FX)*pw,re1=FR+(x0+FW-FX)*pw,dg=Math.max(2,Math.min(7,Math.ceil(-Math.log(pw*FW)/Math.LN10)+2));
+  c.lineWidth=1;c.strokeStyle=rgba(P.L,.3);c.beginPath();c.moveTo(Math.round(x0)-.5,y0);c.lineTo(Math.round(x0)-.5,y0+FH+4*k);c.moveTo(x0-4*k,Math.round(y0+FH)+.5);c.lineTo(x0+FW,Math.round(y0+FH)+.5);c.moveTo(Math.round(x0+FW)+.5,y0+FH);c.lineTo(Math.round(x0+FW)+.5,y0+FH+4*k);c.stroke();
+  lab(c,w,'RE '+re0.toFixed(dg).replace('-','−'),x0,y0+FH+11*k,'left',rgba(P.L,.7));lab(c,w,'RE '+re1.toFixed(dg).replace('-','−'),x0+FW,y0+FH+11*k,'right',rgba(P.L,.7));
+  lab(c,w,'Z → Z² + C   MANDELBROT SET',x0+6*k,y0-9*k,'left',rgba(P.L,.7));
+  var mg=Math.pow(2,zz);lab(c,w,ld>.5||z>ZEND-1.2?'THE SAME SHAPE AGAIN, '+Math.round(1/LAM)+' × SMALLER':mg<1.15?'THE WHOLE SET':'MAGNIFIED '+(mg<10?mg.toFixed(1):Math.round(mg))+' ×',x0+FW,y0-9*k,'right',rgba(P.O,.85));};
+ R4.BAND.phFrac=.86;R4.STILL.phFrac=.4;R4.NAME.phFrac='Mandelbrot zoom';
+ R4.FRAC={F:FR,LAM:LAM,ZEND:ZEND,RATE:RATE,lvNew:lvNew,lvRows:lvRows};
+})(WSR4);
 const WS={on:false,el:null,kind:null,sel:0,items:[],raf:0,hand:null,last:0,pend:false,auto:false,fresh:false,enter:false,still:true,dur:1000,F:null,d:{},t0:0,off:0,
-  SET:['dipole','moons','interf','vdp','liss','trap','four'],
-  BAND:{dipole:1,moons:.8,interf:.8,vdp:.58,liss:.56,trap:.78,four:.62},
-  NAME:{dipole:'Dipole field',moons:'Moons in resonance',interf:'Wave interference',vdp:'Phase portrait',liss:'Lissajous figure',trap:'TRAPPIST-1',four:'Fourier series'}};
+  SET:WSR4.SET.slice(),
+  BAND:Object.assign({moons:.8,interf:.8,liss:.56,trap:.78},WSR4.BAND),
+  NAME:Object.assign({moons:'Moons in resonance',interf:'Wave interference',liss:'Lissajous figure',trap:'TRAPPIST-1'},WSR4.NAME)};
 const WS_HOOKS=window.WS_HOOKS=window.WS_HOOKS||{};
 WS.auto=(()=>{try{return navigator.webdriver===true&&localStorage.getItem('audiolab-ws-test')!=='1'}catch(e){return navigator.webdriver===true}})();
 WS.pend=!CHILD&&!WS.auto&&UI.wsShow!==false;
@@ -27692,12 +28204,12 @@ function wsMini(cv,s){const w=72,h=28,d=Math.min(2,devicePixelRatio||1);cv.width
   const rh=Math.max(1,Math.floor((h-4)/T.length)),y0=Math.round((h-rh*T.length)/2);
   T.forEach((t,i)=>{g.fillStyle=t.color||'#4c8dff';g.globalAlpha=.9;g.fillRect(0,y0+i*rh,2,Math.max(1,rh-1));g.globalAlpha=.62;for(const c of t.clips||[]){const x=4+(+c.start||0)/b*(w-6),cw=Math.max(1,(+c.len||0)/b*(w-6));g.fillRect(x,y0+i*rh,cw,Math.max(1,rh-1))}});g.globalAlpha=1}
 /* ---- the drawing ---- */
-function wsPal(k){return(window.SPLBG&&SPLBG.PAL[k])||WSR2.PAL[k]||SPLBG.PAL.dipole}
-function wsFn(k){return k==='dipole'?WSR2.FN.dipF1:k==='moons'?SPLBG.FN.moons:WSR2.FN[k]}
+function wsPal(k){return(/^dip/.test(k)&&WSR4.PAL.dip)||WSR4.PAL[k]||(window.SPLBG&&SPLBG.PAL[k])||WSR2.PAL[k]||WSR4.PAL.dip}
+function wsFn(k){return k==='moons'?SPLBG.FN.moons:WSR4.FN[k]||WSR2.FN[k]}
 /* WS-1b: the drawings the user keeps on (UI.wsDraw, a list; missing means all on; never empty) */
-function wsDrawOn(){const a=UI.wsDraw;if(!Array.isArray(a))return WS.SET.slice();const L=WS.SET.filter(k=>a.includes(k));return L.length?L:WS.SET.slice()}
+function wsDrawOn(){let a=UI.wsDraw;if(!Array.isArray(a))return WS.SET.slice();if(a.includes('dipole'))a=a.concat(WS.SET.filter(k=>/^dip/.test(k)));const L=WS.SET.filter(k=>a.includes(k));return L.length?L:WS.SET.slice()}
 function wsPick(){let f=null,last=null;try{f=localStorage.getItem('audiolab-ws-kind');last=localStorage.getItem('audiolab-ws-last')}catch(e){}
-  if(WS.SET.includes(f))return f;const on=wsDrawOn(),sk=window.SPLBG&&SPLBG.kind?SPLBG.kind():null;let k=(sk==='dipole'||sk==='moons')&&on.includes(sk)?sk:null;
+  if(WS.SET.includes(f))return f;const on=wsDrawOn(),sk=window.SPLBG&&SPLBG.kind?SPLBG.kind():null;let k=sk==='moons'&&on.includes('moons')?'moons':null;if(!k&&sk==='dipole'){const D=on.filter(x=>/^dip/.test(x));if(D.length)k=D[Math.floor(Math.random()*D.length)]}
   if(!k){let L=on.filter(x=>x!==last);if(!L.length)L=on;k=L[Math.floor(Math.random()*L.length)]}try{localStorage.setItem('audiolab-ws-last',k)}catch(e){}return k}
 function wsDrawSet(L){L=WS.SET.filter(k=>(L||[]).includes(k));if(!L.length)return false;if(L.length===WS.SET.length)delete UI.wsDraw;else UI.wsDraw=L;try{saveUI()}catch(e){}
   try{localStorage.setItem('audiolab-ws-draw',JSON.stringify(wsDrawOn()))}catch(e){}wsDrawSync();return true}
@@ -27720,7 +28232,7 @@ function wsSeg(p,a,b){return WS.E(Math.max(0,Math.min(1,(p-a)/(b-a))))}
 /* paints the drawing frame (577 x 427, the splash's own frame) at scale sc with its corner at (ox, oy), clipped to the rect R */
 function wsPaint(ts,R,sc,ox,oy){const cv=WS.cv,c=WS.c;if(!cv||!c)return;const d=WS.dpr;c.setTransform(d,0,0,d,-WS.cx*d,-WS.cy*d);c.clearRect(WS.cx,WS.cy,WS.cw,WS.ch);
   c.save();c.beginPath();if(c.roundRect)c.roundRect(R.x,R.y,R.w,R.h,[R.r,R.r,R.rb,R.rb]);else c.rect(R.x,R.y,R.w,R.h);c.clip();c.translate(ox,oy);c.scale(sc,sc);
-  const t=WS.still?40+WS.off:Math.max(0,(ts-WS.t0)/1000)+WS.off;try{wsFn(WS.kind)(c,577,427,t,wsPal(WS.kind),WS.d)}catch(e){}c.restore()}
+  WS.d.ext=R.w/2/sc;const t=WS.still?(WSR4.STILL[WS.kind]||40):Math.max(0,(ts-WS.t0)/1000)+WS.off;try{wsFn(WS.kind)(c,577,427,t,wsPal(WS.kind),WS.d)}catch(e){}c.restore()}
 function wsCanvasAt(x,y,w,h){const cv=WS.cv;WS.cx=x;WS.cy=y;WS.cw=w;WS.ch=h;const z=WS.z||1;WS.dpr=Math.min(2,(devicePixelRatio||1),Math.sqrt(2.4e6/Math.max(1,w*h)));
   Object.assign(cv.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});const pw=Math.round(w*WS.dpr),ph=Math.round(h*WS.dpr);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}void z}
 /* ---- the screen ---- */
@@ -27769,7 +28281,7 @@ function wsFinal(){const F=WS.F,el=WS.el,P=wsPal(WS.kind);Object.assign(el.query
   Object.assign(el.querySelector('.wsBar').style,{left:F.x+'px',top:(F.y+F.B)+'px',width:F.w+'px',height:'1px',opacity:1});el.querySelector('.wsBar b').style.opacity=0;
   for(const r of el.querySelectorAll('.wsRise')){r.style.opacity='';r.style.transform=''}
   wsCanvasAt(F.x,F.y,F.w,F.B);WS.R={x:F.x,y:F.y,w:F.w,h:F.B,r:12,rb:0};wsPaint(performance.now(),WS.R,F.bs,F.dx,F.dy)}
-function wsColours(){const P=wsPal(WS.kind),el=WS.el,st=el.style;st.setProperty('--wsink',P.ink);st.setProperty('--wsa',P.a);st.setProperty('--wsb',P.b);st.setProperty('--wsp',P.p);st.setProperty('--wsm',P.m);el.dataset.k=WS.kind}
+function wsColours(){const P=wsPal(WS.kind),el=WS.el,st=el.style;el.dataset.wide=WSR4.WIDE[WS.kind]?'1':'0';st.setProperty('--wsshade',/^#[0-9a-f]{6}$/i.test(P.bg||'')?'rgba('+[1,3,5].map(i=>parseInt(P.bg.slice(i,i+2),16)).join(',')+',.9)':'rgba(5,7,12,.9)');st.setProperty('--wsink',P.ink);st.setProperty('--wsa',P.a);st.setProperty('--wsb',P.b);st.setProperty('--wsp',P.p);st.setProperty('--wsm',P.m);el.dataset.k=WS.kind}
 /* opens the start screen; o.from: the splash element it grows out of (the start of the app) */
 function wsOpen(o){o=o||{};if(CHILD)return;const el=wsBuild();if(WS.on&&!o.from){wsFill();return}
   WS.kind=wsPick();WS.d={};WS.off=Math.random()*60;WS.t0=performance.now();WS.still=!wsAmb();wsColours();
@@ -27854,7 +28366,7 @@ Object.assign(WS_HOOKS,{
   /* WS-1b, for lane B: both start screen rows in the S4 shape; 'wsDraw' is a list (UI.wsDraw, missing = all on), shown as the
      expanding 'Start screen drawings…' line under the start screen's row (a little hidden, as the user asked); not pushed into STT */
   settingsRows:null,drawings:()=>wsDrawOn(),setDrawings:L=>wsDrawSet(L)});
-WS_HOOKS.settingsRows=[WS_HOOKS.row,{id:'wsDraw',l:'Start screen drawings',pg:'general',b:'Help while you work',sc:'app',k:'UI.wsDraw',c:'#wsDraw',t:'list',d:null,o:WS.SET.map(k=>[k,WS.NAME[k]]),h:'Which drawings the start screen picks from at random. At least one stays on. Default: all on.',w:'start screen drawings pictures dipole moons interference phase lissajous trappist fourier random'}];
+WS_HOOKS.settingsRows=[WS_HOOKS.row,{id:'wsDraw',l:'Start screen drawings',pg:'general',b:'Help while you work',sc:'app',k:'UI.wsDraw',c:'#wsDraw',t:'list',d:null,o:WS.SET.map(k=>[k,WS.NAME[k]]),h:'Which drawings the start screen picks from at random. At least one stays on. Default: all on.',w:'start screen drawings pictures dipole aurora radiation belt moons interference lorenz phase poincare mandelbrot fractal lissajous trappist fourier harmonic gibbs drum string mach hydrogen atom gravitational light wave random'}];
 /* ===================== end of task WS-1 (lane Q) ===================== */
 /* ===== v0.304: display-first devices, step 3 (task DV-3): On the picture, and the Pro EQ =====
    docs/devices-display-first.md sections 7 and 10 (the user's pick DD3 for the Pro EQ).

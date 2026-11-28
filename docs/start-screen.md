@@ -368,3 +368,6 @@ The user: "On the start screen, let's also have the old hydrogen atom as well. I
 
 ### Released: v0.336 (WS-F)
 index.html 5.63 MB, no song data in it; the Fractals song is in tools/test-songs/. Next for lane Q: round 3 picks (WS-0c, waiting for the user's line).
+
+### Released: v0.337 (WS-2)
+The final set of 22 drawings with the Mandelbrot zoom. Next: WS-3.

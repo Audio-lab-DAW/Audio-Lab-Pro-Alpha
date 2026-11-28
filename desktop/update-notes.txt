@@ -92,3 +92,4 @@ About has a Sound engine tab: how the engine is built, the main features in plai
 Science look v0.332: About shows a random science drawing (Earth, orbit corner or field arcs) each time it opens.
 Advanced right-click (v0.334): right-click a control for "Hide the Loop button" or "Customise the Loop button…" (rename, hide, put back); Workshop, What is changed brings any of it back.
 Smaller app (v0.336): the Fractals test song and its vocal samples are no longer inside the app (2.25 MB less); the app ships no song.
+Start screen (v0.337): 22 science drawings at random, among them a new Mandelbrot zoom; choose them in Settings, General, Start screen drawings.
