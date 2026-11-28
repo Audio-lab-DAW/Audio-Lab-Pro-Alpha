@@ -21,3 +21,9 @@ The goal is to use less usage (a run out of usage stops everything), not raw spe
 - **L7 Features (lane C):** only the starred cards of docs/research-features-gap.md and Push 1 this week; the other cards wait.
 
 A lane whose remaining work is all moved logs '<lane> paused for next week'; the scheduling chat counts that as done for this week's final builds.
+
+## Milestone release before the native apps (the user, 28 November 2026, 21:26 Brussels)
+
+The user: "Let's release a version on GitHub when all the important processes are ready, before you even start on the DMG and the Windows native app. After you finish all the new design, new sound engine and everything."
+- When every lane is complete or paused for next week and the gate passes, a task **MR1** makes **one milestone release**: the gate's tested build promoted to installed apps, a git tag (for example `v0.4-milestone-1`), a GitHub Release with short plain release notes (what is new since v0.250, grouped by design, sound, workflow) and the tested index.html attached.
+- The user tests it; the final Mac DMG and Windows installer (MB1) start only after the user's go. The native engine (NB) keeps working in parallel meanwhile.
