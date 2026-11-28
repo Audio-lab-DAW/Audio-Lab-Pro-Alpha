@@ -7125,3 +7125,6 @@ The release gate's freeze (`desktop/release-freeze.json`, since 16:41 UTC) was o
 - Checked with DL4 and DL5 applied: taskXT_DL5 32/32, DL4 43/43, DL1 21/21, OV2b 26/26; lint clean; Fractals Kick -9.75669 dB, Bass -25.48699 dB (beats 64 to 96, master 0 dB) measured, unchanged; frame time idle and play the same within noise.
 - The tests of lane H now carry their '# for: task XT-…' line (RG's skip rule).
 - Next XT run, once `desktop/release-freeze.json` is gone: release DL4 (`taskXT_DL4.py`, `taskXT_DL4_wsid.py <v>`, `taskXT_DL4_release.py <v>`, sync, checks with the smoke test, freeze check, push), then DL5 in a second push (`taskXT_DL5.py`, `taskXT_DL5_release.py <v>`, sync, checks, freeze check, push).
+
+## task TM1 (lane S, themes): step claimed
+- 28 Nov 2026, 19:35 UTC: TM1 (tokens, theme files, tmApply, the Settings row) claimed by a scheduled run.
