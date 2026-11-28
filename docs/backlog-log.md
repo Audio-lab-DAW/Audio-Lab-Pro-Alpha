@@ -7128,3 +7128,6 @@ The release gate's freeze (`desktop/release-freeze.json`, since 16:41 UTC) was o
 
 ## task TM1 (lane S, themes): step claimed
 - 28 Nov 2026, 19:35 UTC: TM1 (tokens, theme files, tmApply, the Settings row) claimed by a scheduled run.
+
+## task WS-2 (lane Q, start screen): step claimed
+The final drawing set from round 4 (all except the old PH4) and a new PH4 fractal, into index.html as WSR4; index.html waits for the 17:28 freeze.
