@@ -7,10 +7,10 @@ Plan: docs/latency-build.md (status table at the top). Research: docs/research-e
 - LT-2 v0.305 played track outside delay compensation (`LT_HOOKS.pdcLive`, lane K's `pdcMap`/`mxSolve`), recording placement (LT-2 `noteOn` wrapper).
 - LT-3a v0.312, LT-3b v0.315 fast MIDI notes in the desktop app: `desktop/lt-midi.js`, `window.LT_WL` (worklet piece, `al-lt-drum`), `LTF`, `ltFastEval`, `ltCapT`, `ltKitT`, `ltFastWrap`; MIDI time stamps (`LT.miT`); setting `audio.fastMidi` (`UI.ltFast`).
 - LT-4 v0.327 sleep idle tracks by notes: wraps `slpNeed` (SLP v0.137, SLZ), `ltSlpByNotes`, `LTS_OK`, `UI.ltNoteSleep`.
+- LT-5a v0.353 render ahead (off by default, `UI.ltRa`, read at Play, not in a loop): `LTRA`, `ltRaOk` (`LTRA_OK` instruments, `LTRA_FX` devices), `ltRaRender` (32-beat windows, pre-roll on the 128-sample grid, 64 beats for Plant/delays), `ltRaPump`, `ltRaRel`, `ltRaFr`; wraps `schedule` (hides clips of handed-over tracks), `slpNeed`, `slzPeak`, `start`, `stop`, `changed`; `LT_HOOKS.renderAhead(on)`. Test tools/ui-tests/taskLT_5a.py 8/8.
 
 ## Next
-- LT-5a render ahead: the window renderer (OfflineAudioContext per not-played track, a few bars ahead of the playhead), playback as buffers before the track fader; a switch while stopped.
-- LT-5b invalidation (edits, automation, tempo, arming, jumps). LT-5c memory budget (256 MB), Settings row "Render ahead", the x4 proof, then say "live playing complete".
+- LT-5b: the loop (windows across the loop end), tracks with device automation (render it with mxPaPlan), longer pre-roll or exact seams for Tape delay (-52 dB now), measure more devices/instruments (psyb, venom, reverb with a fixed seed); edits, tempo, arming, selection already give a track back to live (pump check every 250 ms to 1 s). LT-5c memory budget (256 MB), Settings row "Render ahead", the x4 proof, then say "live playing complete".
 - L7 steady timing (S15) after LT-5 if the user wants it; L3, L6, L11 wait for the user's go.
 
 ## Rules for this lane
