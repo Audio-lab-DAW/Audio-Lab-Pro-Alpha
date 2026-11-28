@@ -36,7 +36,7 @@ def run(reduce, tag):
         pg.wait_for_function("()=>AudioLab.run('WS.on||!WS.pend')", timeout=30000); pg.wait_for_timeout(1500)
         if not reduce: R("UI.lkMotion='ambient';lkApply();UI.lite=false;applyLite();if(typeof AT==='object')AT.reduce=false;0")  # Motion: Ambient, Dark, no Reduce motion (headless starts in Light with reduce on)
         S = J('WS.SET')
-        if not reduce: ck('the set: 22 drawings, the Mandelbrot zoom among them', len(S) == 22 and 'phFrac' in S and 'dipole' not in S and 'vdp' not in S and 'four' not in S, len(S))
+        if not reduce: ck('the set: 22 drawings of WS-2, the Mandelbrot zoom among them, and the 4 of WS-3 (26)', len(S) in (22, 26) and 'phFrac' in S and 'dipole' not in S and 'vdp' not in S and 'four' not in S and (len(S) == 22 or all(k in S for k in ('drum3', 'string3', 'hydro3', 'rose'))), len(S))
         bad = []
         for k in S:
             R(f"wsClose();localStorage.setItem('audiolab-ws-kind','{k}');wsOpen({{}});0"); pg.wait_for_timeout(1300 if not reduce else 400)
