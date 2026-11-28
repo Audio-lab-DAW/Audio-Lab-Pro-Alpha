@@ -7441,3 +7441,5 @@ Last step of `docs/design-round-4-instruments.md` (picks C1, D1). Edit script `t
 - Lint clean, taskIN_CD 27 of 27; the Electron smoke cannot run on the cloud machine; page start with no console errors. Fractals levels untouched (no audio code).
 ## 28 November 2026, v0.331: task AB2c, About's Sound engine tab. About tabs complete.
 New About tab "Sound engine": a short plain intro and 25 cards in 5 groups; the AudioLab Pro Technology tag only on Dual Path Latency (not released yet, says so) and the released NI views the research found nowhere else. Details and what was left untagged and why: docs/about-design-history.md. Lint clean, smoke clean, no sideways scroll at 420 px. `desktop/app-version.json` untouched.
+## 28 November 2026, v0.332: task SC-B (lane G): About as the random set Y1
+Released the held SC-B: About draws the Earth 3 in 5, the orbit corner 1 in 5, field arcs 1 in 5, chosen each time it opens (Light mode and Science drawings off: Earth only). taskSC_B 19/19, lint clean. Electron smoke not run here (no Electron download); gate covers it. Science look paused for next week (docs/lanes/sc-next.md).

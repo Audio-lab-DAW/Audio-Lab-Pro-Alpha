@@ -4,7 +4,7 @@ the field arcs 1 in 5, chosen at each opening; Earth only in Light mode and with
    python3 tools/ui-tests/taskSC_B.py [index.html] [shots-dir]"""
 # for: task SC-B (lane G)
 import sys, json, os
-import sys as _ws_sys, os as _ws_os; _ws_sys.path.insert(0, _ws_os.path.join(_ws_os.path.dirname(_ws_os.path.abspath(__file__)), '../../../test-songs')); from alsong import alsong  # task WS-F: the test songs
+import sys as _ws_sys, os as _ws_os; _ws_sys.path.insert(0, _ws_os.path.join(_ws_os.path.dirname(_ws_os.path.abspath(__file__)), '../test-songs')); from alsong import alsong  # task WS-F: the test songs
 from playwright.sync_api import sync_playwright
 F = sys.argv[1] if len(sys.argv) > 1 else 'index.html'
 SH = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] != '-' else None

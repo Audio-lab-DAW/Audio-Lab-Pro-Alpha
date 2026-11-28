@@ -87,3 +87,4 @@ Lighter playback (v0.327): an instrument track now rests between its notes, not 
 Safe mode (v0.328): Restart, Restart in safe mode…, or hold Shift while AudioLab starts: it starts as it came, deleting nothing. Workshop, What is changed: every customisation in one list, each with ✕, and a reset you can undo.
 Hi-Fi grains (v0.329): the Sampler's Grains mode, Emit and Vector Grain read pitched grains with a cleaner method when Hi-Fi is on.
 About has a Sound engine tab: how the engine is built, the main features in plain words, and the ones only AudioLab Pro has (v0.331).
+Science look v0.332: About shows a random science drawing (Earth, orbit corner or field arcs) each time it opens.
