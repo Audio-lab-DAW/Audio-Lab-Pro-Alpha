@@ -72,3 +72,4 @@ Audio to MIDI (v0.311): Split into stems first shows the stems' spectrograms fil
 In the next desktop app, notes from a MIDI keyboard go straight to the instrument of the track you play: they no longer wait while the app is busy drawing or loading (185 ms to 40 ms during a long pause in our test).
 Fast MIDI notes (v0.315): in the next desktop app every instrument that plays held notes and the Drum kit sound straight from a MIDI keyboard, even while the app is busy; recorded MIDI notes now land where you played them. Settings, Fast MIDI notes.
 Tooltips (v0.316): a card on an amber line from the control, with its name, key, value now, default and scope; the next one shows at once, you can move onto it to read, Esc hides it, and Tab shows it too.
+High-pass hints (v0.317): right-click the logo, High-pass hints… lists tracks with low end they do not need, each with a one-click gentle cut on its Pro EQ (Undo takes it back).

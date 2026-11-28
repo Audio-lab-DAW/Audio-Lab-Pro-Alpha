@@ -2702,6 +2702,15 @@ body.dvg #fxin:not(.pinb) .dev.dvf.dvdock>.devb>.dvdpre{background:rgba(34,36,46
 #ovLead.up::after{bottom:auto;top:-3px}
 #ovLead.side{border-left:0;border-top:1px solid var(--ov-amb,#ffb547)}#ovLead.side::after{left:auto;bottom:auto;right:-3px;top:-3px}#ovLead.side.lf::after{right:auto;left:-3px}
 body.fxmin #ovLead{animation:none}
+/* lane D (task NI-31): high-pass hints */
+#niHp .fwb{flex-direction:column;gap:6px;padding:6px 10px 10px;overflow:auto}
+#niHp .nht{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:var(--fs1);color:var(--mut)}#niHp .nht button{min-height:22px;padding:0 8px;font-size:var(--fs1)}
+#niHp .nhst{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+#niHp .nhg{display:grid;grid-template-columns:minmax(80px,1fr) minmax(160px,2.6fr) auto;gap:4px 10px;align-items:center;font-size:var(--fs1)}
+#niHp .nhnm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d9dce3;display:flex;align-items:center;gap:5px;cursor:pointer}#niHp .nhnm i{flex:none;width:9px;height:9px;border-radius:2px;background:var(--c)}
+#niHp .nhw{color:var(--mut);font-variant-numeric:tabular-nums}#niHp .nhw b{color:#ffb547;font-weight:var(--fw6)}
+#niHp .nhg button{min-height:22px;padding:0 8px;font-size:var(--fs1);white-space:nowrap}
+#niHp .nhempty{grid-column:1/-1;color:#4cc9f0}#niHp .nhs,#niHp .nhnote{font-size:var(--fs1);color:var(--mut);line-height:1.35}
 .dacv{display:flex;flex-direction:column;gap:3px;padding:6px 6px 5px;border-radius:7px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
 .dacv .dvh{display:flex;align-items:center;justify-content:space-between;font:var(--fw6) var(--fs1) var(--ffu);letter-spacing:.05em;color:#9aa0ad}.dacv .dvh output{font:var(--fw6) var(--fs1) var(--ffu);color:#e6e8ee}
 .dacv input{width:100%;height:14px;margin:0;accent-color:#4cc9f0;cursor:pointer}.dacv small{font-size:var(--fs1);color:#7d8292;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -7181,7 +7190,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.316',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.317',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -8392,6 +8401,7 @@ $('#bLogo').addEventListener('contextmenu',e=>{e.preventDefault();const p=curP()
    {label:'Kick and bass lab…',sub:'is the kick in tune with the bass?',ic:I('M3 15h14M6 15V9M10 15V5M14 15v-4','#ff6b6b'),act:()=>NI_kbOpen()},
    {label:'Level journey…',sub:'the level after each device of the selected track',ic:I('M6 3v14M6 6h8M6 10h5M6 14h9','#4cc9f0'),act:()=>NI_jourOpen()},
    {label:'Mono loss…',sub:'what each track loses in mono, and which tracks cancel',ic:I('M3 12h4l3-7 4 14 3-7h4','#4cc9f0'),act:()=>NI_mlOpen()},
+   {label:'High-pass hints…',sub:'low end a track does not need, with a one-click gentle cut',ic:I('M2 15c3 0 4-9 7-9h9','#3ecf8e'),act:()=>NI_hpOpen()},
    {label:NI_hrOn()?'Harmonic ruler: on':'Harmonic ruler: off',sub:'note names of the strongest peaks under every spectrum view',ic:I('M2 15h16M4 15V9M7 15V6M10 15V10M13 15V5M16 15V11','#f5c84c'),act:()=>NI_hrShow(!NI_hrOn())},
    {label:'Undo',key:'⌘Z',crow:'undo',crowL:'Undo',dis:!UNDO.length,ic:I('M7 7H13a4 4 0 0 1 0 8H8M7 7l3-3M7 7l3 3'),act:()=>undo()},
    {label:'Stop all sound (panic)',ic:I('M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM5 5l10 10','#ff5a5a'),act:()=>panic()},
@@ -23435,6 +23445,85 @@ function NI_hrShow(on){UI.niHr=!!on;try{saveUI()}catch(e){}if(typeof toast==='fu
 window.NI_SETTINGS=window.NI_SETTINGS||[];
 NI_SETTINGS.push({id:'ni.harmonicRuler',label:'Harmonic ruler under spectrum views',page:'Display',block:'Analysis',scope:'app',key:'niHr',default:true,help:'A piano strip along the bottom of every spectrum view: the five strongest peaks named with note and cents, amber outside the song key, red when a pitch keeps ringing for more than a beat.',search:['harmonic','ruler','note','cents','pitch','peak','spectrum','key','resonance','ring']});
 /* ===== end of lane D NI-9 ===== */
+/* ===== lane D (task NI-31): X18 high-pass hints with a one-click cut (AE3 pick) =====
+   From NI-3's per-beat bands on up to four stretches of 24 beats per track spread over the song: a track that has level under a line it does not need gets a
+   hint with the frequency. The line: for a track with notes, 0.6 times the frequency of its lowest note (its fundamental keeps its level
+   within about 0.5 dB once cut); for a track without notes (audio), 150 Hz. Never on a kick, a bass, a sub or a drum kit (NI-2a's scores
+   and the names), never when the line falls under 40 Hz. Hint: at least 1 % of the track's level under the line; for audio at most 20 %
+   (more means the low end is the sound itself). One click adds a gentle high-pass (12 dB per octave) at the line on the track's Pro EQ,
+   one undo step: the EQ's own high-pass band when there is one (raised, never lowered), else a new Pro EQ first in the chain. A
+   suggestion only, never automatic. Window #niHp: main menu, command ni.hpHints; NI_HOOKS.hpHints. Returns are not measured (NI-3
+   measures tracks; a return's sound comes from the sends). */
+NI.hp={w:null,tok:0,res:null,busy:false,tm:0,key:'',pend:null,runs:0,cuts:0};
+const NI_HP_AUDIO=150,NI_HP_MIN=40,NI_HP_SHARE=.01,NI_HP_AMAX=.2;
+/* why a track gets no hint at all: kick, bass, sub, drums */
+function NI_hpSkip(t){const I=t.inst,pr=I&&I.preset,nm=String(t.name||'');
+  if(pr==='kick'||/kick|\bbd\b/i.test(nm))return'a kick';if(pr==='drums'||/drum/i.test(nm))return'a drum kit, it may hold the kick';if(/\bsub\b|808/i.test(nm))return'a sub';if(/bass/i.test(nm))return'a bass';
+  try{if(NI_kickScore(t)>=6)return'a kick';if(NI_bassScore(t)>=4)return'plays a bass line'}catch(e){}return''}
+/* the line of a track: {hz, why} or null */
+function NI_hpLine(t){const N=NI_allNotes(t);if(N.length){let m=1e9;for(const n of N)if(n.p<m)m=n.p;const f0=NI_hz(m),hz=Math.min(300,.6*f0);
+    if(hz<NI_HP_MIN)return null;return{hz,why:`below its lowest note (${NI_noteTxt(m)}, ${NI_fmtHz(f0)})`,note:m,audio:false}}
+  return{hz:NI_HP_AUDIO,why:'a usual line for a sound that is not a kick or a bass',audio:true}}
+/* a nice frequency for the button: 5 Hz steps under 100, 10 Hz above */
+const NI_hpRound=f=>f<100?Math.max(5,Math.round(f/5)*5):Math.round(f/10)*10;
+/* the share of a track's level under hz (bands of 1/6 octave, a band counts in the part of it under hz, on the log scale) */
+function NI_hpShare(x,hz){const B=NI.an.bands;let lo=0,all=0;for(let i=0;i<B.length;i++){const a=x.PM[i]+x.PS[i];all+=a;const e0=B[i]*Math.pow(2,-1/12),e1=B[i]*Math.pow(2,1/12);
+    const fr=hz>=e1?1:hz<=e0?0:Math.log(hz/e0)/Math.log(e1/e0);lo+=a*fr}return all>0?lo/all:0}
+/* up to NI_HP_PIECES stretches of 24 beats per track (NI-3's pieces) where it sounds, spread over the song: enough for the low end, and a
+   long song is not rendered whole (on a 1152-beat song with 26 tracks the whole song is 1274 renders) */
+const NI_HP_PIECES=4;
+function NI_hpPieces(t){const e=Math.ceil(NI_anEnd()/NI_AN_SEG),P=[];for(let p=0;p<e;p++)if(NI_anKey(t,p)!=='')P.push(p);if(P.length<=NI_HP_PIECES)return P;
+  const out=[];for(let i=0;i<NI_HP_PIECES;i++)out.push(P[Math.floor((i+.5)*P.length/NI_HP_PIECES)]);return[...new Set(out)]}
+/* per track: summed mid and side power per band over its chosen pieces (only the beats it plays) */
+async function NI_hpTracks(L,o){o=o||{};const jobs=[];for(const t of L)for(const p of NI_hpPieces(t))jobs.push({t,p});let done=0;const tot=jobs.length;if(o.prog)o.prog(0,tot);
+  const rs=await Promise.all(jobs.map(j=>NI_anEnsure({tracks:[j.t],b0:j.p*NI_AN_SEG,b1:(j.p+1)*NI_AN_SEG}).then(r=>{done++;if(o.prog)try{o.prog(done,tot)}catch(_){}return r})));
+  if(rs.some(r=>r.cancelled&&r.done<r.total))return{cancelled:true};const NB=NI_AN_NB,out=[];
+  for(const t of L){const PM=new Float64Array(NB),PS=new Float64Array(NB);let n=0;
+    for(const j of jobs){if(j.t!==t)continue;for(let b=j.p*NI_AN_SEG;b<(j.p+1)*NI_AN_SEG;b++){const g=NI_anGet(t,b,{noQueue:true});if(!g||g.silent||!g.mid||!g.play)continue;n++;for(let i=0;i<NB;i++){PM[i]+=Math.pow(10,g.mid[i]/10);PS[i]+=Math.pow(10,g.side[i]/10)}}}
+    if(n)out.push({t,PM,PS,beats:n})}
+  return{tracks:out,pieces:tot}}
+/* the hints of the song: resolves {hints: [{t, id, name, hz, cut, share, why, audio}], skipped: [{name, why}], pieces} */
+async function NI_hpMeasure(o){o=o||{};const hints=[],skipped=[],cand=[];
+  for(const t of NI_anTracks()){if(t.mute||!(t.clips||[]).some(c=>!c.mute))continue;const sk=NI_hpSkip(t);if(sk){skipped.push({name:t.name,why:sk});continue}
+    const L=NI_hpLine(t);if(!L){skipped.push({name:t.name,why:'its notes reach the lowest octave'});continue}cand.push(t)}
+  const r=await NI_hpTracks(cand,o);if(r.cancelled)return{cancelled:true};
+  for(const x of r.tracks){const t=x.t,L=NI_hpLine(t),cut=NI_hpRound(L.hz),share=NI_hpShare(x,cut);if(share<NI_HP_SHARE)continue;
+    if(L.audio&&share>NI_HP_AMAX){skipped.push({name:t.name,why:'much of its sound is low: probably needed'});continue}
+    hints.push({t,id:t.id,name:t.name,color:t.color||'#8b8b97',hz:L.hz,cut,share,why:L.why,audio:L.audio,x})}
+  hints.sort((a,b)=>b.share-a.share);return{hints,skipped,pieces:r.pieces}}
+/* the cut: one undo step */
+function NI_hpCut(id,hz){const t=trkById(id);if(!t||!(hz>0))return null;let f=(t.fx||[]).find(x=>x.type==='eq'&&x.on&&x.p&&Array.isArray(x.p.bands)&&x.p.bands.some(b=>b.t==='highpass')),made=false;
+  {const o=f&&f.p.bands.find(q=>q.t==='highpass');if(o&&o.on&&o.f>=hz){toast(`${t.name} is already cut under ${NI_fmtHz(o.f)}.`);return{f,band:o,same:true}}}
+  pushUndo();if(!f){f=mkFx('eq');t.fx=t.fx||[];t.fx.unshift(f);made=true}const b=f.p.bands.find(q=>q.t==='highpass');
+  Object.assign(b,{on:true,f:Math.round(hz),q:.3,sl:12})/* the Pro EQ's lowest Q: the least rise above the cut */;NI.hp.cuts++;changed(true);try{renderFx()}catch(e){}try{renderMixer()}catch(e){}
+  toast(`${t.name}: a gentle high-pass at ${NI_fmtHz(hz)} (12 dB per octave) on ${made?'a new Pro EQ':'its Pro EQ'}. Undo takes it back.`);return{f,band:b,made}}
+const NI_hpPct=v=>v>=.095?Math.round(v*100)+' %':(Math.round(v*1000)/10).toString()+' %';
+function NI_hpShow(res){const w=NI.hp.w,g=w.querySelector('.nhg'),sk=w.querySelector('.nhs');
+  if(!res.hints.length)g.innerHTML=`<div class="nhempty" title="Tracks with notes: nothing under 0.6 times their lowest note; other tracks: nothing under 150 Hz (at least 1 % of their level would count)">No track has level under a line it does not need. Nothing to cut.</div>`;
+  else g.innerHTML=res.hints.map(h=>{const tip=`${h.name}: ${NI_hpPct(h.share)} of its level is under ${NI_fmtHz(h.cut)}, ${h.why}. An estimate from up to four stretches of 24 beats where it plays, spread over the song.`;
+    return`<div class="nhnm" data-nht="${esc(h.id)}" style="--c:${esc(h.color)}" title="${esc(h.name)}: click to select the track"><i></i>${esc(h.name)}</div>
+      <div class="nhw" title="${esc(tip)}"><b>${NI_hpPct(h.share)}</b> under ${NI_fmtHz(h.cut)}, ${esc(h.why)}</div>
+      <button type="button" data-nhc="${esc(h.id)}" data-hz="${h.cut}" title="Add a gentle high-pass (12 dB per octave) at ${NI_fmtHz(h.cut)} on ${esc(h.name)}'s Pro EQ. One undo step. Listen before and after: some sounds need their low end.">Cut under ${NI_fmtHz(h.cut)}</button>`}).join('');
+  sk.textContent=res.skipped.length?'Not checked: '+res.skipped.map(s=>`${s.name} (${s.why})`).join(', ')+'.':'';sk.title='Tracks left alone and why'}
+function NI_hpKey(){return NI_sig()+'|'+Math.ceil(NI_anEnd())}
+async function NI_hpRun(){const H=NI.hp,w=H.w;if(!w||w.hidden)return;const tok=++H.tok,st=w.querySelector('.nhst'),ok=()=>tok===H.tok&&!w.hidden;H.key=NI_hpKey();H.busy=true;H.runs++;st.textContent='Measuring…';
+  try{const res=await NI_hpMeasure({prog:(d,n)=>{if(ok())st.textContent=`Analysing ${d} of ${n} pieces…`}});if(!ok())return;if(res.cancelled){st.textContent='Stopped: the song changed.';return}
+    H.res=res;NI_hpShow(res);st.textContent=res.hints.length?res.hints.length+(res.hints.length>1?' hints':' hint'):'all clean';st.title='Measured on up to four stretches of 24 beats per track, spread over the song'}
+  catch(e){if(!ok())return;console.warn('NI high-pass hints',e);st.textContent='Could not measure: '+(e&&e.message||e)}finally{if(tok===H.tok)H.busy=false}}
+function NI_hpTick(){const H=NI.hp,w=H.w;if(!w||w.hidden){clearInterval(H.tm);H.tm=0;return}if(play.on||H.busy)return;const k=NI_hpKey();if(k===H.key){H.pend=null;return}
+  if(!H.pend||H.pend.k!==k)H.pend={k,t:performance.now()};else if(performance.now()-H.pend.t>800){H.pend=null;NI_hpRun()}}
+function NI_hpOpen(){const H=NI.hp,z=ZOOM,vw=innerWidth/z,vh=innerHeight/z;
+  const w=fwin('niHp','High-pass hints',{x:Math.round(vw*.22),y:Math.round(vh*.18),w:Math.round(Math.min(560,vw*.46)),h:Math.round(Math.min(380,vh*.6))},()=>NI_hpClose(true));
+  if(!H.w||H.w!==w){H.w=w;w.querySelector('.fwt').title='Tracks with level under a line they do not need, and a one-click gentle cut';{const c=w.querySelector('.fwc');if(c)c.title='Close the high-pass hints'}
+    w.querySelector('.fwb').innerHTML=`<div class="nht"><span title="Suggestions only: nothing is cut until you click">Suggestions: click to cut, Undo takes it back.</span><button data-nh="again" title="Measure again">Measure again</button><span class="nhst" aria-live="polite"></span></div>
+      <div class="nhg"></div><div class="nhs"></div>
+      <div class="nhnote">From each track on its own, offline, on up to four stretches of 24 beats spread over the song. Never on kicks, basses, subs or drum kits. Returns are not checked.</div>`;
+    w.querySelector('[data-nh="again"]').onclick=()=>NI_hpRun();
+    w.querySelector('.nhg').addEventListener('click',e=>{const b=e.target.closest('[data-nhc]');if(b){e.stopPropagation();NI_hpCut(b.dataset.nhc,+b.dataset.hz);return}const r=e.target.closest('[data-nht]');if(r&&trkById(r.dataset.nht))selectTrack(r.dataset.nht)})}
+  clearInterval(H.tm);H.tm=setInterval(NI_hpTick,300);NI_hpRun();return w}
+function NI_hpClose(fromWin){const H=NI.hp;clearInterval(H.tm);H.tm=0;H.tok++;H.busy=false;if(!fromWin&&H.w)H.w.hidden=true}
+NI_HOOKS.hpHints={open:NI_hpOpen,measure:o=>NI_hpMeasure(o),cut:(id,hz)=>NI_hpCut(id,hz),line:t=>NI_hpLine(t)};
+/* ===== end of lane D NI-31 ===== */
 /* ===== task LK (lane A): look tokens =====
    One object LOOK (and the CSS custom properties at the top of the style block, see the LK block before .dacv) holds the look values that the drawers read
    instead of literals, so later tasks (DS design round 2, MD1, SC, DV) change values here, not in the drawers. The user's DR3 picks (27 Nov):
@@ -28080,6 +28169,7 @@ const SCA=[
  {id:'ni.energyArc',g:'view',l:'Energy arc on / off (loudness, tracks playing and brightness over the song)',d:'',ic:'M2 15c3 0 3-8 6-8s3 5 5 5 3-7 5-7',run:()=>NI_arcShow(!UI.niArc)},
  {id:'ni.levelJourney',g:'view',l:'Level journey of the selected track (level after each device)',d:'',ic:'M6 3v14M6 6h8M6 10h5M6 14h9',run:()=>NI_jourOpen()},
  {id:'ni.monoLoss',g:'view',l:'Mono loss map (what each track loses in mono, band by band)',d:'',ic:'M3 12h4l3-7 4 14 3-7h4',run:()=>NI_mlOpen()},
+ {id:'ni.hpHints',g:'view',l:'High-pass hints (tracks with low end they do not need, one-click gentle cut)',d:'',ic:'M2 15c3 0 4-9 7-9h9',run:()=>NI_hpOpen()},
  {id:'ni.harmonicRuler',g:'view',l:'Harmonic ruler on / off (note names of the strongest peaks under every spectrum view)',d:'',ic:'M2 15h16M4 15V9M7 15V6M10 15V10M13 15V5M16 15V11',run:()=>NI_hrShow(!NI_hrOn())},
  {id:'tour',g:'help',l:'Guided tour',d:'F1',nat:1,ic:'M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM8 8a2 2 0 1 1 3 1.7c-.7.4-1 .9-1 1.6M10 14v.5',run:()=>{if(typeof tutSet==='function')tutSet(true)}}
 ];
