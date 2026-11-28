@@ -66,3 +66,10 @@ The user: "It's not important that they sound exactly the same. They just need t
 - **P1 no waiting check-ins:** do not schedule new 'release after the freeze' check-ins (send_later reminders). The freeze is gone; release a built step in the same run. Check-ins already scheduled may run once and then stop.
 - **P2 a short cheat sheet per lane:** each lane keeps `docs/lanes/<prefix>-next.md` (at most 40 lines: what is done, the next steps, the anchors and hooks it needs, open notes). At the start of a run read CLAUDE.md, this streamline doc and your cheat sheet; open the long plan and research docs only for the part the step needs. Update the cheat sheet at the end of each run. The first run writes it.
 - **P3 lighter model for chores:** tasks that only finish, release or tidy (lanes C, D, G, H, P while they wind down, the icon shipping task IC14, the About tabs AB2) run on Sonnet; building lanes, the native engine, the gate and the Fable design pages stay as they are.
+
+## Q1 to Q5 (the user's yes, 28 November 2026, 21:59 Brussels)
+- **Q1** every task's stored prompt is now short; all rules live in CLAUDE.md, this doc and the lane's cheat sheet docs/lanes/<prefix>-next.md.
+- **Q2 self-continue:** at the end of a run, a lane with steps left this week fires its own scheduled task again (fire_trigger on its own id, text 'next step'), at most 8 runs a day; if a run hit the usage limit or the area is done or paused, it does not refire. The hourly check is the safety net.
+- **Q3** the scheduling chat moves to a fresh chat with docs/scheduling-handover.md.
+- **Q4** the native engine runs as two tasks side by side: NB (shared toolkit, effects, VST3 hosting, packaging) and NB2 (instruments), in separate folders of native/, NB2 reusing NB's toolkit.
+- **Q5** finished one-off tasks are switched off.
