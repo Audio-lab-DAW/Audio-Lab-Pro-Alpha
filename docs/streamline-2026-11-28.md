@@ -29,3 +29,7 @@ The user: "Let's release a version on GitHub when all the important processes ar
 - The user tests it; the final Mac DMG and Windows installer (MB1) start only after the user's go. The native engine (NB) keeps working in parallel meanwhile.
 
 - **Clarified 21:27 Brussels:** the milestone is a checkpoint, not a hold. Nothing waits for it: every lane and the native engine keep going the whole time; MR1 runs when the important lanes are done, so the user can install and see the pre-native version; the final Mac DMG and Windows installer follow when they are ready, without waiting for a go.
+
+## More from the user (28 November 2026, 21:36 Brussels)
+- **Push 1 waits:** "When it comes to the Push 1, let's do that later together." Lane C builds no more Push 1 or controller steps this week; the user does them together with a task next week.
+- **X2 yes:** where two steps are small, do both in one run (fewer runs, each reading CLAUDE.md, the plan doc and index.html only once). Each still gets its own release and log line.
