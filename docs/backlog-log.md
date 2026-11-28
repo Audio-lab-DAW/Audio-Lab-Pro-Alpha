@@ -7666,3 +7666,8 @@ Starred card F18, step FT-F18b, with AE3's X15. **Phase Rotate**, a new effect (
 - Only the user can test: in the lab on a psy project, press Rotate the bass and listen with Play this bar whether the low end gets fuller; try Lock the bass to the kick on a rolling bass.
 - Smoke note: the push1 start-up scenario failed twice in a row with `none` before it (on v0.342 and v0.343 + F18b; the reason line was not kept), then passed four times (alone and with `none`) on the same change, and main alone passed; to watch in the gate.
 - **Features paused for next week** (streamlining X5): F18 is finished and no other starred card was started; F20, F25, F31, the other cards and the Push 1 and controller work continue next week (Push 1 together with the user).
+
+## 28 November 2026, v0.347: task OV-S16 (lane F, overlays): motion tokens 0 / 50 / 80 / 120 ms
+- `--ov-*` and `LOOK.ov.ms`: menus, tags, hovers 50 ms; sheets, dialogs, notifications 80 ms; new `page` 120 ms for page turns (other lanes may read `ovMs('page')`); `dropup` uses the token. Edit script `tools/design-lab/ov/ov_s16.py`. Reduced motion and Signal only still give 0 (E20 for overlays already follows the system setting through the CSS media query and `ovStill`; the switch to ignore it waits for a lane B hook, none exists yet).
+- **OV3 needs no work from lane F**: lane H's `openMenu` wrapper already adds the amber Advanced group ("Hide the X", "Customise the X…") with the first-use explanation, through lane F's `{g:'Advanced',adv:1}` label; `OV_HOOKS.xtAdvanced` stays unset.
+- Checked: lint clean (2803), smoke `none` clean. Left: OV4, OV5 (with `SG_HOOKS.card`), OV7; S18. LM1 to LM3 wait (L2).

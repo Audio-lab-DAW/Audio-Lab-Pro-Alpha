@@ -1,0 +1,14 @@
+# Lane F (OV, overlays): cheat sheet (prefix `ov`)
+Plan: docs/design-round-5-overlays.md section 5, picks `R2 D3 T3 N1 X1 K1`; later S16, S18, E20 (end of that doc). Edit scripts in tools/design-lab/ov/ (assert anchors; re-run on a fresh file).
+## Done
+OV1 v0.256, OV2a/b v0.278/286, OV8 v0.300, OV6a/b v0.316/319, S16 v0.347 (motion tokens), OV3 (done by lane H's wrapper, nothing to build), E20 for overlays (CSS media query + `ovStill`).
+## Next (one per daily run; two if small)
+- OV4: askChoice, askText and the stem, Export, Bounce and Audio to MIDI dialogs become D3 sheets (Tab trap, focus return, key hints, orbit-loader read-outs, "Keep working" sends a job to notify).
+- OV5: `notify({kind,text,action,keep})` replaces `toast`, `updCard`, `liteNotice`, job progress; stack of 3 (`LOOK.ov.cards`), drain 6 s paused on hover, log behind a bell, "Do not show again". Put `SG_HOOKS.card(job)` strips in the card; `#st11Note` (lane B) moves there.
+- OV7: drop targets and caliper (X1) on arrangement, mixer reference slot, device racks, keyboard alternative.
+- S18 progress line (a visible start within 100 ms). E20 switch "ignore system motion" needs a lane B settings hook.
+- LM1 to LM3 wait for next week (lane M). Then log 'overlays complete' and stop.
+## Notes
+- Gate tools: `npm install --prefix tools/release-gate/.deps acorn@8.14.0`, `npm ci` in desktop/; lint `node tools/release-gate/lint.js` from repo root; smoke `xvfb-run -a python3 tools/release-gate/gate.py --quick --here --only c --scen none`.
+- Clone lands on detached HEAD: `git checkout main`.
+- Anchors: tokens `ovLook`/`ovMs` (~24294), menus `ovM*` (~25330), palette `ovPal*` (~27390), tags `ovT3*` (~28975); `askChoice` is the block anchor for new code.

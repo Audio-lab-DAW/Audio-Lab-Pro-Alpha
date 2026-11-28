@@ -2252,11 +2252,12 @@ body.fxmin #st5Strip button{background:rgb(var(--gtr2))!important}
    popovers (R2, D3), --ov-r-tip the callout (T3), --ov-r-card notifications (N1), --ov-r-pal the palette (K1), --ov-r-item a row.
    Colours: --ov-hi the focused row (R2: today's blue fill), --ov-tint a soft tint (drop targets, palette rows), --ov-ln the hairline,
    --ov-mut quiet text, --ov-amb amber (LOOK's unit colour: T3 leader, Advanced). Type: --ov-lab mono capitals with --ov-labsp, --ov-key.
-   Motion: --ov-in 90 ms, --ov-out 60 ms, --ov-sheet 140 ms, --ov-tip 80 ms, --ov-card 140 ms, all multiplied by --ov-mo (0 = none). */
+   Motion (S16, the user's 'even faster'): 0 / 50 / 80 / 120 ms. --ov-in and --ov-out 50 ms (menus, tags, hovers), --ov-tip 50 ms, --ov-sheet and --ov-card 80 ms
+   (panels, sheets, dialogs, notifications), --ov-page 120 ms (page turns, view changes), all multiplied by --ov-mo (0 = none: reduced motion, Signal only). */
 :root{--ov-row:26px;--ov-r:10px;--ov-r-item:6px;--ov-r-tip:8px;--ov-r-card:9px;--ov-r-pal:12px;--ov-pad:4px;
   --ov-hi:var(--blf,#4c8dff);--ov-tint:rgba(var(--bl3,76,141,255),.17);--ov-ln:rgba(255,255,255,.09);--ov-mut:#8b8b97;--ov-amb:var(--unit,#ffb547);
   --ov-lab:500 9.5px/1.2 "JetBrains Mono",ui-monospace,Menlo,monospace;--ov-labsp:.12em;--ov-key:400 11px "JetBrains Mono",ui-monospace,Menlo,monospace;
-  --ov-mo:1;--ov-in:90ms;--ov-out:60ms;--ov-sheet:140ms;--ov-tip:80ms;--ov-card:140ms;--ov-ease:cubic-bezier(0,0,0,1)}
+  --ov-mo:1;--ov-in:50ms;--ov-out:50ms;--ov-sheet:80ms;--ov-tip:50ms;--ov-card:80ms;--ov-page:120ms;--ov-ease:cubic-bezier(0,0,0,1)}
 body.lkm1{--ov-mo:0}
 @media (prefers-reduced-motion:reduce){:root,body{--ov-mo:0}}
 @keyframes ovIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
@@ -3339,7 +3340,7 @@ body.fx-top #fxin{padding:6px 10px 0}body.fx-top #fx:not(.collapsed){height:256p
 .icg.mus button svg{display:block;margin:auto}#icp{width:360px;max-height:400px}
 .dacz{border:1px solid rgba(255,210,122,.22);border-radius:12px;padding:10px 12px;background:linear-gradient(180deg,rgba(255,210,122,.06),rgba(255,210,122,.015));margin-bottom:10px}
 .dacz h4{color:#ffd27a}.dacz .cprow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.05)}
-#ctxm.dropup{transform-origin:bottom left;animation:dropup .14s ease-out}@keyframes dropup{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+#ctxm.dropup{transform-origin:bottom left;animation:dropup calc(var(--ov-mo,1)*var(--ov-in,50ms)) ease-out}@keyframes dropup{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
 .dacz .cprow>span{color:#d9dbe3}.dacz .chk{color:#d9dbe3}
 #fxTitle{display:flex;align-items:center;position:relative}.fxtn{flex:none}
 .fxhint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:3px;padding:1px 8px;border-radius:9px;color:rgba(220,224,235,.38);cursor:grab;transition:color .15s,background .15s}
@@ -7383,7 +7384,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.346',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.347',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -24293,10 +24294,10 @@ function dsWaveDraw(g,c,G,w,col){const V0=srcView(c);if(!V0)return false;const D
    log (a log line fades), cards (most notifications on screen). ovMs(k): the time, 0 for the transitions when motion is off. */
 function ovLook(){const L=lkT();if(!L.ov)L.ov={row:26,rad:10,radItem:6,radTip:8,radCard:9,radPal:12,pad:4,
   ease:'cubic-bezier(0,0,0,1)',lab:'500 9.5px "JetBrains Mono",ui-monospace,Menlo,monospace',labSp:'.12em',
-  ms:{in:90,out:60,sheet:140,tip:80,card:140,sub:120,typeahead:600,tipDelay:500,tipWarm:300,drain:6000,log:8000},cards:3};return L.ov}
+  ms:{in:50,out:50,sheet:80,tip:50,card:80,page:120,sub:120,typeahead:600,tipDelay:500,tipWarm:300,drain:6000,log:8000},cards:3};return L.ov}
 let OVMQ=null;
 function ovStill(){try{if(!OVMQ)OVMQ=matchMedia('(prefers-reduced-motion: reduce)');if(OVMQ.matches)return true}catch(e){}return!!(document.body&&document.body.classList.contains('lkm1'))}
-function ovMs(k){const v=ovLook().ms[k];if(v==null)return 0;return(k==='in'||k==='out'||k==='sheet'||k==='tip'||k==='card')&&ovStill()?0:v}
+function ovMs(k){const v=ovLook().ms[k];if(v==null)return 0;return(k==='in'||k==='out'||k==='sheet'||k==='tip'||k==='card'||k==='page')&&ovStill()?0:v}
 ovLook();
 /* the menu's fade-out: the code sees it closed at once (hidden, inert); it stays drawn for 60 ms while it fades (class ovout).
    Focus leaves it at once, as when it was hidden before. Not for the three-column menus (their layout changes on close), not in
@@ -33581,7 +33582,7 @@ function mgMB(b){const m=(+b||0)/1048576;return m>=100?Math.round(m)+'':m>=10?m.
 function mgTime(b){const f=Math.max(1,Math.round(((+b||0)/3.1e6+30)/60)),s=Math.max(f+1,Math.round(((+b||0)/6.2e5+30)/60));return f>=s?`about ${f} minute${f>1?'s':''}`:`about ${f} minute${f>1?'s':''} on a fast connection, up to ${s} on a slow one`}
 function mgCss(){if(document.getElementById('mgCss'))return;const s=document.createElement('style');s.id='mgCss';s.textContent=`
 #mgM{position:fixed;inset:0;z-index:2147480500;display:grid;place-items:center;background:rgba(4,5,8,.5)}
-@media (prefers-reduced-motion:no-preference){body:not(.lite):not(.lkm1) #mgM{animation:mgF calc(var(--ov-mo,1)*var(--ov-sheet,140ms)) var(--ov-ease,ease-out)}body:not(.lite):not(.lkm1) #mgM .mgw{animation:mgP calc(var(--ov-mo,1)*var(--ov-sheet,140ms)) var(--ov-ease,ease-out)}}
+@media (prefers-reduced-motion:no-preference){body:not(.lite):not(.lkm1) #mgM{animation:mgF calc(var(--ov-mo,1)*var(--ov-sheet,80ms)) var(--ov-ease,ease-out)}body:not(.lite):not(.lkm1) #mgM .mgw{animation:mgP calc(var(--ov-mo,1)*var(--ov-sheet,80ms)) var(--ov-ease,ease-out)}}
 @keyframes mgF{from{opacity:0}to{opacity:1}}@keyframes mgP{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}
 #mgM .mgw{position:relative;box-sizing:border-box;width:min(520px,calc(100vw - 32px));max-height:calc(100vh - 40px);display:flex;flex-direction:column;padding:22px 24px 16px;border-radius:16px;background:rgba(var(--gtr,19,20,27),.97);border:1px solid rgba(255,255,255,.15);box-shadow:0 30px 90px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.07);color:#e8eaf0;font-size:var(--fs2,12px);line-height:1.5}
 body.gls #mgM .mgw,body.lite #mgM .mgw{background:rgb(var(--gtr2,19,20,27))}
