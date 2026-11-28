@@ -61,3 +61,5 @@ As docs/app-icon-round-8.md, "What the implementation task does after the pick",
 `Round 9 picks: main G3 | picker E6d-1 | small S3a`. "Okay, all this is done." The icon rounds are finished; task IC14 ships them.
 
 - **Added 21:08 Brussels:** the user also wants **E6c-3** (round 8, the globe with two axes) in the Settings icon picker, next to E6d-1 (task IC14 adds it with a matching small version).
+
+- **Changed 21:14 Brussels:** the small icon is **S3e**, not S3a ("I didn't see the difference at first, but S3e is better"). Task IC14 uses S3e for 32 px and below everywhere.
