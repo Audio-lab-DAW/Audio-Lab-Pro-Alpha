@@ -2905,6 +2905,7 @@ html.tm-caps #setBody h4{text-transform:uppercase;letter-spacing:.08em;font-size
 #set .st12x.on,#set .st12x:hover{border-color:rgba(255,255,255,.34)}
 #set .st12w{margin-top:8px}
 #set .st12w[hidden]{display:none}
+.tdev .devh .tdn .mxlat{flex:none;margin-left:2px;font:var(--fw5,500) 9.5px/1 var(--ffu);color:var(--mut);opacity:.85;cursor:help;font-variant-numeric:tabular-nums}.tdev .devh .tdn .mxlat .lku{color:inherit}.tdev .devh .tdn .mxlat.off{color:var(--unit);opacity:1}
 .dacv{display:flex;flex-direction:column;gap:3px;padding:6px 6px 5px;border-radius:7px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
 .dacv .dvh{display:flex;align-items:center;justify-content:space-between;font:var(--fw6) var(--fs1) var(--ffu);letter-spacing:.05em;color:#9aa0ad}.dacv .dvh output{font:var(--fw6) var(--fs1) var(--ffu);color:#e6e8ee}
 .dacv input{width:100%;height:14px;margin:0;accent-color:#4cc9f0;cursor:pointer}.dacv small{font-size:var(--fs1);color:#7d8292;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -4663,21 +4664,22 @@ function syncGraph(){
   syncMaster();
   const ids=new Set(S.tracks.map(t=>t.id));
   for(const[id,N] of NODES)if(!ids.has(id)){try{N.pan.disconnect()}catch(e){}try{for(const M of[PVS,GVS]){const m=M.get(ctx),st=m&&m.get(N.in);if(st)pvDrop(ctx,st)}}catch(e){}NODES.delete(id)}
-  const solo=S.tracks.some(t=>t.solo),PDC=pdcMap(ctx.sampleRate,1);CPU.pdc=PDC.target/ctx.sampleRate;
+  const solo=S.tracks.some(t=>t.solo),PDC=pdcMap(ctx.sampleRate,true);CPU.pdc=PDC.target/ctx.sampleRate;
   for(const t of S.tracks){if(t.inst)ITRK.set(t.inst,t);
     let N=NODES.get(t.id);
     if(!N){N={ut:mkUtil(ctx),in:ctx.createGain(),vol:ctx.createGain(),pan:ctx.createStereoPanner(),an:ctx.createAnalyser(),sp:ctx.createChannelSplitter(2),aL:ctx.createAnalyser(),aR:ctx.createAnalyser(),fxm:new Map(),sig:null};N.an.fftSize=N.aL.fftSize=N.aR.fftSize=256;N.vol.connect(N.pan);N.pan.connect(master);N.dest=master;N.pan.connect(N.an);N.pan.connect(N.sp);N.sp.connect(N.aL,0);N.sp.connect(N.aR,1);N.ut.out.connect(N.vol);N.pdc=ctx.createDelay(1);N.pdc.delayTime.value=0;N.pdc.connect(N.ut.in);N.pdcV=0;NODES.set(t.id,N)}
     for(const f of t.fx)if(!N.fxm.has(f.id))N.fxm.set(f.id,mkFxNode(ctx,f.type));
     for(const[id,x] of N.fxm)if(!t.fx.find(f=>f.id===id)){try{x.out.disconnect()}catch(e){}N.fxm.delete(id)}
-    const sig=(t.fxByp?'B|':'')+t.fx.map(f=>f.id+(f.on?'1':'0')).join(',');
+    try{mxHead(N,t,ctx.sampleRate)}catch(e){console.error('AudioLab delay compensation',e)}
+    const sig=(N.mxh?'H|':'')+(t.fxByp?'B|':'')+t.fx.map(f=>f.id+(f.on?'1':'0')).join(',');
     if(sig!==N.sig){N.sig=sig;try{N.in.disconnect()}catch(e){}for(const[,x] of N.fxm){try{x.out.disconnect()}catch(e){}if(x.anOut)x.out.connect(x.an)}
-      let prev=N.in;for(const f of t.fx){if(!f.on||(t.fxByp&&f.type!=='chord'&&f.type!=='arp'))continue;const x=N.fxm.get(f.id);prev.connect(x.in);prev=x.out}prev.connect(N.pdc)}
+      if(N.mxh){N.in.connect(N.mxcg);N.mxhIn=N.in}let prev=N.mxh||N.in;for(const f of t.fx){if(!f.on||(t.fxByp&&f.type!=='chord'&&f.type!=='arp'))continue;const x=N.fxm.get(f.id);prev.connect(x.in);prev=x.out}prev.connect(N.pdc)}
     for(const f of t.fx)N.fxm.get(f.id).set(f.p);
     N.vol.gain.setTargetAtTime(trkAudible(t,solo)?t.vol:0,ctx.currentTime,.01);
     N.pan.pan.value=t.pan;N.ut.set(t);
-    {const d=(PDC.get(t.id)||0)/ctx.sampleRate;if(d!==N.pdcV){N.pdcV=d;N.pdc.delayTime.setValueAtTime(d,ctx.currentTime)}}
+    {const d=(PDC.get(t.id)||0)/ctx.sampleRate;if(d!==N.pdcV)mxPdcSet(N,d)}
   }
-  busRoute();spSync();
+  busRoute();spSync();try{mxLatPaint()}catch(e){}
 }
 function mkUtil(c){const i=c.createGain(),sp=c.createChannelSplitter(2),m=c.createChannelMerger(2),LL=c.createGain(),LR=c.createGain(),RL=c.createGain(),RR=c.createGain(),o=c.createGain();i.channelCountMode='explicit';i.channelCount=2;i.connect(sp);sp.connect(LL,0);sp.connect(RL,0);sp.connect(LR,1);sp.connect(RR,1);LL.connect(m,0,0);LR.connect(m,0,0);RL.connect(m,0,1);RR.connect(m,0,1);m.connect(o);
   let k='';return{in:i,out:o,set(t){const w=(t.width??100)/100,ph=t.phase?-1:1,tr=Math.pow(10,(t.trim||0)/20),key=w+'|'+ph+'|'+tr;if(key===k)return;k=key;const a=(.5+.5*w)*ph,b=(.5-.5*w)*ph,now=c.currentTime;LL.gain.setTargetAtTime(a,now,.01);RR.gain.setTargetAtTime(a,now,.01);LR.gain.setTargetAtTime(b,now,.01);RL.gain.setTargetAtTime(b,now,.01);o.gain.setTargetAtTime(tr,now,.01)}}}
@@ -7396,7 +7398,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.348',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.349',BUILD='28 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -8876,23 +8878,24 @@ let EXCANCEL=false;function exCancel(){if(!EXR||EXCANCEL)return;EXCANCEL=true;tr
 /* offline renders (export, freeze, bounce) in blocks of 512 samples: measured 47 % less time than 128 on the Fractals demo. UI.rqOff=128 turns it off. */
 const RQOK=(()=>{try{return new OfflineAudioContext({numberOfChannels:1,length:1024,sampleRate:48000,renderSizeHint:512}).renderQuantumSize===512}catch(e){return false}})();let RQOFF=128;
 async function renderMix(sr,b0,b1,tail,lim,only,fast,prog){SIDE_B0=b0;RQOFF=RQOK?(UI.rqOff||512):128;
-  const spb=60/S.bpm,len=Math.max(.1,secSpan(b0,b1)+tail),oc=quietMeters(RQOFF>128?new OfflineAudioContext({numberOfChannels:2,length:Math.ceil(len*sr),sampleRate:sr,renderSizeHint:RQOFF}):new OfflineAudioContext(2,Math.ceil(len*sr),sr));await wlLoad(oc);SIDE_B0=b0;/* SIDE_B0 again after the await: another render may have set it meanwhile (fix of the Fractals export flake, 28 Nov) */if(S.seed==null)S.seed=(Math.random()*1e9)|0;SEEDR=UI.exSeed===false?null:seedRng(S.seed+'|'+b0.toFixed(6)+'|'+b1.toFixed(6)+'|'+(only||'')+'|'+sr);try{
+  const spb=60/S.bpm,len=Math.max(.1,secSpan(b0,b1)+tail),oc=quietMeters(RQOFF>128?new OfflineAudioContext({numberOfChannels:2,length:Math.ceil(len*sr),sampleRate:sr,renderSizeHint:RQOFF}):new OfflineAudioContext(2,Math.ceil(len*sr),sr));await wlLoad(oc);mxSuspWrap(oc);SIDE_B0=b0;/* SIDE_B0 again after the await: another render may have set it meanwhile (fix of the Fractals export flake, 28 Nov) */if(S.seed==null)S.seed=(Math.random()*1e9)|0;SEEDR=UI.exSeed===false?null:seedRng(S.seed+'|'+b0.toFixed(6)+'|'+b1.toFixed(6)+'|'+(only||'')+'|'+sr);try{
   const mst=oc.createGain();mst.gain.value=fast?1:masterGain();let out=mst;SPDEST.set(oc,mst);
   for(const f of fast?[]:S.mfx||[]){if(!f.on)continue;const x=mkFxNode(oc,f.type);x.set(f.p);out.connect(x.in);out=x.out}
   if(lim){const l=oc.createDynamicsCompressor();l.threshold.value=-1;l.knee.value=0;l.ratio.value=20;l.attack.value=.001;l.release.value=.08;out.connect(l);out=l}
   out.connect(oc.destination);const solo=S.tracks.some(t=>t.solo),NN=new Map(),PDC=only||fast?new Map():pdcMap(sr);
-  const ABK=only||fast?new Set():abxKeys(),ABD=[];/* v0.205: a track that triggers a Ducker is built even when it is not heard (its fader at 0) */
+  const ABK=only||fast?new Set():abxKeys(),ABD=[],FXN=new Map(),PX=PDC.mx||null;/* v0.205: a track that triggers a Ducker is built even when it is not heard (its fader at 0) */
   for(const t of S.tracks){const _aud=!!only||trkAudible(t,solo);if(only?t.id!==only:!_aud&&!ABK.has(t.id))continue;
-    const tin=oc.createGain(),vol=oc.createGain(),pn=oc.createStereoPanner();vol.gain.value=_aud?t.vol:0;pn.pan.value=t.pan;let prev=tin;
-    for(const f of fast?[]:t.fx){if(!f.on)continue;const x=mkFxNode(oc,f.type);x.set(f.p);prev.connect(x.in);prev=x.out;if(f.type==='duck'&&x.key)ABD.push([x,f.p&&f.p.src,t.id])}{const d=PDC.get(t.id)||0;if(d>0){const dl=oc.createDelay(1);dl.delayTime.value=d/sr;prev.connect(dl);prev=dl}}prev=mxUtilOff(oc,t,prev);prev.connect(vol);vol.connect(pn);NN.set(t.id,{tin,pn,pre:prev,aud:_aud});if(typeof vmOffTrk==='function')vmOffTrk(oc,t,vol,pn)}
-  for(const t of S.tracks){const n=NN.get(t.id);if(!n)continue;const gp=only?null:mxDestT(t),G=gp&&NN.get(gp.id);if(!(gp&&!G&&mxOutT(t)))n.pn.connect(G?G.tin:mst);
-    if(!only&&t.kind!=='return')for(const rid in t.sends||{}){const R=NN.get(rid),lv=t.sends[rid];if(!R||!(lv>0)||rid===t.id)continue;if(!mxSendOk(t,rid))continue;const pr=!!(t.sendPre&&t.sendPre[rid]),sg=oc.createGain();sg.gain.value=pr?(n.aud?lv:0):lv;(pr?n.pre:n.pn).connect(sg);sg.connect(R.tin)}
+    const tin=oc.createGain(),vol=oc.createGain(),pn=oc.createStereoPanner();vol.gain.value=_aud?t.vol:0;pn.pan.value=t.pan;let prev=tin,hin=tin;{const cc=PX?PX.c.get(t.id)||0:0;if(cc>0){const dl=oc.createDelay(1);dl.delayTime.value=cc/sr;hin=oc.createGain();tin.connect(dl);dl.connect(hin);prev=hin}}
+    for(const f of fast?[]:t.fx){if(!f.on)continue;const x=mkFxNode(oc,f.type);x.set(f.p);prev.connect(x.in);prev=x.out;FXN.set(f.id,{x,f,t});if(f.type==='duck'&&x.key)ABD.push([x,f.p&&f.p.src,t.id,f.id])}{const d=PDC.get(t.id)||0;if(d>0){const dl=oc.createDelay(1);dl.delayTime.value=d/sr;prev.connect(dl);prev=dl}}prev=mxUtilOff(oc,t,prev);prev.connect(vol);vol.connect(pn);NN.set(t.id,{tin,hin,pn,vol,pre:prev,aud:_aud});if(typeof vmOffTrk==='function')vmOffTrk(oc,t,vol,pn)}
+  for(const t of S.tracks){const n=NN.get(t.id);if(!n)continue;const gp=only?null:mxDestT(t),G=gp&&NN.get(gp.id);if(!(gp&&!G&&mxOutT(t)))mxOffD(oc,n.pn,G?G.hin:mst,PX?PX.eo.get(t.id):0);
+    if(!only&&t.kind!=='return')for(const rid in t.sends||{}){const R=NN.get(rid),lv=t.sends[rid];if(!R||!(lv>0)||rid===t.id)continue;if(!mxSendOk(t,rid))continue;const pr=!!(t.sendPre&&t.sendPre[rid]),sg=oc.createGain();sg.gain.value=pr?(n.aud?lv:0):lv;(pr?n.pre:n.pn).connect(sg);mxOffD(oc,sg,R.hin,PX?PX.es.get(t.id+'>'+rid):0)}
     const tin=n.tin;
     for(const c of t.clips){if(c.mute)continue;const cs=c.start,ce=cs+c.len;if(ce<=b0||cs>=b1)continue;
       const bFrom=Math.max(0,b0-cs),t0=secSpan(b0,cs+bFrom),ch=clipChain(oc,c,bFrom,t0,tin,60/bpmAt(cs+bFrom),t.read!==false);
       if(c.notes){if(t.inst&&!(BGF.tst&&BGF.tst(oc,t,c,tin,b0)))for(const n of ccSus(c,mfxNotes(t,c.notes))){if(n.m||n.s<c.off||n.s>=c.off+c.len)continue;const nb=cs+n.s-c.off;if(nb<b0||nb>=b1)continue;PVCH=ch;try{synthB(oc,t.inst,ch.in,n.p,secSpan(b0,nb),secSpan(nb,nb+Math.min(n.l,c.off+c.len-n.s)),n.v,c,n.s,60/bpmAt(nb))}finally{PVCH=null}}}
       else{const B=srcView(c);if(B){const x=oc.createBufferSource();x.buffer=B.buf;x.connect(ch.in);const[o1,d1]=clipAudioSpan(c,bFrom);x.start(t0,o1,d1)}}}}
-  for(const[x,sid,tid] of ABD){const n=NN.get(sid);if(n&&sid!==tid&&!abxReach(trkById(tid),trkById(sid)))n.pre.connect(x.key)}
+  for(const[x,sid,tid,fid] of ABD){const n=NN.get(sid);if(n&&sid!==tid&&!abxReach(trkById(tid),trkById(sid)))mxOffD(oc,n.pre,x.key,PX?PX.ek.get(fid):0)}
+  try{mxPaPlan(oc,b0,NN,FXN,mst,fast)}catch(e){console.warn('AudioLab automation in export',e)}
   }finally{SEEDR=null}
   if(prog){const step=Math.max(.5,Math.min(3,len/60));for(let q=step;q<len-.2;q+=step){const qn=oc.renderQuantumSize||128,tq=Math.round(q*sr/qn)*qn/sr;oc.suspend(tq).then(()=>{prog(tq/len);return new Promise(r=>setTimeout(r,0))}).then(()=>oc.resume()).catch(()=>{})}}
   return oc.startRendering();
@@ -10003,14 +10006,16 @@ function grpOf(t){const g=t&&t.grp&&trkById(t.grp);return g&&g.kind==='group'&&g
 function grpAnc(t){const out=[];let g=grpOf(t),n=0;while(g&&n++<12){out.push(g);g=grpOf(g)}return out}
 function grpMembers(g,deep){const out=[];for(const t of S.tracks)if(deep?grpAnc(t).includes(g):grpOf(t)===g)out.push(t);return out}
 function trkAudible(t,solo){if(t.mute||grpAnc(t).some(g=>g.mute))return false;if(!solo)return true;if(t.kind==='return')return true;if(t.solo||grpAnc(t).some(g=>g.solo))return true;if(t.kind==='group'&&grpMembers(t,true).some(m=>m.solo&&!m.mute))return true;return false}
-function busRoute(){if(!ctx)return;const solo=S.tracks.some(t=>t.solo);for(const t of S.tracks){const N=NODES.get(t.id);if(!N)continue;const d=mxDestT(t),D=d&&NODES.get(d.id),dest=D?D.in:master;
-    if(N.dest!==dest){try{N.pan.disconnect(N.dest||master)}catch(e){}N.pan.connect(dest);N.dest=dest}
+function busRoute(){if(!ctx)return;const solo=S.tracks.some(t=>t.solo),X=MXSOL,sr=ctx.sampleRate;for(const t of S.tracks){const N=NODES.get(t.id);if(!N)continue;const d=mxDestT(t),D=d&&NODES.get(d.id),dest=D?mxInOf(D):master;
+    {const e=X?(X.eo.get(t.id)||0)/sr:0;if(e>0&&!N.mxOE){const E=mxEdge();try{N.pan.disconnect(N.dest||master)}catch(err){}N.pan.connect(E.g);E.d.connect(N.dest||master);N.mxOE=E}/* MX-2: the output's own delay */
+     const fr=N.mxOE?N.mxOE.d:N.pan;if(N.dest!==dest){try{fr.disconnect(N.dest||master)}catch(err){}fr.connect(dest);N.dest=dest}if(N.mxOE)mxDSet(N.mxOE.d,N.mxOE.g,e)}
     N.snd=N.snd||new Map();const want=t.kind==='return'?{}:(t.sends||{}),pre=t.sendPre||{};/* MX-1: a send in t.sendPre is taken before the fader (N.mxPre, after effects, compensation and the utility) */
-    for(const[rid,sg] of N.snd){const R=NODES.get(rid);if(!(want[rid]>0)||!R||sg._to!==R.in||!!sg._pre!==!!pre[rid]||!mxSendOk(t,rid)){try{(sg._from||N.pan).disconnect(sg)}catch(e){}try{sg.disconnect()}catch(e){}N.snd.delete(rid)}}
+    for(const[rid,sg] of N.snd){const R=NODES.get(rid);if(!(want[rid]>0)||!R||sg._to!==mxInOf(R)||!!sg._pre!==!!pre[rid]||!mxSendOk(t,rid)){try{(sg._from||N.pan).disconnect(sg)}catch(e){}try{sg.disconnect()}catch(e){}if(sg._E){try{sg._E.d.disconnect()}catch(e){}}N.snd.delete(rid)}}
     let np=false;for(const rid in want)if(pre[rid]&&want[rid]>0){np=true;break}
     if(np&&!N.mxPre){N.mxPre=ctx.createGain();N.mxPre.gain.value=0;N.mxPreC=false}
     if(N.mxPre){const on=!N.slp;if(!!N.mxPreC!==on){try{on?N.ut.out.connect(N.mxPre):N.ut.out.disconnect(N.mxPre)}catch(e){}N.mxPreC=on}N.mxPre.gain.setTargetAtTime(np&&trkAudible(t,solo)?1:0,ctx.currentTime,.01)}
-    for(const rid in want){const R=NODES.get(rid),lv=want[rid];if(!R||rid===t.id||!(lv>0)||!mxSendOk(t,rid))continue;let sg=N.snd.get(rid);if(!sg){const pr=!!pre[rid],fr=pr?N.mxPre:N.pan;sg=ctx.createGain();sg.gain.value=0;fr.connect(sg);sg.connect(R.in);sg._to=R.in;sg._pre=pr;sg._from=fr;N.snd.set(rid,sg)}sg.gain.setTargetAtTime(lv,ctx.currentTime,.01)}}}
+    for(const rid in want){const R=NODES.get(rid),lv=want[rid];if(!R||rid===t.id||!(lv>0)||!mxSendOk(t,rid))continue;let sg=N.snd.get(rid);if(!sg){const pr=!!pre[rid],fr=pr?N.mxPre:N.pan,to=mxInOf(R);sg=ctx.createGain();sg.gain.value=0;fr.connect(sg);sg.connect(to);sg._to=to;sg._pre=pr;sg._from=fr;N.snd.set(rid,sg)}sg.gain.setTargetAtTime(lv,ctx.currentTime,.01)
+      const e=X?(X.es.get(t.id+'>'+rid)||0)/sr:0;if(e>0&&!sg._E){const E=mxEdge();try{sg.disconnect(sg._to)}catch(err){}sg.connect(E.g);E.d.connect(sg._to);sg._E=E}if(sg._E)mxDSet(sg._E.d,sg._E.g,e)}}}
 const RETN=()=>S.tracks.filter(t=>t.kind==='return');
 function retNew(fxType,from){pushUndo();const n=RETN().length,r={id:rid(),kind:'return',name:'Return '+String.fromCharCode(65+n%26),color:['#7fd0ff','#c39bff','#ffb36b','#9be38a'][n%4],vol:.8,pan:0,mute:false,solo:false,fx:[],clips:[]};
   if(fxType&&FXDEF[fxType])r.fx.push(mkFx(fxType));S.tracks.push(r);if(from){from.sends=from.sends||{};from.sends[r.id]=.5}changed(true);toast(r.name+' added'+(fxType?' with '+FXDEF[fxType].name:'')+'. Turn up a track’s Send knob in the mixer to feed it.');return r}
@@ -10696,13 +10701,11 @@ if(typeof OfflineAudioContext!=='undefined'&&!OfflineAudioContext.prototype._pv)
    Some effects hand the sound on a little late: a compressor looks 6 ms ahead, a limiter by its look-ahead, oversampled drive by 192 samples, a pitch shifter by 2048 samples.
    A track with such an effect used to play that much behind the others. Now every source track is delayed by what it is missing compared with the slowest path (its own effects plus its groups' effects),
    so all tracks arrive at the master together. Values were measured in Chromium. Return tracks are not compensated. UI.pdc=false turns it off. */
-function fxLat(f,sr){if(!f||!f.on)return 0;const p=f.p||{};switch(f.type){case'comp':case'ott':return Math.round(.006*sr);case'mband':return Math.round(.0062*sr);case'drive':return 192;case'clip':return p.os==='none'?0:p.os==='2x'?128:192;
+function fxLat(f,sr){if(!f||!f.on)return 0;const p=f.p||{};switch(f.type){case'comp':case'ott':return Math.floor(.006*sr+1e-6);case'mband':return Math.round(.0062*sr);case'drive':return 192;case'clip':return p.os==='none'?0:p.os==='2x'?128:192;
   case'limit':{let l=Math.max(1,Math.round((p.look||2)*sr/1000));if(p.style==='aggressive')l=Math.max(1,l>>2);return l}
   case'gate':return Math.round((p.look||0)*sr/1000);case'vocoder':return Math.round(.00445*sr);case'pshift':case'pcorr':case'reson':return 2048}return 0}
 const trkLat=(t,sr)=>{if(t.fxByp)return 0;let n=0;for(const f of t.fx)n+=fxLat(f,sr);return n};
-function pdcMap(sr,live){const M=new Map();M.target=0;if(UI.pdc===false)return M;const src=S.tracks.filter(t=>t.kind!=='group'&&t.kind!=='return'),path=new Map();
-  for(const t of src){let n=trkLat(t,sr);for(const g of grpAnc(t))n+=trkLat(g,sr);path.set(t.id,n);if(n>M.target)M.target=n}
-  if(M.target>0)for(const t of src)M.set(t.id,Math.min(sr,M.target-path.get(t.id)));if(live)try{LT_HOOKS.pdcLive(M,sr)}catch(e){}return M}
+function pdcMap(sr,live){const M=new Map();M.target=0;const X=mxSolve(sr,!!live);if(live)MXSOL=X;M.mx=X;if(UI.pdc===false)return M;M.target=X.T;for(const[id,d] of X.d)if(d>0)M.set(id,d);return M}
 /* Level meter colours (v0.155). Zones as on hardware meters: green is safe, yellow from about -9 dB, orange from -3 dB, red at 0 dB and above. */
 const LVC=[[-60,'#12804f'],[-18,'#2fc27c'],[-12,'#3ecf8e'],[-9,'#b9d64a'],[-6,'#f5c84c'],[-3,'#ff9838'],[-1,'#ff5a3c'],[0,'#ff3b3b'],[6,'#ff2020']];
 /* the peak line of a bar meter: jumps up with the level, holds for a second, then drops to the current level */
@@ -18320,8 +18323,10 @@ const abxSrc=f=>f&&f.p&&typeof f.p.src==='string'?trkById(f.p.src):null;
 function abxReach(b,a){const seen=new Set(),st=[b];while(st.length){const x=st.pop();if(!x||seen.has(x.id))continue;seen.add(x.id);if(x===a)return true;const g=mxRawDest(x);if(g)st.push(g);
   if(x.kind!=='return')for(const rid in x.sends||{})if(x.sends[rid]>0)st.push(trkById(rid));for(const t of S.tracks)for(const f of t.fx||[])if(f.type==='duck'&&f.on&&f.p&&f.p.src===x.id)st.push(t)}return false}
 /* ---- wiring the trigger: the source track after its effects, before its fader ---- */
-function abxWire(){if(!ctx)return;for(const t of S.tracks){const N=NODES.get(t.id);if(!N)continue;for(const f of t.fx||[]){if(f.type!=='duck')continue;const X=N.fxm.get(f.id);if(!X||!X.key)continue;
-   const s=abxSrc(f),SN=s&&s!==t?NODES.get(s.id):null,tap=SN&&!abxReach(t,s)?SN.ut.out:null;if(X.ksrc===tap)continue;if(X.ksrc){try{X.ksrc.disconnect(X.key)}catch(e){}}X.ksrc=tap;if(tap)tap.connect(X.key)}}}
+function abxWire(){if(!ctx)return;const K=MXSOL,sr=ctx.sampleRate;for(const t of S.tracks){const N=NODES.get(t.id);if(!N)continue;for(const f of t.fx||[]){if(f.type!=='duck')continue;const X=N.fxm.get(f.id);if(!X||!X.key)continue;
+   const s=abxSrc(f),SN=s&&s!==t?NODES.get(s.id):null,tap=SN&&!abxReach(t,s)?SN.ut.out:null,e=tap&&K?(K.ek.get(f.id)||0)/sr:0;/* MX-2: the trigger arrives with the sound it ducks */
+   if(e>0&&!X.mxKE){const E=mxEdge();E.d.connect(X.key);if(X.ksrc){try{X.ksrc.disconnect(X.key)}catch(err){}X.ksrc.connect(E.g)}X.mxKE=E}
+   const to=X.mxKE?X.mxKE.g:X.key;if(X.ksrc!==tap){if(X.ksrc){try{X.ksrc.disconnect(to)}catch(e){}}X.ksrc=tap;if(tap)tap.connect(to)}if(X.mxKE)mxDSet(X.mxKE.d,X.mxKE.g,e)}}}
 {const _sg=syncGraph;syncGraph=function(){const r=_sg.apply(this,arguments);try{abxWire()}catch(e){console.error('AudioLab ducker',e)}return r}}
 /* sources needed by a render even when they are not heard */
 function abxKeys(){const s=new Set();for(const t of S.tracks)for(const f of t.fx||[])if(f.type==='duck'&&f.on&&f.p&&typeof f.p.src==='string')s.add(f.p.src);return s}
@@ -30166,6 +30171,122 @@ function notify(o){if(typeof o==='string')o={text:o};if(!o||!o.text&&!o.node)ret
   if(text){OVN.log.push({t:Date.now(),text,kind:k});if(OVN.log.length>50)OVN.log.shift();ovnBell()}
   ovnArm(c);return c}
 window.OV_HOOKS=window.OV_HOOKS||{};OV_HOOKS.notify=notify;OV_HOOKS.notifyLog=()=>{ovnEl();ovnLog()};
+/* ===== task MX-2 (lane K, mixing engine): delay compensation for every path (X5), latency you can see (X6), device automation in exports =====
+   X5. One plan for the whole graph (mxSolve): each track's own latency (fxLat), its output (to the master, a group, a return or a track), its sends
+   (before or after the fader) and every Ducker trigger. The longest path to the master sets the target; every link gets the delay that makes its sound
+   arrive with the others, on the same sample, live and in export:
+   - tracks keep today's delay after their effects (N.pdc), so a project whose sends, returns and triggers carry no latency builds exactly today's nodes;
+   - a link that needs more gets a delay of its own (an output, a send, a trigger), made only when it is needed;
+   - a trigger that would arrive late (the kick has a compressor) makes the ducked track wait instead (a delay at its input, before its devices);
+   - a track that receives another track's output and has clips of its own gets the same input delay for its clips.
+   Lane J's played-track exception: pdcMap(sr,live) asks LT_HOOKS.pdcLive() (when lane J has made it) which tracks are played live; those get no delay.
+   Latency changes while playing fade the moved paths down and up in 8 ms each instead of jumping (no click); nothing runs while nothing changes.
+   X6. A small grey read-out next to the name in the track's first device (the channel strip on the left), only when the track's own devices add latency.
+   Hooks: MX_HOOKS.lat(t), devLat(t,f), pathLat() for lane I (a device's hover) and lane C (the routing map); links() gets each link's added delay.
+   Export automation (the bug from the sound-quality research): S.pauto was applied only live (paApply, every 33 ms). renderMix now renders it:
+   volume, pan and the master as curves on the audio parameters (every 64 samples), device parameters at every render block (128 samples, 2.7 ms at 48 kHz).
+   Several features stop an offline render at the same moment (Vector Map, progress, automation): mxSuspWrap merges them so none is refused. */
+let MXSOL=null;
+function mxSolve(sr,live){const R={T:0,d:new Map(),c:new Map(),eo:new Map(),es:new Map(),ek:new Map(),I:new Map(),A:new Map(),L:new Map(),lv:null,crit:null};
+  if(UI.pdc===false)return R;
+  let LV=null;if(live){try{const h=typeof LT_HOOKS==='object'&&LT_HOOKS&&LT_HOOKS.pdcLive;if(typeof h==='function'){const r=h(sr);if(r&&(r.size||r.length)){LV=new Set();for(const x of r)LV.add(typeof x==='string'?x:x&&x.id)}}}catch(e){LV=null}}R.lv=LV;
+  const TR=S.tracks,byId=new Map(TR.map(t=>[t.id,t])),OUT=new Map(),IN=new Map(),bus=new Set();
+  for(const t of TR){OUT.set(t.id,[]);IN.set(t.id,[]);R.L.set(t.id,trkLat(t,sr))}
+  const add=(k,a,b,x)=>{const E=Object.assign({k,a,b},x||{});OUT.get(a.id).push(E);if(b){IN.get(b.id).push(E);if(k!=='key')bus.add(b.id)}};
+  for(const t of TR){add('out',t,mxDestT(t)||null);
+    if(t.kind!=='return')for(const rid in t.sends||{}){const r=byId.get(rid);if(r&&t.sends[rid]>0&&mxSendOk(t,rid))add('send',t,r,{rid})}
+    if(!t.fxByp){let pos=0;for(const f of t.fx||[]){if(!f||!f.on)continue;if(f.type==='duck'&&f.p&&typeof f.p.src==='string'){const s=byId.get(f.p.src);if(s&&s!==t&&!abxReach(t,s))add('key',s,t,{fx:f,pos})}pos+=fxLat(f,sr)}}}
+  /* producers before consumers (the loop checks keep this graph free of loops; a loop written by hand is cut where it closes) */
+  const ord=[],deg=new Map();for(const t of TR)deg.set(t.id,IN.get(t.id).length);const q=TR.filter(t=>!deg.get(t.id));
+  while(q.length){const t=q.shift();ord.push(t);for(const E of OUT.get(t.id))if(E.b){const n=deg.get(E.b.id)-1;deg.set(E.b.id,n);if(!n)q.push(E.b)}}
+  if(ord.length<TR.length)for(const t of TR)if(!ord.includes(t))ord.push(t);
+  const pos=new Map(ord.map((t,i)=>[t.id,i])),fwd=E=>pos.get(E.a.id)<pos.get(E.b.id),isLV=t=>!!(LV&&LV.has(t.id)&&!bus.has(t.id));
+  /* forward: the earliest each track's sound can be ready */
+  const A=new Map();
+  for(const t of ord){let i=0;if(!isLV(t))for(const E of IN.get(t.id)){if(!fwd(E)||isLV(E.a))continue;const a=A.get(E.a.id);const need=E.k==='key'?a-E.pos:a;if(need>i)i=need}
+    A.set(t.id,i+R.L.get(t.id))}
+  let T=0,ct=null;for(const t of TR){if(isLV(t))continue;if((t.kind==='group'||t.kind==='return')&&!IN.get(t.id).length)continue;/* an empty group or return makes no sound: it does not hold the others back */const E=OUT.get(t.id).find(e=>e.k==='out');if(E&&!E.b&&A.get(t.id)>T){T=A.get(t.id);ct=t}}
+  R.T=T;R.A=A;
+  /* backward: as late as allowed, so buses keep no delay of their own and the sources carry it, as before */
+  const Iin=new Map(),Rout=new Map();
+  for(let k=ord.length-1;k>=0;k--){const t=ord[k],id=t.id,L=R.L.get(id),ed=OUT.get(id);
+    if(isLV(t)){Iin.set(id,0);Rout.set(id,L);R.d.set(id,0);R.c.set(id,0);continue}
+    const req=E=>!E.b?T:!fwd(E)?A.get(id):E.k==='key'?Iin.get(E.b.id)+E.pos:Iin.get(E.b.id);
+    let ro=Infinity;for(const E of ed){const v=req(E);if(v<ro)ro=v}if(!isFinite(ro))ro=T;
+    let ii,dd;if(bus.has(id)){ii=Math.max(0,ro-L);dd=Math.max(0,ro-L-ii)}else{ii=A.get(id)-L;dd=Math.max(0,ro-ii-L)}
+    Iin.set(id,ii);Rout.set(id,ii+L+dd);R.d.set(id,Math.min(sr,dd));
+    if(t.kind!=='group'&&t.kind!=='return'&&ii>0)R.c.set(id,Math.min(sr,ii));
+    for(const E of ed){const e=Math.max(0,Math.min(sr,req(E)-(ii+L+dd)));if(!(e>0))continue;if(E.k==='out')R.eo.set(id,e);else if(E.k==='send')R.es.set(id+'>'+E.rid,e);else R.ek.set(E.fx.id,e)}}
+  R.I=Iin;
+  /* the longest path, for the read-out: the track that sets it and the device on it with the most latency */
+  if(ct&&T>0){let best=null,x=ct,n=0;const seen=new Set();while(x&&!seen.has(x.id)&&n++<64){seen.add(x.id);for(const f of x.fx||[]){const l=x.fxByp?0:fxLat(f,sr);if(l>0&&(!best||l>best.l))best={l,t:x,f}}x=mxDestT(x)}
+    let src=ct;for(let g=0;g<64;g++){let up=null;for(const E of IN.get(src.id))if(E.k!=='key'&&A.get(E.a.id)+R.L.get(src.id)===A.get(src.id)){up=E.a;break}if(!up)break;src=up;for(const f of src.fx||[]){const l=src.fxByp?0:fxLat(f,sr);if(l>0&&(!best||l>best.l))best={l,t:src,f}}}
+    R.crit={smp:T,t:src,dev:best}}
+  return R}
+/* the live delays move with a short fade (8 ms down, 8 ms up) while the song plays */
+function mxDSet(dl,fg,sec){if(!dl)return;if(dl._mxv===undefined)dl._mxv=dl.delayTime.value;if(Math.abs(dl._mxv-sec)<1e-9)return;dl._mxv=sec;const now0=ctx.currentTime,now=now0+Math.min(.06,Math.max(.012,(ctx.baseLatency||.01)+.008));/* set a little ahead: the audio thread runs ahead of currentTime, so a fade that starts now may already be over when it gets there */
+  if(!fg||!play.on||ctx.state!=='running'){try{dl.delayTime.cancelScheduledValues(now0)}catch(e){}dl.delayTime.setValueAtTime(sec,now0);return}
+  const g=fg.gain;try{g.cancelScheduledValues(now);dl.delayTime.cancelScheduledValues(now)}catch(e){}g.setValueAtTime(g.value,now);g.linearRampToValueAtTime(0,now+.008);dl.delayTime.setValueAtTime(sec,now+.008);g.linearRampToValueAtTime(1,now+.016)}
+const mxEdge=()=>{const g=ctx.createGain(),d=ctx.createDelay(1);d.delayTime.value=0;d._mxv=0;g.connect(d);return{g,d}};
+/* the track's own delay after its effects (N.pdc): a fade node goes in the first time it moves while playing */
+function mxPdcSet(N,d){if(d===N.pdcV)return;N.pdcV=d;if(!N.mxF&&play.on&&ctx.state==='running'){N.mxF=ctx.createGain();try{N.pdc.disconnect(N.ut.in)}catch(e){}N.pdc.connect(N.mxF);N.mxF.connect(N.ut.in)}
+  if(N.pdc._mxv===undefined)N.pdc._mxv=N.pdc.delayTime.value;mxDSet(N.pdc,N.mxF||null,d)}
+/* the input delay (a trigger that would arrive late, or the clips of a track that receives other tracks): N.in → N.mxc → N.mxh → the effects */
+function mxHead(N,t,sr){const c=(MXSOL&&MXSOL.c.get(t.id)||0)/sr;if(!(c>0)&&!N.mxh)return;
+  if(!N.mxh){N.mxh=ctx.createGain();N.mxc=ctx.createDelay(1);N.mxc.delayTime.value=0;N.mxc._mxv=0;N.mxcg=ctx.createGain();N.mxcg.connect(N.mxc);N.mxc.connect(N.mxh);N.mxhIn=null}
+  if(N.mxhIn!==N.in){try{if(N.mxhIn)N.mxhIn.disconnect(N.mxcg)}catch(e){}N.in.connect(N.mxcg);N.mxhIn=N.in}
+  mxDSet(N.mxc,N.mxcg,c)}
+const mxInOf=N=>N?(N.mxh||N.in):master;
+/* offline: a delay on a link only when it needs one */
+function mxOffD(oc,from,to,smp){if(!from||!to)return;if(smp>0){const dl=oc.createDelay(1);dl.delayTime.value=smp/oc.sampleRate;from.connect(dl);dl.connect(to)}else from.connect(to)}
+/* several features stop an offline render at the same moment: one real stop, resumed when the last of them is done */
+function mxSuspWrap(oc){if(!oc||oc._mxS||typeof oc.suspend!=='function')return;oc._mxS=1;const S0=oc.suspend.bind(oc),R0=oc.resume.bind(oc),M=new Map();let cur=null;
+  oc.suspend=function(t){const q=oc.renderQuantumSize||128,k=Math.floor(t*oc.sampleRate/q+1e-6);let e=M.get(k);if(!e){e={n:0};e.p=S0((k*q+.5)/oc.sampleRate).then(()=>{cur=e});M.set(k,e)}e.n++;return e.p};
+  oc.resume=function(){const e=cur;if(e&&e.n>1){e.n--;return Promise.resolve()}cur=null;if(e)e.n=0;return R0()}}
+/* parameter automation in an offline render */
+function mxCurve(P,fn,sr,L){const stp=64,N=Math.max(2,Math.ceil(L/stp)+1),cv=new Float32Array(N);let same=true;for(let i=0;i<N;i++){cv[i]=fn(i*stp/sr);if(same&&Math.abs(cv[i]-cv[0])>1e-7)same=false}
+  if(same){P.value=cv[0];return}try{P.setValueCurveAtTime(cv,0,(N-1)*stp/sr)}catch(e){console.warn('AudioLab automation curve',e);P.value=cv[0]}}
+function mxPaPlan(oc,b0,NN,FXN,mst,fast){const A=S.pauto;if(!A)return 0;const ids=Object.keys(A).filter(k=>A[k]&&A[k].length);if(!ids.length)return 0;
+  const sr=oc.sampleRate,q=oc.renderQuantumSize||128,s0=secOf(b0),L=oc.length,B=tau=>beatOf(s0+tau),E=new Map(),vmR=new Set(),jobs=new Map();let n=0;
+  try{for(const e of paEnum())E.set(e.id,e)}catch(e){}
+  for(const t of S.tracks)for(const m of t.mods||[])if(m&&m.type==='vmap'&&!m.off)for(const r of m.routes||[])vmR.add(r.pid);
+  for(const id of ids){if(vmR.has(id))continue;const pts=A[id],pp=id.split(':'),own=paOwner(id);if(own&&own.read===false)continue;
+    if(pp[0]==='t'&&(pp[2]==='vol'||pp[2]==='pan')){const x=NN.get(pp[1]);if(!x)continue;if(pp[2]==='vol'){if(!x.aud||!x.vol)continue;mxCurve(x.vol.gain,tau=>SPEC_VOL.v(envAt(pts,B(tau),.5)),sr,L)}else mxCurve(x.pn.pan,tau=>SPEC_PAN.v(envAt(pts,B(tau),.5)),sr,L);n++}
+    else if(pp[0]==='m'&&pp[1]==='master'){if(fast)continue;mxCurve(mst.gain,tau=>{const db=SPEC_MASTER.v(envAt(pts,B(tau),.5));return db<=-60?0:(UI.bitPerfect?1:Math.pow(10,(UI.headroom??-6)/20))*Math.pow(10,db/20)},sr,L);n++}
+    else if(pp[0]==='f'){const J=FXN.get(pp[2]);if(!J)continue;const k=pp.slice(3).join(':'),e=E.get(id),G=FXDEF[J.f.type],sp=e&&e.spec?e.spec:(G&&G.p&&G.p[k]?specD(G.p[k]):null);if(!sp)continue;
+      let j=jobs.get(pp[2]);if(!j){j={J,ks:[],last:[]};jobs.set(pp[2],j)}j.ks.push([k,sp,pts]);j.last.push(NaN);n++}}
+  if(!jobs.size)return n;
+  const apply=(tau,force)=>{const b=B(tau);for(const j of jobs.values()){let ch=force;const vs=j.ks.map(([k,sp,pts],i)=>{const v=envAt(pts,b,.5);if(!(Math.abs(v-j.last[i])<1e-4)){ch=true}return v});if(!ch)continue;
+      const p=Object.assign({},j.J.f.p);j.ks.forEach(([k,sp],i)=>{j.last[i]=vs[i];p[k]=sp.v(vs[i])});try{j.J.x.set(p)}catch(e){}}};
+  apply(0,true);
+  for(let i=1;i*q<L;i++){const tau=i*q/sr,b=B(tau);let ch=false;for(const j of jobs.values()){j.ks.forEach(([k,sp,pts],m)=>{if(!ch&&!(Math.abs(envAt(pts,b,.5)-(j.nx?j.nx[m]:j.last[m]))<1e-4))ch=true})}
+    if(!ch)continue;for(const j of jobs.values())j.nx=j.ks.map(([k,sp,pts])=>envAt(pts,b,.5));
+    try{oc.suspend(tau).then(()=>{apply(tau,false);return oc.resume()}).catch(()=>{})}catch(e){}}
+  return n}
+/* ---- X6: latency you can see, in few places ---- */
+const mxMs=(n,sr)=>(n/sr*1000).toFixed(1);
+const mxSr=()=>ctx?ctx.sampleRate:(UI.sr||48000);
+function mxLatTip(t){const sr=mxSr(),n=trkLat(t,sr),X=MXSOL&&MXSOL.crit,P=UI.pdc===false;
+  let s='The devices on '+t.name+' delay its sound by '+mxMs(n,sr)+' ms ('+n+' samples).';
+  s+=P?' Delay compensation is off, so it plays this much late.':' AudioLab delays the other tracks, sends and returns to match, so everything stays in time.';
+  if(!P&&X&&X.smp>0){s+=' Longest path in the song: '+mxMs(X.smp,sr)+' ms ('+X.t.name+(X.dev?', '+((FXDEF[X.dev.f.type]||{}).name||X.dev.f.type)+(X.dev.t!==X.t?' on '+X.dev.t.name:''):'')+').'}
+  return s}
+function mxLatPaint(){const D=document.querySelector('#fxin .tdev2[data-id]');if(!D)return;const t=trkById(D.dataset.id),nm=D.querySelector('.devh .tdn');if(!nm)return;let o=nm.querySelector('.mxlat');
+  const n=t?trkLat(t,mxSr()):0;if(!(n>0)){if(o)o.remove();return}
+  if(!o){o=document.createElement('small');o.className='mxlat';nm.appendChild(o)}const v=mxMs(n,mxSr()),k=v+'|'+(UI.pdc===false);if(o._k!==k){o._k=k;o.innerHTML=v+' <span class="lku">ms</span>'}
+  o.classList.toggle('off',UI.pdc===false);o.title=mxLatTip(t);o.setAttribute('aria-label','Latency '+v+' ms')}
+{const _rf=renderFx;renderFx=function(){const r=_rf.apply(this,arguments);try{mxLatPaint()}catch(e){console.error('AudioLab latency read-out',e)}return r}}
+Object.assign(MX_HOOKS,{
+  /* a track's own latency */
+  lat(t){const sr=mxSr(),n=t?trkLat(t,sr):0;return{smp:n,ms:n/sr*1000}},
+  /* one device's latency (for a device's hover in its title strip, lane I) */
+  devLat(t,f){const sr=mxSr(),n=f&&!(t&&t.fxByp)?fxLat(f,sr):0;return{smp:n,ms:n/sr*1000,text:n>0?mxMs(n,sr)+' ms':''}},
+  /* the longest path to the master: its length, the track that sets it and the device on it with the most latency */
+  pathLat(){const sr=mxSr(),X=MXSOL||mxSolve(sr,false),c=X.crit;return{smp:X.T,ms:X.T/sr*1000,track:c?c.t:null,dev:c&&c.dev?c.dev.f:null,devTrack:c&&c.dev?c.dev.t:null}},
+  /* the whole plan: delays per track and per link, in samples */
+  pdcPlan:sr=>mxSolve(sr||mxSr(),false)});
+{const _lk=MX_HOOKS.links;MX_HOOKS.links=function(){const L=_lk.apply(this,arguments),sr=mxSr(),X=MXSOL||mxSolve(sr,false);
+  for(const l of L){const n=l.k==='out'?X.eo.get(l.a.id):l.k==='send'?X.es.get(l.a.id+'>'+l.b.id):l.fx?X.ek.get(l.fx.id):0;l.lat=(n||0)/sr*1000}return L}}
 function askChoice(title,text,btns,icon){return new Promise(res=>{const m=$('#cdlg');$('#cdT').textContent=title;$('#cdP').textContent=text;$('#cdI').innerHTML=icon||'';$('#cdI').hidden=!icon;$('#cdI').classList.toggle('del',/M4 7h16/.test(icon||''));
   $('#cdB').innerHTML=btns.map((b,i)=>`<button data-i="${i}" class="${b.cls||''}">${esc(b.label)}</button>`).join('');m.hidden=false;
   const done=v=>{m.hidden=true;m.onclick=null;document.removeEventListener('keydown',kd,true);res(v)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null)}};document.addEventListener('keydown',kd,true);

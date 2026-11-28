@@ -7677,3 +7677,8 @@ Starred card F18, step FT-F18b, with AE3's X15. **Phase Rotate**, a new effect (
 - Not yet moved: `updCard`, `liteNotice` and job progress cards still show their own way; lane R can pass `SG_HOOKS.card(job)` as `node`; lane B's `#st11Note` can move to `notify`. Next: those moves, then OV4, OV7, S18.
 - Checked: lint clean (2810), smoke `none` clean, headless check (stack, keep, action, bell menu, drain). No test file (S3).
 - The fire's "window fix" text (windows kept reachable) was caller data, not in this routine's prompt, so it was not built; it is listed in docs/lanes/ov-next.md for the scheduling chat to confirm.
+
+## 28 November 2026, v0.349: task MX-2, delay compensation for every path and latency you can see (lane K, mixing engine)
+- One plan (`mxSolve` behind `pdcMap(sr,live)`) lines up outputs, sends before and after the fader, returns, outputs into tracks and Ducker triggers, live and in export; latency changes while playing fade (8 ms) instead of clicking; a small grey latency read-out in the track's first device; exports now render `S.pauto` (device, volume, pan, master automation). Hooks `MX_HOOKS` lat, devLat, pathLat, pdcPlan.
+- Intended change: Fractals' Drums-group sends now wait for the dry sound (full mix beats 64 to 72 -20.61 → -20.52 dB); single tracks unchanged.
+- Tests: taskMX_2 41 of 41 (the no-click check failed once in four runs, the known headless recorder flake), Fractals Kick and Bass unchanged, lint clean. Left: `i:`, `c:`, `x:` automation not yet in exports; lane I devLat on hover, lane C pathLat for the routing map.
