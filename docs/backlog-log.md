@@ -7132,3 +7132,4 @@ The release gate's freeze (`desktop/release-freeze.json`, since 16:41 UTC) was o
 ## task WS-2 (lane Q, start screen): step claimed
 The final drawing set from round 4 (all except the old PH4) and a new PH4 fractal, into index.html as WSR4; index.html waits for the 17:28 freeze.
 - 19:57 UTC: built and tested (ws2_edit.py, round5/r5_frac.js Mandelbrot zoom, taskWS_2 11/11, taskWS_1b 18/18, taskWS_1 53/53, lint clean on v0.314 + WS-F + WS-2); index.html waits for the 17:28 freeze, release_ws2.py ready.
+- 20:01 UTC: WS-2 re-fired; already built (c27c5d5). release_ws2.py now waits for WS-F on main (released by its own check-in) and the freeze; lane Q's check-in releases WS-2 only. Next: WS-3.

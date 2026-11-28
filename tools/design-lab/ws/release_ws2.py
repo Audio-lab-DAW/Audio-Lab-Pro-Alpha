@@ -1,5 +1,5 @@
-"""Task WS-2 (lane Q): the release, for the run after the release freeze. On a fresh main (git pull --rebase first; release WS-F first with
-release_wsf.py if index.html still carries DEMO_VOX_FLAC, each with its own version):
+"""Task WS-2 (lane Q): the release, for the run after the release freeze. On a fresh main (git pull --rebase first; WS-F must already be on main,
+released by its own check-in, never by this script or lane Q's run):
     python3 tools/design-lab/ws/release_ws2.py 0.XXX
 Re-runs ws2_edit.py on index.html, sets VERSION, runs node desktop/scripts/sync-app.js (writes app-version-dev.json, never app-version.json)
 and writes the docs (update notes one line, the backlog entry 'task WS-2', the line under 'Where it stands', the release note in
@@ -9,6 +9,7 @@ V = sys.argv[1]; assert re.fullmatch(r'0\.\d{3}', V), V
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..')); os.chdir(ROOT)
 assert not os.path.exists('desktop/release-freeze.json'), 'the release freeze is still on: do not release index.html'
 now = datetime.datetime.utcnow().strftime('%H:%M')
+assert 'DEMO_VOX_FLAC' not in open('index.html', encoding='utf-8').read(), 'WS-F is not on main yet: its own check-in releases it, lane Q does not; wait'
 subprocess.run(['python3', 'tools/design-lab/ws/ws2_edit.py', 'index.html'], check=True)
 s = open('index.html', encoding='utf-8').read()
 m = re.findall(r"const VERSION='([\d.]+)'", s); assert len(m) == 1 and float(V) > float(m[0]), (m, V)
