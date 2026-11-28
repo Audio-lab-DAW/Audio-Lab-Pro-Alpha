@@ -7623,3 +7623,38 @@ UV-2b: the glass engine reads the tiles (moves its small copy of the arrangement
 
 ## 28 November 2026, v0.345: settings step S12, the Signal path card with the light (task ST-S12)
 Settings > Audio gets a Signal path card after Running now: one light with one sentence (Clean as far as the browser can see, Processed with what you asked for, Converted when a fixed rate is not the engine's), then boxes Engine, Master, Monitor, Safety limiter, System mixer, Device, Device rate and bit depth, Device volume. What AudioLab reads is live; the system mixer, the device's own rate, bit depth and volume are dashed boxes marked "not visible", never guessed; a click gives the reason. Found by the search ("signal path"). Code: block `STS12` (`ST12`) before `askChoice`, CSS before `.dacv`; wraps `openSettings` and `ST5.tick` once; edit script `tools/edits/taskST_S12.py`. No audio code, no stored key. taskST_S12 26/26, S10 78/78, S11 94/94, lint clean, quick smoke clean. Next: S13 (safe volume); cheat sheet docs/lanes/st-next.md.
+
+## 28 November 2026, task RG: release gate on GitHub, v0.328 not promoted
+- Snapshot d86fc2ba7f (v0.328) against v0.250; run https://github.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha/actions/runs/46192150266 (logs in its artifacts).
+- Failed: b UI tests 1/10 (19 run, 1 skipped) [ui-1]: regressions: taskFT_C3b.py, taskST_S7.py
+- Failed: b UI tests 10/10 (18 run, 1 skipped) [ui-10]: regressions: taskDV_1.py, taskIN_M.py
+- Failed: b UI tests 3/10 (17 run, 3 skipped) [ui-3]: regressions: taskIC4_electron.js, taskMX_1.py
+- Failed: b UI tests 4/10 (17 run, 3 skipped) [ui-4]: regressions: appicon.py, taskFT_F16a.py, taskMX_2.py
+- Failed: b UI tests 5/10 (18 run, 2 skipped) [ui-5]: regressions: ifd.py, taskFT_C1a.py, taskOV1.py, taskTM1.py
+- Failed: b UI tests 7/10 (18 run, 2 skipped) [ui-7]: regressions: taskLT_2.py, taskUV_1.py
+- Failed: b UI tests 8/10 (18 run, 1 skipped) [ui-8]: regressions: taskOV6a.py, taskSND_R.py, taskXT_DL3.py
+- Failed: b UI tests 9/10 (19 run, 0 skipped) [ui-9]: regressions: taskDS_T2.py, taskFT_C2c.py, taskOV8.py, taskSP1.py
+- Harness: UI test shards without a result: 9 of 10 came back
+- Likely: appicon.py: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
+- Likely: ifd.py: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
+- Likely: taskDS_T2.py: f2e377f v0.257: task IN-M (lane E, instruments): the level meters, the user's pick M2: an RMS core over 300 ms (AES17) in every level meter 
+- Likely: taskDV_1.py: be2fb1f v0.306: task DV-4 (lane I, display-first devices, step 4): the bottom dock, the values line clear of the handles, On the picture for
+- Likely: taskFT_C1a.py: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
+- Likely: taskFT_C2c.py: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
+- Likely: taskFT_C3b.py: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
+- Likely: taskFT_F16a.py: fc68758 v0.293: Volume Shaper, part 1 (task FT-F16a, lane C, starred card F16): a new effect in the Modulation group: the volume follows a d
+- Likely: taskIC4_electron.js: the test was last changed by: d06a5a1 icons (task IC6): the user's round 4 picks: J3 P2 stays the default (unchanged), S1 'Thin field' is th
+- Likely: taskIN_M.py: f2e377f v0.257: task IN-M (lane E, instruments): the level meters, the user's pick M2: an RMS core over 300 ms (AES17) in every level meter 
+- Likely: taskLT_2.py: 5699714 v0.305: task LT-2 (lane J, the user's AE2 pick L4): the played track (armed or keyboard-played) skips delay compensation while you p
+- Likely: taskMX_1.py: 077de7e v0.294: task MX-1 (lane K, mixing engine, the user's AE3 picks X12 and X13): pre or post per send and output to any bus. X12: t.send
+- Likely: taskMX_2.py: 5699714 v0.305: task LT-2 (lane J, the user's AE2 pick L4): the played track (armed or keyboard-played) skips delay compensation while you p
+- Likely: taskOV1.py: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
+- Likely: taskOV6a.py: the test was last changed by: e0c29a0 v0.316: task OV6a (lane F, overlays, pick T3): tooltips become callouts with a leader: an amber hairli
+- Likely: taskOV8.py: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
+- Likely: taskSND_R.py: 108e889 v0.321: task SND-R (lane L, built-in sounds, the user's D2): one random stream per device. Every worklet device draws Math.random fr
+- Likely: taskSP1.py: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
+- Likely: taskST_S7.py: 99f0803 v0.265: settings step S7 (task ST-S7): the changed mark, reset per setting and per page, Reset all with a list and a backup first. A
+- Likely: taskTM1.py: the test was last changed by: 67796a5 tools and docs (task TM1, lane S): themes built and tested on v0.314 (tm1_edit.py, c2_nasa.py with C2N
+- Likely: taskUV_1.py: d2c117a v0.314: task UV-1 (lane O, view engine, the user's UX1 picks S9 and S13, E19 folded in): a trackpad pinch is applied in the frame it
+- Likely: taskXT_DL3.py: the test was last changed by: fcf2392 tools (task XT, lane H): the tests' '# for:' lines (DL1, DL2, DL3, DL4, DL12)
+- Installed apps keep v0.250. The scheduling chat refires the lane named above; the gate runs again by itself at the next slot.
