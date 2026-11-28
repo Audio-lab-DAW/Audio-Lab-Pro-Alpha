@@ -7344,3 +7344,40 @@ As the streamlining note decided (X3): what was built is out (NI-31 in v0.317, N
 - Sound: old songs now get SQ3's resampling, SQ3b's pitched read, the Soft Clipper's DC blocker and lane L's Hi-Fi models; the gate's export references move with it (R1, R4: a warning, not a block).
 - Checked: lint clean, start-up smoke (none, keyboard, push1-loop) clean; `taskSQ1.py` 57/57 and `taskSQ3.py` 45/45 updated to R1 (the Classic-for-loaded-songs checks dropped; the Hi-Fi off checks now run on a song set to off by hand).
 
+## 28 November 2026, task RG: release gate on GitHub, v0.318 not promoted
+- Snapshot 5ee22cad99 (v0.318) against v0.250; run https://github.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha/actions/runs/46188146144 (logs in its artifacts).
+- Failed: e Fractals levels and exports [core]: changed: Fractals Kick -19.05562 dB  82b954682904  (master -10 dB) | Fractals Bass -35.48685 dB  392ec52590c7  (master -10 dB)
+- Failed: b UI tests 1/10 (18 run, 2 skipped) [ui-1]: regressions: taskFT_C3b.py, taskSQ3b.py, taskWS_2.py
+- Failed: b UI tests 10/10 (17 run, 2 skipped) [ui-10]: regressions: taskDV_1.py, taskIN_M.py, taskSC_A.py, taskST_S7.py, uv_bench_electron.js
+- Failed: b UI tests 2/10 (17 run, 3 skipped) [ui-2]: regressions: taskMX_1.py
+- Failed: b UI tests 3/10 (15 run, 5 skipped) [ui-3]: regressions: taskMX_2.py
+- Failed: b UI tests 4/10 (16 run, 4 skipped) [ui-4]: regressions: appicon.py, taskOV1.py, taskTM1.py
+- Failed: b UI tests 5/10 (19 run, 1 skipped) [ui-5]: regressions: ifd.py, taskFT_C1a.py, taskOV2a.py
+- Failed: b UI tests 6/10 (14 run, 5 skipped) [ui-6]: regressions: taskUV_1.py
+- Failed: b UI tests 7/10 (15 run, 4 skipped) [ui-7]: regressions: taskLT_2.py, taskOV6a.py, taskXT_DL3.py
+- Failed: b UI tests 8/10 (19 run, 0 skipped) [ui-8]: regressions: taskCF_1.py, taskOV8.py
+- Failed: b UI tests 9/10 (19 run, 0 skipped) [ui-9]: regressions: taskDS_T2.py
+- Likely: appicon.py: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
+- Likely: ifd.py: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
+- Likely: taskCF_1.py: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
+- Likely: taskDS_T2.py: f2e377f v0.257: task IN-M (lane E, instruments): the level meters, the user's pick M2: an RMS core over 300 ms (AES17) in every level meter 
+- Likely: taskDV_1.py: be2fb1f v0.306: task DV-4 (lane I, display-first devices, step 4): the bottom dock, the values line clear of the handles, On the picture for
+- Likely: taskFT_C1a.py: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
+- Likely: taskFT_C3b.py: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
+- Likely: taskIN_M.py: f2e377f v0.257: task IN-M (lane E, instruments): the level meters, the user's pick M2: an RMS core over 300 ms (AES17) in every level meter 
+- Likely: taskLT_2.py: 5699714 v0.305: task LT-2 (lane J, the user's AE2 pick L4): the played track (armed or keyboard-played) skips delay compensation while you p
+- Likely: taskMX_1.py: 077de7e v0.294: task MX-1 (lane K, mixing engine, the user's AE3 picks X12 and X13): pre or post per send and output to any bus. X12: t.send
+- Likely: taskMX_2.py: 5699714 v0.305: task LT-2 (lane J, the user's AE2 pick L4): the played track (armed or keyboard-played) skips delay compensation while you p
+- Likely: taskOV1.py: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
+- Likely: taskOV2a.py: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
+- Likely: taskOV6a.py: the test was last changed by: e0c29a0 v0.316: task OV6a (lane F, overlays, pick T3): tooltips become callouts with a leader: an amber hairli
+- Likely: taskOV8.py: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
+- Likely: taskSC_A.py: 0f576d1 v0.287: task SC-A (lane G, science look round 2, the user's picks): the shared drawing module SCI, invisible groundwork. The drawing
+- Likely: taskSQ3b.py: the test was last changed by: 04d54a7 docs (task SQ3b part a, lane N): the pitched read built and tested (edit script, taskSQ3b 61/61, quick
+- Likely: taskST_S7.py: 99f0803 v0.265: settings step S7 (task ST-S7): the changed mark, reset per setting and per page, Reset all with a list and a backup first. A
+- Likely: taskTM1.py: the test was last changed by: 67796a5 tools and docs (task TM1, lane S): themes built and tested on v0.314 (tm1_edit.py, c2_nasa.py with C2N
+- Likely: taskUV_1.py: d2c117a v0.314: task UV-1 (lane O, view engine, the user's UX1 picks S9 and S13, E19 folded in): a trackpad pinch is applied in the frame it
+- Likely: taskWS_2.py: the test was last changed by: c27c5d5 tools and docs (task WS-2, lane Q): the start screen's final 22 drawings and the new PH4, a Mandelbrot
+- Likely: taskXT_DL3.py: the test was last changed by: fcf2392 tools (task XT, lane H): the tests' '# for:' lines (DL1, DL2, DL3, DL4, DL12)
+- Likely: uv_bench_electron.js: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
+- Installed apps keep v0.250. The scheduling chat refires the lane named above; the gate runs again by itself at the next slot.
