@@ -10,7 +10,7 @@ Source: the user's UX1 picks (27 Nov 2026, 22:02 Brussels), `docs/research-ux-sp
 |---|---|---|---|
 | UV-1 | S9, S13, E19 | Direct trackpad: a pinch and a trackpad scroll with a zoom key applied in the frame they arrive in; only notched mouse wheels eased, tau 15 ms (was 40); Speed and Anchor kept. Zoom without page layout: the header keeps its layout during a zoom, rows moved by transforms (each row its own layer), clip pictures scaled from their cache; laid out and drawn once at rest. Calmer Follow page turns. Frame test pinch against scroll. | built and tested, **done** (v0.314) |
 | UV-2 | S14 | (a) Tiled arrangement, (b) the glass engine reads the tiles. Tiled arrangement: the arrangement picture kept in tiles (track rows by a fixed time span); scrolling draws only the new strip, an edit only the touched tiles; the glass engine reads the tiles (see `docs/glass-engine-plan.md` §3.11, the GS3 strip-shift experiment). The tiles cache what lane A's drawers draw and never change it: a version counter (`UV_HOOKS.bump()` for lane A, plus a signature of the drawing inputs) drops old tiles on any drawing change. Pixel test at rest against the untiled drawing; frame tables for scroll, pinch and an edit while scrolled. | part a built and tested (taskUV_2.py 66/66, gate --quick passed), **done** (v0.341); part b next |
-| UV-3 | S10, S11 | Grab and fling with the middle button and on the overview (0.998 per ms glide, rubber band at the ends, stopped by any touch, none with reduced motion); coalesced points (`getCoalescedEvents`) for freehand drawing (automation pencil, piano roll paint); a predicted point (`getPredictedEvents`) for drag ghosts only (never for the committed result). After UV-3: "view engine complete". | |
+| UV-3 | S10, S11 | Grab and fling with the middle button and on the overview (0.998 per ms glide, rubber band at the ends, stopped by any touch, none with reduced motion); coalesced points (`getCoalescedEvents`) for freehand drawing (automation pencil, piano roll paint); a predicted point (`getPredictedEvents`) for drag ghosts only (never for the committed result). After UV-3: "view engine complete". | **part a done** (v0.344: S10 fling, no rubber band); part b (S11) next |
 
 ## UV-1: what changed in the code
 
@@ -34,9 +34,19 @@ Source: the user's UX1 picks (27 Nov 2026, 22:02 Brussels), `docs/research-ux-sp
 - On: `UVT.on='auto'`: edits everywhere, scroll tiles only with a graphics card (`uvGpu`); `true`/`false` force.
 - Hooks: `UV_HOOKS.bump()` (lane A), `UV_HOOKS.tiles()` (glass engine, part b).
 
-## UV-2 part b (next)
+## UV-2 part b: closed without code (28 Nov)
 
-The glass engine (`upload()` in the engine) reduces the whole arrangement canvas to its first pyramid level every time the arrangement changed. With `UV_HOOKS.tiles()` it can move its small copy by dx/dy and reduce only the painted rectangles.
+The plan assumed the glass engine reduces the whole arrangement canvas (`upload()`) after every change. It does not: over the track rows it reads the arrangement as a scene (`GLF.src==='scene'`: rectangles sent to the GPU, `setScene`), and takes a canvas copy (`setBackdrop(arr)`) only over the song overview (and the full piano roll), where the tiles are off anyway. Nothing to read from `UV_HOOKS.tiles()`; the hook stays for later.
+
+## UV-3 part a: what changed in the code (v0.344)
+
+- One block before `askChoice`, capture-phase listeners only (no other lane's code edited). Middle button on `arr` or `#ovwL`: grab (`UVF.g`), the view follows the pointer as the background drag does; `mousedown` default prevented (no autoscroll).
+- On release: the pointer's points of the last 100 ms give the velocity; still for 60 ms = no fling; under 0.25 px/ms = no fling. `uvFling` glides with 0.998 per ms (exact distance per frame dt), stops below 0.02 px/ms; an axis that cannot move any more stops (song start and end, last track).
+- The existing left drags fling too: `ad.k==='pan'` (empty space) and the overview drag (`OVW.d.moved`).
+- Stops: any pointerdown, wheel, key; reduced motion (`uvStill`) and `FLOCK()` never fling.
+- Left out: the rubber band at the ends (`clampV` already allows 40 % of a view before the start; an overshoot past `clampV` would need lane A's drawing of negative time).
+- Hooks: `UV_HOOKS.flinging()`, `UV_HOOKS.stopFling()`. Test `tools/ui-tests/taskUV_3.py` (13 checks, real mouse input).
+
 
 ## Measurements
 

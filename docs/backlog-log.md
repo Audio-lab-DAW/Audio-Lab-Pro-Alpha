@@ -7613,3 +7613,10 @@ On the runner's small window the arrangement drawing is a small part of a frame,
 UV-2b: the glass engine reads the tiles (moves its small copy of the arrangement and reduces only the painted strips instead of the whole picture, `UV_HOOKS.tiles()`). Then UV-3 (S10 grab and fling, S11 coalesced and predicted points), then "view engine complete".
 - **TM1 released 28 Nov 2026 as v0.342 (lane S):** eight themes in Settings, Appearance, switched live, default A1; taskTM1 69/69, lint clean, smoke none+keyboard clean. Next: TM2 (contrast check as a gate step).
 - **TM2 + TM3 (lane S), 28 Nov 2026:** TM2 themes gate step (themes_gate.py, all 10 colour sets pass, taskTM2 2/2; gate.py call left to task RG). TM3 released as v0.343: the app icon follows the theme (taskTM3 13/13, taskTM1 69/69, lint clean, smoke none+keyboard clean). Next TM4.
+
+## 28 November 2026, v0.344: task UV-3a, grab and fling (lane O, pick S10); UV-2b closed
+
+- Middle mouse button grabs the arrangement and the overview; letting go while moving glides on at 0.998 per ms; the background drag and the overview drag fling too. A click, wheel or key stops it; none with reduced motion or while Follow holds the view; stops at the song start and end. No rubber band (see docs/view-build.md).
+- UV-2b needs no code: the glass engine reads the track rows as a scene, not as a canvas copy.
+- Edit script `tools/design-lab/uv/uv_3.py`, test `taskUV_3.py` 13/13, lint clean, quick smoke clean. Hooks `UV_HOOKS.flinging()`, `UV_HOOKS.stopFling()`.
+- To try on the Mac: middle-drag the arrangement and flick; a Magic Mouse or trackpad has no middle button, so there the left drag on empty space flings.
