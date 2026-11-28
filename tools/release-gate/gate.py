@@ -24,7 +24,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
 ap = argparse.ArgumentParser()
 ap.add_argument('--rev', default='origin/main', help='the snapshot to test (a commit of main)')
-ap.add_argument('--only', default='a,b,c,cf,d,e', help='steps to run: a,b,c,cf,d,e')
+ap.add_argument('--only', default='a,b,c,cf,d,e', help='steps to run: a,b,c,cf,d,e,g (g: the light gate\'s save and reopen and export, light_checks.py)')
+ap.add_argument('--warn', default='', help='task GT1: steps (letters, as in --only) whose failure is only a warning, never a block (nightly run)')
 ap.add_argument('--scen', help='smoke scenarios for step c (default: all)')
 ap.add_argument('--shard', default='1/1', help='k/n: run every n-th UI test starting at k')
 ap.add_argument('--out', default=os.path.join(HERE, 'out'))
@@ -46,13 +47,14 @@ def sh(cmd, cwd=REPO, timeout=None, env=None, check=False):
     r = subprocess.run(cmd, cwd=cwd, shell=isinstance(cmd, str), capture_output=True, text=True, timeout=timeout, env=env)
     if check and r.returncode: raise SystemExit('command failed: %s\n%s%s' % (cmd, r.stdout[-2000:], r.stderr[-2000:]))
     return r
+WARN = set(x.strip() for x in A.warn.split(',') if x.strip())
 ONLY = set(x.strip() for x in A.only.split(',') if x.strip())
 if A.quick or A.skip_ui: ONLY.discard('b')
 RES = {'started': time.strftime('%Y-%m-%d %H:%M:%S'), 'label': A.label or A.only, 'only': sorted(ONLY), 'steps': {}, 'fail': []}
 def step(name, ok, detail):
     RES['steps'][name] = {'ok': bool(ok), 'detail': detail}
     say(('PASS ' if ok else 'FAIL ') + name + (': ' + detail if isinstance(detail, str) and detail else ''))
-    if not ok: RES['fail'].append(name)
+    if not ok: (RES.setdefault('warn', []) if name.split()[0] in WARN else RES['fail']).append(name)
 if A.freeze: say('note: --freeze is gone (task RG2): the gate tests a snapshot and nothing waits for it')
 
 # ---------- the trees: the snapshot and the reference (the build installed apps have) ----------
@@ -87,7 +89,8 @@ if A.ref: REFV, refc = A.ref, release_commit(A.ref)
 elif rel and rel.get('commit'): REFV, refc = rel['version'], rel['commit']
 else:
     REFV = json.load(open(os.path.join(NEW, 'desktop', 'app-version.json')))['version']; refc = release_commit(REFV)
-if not refc: raise SystemExit('no release commit for the reference v%s' % REFV)
+if not refc and ONLY & {'b', 'cf', 'e'}: raise SystemExit('no release commit for the reference v%s' % REFV)
+refc = refc or ''
 ALLSCEN_ = 'real,none,keyboard,push1,push1-loop,push1-loop-on,iac-push,iac-push-short,loopback,loopback-maps,macnames,mackie-loop,mackie-loop-on,noise'
 need_ref = bool(ONLY & {'b', 'cf', 'e'})
 REF = worktree(os.path.join(OUT, 'ref'), refc) if need_ref else None
@@ -184,6 +187,14 @@ if 'e' in ONLY:
          (('Kick -19.05560 dB, Bass -35.48685 dB, same checksums' if pinned else 'Fractals Kick and Bass equal to v%s on this machine (%s)' % (REFV, ' | '.join(fx))) + '; %d repeatable export lines bit-identical to v%s%s' % (len(same), REFV, '; not repeatable from run to run on either build, so not compared: ' + ', '.join(unstable) if unstable else '')) if bool(en[0]) and fixed and not diff
          else 'changed: ' + ('; '.join(diff) if diff else ' | '.join(fx) + ' (reference: ' + ' | '.join(rfx.values()) + ')' or en[1].stderr[-300:]))
 
+# ---------- g) task GT1, the light gate: save and reopen, export without silence with byte-identical repeats ----------
+if 'g' in ONLY:
+    r = sh(['python3', os.path.join(HERE, 'light_checks.py'), os.path.join(NEW, 'index.html')], timeout=1500); say(r.stdout.strip())
+    for l in r.stdout.splitlines():
+        m = re.match(r'^(PASS|FAIL) (.*?): (.*)$', l)
+        if m: step(m.group(2), m.group(1) == 'PASS', m.group(3))
+    if not any(l[:4] in ('PASS', 'FAIL') for l in r.stdout.splitlines()): step('g light checks', False, 'harness failed: ' + r.stderr[-300:])
+
 # ---------- f) task MG1: a native block that goes along with this promotion ----------
 if A.native and 'e' in ONLY:
     r = sh(['python3', os.path.join(HERE, 'native_block.py'), 'check', os.path.abspath(A.native), '--download'], timeout=3600); say(r.stdout.strip())
@@ -250,8 +261,8 @@ if 'b' in ONLY:
          ('no regression' + ('; %d also fail on v%s: %s' % (len(old), REFV, ', '.join(old)) if old else '') + ('; failed once and passed when run again: ' + ', '.join(flaky) if flaky else '')) if not regress else 'regressions: ' + ', '.join(regress))
 
 # ---------- the result of this part ----------
-RES['passed'] = not RES['fail']; RES['finished'] = time.strftime('%Y-%m-%d %H:%M:%S')
-RES['full'] = ONLY >= {'a', 'b', 'c', 'cf', 'd', 'e'} and not A.quick and not A.skip_ui and not A.scen and not A.here
+RES['passed'] = not RES['fail']; RES['warnings'] = RES.get('warn', []); RES['finished'] = time.strftime('%Y-%m-%d %H:%M:%S')
+RES['full'] = ONLY >= {'a', 'b', 'c', 'cf', 'd', 'e'} and False and not A.quick and not A.skip_ui and not A.scen and not A.here
 json.dump(RES, open(os.path.join(OUT, 'result.json'), 'w'), indent=1)
 say('')
 say(('PART PASSED' if RES['passed'] else 'PART FAILED: ' + ', '.join(RES['fail'])) + ' [%s, v%s]' % (RES['label'], VER))

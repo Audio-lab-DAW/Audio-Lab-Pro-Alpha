@@ -175,3 +175,6 @@ What blocks a promotion (about 15 minutes, parallel):
 5. **Export:** the test song exports without silence, NaN or clipping, and two exports in a row are byte-identical.
 
 Only a WARNING, never a block: the bit-for-bit comparison with the previous release (R4; it changes on purpose with sound steps), the full UI test suite (run once a night, failures logged as 'task RG' notes for the lanes), the 14-scenario MIDI run, frame times, layout checks. GT1 builds the workflow this way.
+
+### How the light gate is built (task GT1, 28 Nov 2026)
+`.github/workflows/release-gate.yml` runs 3 parallel parts (about 15 min): `lint-save-export` (`gate.py --only a,g`; g = `light_checks.py`: save, reopen in a fresh app and play; export of the test song without silence, NaN or clipping, repeated byte-identical), `smoke` (none, keyboard, push1-loop, 20 s) and `windows`. `promote.py` needs only those; a pass promotes as before. `release-gate-nightly.yml` (02:30 Brussels) runs the full old suite with `promote.py --full --no-promote --log-failure`: failures are 'task RG' notes, never a block.

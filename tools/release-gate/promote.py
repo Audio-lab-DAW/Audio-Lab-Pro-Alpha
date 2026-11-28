@@ -22,9 +22,11 @@ REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
 ap = argparse.ArgumentParser()
 ap.add_argument('--results'); ap.add_argument('--push', action='store_true'); ap.add_argument('--native'); ap.add_argument('--native-only')
 ap.add_argument('--no-promote', action='store_true'); ap.add_argument('--run-url', default=''); ap.add_argument('--log-failure', action='store_true')
+ap.add_argument('--full', action='store_true', help='task GT1: the nightly run covers every step (the default is the light gate: lint, 3 smoke scenarios, windows, save and reopen, export)')
 ap.add_argument('--shards', type=int, default=0, help='how many UI shards the run had (0: read from the results)')
 A = ap.parse_args()
 ID = ['-c', 'user.name=Audio-lab-DAW', '-c', 'user.email=360039460+Audio-lab-DAW@users.noreply.github.com']
+LIGHTSCEN = ['none', 'keyboard', 'push1-loop']
 ALLSCEN = 'real,none,keyboard,push1,push1-loop,push1-loop-on,iac-push,iac-push-short,loopback,loopback-maps,macnames,mackie-loop,mackie-loop-on,noise'.split(',')
 def sh(cmd, cwd=REPO, check=False, inp=None, env=None):
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, input=inp, env=env)
@@ -111,17 +113,22 @@ for p in parts:
     fail += [f + ' [%s]' % p.get('label') for f in p['fail']]
     ui.update(p.get('ui') or {})
 have = lambda pre: any(n.startswith(pre) for n in steps)
-for pre, what in (('a lint', 'lint'), ('c frame times', 'frame times'), ('d windows', 'windows'), ('e Fractals', 'export')):
+need = [('a lint', 'lint'), ('d windows', 'windows'), ('g save and reopen', 'save and reopen'), ('g export', 'export')] + ([('c frame times', 'frame times'), ('e Fractals', 'export levels')] if A.full else [])
+for pre, what in need:
     if not have(pre): problems.append('the %s part gave no result' % what)
 scen = set(s for p in parts for s in (p.get('scen') or []))
-if set(ALLSCEN) - scen: problems.append('smoke scenarios without a result: ' + ', '.join(sorted(set(ALLSCEN) - scen)))
-shards = {p['shard'] for p in parts if p.get('shard')}
-n = A.shards or max([int(s.split('/')[1]) for s in shards] or [0])
-if not n or shards != {'%d/%d' % (k, n) for k in range(1, n + 1)}: problems.append('UI test shards without a result: %d of %d came back' % (len(shards), n))
+want = ALLSCEN if A.full else LIGHTSCEN
+if set(want) - scen: problems.append('smoke scenarios without a result: ' + ', '.join(sorted(set(want) - scen)))
+warns = [w + ' [%s]' % p.get('label') for p in parts for w in (p.get('warn') or [])]
+for w in warns: print('WARNING ' + w)
+if A.full:
+    shards = {p['shard'] for p in parts if p.get('shard')}
+    n = A.shards or max([int(s.split('/')[1]) for s in shards] or [0])
+    if not n or shards != {'%d/%d' % (k, n) for k in range(1, n + 1)}: problems.append('UI test shards without a result: %d of %d came back' % (len(shards), n))
 passed = not fail and not problems
 VER, COMMIT, IDX, REFV, REFC = P0['version'], P0['commit'], P0['indexSha'], P0['ref'], P0['refCommit']
 summary = {'passed': passed, 'version': VER, 'commit': COMMIT, 'indexSha': IDX, 'ref': REFV, 'fail': fail, 'problems': problems,
-           'steps': steps, 'run': A.run_url, 'finished': time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime())}
+           'warnings': warns, 'steps': steps, 'run': A.run_url, 'finished': time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime())}
 for k, s in sorted(steps.items()): print(('PASS ' if s['ok'] else 'FAIL ') + k + (': ' + s['detail'] if isinstance(s['detail'], str) else ''))
 for p in problems: print('MISSING ' + p)
 
@@ -149,7 +156,7 @@ if passed and not A.no_promote:
         man = json.dumps(m, indent=2) + '\n'
         idx_blob = git('rev-parse', COMMIT + ':index.html', check=True).stdout.strip()
         commit_release({'index.html': idx_blob, 'app-version.json': blob(man), 'README.md': blob(README)},
-                       'v%s promoted (tested %s against v%s: lint, UI tests, start-up smoke test, frame times, windows, export)' % (VER, COMMIT[:10], REFV))
+                       'v%s promoted (light gate on %s: lint, start-up smoke test, windows, save and reopen, export)' % (VER, COMMIT[:10]))
         summary['promoted'] = VER
         def ed(t):
             out = []
@@ -185,7 +192,7 @@ if not passed:
     if A.log_failure:
         regress = sorted(k for k, v in ui.items() if 'tail' in v)   # gate.py keeps the tail only for a regression
         D = time.gmtime()
-        lines = ['## %d %s %d, task RG: release gate on GitHub, v%s not promoted' % (D.tm_mday, time.strftime('%B', D), D.tm_year, VER),
+        lines = ['## %d %s %d, task RG: release gate on GitHub, v%s %s' % (D.tm_mday, time.strftime('%B', D), D.tm_year, VER, 'nightly full suite failed (a warning, nothing blocked)' if A.no_promote else 'not promoted'),
                  '- Snapshot %s (v%s) against v%s; run %s (logs in its artifacts).' % (COMMIT[:10], VER, REFV, A.run_url or 'local')]
         for f in fail:
             nm = re.sub(r' \[.*\]$', '', f); det = steps.get(nm, steps.get(f, {})).get('detail', '')
