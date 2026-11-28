@@ -47,12 +47,12 @@ with sync_playwright() as p:
     ck('the hand-over was running ~0.5 s after the splash closed', mid['hand'] or mid['on'], mid)
     ck('no demo song: one empty Untitled project with two tracks and no clips', st['tabs'] == ['Untitled'] and st['n'] == 2 and st['clips'] == 0, st)
     ck('no demo toast', not any('Demo song loaded' in t for t in pg.evaluate('__toasts')), pg.evaluate('__toasts'))
-    ck('the drawing is from the picked set', st['kind'] in ['dipole', 'moons', 'interf', 'vdp', 'liss', 'trap', 'four'], st['kind'])
+    ck('the drawing is from the picked set', st['kind'] in J('WS.SET'), st['kind'])
     ck('no recent projects on a fresh install', st['rows'] == [], st['rows'])
     ck('search is focused', pg.evaluate("document.activeElement&&document.activeElement.id==='wsQ'"))
     pg.screenshot(path=os.path.join(OUT, 'fresh_dark.png'))
     # every drawing paints without an error, in its band
-    for k in ['dipole', 'moons', 'interf', 'vdp', 'liss', 'trap', 'four']:
+    for k in J('WS.SET'):  # task WS-2: the set comes from the page (7 drawings before WS-2, 22 after)
         R("localStorage.setItem('audiolab-ws-kind','%s');wsClose();0" % k); pg.wait_for_timeout(200); R('wsOpen({});0'); pg.wait_for_timeout(700)
         ok = J("(()=>{const c=WS.cv,g=c.getContext('2d'),d=g.getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=16)if(d[i]>20)n++;return{k:WS.kind,n,w:c.width,h:c.height}})()")
         ck('drawing %s paints in the band' % k, ok['k'] == k and ok['n'] > 200, ok)

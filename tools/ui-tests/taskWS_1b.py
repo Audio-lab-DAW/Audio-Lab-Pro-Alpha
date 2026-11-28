@@ -1,7 +1,7 @@
 """Task WS-1b (lane Q): choose which drawings the start screen picks from.
 Checks (at the user's size, 1254 x 651 CSS px at 1.75x = 2194 x 1139):
   - Settings, General: 'Start screen drawings…' sits right under 'Show the start screen at start-up', closed by default,
-    one switch per drawing (7), all on by default (UI.wsDraw missing)
+    one switch per drawing (WS.SET: 7, 22 since WS-2), all on by default (UI.wsDraw missing)
   - 'Only this one' leaves one drawing on; the last one cannot be turned off; the start screen then always picks it
   - two drawings on: the start screen alternates between them only (never twice in a row)
   - 'All on' goes back to the default (UI.wsDraw removed); the choice survives a reload
@@ -17,7 +17,6 @@ OUT = os.path.abspath(sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, '
 os.makedirs(OUT, exist_ok=True)
 SRC = open(IDX, encoding='utf-8').read()
 N = [0, 0]; FAIL = []
-ALL = ['dipole', 'moons', 'interf', 'vdp', 'liss', 'trap', 'four']
 def ck(name, ok, info=''):
     N[0] += 1
     if ok: N[1] += 1; print('  ok  ', name, '' if info == '' else info)
@@ -41,10 +40,11 @@ with sync_playwright() as p:
             R("wsClose();0"); pg.wait_for_timeout(150); R("wsOpen({});0"); pg.wait_for_timeout(250); out.append(R('WS.kind'))
         R("wsClose();0"); return out
     boot()
+    ALL = J('WS.SET'); NA = len(ALL)  # task WS-2: the set comes from the page
     R("localStorage.removeItem('audiolab-ws-kind');wsClose();openSettings();0"); pg.wait_for_timeout(500)
     st = J("(()=>{const d=document.getElementById('wsDraw'),s=document.getElementById('wsSet');const lb=s&&s.closest('label');return{has:!!d,under:!!(d&&lb&&lb.nextElementSibling===d),open:d?d.open:null,n:d?d.querySelectorAll('input[data-k]').length:0,on:d?[...d.querySelectorAll('input[data-k]')].filter(c=>c.checked).length:0,ui:UI.wsDraw===undefined,sum:d?d.querySelector('summary').textContent:''}})()")
     ck("'Start screen drawings…' is right under the start screen's row, closed", st['has'] and st['under'] and st['open'] is False, st)
-    ck('seven switches, all on by default', st['n'] == 7 and st['on'] == 7 and st['ui'], st)
+    ck('%d switches, all on by default' % NA, st['n'] == NA and st['on'] == NA and st['ui'], st)
     R("document.getElementById('wsDraw').open=true;0"); pg.wait_for_timeout(200)
     R("document.getElementById('wsDraw').scrollIntoView({block:'center'});0"); pg.wait_for_timeout(200)
     pg.screenshot(path=os.path.join(OUT, 'settings_dark.png'))
@@ -66,7 +66,7 @@ with sync_playwright() as p:
     R("$('#set').hidden=true;0")
     pk = picks(6)
     ck('only those two, never twice in a row', set(pk) <= {'liss', 'trap'} and all(pk[i] != pk[i + 1] for i in range(len(pk) - 1)), pk)
-    ck('the summary counts them', '2 of 7' in R("document.querySelector('#wsDraw summary').textContent"))
+    ck('the summary counts them', ('2 of %d' % NA) in R("document.querySelector('#wsDraw summary').textContent"))
     # reload keeps it
     R("saveUINow();0"); boot()
     ck('the choice survives a reload', J("UI.wsDraw") == ['liss', 'trap'] and R('WS.kind') in ('liss', 'trap'), [J("UI.wsDraw"), R('WS.kind')])
@@ -79,6 +79,8 @@ with sync_playwright() as p:
     ck('the drawings row is not in the Settings table (a little hidden)', not R("STX.has('wsDraw')") and R("STX.has('wsStart')"))
     # a junk value falls back to all on
     R("UI.wsDraw=['nope'];0"); ck('a stored list with no known drawing means all on', J("wsDrawOn()") == ALL)
+    if 'dipP5' in ALL: R("UI.wsDraw=['dipole','moons','vdp'];0"); ck("an old stored choice: 'dipole' means the four dipole versions, removed ones drop out", J("wsDrawOn()") == ['dipP5', 'dipP3', 'dipP2', 'dipP4', 'moons'], J("wsDrawOn()"))
+    ck('every drawing has its name in Settings', J("WS.SET.filter(k=>!WS.NAME[k])") == [] and ('phFrac' not in ALL or R("WS.NAME.phFrac") == 'Mandelbrot zoom'))
     R("delete UI.wsDraw;0")
     ck('no page errors', not errs, errs)
     b.close()
