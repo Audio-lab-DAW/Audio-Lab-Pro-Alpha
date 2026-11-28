@@ -2,7 +2,7 @@
    design iterations", "a mix of a contact sheet and a family tree". A tab row (About, Design) top left of the About window. Design: every app icon design of
    rounds 1 to 9 as a dense contact sheet (big designs, then the round's small icons), the user's picks circled in amber pencil, the picked lineage drawn over
    it as one amber line (side branches faded); the same for the splash and start screen rounds 1 to 4, the final set marked under each drawing.
-   Pictures: two WebP sprites made by tools/about-lab/ab2d/build_design.py (icons 80 px cells, drawings 176 x 90), base64 in <script type="text/plain"
+   Pictures: three WebP sprites (AB2b adds the interface sprite) made by tools/about-lab/ab2d/build_design.py (icons 80 px cells, drawings 176 x 90), base64 in <script type="text/plain"
    id="ab2dData"> with the page's data: nothing of it is parsed, decoded or laid out until the Design tab first opens; then two blob URLs, kept for the
    session. No per-frame work: the tree is drawn once per layout (ResizeObserver, coalesced to one frame), and the About picture holds still while Design
    is shown (AB1.hold). Dark by default, Light (chart paper) on its own switch, remembered in localStorage 'audiolab-about-design'.
@@ -11,29 +11,29 @@ const AB2D=(()=>{let D=null,U=null;const n={build:0,tree:0,decode:0};
   const NS='http://www.w3.org/2000/svg';
   function data(){if(D)return D;const el=document.getElementById('ab2dData');if(!el)return null;const t=el.textContent.split('|');n.decode++;
     const blob=b=>{const s=atob(b.trim()),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return URL.createObjectURL(new Blob([a],{type:'image/webp'}))};
-    D=JSON.parse(t[0]);U={ic:blob(t[1]),dr:blob(t[2])};return D}
+    D=JSON.parse(t[0]);U={ic:blob(t[1]),dr:blob(t[2]),ui:blob(t[3])};return D}
   const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0)/4294967296};
   const unit=(v,u)=>'<b>'+v+'</b><u>'+u+'</u>';
   /* one section: a row per round, the label (round, date, count) then the tiles */
-  function sect(key,title,S,dw){let i=0,picks=0,fin=0,tot=0;const rows=S.rounds.map(([r,date,note,L])=>{
+  function sect(key,title,S,dw,ui){let i=0,picks=0,fin=0,tot=0;const rows=S.rounds.map(([r,date,note,L,pline])=>{
       let big='',sm='';for(const it of L){const k=it[0],x=i%S.cols,y=Math.floor(i/S.cols);i++;tot++;
-        const pk=dw?it[3]:it[4],fi=dw&&it[4],small=!dw&&it[3];if(pk)picks++;if(fi)fin++;
-        const st=dw?'background-image:var(--ab2dDr);background-size:'+S.cols*88+'px auto;background-position:'+(-x*88)+'px '+(-y*45)+'px'
+        const pk=dw||ui?it[3]:it[4],fi=dw&&!ui&&it[4],small=!dw&&!ui&&it[3];if(pk)picks++;if(fi)fin++;
+        const uw=L.length>=6?94:L.length===5?116:146,uh=Math.round(uw*154/272),st=ui?'background-image:var(--ab2dUi);background-size:'+S.cols*uw+'px auto;background-position:'+(-x*uw)+'px '+(-y*uh)+'px;width:'+uw+'px;height:'+uh+'px':dw?'background-image:var(--ab2dDr);background-size:'+S.cols*88+'px auto;background-position:'+(-x*88)+'px '+(-y*45)+'px'
           :'background-image:var(--ab2dIc);background-size:'+S.cols*40+'px auto;background-position:'+(-x*40)+'px '+(-y*40)+'px';
-        const lab=it[1]+', '+it[2]+', round '+r+(pk?', picked':'')+(fi?', in the final set':'');
-        const h='<i class="ab2dT'+(dw?' dw':'')+(small?' sm':'')+(fi?' fin':'')+'" data-k="'+k+'"'+(pk?' data-pk="1"':'')+' role="img" aria-label="'+esc(lab)+'" title="'+esc(lab)+'" style="'+st+'"></i>';
+        const lab=ui?it[2]+(pk?', picked':''):it[1]+', '+it[2]+', round '+r+(pk?', picked':'')+(fi?', in the final set':'');
+        const h0='<i class="ab2dT'+(ui?' ui':dw?' dw':'')+(small?' sm':'')+(fi?' fin':'')+'" data-k="'+k+'"'+(pk?' data-pk="1"':'')+' role="img" aria-label="'+esc(lab)+'" title="'+esc(lab)+'" style="'+st+'"></i>',h=ui?'<figure class="ab2dF">'+h0+'<figcaption>'+esc(it[1])+'</figcaption></figure>':h0;
         if(small)sm+=h;else big+=h}
-      return'<div class="ab2dR"><div class="ab2dL" title="'+esc(note)+'">'+unit(r,'round')+'<br>'+esc(date)+'<br>'+unit(L.length,dw?'drawings':'designs')+'</div><div class="ab2dG">'+big+(sm?'<span class="ab2dSep" aria-hidden="true"></span>'+sm:'')+'</div></div>'}).join('');
-    const sum=unit(S.rounds.length,'rounds')+' · '+unit(tot,dw?'drawings':'designs')+' · '+unit(picks,'picks')+(dw?' · '+unit(fin,'in the final set'):'');
+      return'<div class="ab2dR"><div class="ab2dL" title="'+esc(note)+'">'+(ui?'<b>'+esc(r)+'</b>':unit(r,'round'))+'<br>'+esc(date)+'<br>'+unit(L.length,ui?'views':dw?'drawings':'designs')+'</div><div class="ab2dG">'+big+(sm?'<span class="ab2dSep" aria-hidden="true"></span>'+sm:'')+(pline?'<div class="ab2dPl">'+esc(pline)+'</div>':'')+'</div></div>'}).join('');
+    const sum=unit(S.rounds.length,'rounds')+' · '+unit(tot,ui?'views':dw?'drawings':'designs')+' · '+unit(picks,'picks')+(dw&&!ui?' · '+unit(fin,'in the final set'):'');
     return{html:'<section class="ab2dS" id="'+key+'" aria-label="'+esc(title)+'"><div class="ab2dSt2"><span>'+esc(title)+'</span><span>'+sum+'</span></div><div class="ab2dSh">'+rows+'<svg class="ab2dSv" aria-hidden="true"></svg></div></section>',tot,picks,fin}}
   function build(P){const d=data();if(!d){P.innerHTML='<div class="ab2dNo">The design pictures are not in this build.</div>';return}n.build++;
-    P.style.setProperty('--ab2dIc','url('+U.ic+')');P.style.setProperty('--ab2dDr','url('+U.dr+')');
-    const a=sect('ab2dIcons','App icon',d.ic,false),b=sect('ab2dDraws','Splash and start screen',d.dr,true),lt=light();
+    P.style.setProperty('--ab2dIc','url('+U.ic+')');P.style.setProperty('--ab2dDr','url('+U.dr+')');P.style.setProperty('--ab2dUi','url('+U.ui+')');
+    const a=sect('ab2dIcons','App icon',d.ic,false),b=sect('ab2dDraws','Splash and start screen drawings',d.dr,true),c=sect('ab2dUi','Interface and splash, build by build',d.ui,true,true),lt=light();
     const pen='<svg width="18" height="12"><ellipse cx="9" cy="6" rx="7.5" ry="4.6" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
-    P.innerHTML='<div class="ab2dTop"><span class="ab2dH">Design</span><span class="ab2dSt">'+unit(d.ic.rounds.length+d.dr.rounds.length,'rounds')+' · '+unit(a.tot+b.tot,'designs')+' · '+unit(a.picks+b.picks,'picks')+' · 27 to 28 Nov 2026</span>'
+    P.innerHTML='<div class="ab2dTop"><span class="ab2dH">Design</span><span class="ab2dSt">'+unit(d.ic.rounds.length+d.dr.rounds.length+d.ui.rounds.length,'rounds')+' · '+unit(a.tot+b.tot+c.tot,'designs and views')+' · '+unit(a.picks+b.picks+c.picks,'picks')+' · 27 to 28 Nov 2026</span>'
       +'<span class="ab2dSw" role="group" aria-label="Page colour"><button type="button" id="ab2dDark" aria-pressed="'+!lt+'">Dark</button><button type="button" id="ab2dLight" aria-pressed="'+lt+'">Light</button></span></div>'
       +'<div class="ab2dKey"><span style="color:var(--dam)">'+pen+'<span style="color:var(--ddim)">picked</span></span><span><svg width="22" height="12"><path d="M1 6h20" style="stroke:var(--dam);stroke-width:1.6px"/></svg>picked lineage</span><span><svg width="22" height="12"><path d="M1 6h20" style="stroke:var(--damf);stroke-width:1.2px;stroke-dasharray:1 3.2;stroke-linecap:round"/></svg>side branch</span><span><svg width="22" height="12"><path d="M1 9h20" style="stroke:var(--dam);stroke-width:2px"/></svg>final set</span><span>after the bar: small icons</span></div>'
-      +a.html+b.html+'<div class="ab2dNo">Every design as it was shown on its round\'s pick page. Hover a picture for its name.</div>';
+      +a.html+b.html+c.html+'<div class="ab2dNo">Every design as it was shown on its round\'s pick page. Hover a picture for its name. Interface: real builds from the version tags, and the screenshots each pick page started from, next to today.</div>';
     P.classList.toggle('lt',lt)}
   function light(){try{return localStorage.getItem('audiolab-about-design')==='light'}catch(e){return false}}
   /* the pencil: a loop that overshoots where it closes, and a second faint pass beside it */
@@ -54,7 +54,7 @@ const AB2D=(()=>{let D=null,U=null;const n={build:0,tree:0,decode:0};
     tabs.innerHTML='<button type="button" role="tab" id="ab2dTabA" aria-selected="true" aria-controls="ab2dP" title="Version, the engine and every feature">About</button><button type="button" role="tab" id="ab2dTabD" aria-selected="false" aria-controls="ab2dP" title="Every app icon, splash and start screen design, round by round, with the picks">Design</button>';
     el.insertBefore(tabs,el.firstChild);const P=document.createElement('section');P.className='ab2dP';P.id='ab2dP';P.setAttribute('role','tabpanel');P.setAttribute('aria-labelledby','ab2dTabD');P.hidden=true;el.appendChild(P);
     const st={el,P,ro:null,raf:0,built:false};
-    const draw=()=>{st.raf=0;if(P.hidden||!el.isConnected)return;for(const[id,k]of[['ab2dIcons','ic'],['ab2dDraws','dr']]){const s=P.querySelector('#'+id+' .ab2dSh');if(s)tree(s,D[k].tree)}};
+    const draw=()=>{st.raf=0;if(P.hidden||!el.isConnected)return;for(const[id,k]of[['ab2dIcons','ic'],['ab2dDraws','dr'],['ab2dUi','ui']]){const s=P.querySelector('#'+id+' .ab2dSh');if(s)tree(s,D[k].tree)}};
     const soon=()=>{if(!st.raf)st.raf=requestAnimationFrame(draw)};
     const show=on=>{if(on&&!st.built){st.built=true;build(P)}P.hidden=!on;el.classList.toggle('ab2dOn',on);tabs.children[0].setAttribute('aria-selected',String(!on));tabs.children[1].setAttribute('aria-selected',String(on));
       try{AB1.hold(on)}catch(e){}el.scrollTop=0;

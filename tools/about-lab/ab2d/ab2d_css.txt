@@ -38,3 +38,8 @@ body #splash.ab.ab2.ab2dOn>canvas.abBg{visibility:hidden}
 body #splash.ab.ab2.ab2dOn>.abx{z-index:5}
 body #splash.ab.ab2 .ab2dP b{font-size:inherit;letter-spacing:0;background:none;-webkit-text-fill-color:currentColor;color:var(--dfg);font-weight:var(--fw6)}
 body #splash.ab.ab2 .ab2dL b{font-size:var(--fs4)}
+#splash.ab2 .ab2dT.ui{width:136px;height:77px;border-radius:5px}
+#splash.ab2 .ab2dF{margin:0;flex:none;display:flex;flex-direction:column;gap:3px}
+#splash.ab2 .ab2dF figcaption{font:var(--fw5) var(--fs1)/12px var(--ffu);color:var(--ddim)}
+#splash.ab2 .ab2dPl{flex:1 0 100%;margin:4px 0 0;font:var(--fw5) var(--fs1)/15px var(--ffu);color:var(--dmut)}
+
