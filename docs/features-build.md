@@ -73,7 +73,7 @@ Status column: open, **done vX.XXX**, or gated (waits for something outside lane
 | FT-F16a | Volume shaper, part 1: the effect with a drawable curve per 1/4, 1/2 or 1 bar, tempo triggered, drawn live behind the waveform, presets. | **done v0.293** |
 | FT-F16b | Volume shaper, part 2: triggered by notes of another track or by audio, up to three bands. | **done v0.297** |
 | FT-F18a | Kick and bass lab, part 1: the view on a pair of tracks: kick fundamental as a note, bass key, overlap in time, low-band correlation. | **done v0.338** (as a row of lane D's lab: bass line key, tail overlap, low-band correlation) |
-| FT-F18b | Kick and bass lab, part 2: the bass phase-rotation knob and the one-click suggestions (tune kick, shorten tail, rotate). Folded in from AE3: X15 kick and bass lock (the bass ducks or shapes to the kick from the lab). | open |
+| FT-F18b | Kick and bass lab, part 2: the bass phase-rotation knob and the one-click suggestions (tune kick, shorten tail, rotate). Folded in from AE3: X15 kick and bass lock (the bass ducks or shapes to the kick from the lab). | **done v0.346** (Phase Rotate effect; Rotate, Shorten and Lock in the lab) |
 | FT-F20 | Build designer: range of 8, 16 or 32 bars, one Build control writes normal automation (high-pass, reverb send, noise riser, snare roll density, pitch rise, bass filter), four shapes. | open |
 | FT-F25a | Reference A/B, part 1: panel with up to eight references, loudness matched within 0.2 LU, one key flips at the same position or the reference's cue, no click. | open |
 | FT-F25b | Reference A/B, part 2: spectra overlaid; listening modes mono, side, sub only, small speaker (the "club check" row). Folded in from AE3: X21 the difference line between the mix and the reference, X22 your own target curve. | open |
@@ -180,3 +180,5 @@ Read `docs/research-mixing.md` (options X and the user's picks and notes at its 
 ## Added from the speed and feel picks (UX1, 27 Nov 2026, 22:02 Brussels): folded into the order above (FT-S1, FT-S2, FT-S4; S18 with FT-X8) after v0.288
 
 Read `docs/research-ux-speed.md` (picks at its end). Lane C builds: **FT-S1** time verbs (duplicate, insert and delete time across all tracks; plain **L** loops the selection, because Mod+L is MIDI learn) with F2 arranger moves; **FT-S2** looping clips by dragging the corner notch (with F1 linked clips and F4); **FT-S4** automation drawn over a time range across clips with shapes (with F3 and F4); and S18's part for you: bounce and freeze run in slices or a worker so the screen answers within 100 ms. Lane O (UV) owns zoom, scroll and the tile cache: hooks only.
+
+**28 Nov 2026, v0.346: features paused for next week** (docs/streamline-2026-11-28.md, X5): F18 done; F20, F25, F31, the other cards and Push 1 with the user next week.
