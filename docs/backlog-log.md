@@ -7690,3 +7690,8 @@ Starred card F18, step FT-F18b, with AE3's X15. **Phase Rotate**, a new effect (
 ## 28 November 2026, v0.351: task MX-4, spectral ducking and Bass mono (lane K, mixing engine)
 - The Ducker's Listen to gets Spectral (32 bands, its 1024-sample frame compensated by MX-2); a Bass mono switch on every track's first device and on the master (Linkwitz-Riley 48 dB/oct on the side, matching all-pass on the mid, 50 to 500 Hz). Hooks `MX_HOOKS` bandFilter, bassMono, setBassMono, specBands, specEdges.
 - Tests: taskMX_4 49 of 49, lint clean. Left: lane E's band listen (X17) can now use `MX_HOOKS.bandFilter`.
+
+## 28 November 2026, v0.352: task MX-5, Dual Path Latency (lane K, mixing engine)
+- Dual Path Latency (AudioLab Pro Technology), off by default, Settings, Audio (`audio.dualPath`, command `mx.dualPath`): the track you play keeps its slow devices without waiting (Limiter look-ahead 1 sample, Gate and Soft Clipper stand-ins; Drive and Vocoder dry part at once, wet part when ready); other tracks, playback and exports exact. Tag, tooltip, one first-use card, About section (designed by Ilja V. Jakovliev). Hook `MX_HOOKS.dpl`.
+- Tests: on v0.350 with main's v0.346 taskMX_2 to 5 41, 40, 49, 37, taskLT_2 14 of 14, taskXT_DL2 24, taskXT_DL3 50, taskST_S12 26 of 26; on this build lint clean and start-up smoke (none, keyboard, push1-loop) clean. Not covered: the browser Compressor's fixed 6 ms (also OTT, Multiband) and 2048-sample devices without a Mix knob.
+- mixing engine complete

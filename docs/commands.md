@@ -158,4 +158,5 @@ macros (DL8), toolbars, scripts (DL13) and the Assistant (DL15); docs/extensions
 | Id | Command | Default key | Old id | Since |
 |---|---|---|---|---|
 | `sq.cleanAll` | Hi-Fi everywhere in this song (every device, one undo step) (lane N, task SQ1) |  |  | 0.296 |
+| `mx.dualPath` | Dual Path Latency on or off (lane K, task MX-5) |  |  | 0.352 |
 | `sq.classicAll` | Hi-Fi off everywhere in this song (every device, one undo step) (lane N, task SQ1) |  |  | 0.296 |

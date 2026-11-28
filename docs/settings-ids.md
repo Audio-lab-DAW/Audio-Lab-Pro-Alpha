@@ -118,6 +118,7 @@ Every setting of AudioLab has one stable id, shown in the Workshop's settings li
 | `appearance.iconFollow` | Icon follows theme | `iconFollow` | 0.342 |
 | `audio.playBuf` | Playing buffer | `playBuf` | 0.295 |
 | `audio.outCheck` | Check the output device | `outCheck` | 0.295 |
+| `audio.dualPath` | Dual Path Latency (lane K, task MX-5) | `mxDpl` | 0.352 |
 | `audio.setupNow` | Setup in use (Listening or Recording; task ST-S11) | `setupNow` | 0.339 |
 | `audio.armSwitch` | Switch to Recording when I arm (task ST-S11) | `armSwitch` | 0.339 |
 | `audio.fastMidi` | Fast MIDI notes (desktop app only) | `fastMidi` | 0.315 |

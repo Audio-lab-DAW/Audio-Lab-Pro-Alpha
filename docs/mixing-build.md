@@ -17,7 +17,7 @@ Lane K owns the audio graph: `syncGraph`, `busRoute`, `fxLat`, `trkLat`, `pdcMap
 | MX-2 | X5, X6 | delay compensation for returns, sends and sidechain triggers, live and in export; latency changes re-aligned without a click; latency you can see, subtly, in few places; first the `S.pauto` export check (end of this file) | **done** (v0.349) |
 | MX-3 | X1, X4 | sidechain from anything (`mxScPick`, tap points) on Compressor, Gate, Multiband, OTT and the EQ's dynamic bands; "Duck under the kick" on each return and in the cable menu | **done** (v0.350) |
 | MX-4 | X3, X19 | the Ducker's Spectral focus (32 bands); Bass mono switch on tracks and the master; `MX_HOOKS.bandFilter` for lane E's band listen (X17) | **done** (v0.351) |
-| MX-5 | (X7 replaced) | Dual Path Latency, the user's play-through idea (AudioLab Pro Technology): off by default, Settings, Audio | built and tested (28 Nov, 37 checks; `mx5.py` with `mx5.js`, `taskMX_5.py`; on v0.314 + MX-2 + MX-3 + MX-4: taskMX_2 41/41, taskMX_3 40/40, taskMX_4 54/54, taskLT_2 14/14, taskXT_DL1 21/21, taskXT_DL2 24/24, lint clean); `index.html` after MX-4, once the freeze of 17:28:51 UTC lifts: `tools/engine-lab/mx/mx5_release/release.sh` (it also adds the rows in `docs/settings-ids.md` and `docs/commands.md`) |
+| MX-5 | (X7 replaced) | Dual Path Latency, the user's play-through idea (AudioLab Pro Technology): off by default, Settings, Audio | **done** (v0.352); mixing engine complete |
 
 After the last step the run says "mixing engine complete".
 

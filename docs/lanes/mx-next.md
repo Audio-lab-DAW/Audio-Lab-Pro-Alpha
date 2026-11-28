@@ -4,10 +4,10 @@ Long plan: docs/mixing-build.md (open only the step's section). Owns `syncGraph`
 
 ## Done (all on main)
 - MX-1 v0.294: pre or post per send, Output to any bus, one loop check, `MX_HOOKS` links, canLink, outOf, setOut, tap.
-- MX-2 v0.347: one compensation plan for every path (`mxSolve` behind `pdcMap(sr,live)`), fades on latency changes, read-out in the track's first device, `S.pauto` rendered in exports; hooks lat, devLat, pathLat, pdcPlan.
-- MX-3 v0.348: Sidechain row (Compressor, Gate, Multiband, OTT, dynamic EQ bands) with tap points; Duck under the kick; hooks scBadge, scSet, scPick, kick, duckTails.
-- MX-4 v0.349: the Ducker's Spectral focus (32 bands), Bass mono on tracks and master; hooks bandFilter, bassMono, setBassMono, specBands, specEdges.
-- MX-5 v0.350: Dual Path Latency (AudioLab Pro Technology tag, never "original"), off by default, Settings, Audio (`audio.dualPath`, `UI.mxDpl`, command `mx.dualPath`); hook dpl.
+- MX-2 v0.349: one compensation plan for every path (`mxSolve` behind `pdcMap(sr,live)`), fades on latency changes, read-out in the track's first device, `S.pauto` rendered in exports; hooks lat, devLat, pathLat, pdcPlan.
+- MX-3 v0.350: Sidechain row (Compressor, Gate, Multiband, OTT, dynamic EQ bands) with tap points; Duck under the kick; hooks scBadge, scSet, scPick, kick, duckTails.
+- MX-4 v0.351: the Ducker's Spectral focus (32 bands), Bass mono on tracks and master; hooks bandFilter, bassMono, setBassMono, specBands, specEdges.
+- MX-5 v0.352: Dual Path Latency (AudioLab Pro Technology tag, never "original"), off by default, Settings, Audio (`audio.dualPath`, `UI.mxDpl`, command `mx.dualPath`); hook dpl.
 - **Mixing engine complete.** No steps left this week.
 
 ## Anchors
