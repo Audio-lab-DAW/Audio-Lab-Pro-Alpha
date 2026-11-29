@@ -25,6 +25,8 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
 4. Export (offline render = albus path with the plug-in hooks; 'bounce' command), 5. recording.
 - Bridge gaps: tempo map, automation, clip fades/envelopes, pre-fader sends, live keys muted during playback.
 
+- Performance report (task LT H14, v0.372): fill `NB_HOOKS.report = () => ['line', ...]` (string or object also ok) in your block with the engine's own numbers (load, xruns, block time, buffer, device); the report prints it under Memory, processes, repairs.
+
 ## Anchors
 - Engine: engine/engine_main.cpp (renderProject, loadProject), mix/scene_load.h, mix/bus_graph.h, core/device.h.
 - Host: host/plugin_api.h (PluginInstance), host/vst3_format.cpp, host/scan.cpp. SDK tag v3.8.1_build_84.

@@ -30,6 +30,8 @@ contextBridge.exposeInMainWorld('audiolabDesktop', {
     set: (s) => ipcRenderer.send('al:activity-set', { playing: !!(s && s.playing), frozen: !!(s && s.frozen) })
   },
   metrics: () => ipcRenderer.invoke('al:metrics'),
+  // task LT H14: the computer for the performance report (model, chip, cores, memory)
+  sysInfo: () => ipcRenderer.invoke('al:sysinfo'),
   // task MG1: the path to the native AudioLab (desktop/native-migrate.js). status(): { offer, due, laterAt, installed, busy, migrateDir };
   // export*: the page writes every project and setting into the folder the native app reads; install() downloads and checks; finish() installs and opens it.
   nativeMigrate: {

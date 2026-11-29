@@ -677,6 +677,13 @@ ipcMain.on('al:activity-set', (e, s) => {
   actPower();
 });
 // processor use of every process of the app, as Electron measures it (for the freeze test and for looking into slowness)
+/* task LT H14: the computer, for the performance report in the page (names and numbers only) */
+ipcMain.handle('al:sysinfo', () => new Promise((res) => {
+  const os = require('os'); const c = os.cpus() || [];
+  const o = { cpu: c[0] ? c[0].model : '', cores: c.length, mem: os.totalmem(), arch: process.arch, os: process.platform + ' ' + os.release(), model: '' };
+  if (process.platform !== 'darwin') return res(o);
+  try { execFile('/usr/sbin/sysctl', ['-n', 'hw.model'], { timeout: 1500 }, (e, out) => { if (!e && out) o.model = String(out).trim(); res(o); }); } catch (e) { res(o); }
+}));
 ipcMain.handle('al:metrics', () => {
   try { return { power: actPsb != null, procs: app.getAppMetrics().map((m) => ({ pid: m.pid, type: m.type, name: m.name || m.serviceName || '', cpu: m.cpu ? m.cpu.percentCPUUsage : 0, wakeups: m.cpu ? m.cpu.idleWakeupsPerSecond : 0 })) }; }
   catch (e) { return { power: false, procs: [] }; }
