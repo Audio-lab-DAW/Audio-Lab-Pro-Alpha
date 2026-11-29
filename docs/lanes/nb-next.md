@@ -13,11 +13,12 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
   + transport follower + mute MON.out + switch (View menu on Mac, palette nb.native, nbToggle, UI.nbNative).
   Checks: engine_project_test.py 13/13 (live == offline), nb_scene_check.py 7/7, nb_electron_check.js 8/8 (Linux).
 
+- 29 Nov run 3, step 2: native-app.yml (dispatch) -> pre-release native-app-1 (run 46299459750 green). 'Test on your
+  Mac' list in docs/backlog-log.md. 'native Mac build ready' is logged when the user hears it play.
+
 ## Next (one or two per run)
-1. Package the Mac app (unsigned, ad hoc): a separate workflow (not desktop.yml: that is the user's app) that builds
-   alengine on macos-latest, puts it in Resources/bin (enginePath looks there), electron-builder --mac zip, ad hoc
-   codesign, a pre-release 'native-app-N'. Then 'Test on your Mac' in docs/backlog-log.md: download, right-click
-   Open (unsigned), View > Play Through the Native Engine, play a song of native instruments, listen.
+1. Read the user's report on native-app-1 (docs/native-mac-picks.md, backlog-log) and fix what it finds; re-run
+   native-app.yml for each new test build.
    Test song: native presets are kick, psyb, acid, drums, analog/saw/square/sub/bass/reese/pad/strings/pluck/keys.
    Fractals has only 3 native instrument tracks (plant, zclap, zsnare, zhat, ztom are not native).
 2. VST3 in the engine (N4: alhost into alengine; "plant" = Phase Plant tracks), 3. export (offline render of the same
