@@ -73,6 +73,12 @@ jobs:
           build/alengine selftest | tee out/selftest.json
           build-asan/alengine selftest | tee out/selftest-asan.json
           python3 -c "import json;[exit(1) for f in ('out/selftest.json','out/selftest-asan.json') if not json.load(open(f))['ok']]"
+      - name: 'The shared DSP toolkit and a song of the native instruments (task NB: does it work, Release and sanitizers)'
+        run: |
+          build/aldspcheck | tee out/dspcheck.json
+          build-asan/aldspcheck > out/dspcheck-asan.json
+          python3 tools/native-lab/song_check.py build/albus out/song > out/song.json || { cat out/song.json; exit 1; }
+          python3 tools/native-lab/song_check.py build-asan/albus out/song-asan > out/song-asan.json || { cat out/song-asan.json; exit 1; }
       - name: The ring under two threads (Release, then sanitizers)
         run: |
           build/alringstress 5 | tee out/ringstress.json
@@ -222,6 +228,11 @@ jobs:
           build/aldoc selftest | tail -1 | tee out/aldoc-selftest.txt
           node tools/native-lab/doc_sync_test.js build/aldoc --steps 300 | tail -8 | tee out/doc-sync.txt
           grep -q '^PASS' out/doc-sync.txt
+      - name: 'The shared DSP toolkit and a song of the native instruments (task NB: does it work)'
+        run: |
+          build/aldspcheck | tee out/dspcheck.json
+          python3 tools/native-lab/song_check.py build/albus out/song > out/song.json || { cat out/song.json; exit 1; }
+          head -c 600 out/song.json
       - name: "The mixer's buses against the references made on Linux (task NB-N3d; the Mac's own references below decide)"
         continue-on-error: true
         run: python3 tools/native-lab/run_bus.py build/albus out/bus-linuxref | tee out/bus-linuxref.txt
@@ -268,7 +279,7 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          { echo "## Native CI (Apple Silicon)"; for f in out/machine.txt out/file.txt out/selftest.json out/ringstress.json out/ringstress-tsan.json out/mix.txt out/mix-macref.txt out/core-compare.txt out/nodes-compare.txt out/bus.txt out/bus-linuxref.txt out/doc-sync.txt out/bridge-unit.txt; do if [ -f "$f" ]; then echo "### $f"; echo '```'; cut -c1-1500 "$f"; echo '```'; fi; done; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "## Native CI (Apple Silicon)"; for f in out/machine.txt out/file.txt out/dspcheck.json out/selftest.json out/ringstress.json out/ringstress-tsan.json out/mix.txt out/mix-macref.txt out/core-compare.txt out/nodes-compare.txt out/bus.txt out/bus-linuxref.txt out/doc-sync.txt out/bridge-unit.txt; do if [ -f "$f" ]; then echo "### $f"; echo '```'; cut -c1-1500 "$f"; echo '```'; fi; done; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

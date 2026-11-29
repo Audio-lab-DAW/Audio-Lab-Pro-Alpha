@@ -101,9 +101,13 @@ target_compile_options(alrender_fused PRIVATE -ffp-contract=fast)
 target_link_libraries(alrender_fused PRIVATE al_jsmath al_fdlibm al_rustfft)
 # ---- the mixer (task NB-N3b): tracks, volume, pan and the master as Chromium computes them, whole quanta, offline --
 # the mixer's buses with the core's devices: groups, sends, returns, delay compensation, the master's chain (task NB-N3d)
+# task NB: the instruments of task NB2 (native/instruments/, its own folder and CMake file) linked into the engine
+add_subdirectory(instruments)
 add_executable(albus engine/mix/albus.cpp engine/core/devices.cpp)
 target_compile_options(albus PRIVATE -ffp-contract=off)
-target_link_libraries(albus PRIVATE al_jsmath al_fdlibm al_rustfft)
+target_link_libraries(albus PRIVATE al_jsmath al_fdlibm al_rustfft al_instruments)
+# the shared DSP toolkit (native/dsp/, task NB, N1): its 'does it work' checks
+add_executable(aldspcheck tests/dsp_check.cpp)
 
 # the project document and its edit protocol (task NB-R7): the state the engine will own
 add_executable(aldoc engine/doc/aldoc.cpp)

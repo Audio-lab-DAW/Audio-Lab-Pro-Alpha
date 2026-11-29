@@ -7737,4 +7737,5 @@ Starred card F18, step FT-F18b, with AE3's X15. **Phase Rotate**, a new effect (
 - Export: the safety limiter is SQTP at -1 dBTP in `postProc` (the old DynamicsCompressor stays for other renderMix callers); only renders above -1 dBTP change (+10.3 dBTP in, -1.02 out, no clipped samples). Report (true peak, overs, clipped samples, what the limiter did) in export-info.txt and one notification (OV_HOOKS.notify).
 - Tests: taskSQ4.py 7/7; lint clean. The Electron smoke test cannot start in this cloud container (it also times out on the unchanged v0.359), so a 20 s Chromium start-and-play with the new style stood in: no page errors.
 - Native (task NB): the `tp4` style and the export limiter are not ported; port SQTP as written. **sound quality complete** (Q16 shaped dither stays for later).
-
+## 29 November 2026: task NB (native engine, run 1 of part 1: the shared toolkit, the instruments in the engine)
+- native/dsp/: the shared DSP toolkit NB2 asked for (filters, ladder, PolyBLEP, halfband 2x, smoothers, envelopes, saturation, delay line); 38 checks green. NB2's al_instruments linked into albus with latency compensation; a five-instrument song renders clean and deterministic (Release and ASan). Both in native-ci. Next: the missing X1 effects (filter, echo delay, ducker, utility).

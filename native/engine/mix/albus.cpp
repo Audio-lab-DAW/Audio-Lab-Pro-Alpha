@@ -5,6 +5,10 @@
 //    "nodes":[{"id":"a","kind":"audio","in":"in_st_a.wav","vol":0.7,"pan":-0.4,"fx":[{"type":"chorus","p":{...}}],"delay":0}, ...],
 //    "inputs":{"g":[{"from":"a"},{"from":"b"}], "r":[{"from":"a","send":0.5}], "@master":[{"from":"g"},{"from":"r"}]},
 //    "order":{"@master":[2,0,1]}}                       (order: optional, the summing order of a bus's inputs)
+// An instrument track (task NB, the instruments of task NB2): "inst" is the track's instrument object from the
+// project as it is (t.inst, its "preset" picks the instrument) and "clips" the app's MIDI clips, in beats:
+//    {"id":"bass","kind":"midi","inst":{"preset":"psyb","cut":900},"clips":[{"s":0,"l":4,"off":0,"notes":[{"p":40,"s":0.25,"l":0.2,"v":0.9}]}]}
+//    a note plays when off <= n.s < off + l, at clip.s + n.s - off; muted notes (m) do not. The scene's "bpm" times them.
 // Device settings ("p") are the ones the page posts to the worklet. Paths are relative to the scene's folder.
 //   albus scene.json out.wav [--reps N] [--order bus=2,0,1]
 #include "../../common/json.h"
@@ -48,6 +52,26 @@ static bool load(const std::string& path, BusGraph& g, size_t& frames, std::vect
             size_t m = w.frames(); b.srcL.resize(m); b.srcR.resize(m);
             for (size_t i = 0; i < m; i++) { b.srcL[i] = w.data[i * w.ch]; b.srcR[i] = w.ch > 1 ? w.data[i * w.ch + 1] : b.srcL[i]; }
             b.hasSrc = true; b.srcMono = w.ch == 1;
+        }
+        if (n["inst"].t == JValue::Object) {     // made and set here, off the audio thread (setJson renders the Kick's hits)
+            const std::string preset = n["inst"]["preset"].str();
+            b.inst = inst::makeInstrument(preset);
+            if (!b.inst) { err = "no native instrument for the preset '" + preset + "' (track " + b.id + ")"; return false; }
+            b.inst->prepare(g.sr); b.inst->setTempo(g.ctx.bpm); b.inst->setJson(n["inst"]);
+            const double fpb = g.sr * 60.0 / (g.ctx.bpm > 1 ? g.ctx.bpm : 120);   // frames per beat
+            for (auto& c : n["clips"].a) {
+                const double cs = c["s"].num(0), cl = c["l"].num(1e9), off = c["off"].num(0);
+                for (auto& nt : c["notes"].a) {
+                    if (nt["m"].t == JValue::Bool && nt["m"].b) continue;
+                    const double ns = nt["s"].num(0), nl = std::max(1e-3, nt["l"].num(0.25));
+                    if (ns < off || ns >= off + cl) continue;
+                    const double endBeat = std::min(cs + ns - off + nl, cs + cl);   // cut at the clip's end
+                    NoteEv on; on.frame = std::lround((cs + ns - off) * fpb); on.on = 1; on.pitch = (int)nt["p"].num(60); on.vel = nt["v"].num(0.8);
+                    NoteEv offE = on; offE.on = 0; offE.frame = std::max(on.frame + 1, std::lround(endBeat * fpb));
+                    on.len = offE.frame - on.frame;
+                    b.notes.push_back(on); b.notes.push_back(offE);
+                }
+            }
         }
         if (!chainOf(n["fx"], b.chain)) return false;
         g.nodes.push_back(std::move(b));

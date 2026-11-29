@@ -18,6 +18,8 @@
 #pragma once
 #include "../../dsp/al_mix.h"
 #include "../core/graph.h"
+#include "../../instruments/instrument.h"   // task NB2's instruments, linked as the object library al_instruments
+#include <algorithm>
 #include <functional>
 #include <map>
 #include <memory>
@@ -25,6 +27,9 @@
 #include <vector>
 
 namespace al {
+
+// a note for a track's instrument, in frames from the start of the render (task NB: the instruments in the engine)
+struct NoteEv { long frame = 0; int on = 1; int pitch = 60; double vel = 0.8; long len = -1; };
 
 struct BusConn { int from = -1; bool send = false; float level = 1; };   // a node's pan, directly or through a send gain
 
@@ -36,6 +41,10 @@ struct BusNode {
     std::vector<float> dlL, dlR; size_t dlPos = 0;
     float vol = 1, pan = 0;
     std::vector<BusConn> in;                 // the connections into this node's input, in summing order
+    // an instrument track (task NB): the instrument makes the source; its notes, sorted (offs before ons on one frame)
+    std::unique_ptr<inst::Instrument> inst;
+    std::vector<NoteEv> notes; size_t notePos = 0;
+    int userDelay = -1;                      // the delay the scene asked for; prepare() adds the instruments' alignment
     // this quantum's output (after the pan): always stereo
     std::vector<float> oL, oR;
 };
@@ -66,6 +75,17 @@ struct BusGraph {
         };
         for (auto& c : masterIn) if (!visit(c.from)) return false;
         for (size_t i = 0; i < nodes.size(); i++) if (!visit((int)i)) return false;   // nodes that reach nothing still run (their devices keep time)
+        // delay compensation for the instruments' own latency (oversampled ones report it): every source is held back
+        // to the latest one, so the tracks stay in time with each other
+        int maxLat = 0;
+        for (auto& n : nodes) if (n.inst) maxLat = std::max(maxLat, n.inst->latency());
+        for (auto& n : nodes) {
+            if (n.userDelay < 0) n.userDelay = n.delay;
+            const bool source = n.inst || n.hasSrc;
+            n.delay = n.userDelay + (source ? maxLat - (n.inst ? n.inst->latency() : 0) : 0);
+            n.notePos = 0;
+            std::stable_sort(n.notes.begin(), n.notes.end(), [](const NoteEv& a, const NoteEv& b) { return a.frame != b.frame ? a.frame < b.frame : a.on < b.on; });
+        }
         for (auto& n : nodes) { n.oL.assign(quantum, 0); n.oR.assign(quantum, 0); if (n.delay > 0) { n.dlL.assign(n.delay, 0); n.dlR.assign(n.delay, 0); n.dlPos = 0; } }
         return true;
     }
@@ -102,7 +122,15 @@ struct BusGraph {
             for (int ni : topo) {
                 BusNode& nd = nodes[ni];
                 bool mono;
-                if (nd.hasSrc) {                 // a buffer straight into the track's input: one connection, passed on as it is
+                if (nd.inst) {                   // an instrument: this quantum's notes at their frames, then its block
+                    while (nd.notePos < nd.notes.size() && nd.notes[nd.notePos].frame < (long)(pos + Q)) {
+                        const NoteEv& e = nd.notes[nd.notePos++];
+                        const int off = (int)std::max(0L, e.frame - (long)pos);
+                        if (e.on) nd.inst->noteOn(off, e.pitch, e.vel, e.len); else nd.inst->noteOff(off, e.pitch);
+                    }
+                    nd.inst->process(L.data(), R.data(), Q);
+                    mono = false;
+                } else if (nd.hasSrc) {                 // a buffer straight into the track's input: one connection, passed on as it is
                     for (int i = 0; i < Q; i++) { size_t k = pos + i; L[i] = k < nd.srcL.size() ? nd.srcL[k] : 0.f; R[i] = nd.srcMono ? L[i] : (k < nd.srcR.size() ? nd.srcR[k] : 0.f); }
                     mono = nd.srcMono;
                 } else { bool none; mono = sumInputs(nd.in, L.data(), R.data(), sL.data(), sR.data(), Q, none); }
