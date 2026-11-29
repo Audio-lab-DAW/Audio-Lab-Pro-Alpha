@@ -7762,3 +7762,6 @@ Starred card F18, step FT-F18b, with AE3's X15. **Phase Rotate**, a new effect (
 ## 29 November 2026, v0.364: IN-X17 band listen on any spectrum (task IN, lane E)
 - Alt+drag on any spectrum drawn by `INS.spec` (Spectrum device, overlay, Visualizer, Analyzer) plays only that band of the master through the monitor (`MX_HOOKS.bandFilter`, LR 24 dB/oct); Alt+click = 1/3 octave; Esc or Alt+click inside ends it. The band is shaded on every spectrum. Analysers and exports sit before the filter, untouched. Block `INB` before `askChoice`, edit script `tools/design-lab/in/in_x17.py`, test `taskIN_X17.py` 8 of 8, lint clean. Lanes F/K: nothing to do.
 - **instruments complete** (lane E has nothing left).
+
+## 29 November 2026, v0.365: task OV4 (lane F, overlays): choice and text dialogs get a Tab trap, focus return and key hints
+- N1 (windows reachable, v0.355/356) and N2 (bell next to Help, v0.355) were already released; skipped. `askChoice` and `askText` now trap Tab inside, return focus to the opener on close, and show "Esc cancel · ↵ default" (`ovOpenerSave/Back`, `.ovkh`). Not yet: sheet look, read-outs, "Keep working" (next with OV5 part b). Edit script `tools/design-lab/ov/ov4.py`. lint clean, smoke clean.

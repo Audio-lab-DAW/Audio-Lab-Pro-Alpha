@@ -548,7 +548,7 @@ body.tut #tuth{border:2px solid #4cc9f0!important;background:rgba(76,201,240,.08
 #busyPill{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483000;padding:7px 14px 7px 8px;border-radius:999px;background:rgba(16,18,25,.96);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.5)}#busyPill[hidden]{display:none}
 #arr.onph,#arr.onph *{cursor:ew-resize!important}
 /* windows opened from Settings sit above Settings; dialogs, menus, toasts and tips sit above everything */
-.fwin.ovs{z-index:9750!important}#cdlg,#dlg,#cdlg.modal{z-index:2147480000!important}#ctxm{z-index:2147480500!important}#toast{z-index:2147481000!important}#tip{z-index:2147482000!important}
+.fwin.ovs{z-index:9750!important}#cdlg,#dlg,#cdlg.modal{z-index:2147480000!important}.ovkh{font:10px/1 var(--mono,ui-monospace,monospace);opacity:.55;letter-spacing:.04em;align-self:center}.cdk{text-align:center;margin-top:8px}#ctxm{z-index:2147480500!important}#toast{z-index:2147481000!important}#tip{z-index:2147482000!important}
 #findDev{flex:none!important;width:auto!important;min-width:0!important;max-width:none!important;height:34px!important;padding:0 16px 0 12px!important;overflow:visible!important;text-overflow:clip!important;font-size:var(--fs2)!important;line-height:17.5px!important}
 #bCap .cpi{width:19px!important;height:19px!important}#bKbd .kbi{width:20px!important;height:20px!important}#bCap .cpd{width:4px!important;height:4px!important;right:4px!important;top:4px!important}
 /* transport: one calm, consistent surface for the readouts (positions, tempo, clock, mixer, peak, loudness) */
@@ -4008,7 +4008,7 @@ var SPLBG=(function(){var W=window,D=document,PI=Math.PI,TAU=PI*2,S=null,
 <div id="dlg" class="modal" hidden><div class="sheet lg" role="dialog"><form id="dlgF">
   <div class="sh"><b id="dlgT">Rename</b></div>
   <input id="dlgI" maxlength="40" autocomplete="off">
-  <div class="sf"><span></span><button type="button" id="dlgC">Cancel</button><button class="pri">OK</button></div>
+  <div class="sf"><span class="ovkh">Esc cancel · ↵ OK</span><button type="button" id="dlgC">Cancel</button><button class="pri">OK</button></div>
 </form></div></div>
 <div id="cdlg" class="modal" hidden><div class="sheet lg cdw" role="alertdialog" aria-modal="true" aria-labelledby="cdT"><div class="cdi" id="cdI"></div><b id="cdT"></b><p id="cdP"></p><div class="cdb" id="cdB"></div></div></div>
 <div id="set" class="modal" hidden><div class="sheet lg setw" role="dialog" aria-label="Settings">
@@ -6146,8 +6146,12 @@ ctxm.addEventListener('contextmenu',e=>e.preventDefault());
 let LMCL=0;document.addEventListener('pointerdown',e=>{if(!ctxm.hidden&&!ctxm.contains(e.target)){if(e.target.closest&&e.target.closest('[data-a="lanes"]'))LMCL=performance.now();closeMenu()}if(ctx&&ctx.state==='suspended')ctx.resume()},true);
 window.addEventListener('blur',closeMenu);
 let dlgRes=null;
-function askText(title,val){return new Promise(res=>{dlgRes=res;$('#dlgT').textContent=title;$('#dlgI').value=val||'';$('#dlg').hidden=false;setTimeout(()=>{$('#dlgI').focus();$('#dlgI').select()},20)})}
-const dlgClose=v=>{$('#dlg').hidden=true;if(dlgRes){dlgRes(v);dlgRes=null}};
+let ovOpen=null;
+function ovOpenerSave(){const a=document.activeElement;ovOpen=a&&a!==document.body?a:null}
+function ovOpenerBack(){const a=ovOpen;ovOpen=null;if(a&&a.isConnected&&a.focus)try{a.focus({preventScroll:true})}catch(e){}}
+addEventListener('keydown',e=>{if(e.key!=='Tab')return;const m=[$('#cdlg'),$('#dlg')].find(x=>x&&!x.hidden);if(!m)return;const f=[...m.querySelectorAll('button,input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&x.offsetParent!==null);if(!f.length)return;const i=f.indexOf(document.activeElement);if(i<0||(e.shiftKey&&i===0)||(!e.shiftKey&&i===f.length-1)){e.preventDefault();f[e.shiftKey?f.length-1:0].focus()}},true);
+function askText(title,val){return new Promise(res=>{ovOpenerSave();dlgRes=res;$('#dlgT').textContent=title;$('#dlgI').value=val||'';$('#dlg').hidden=false;setTimeout(()=>{$('#dlgI').focus();$('#dlgI').select()},20)})}
+const dlgClose=v=>{$('#dlg').hidden=true;if(dlgRes){dlgRes(v);dlgRes=null}ovOpenerBack()};
 $('#dlgF').onsubmit=e=>{e.preventDefault();dlgClose($('#dlgI').value.trim())};
 $('#dlgC').onclick=()=>dlgClose(null);
 let ib={track:null,idx:0,sel:null};
@@ -7667,7 +7671,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.364',BUILD='29 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.365',BUILD='29 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -31346,9 +31350,9 @@ function inbWrap(){if(typeof INS!=='object'||typeof INS.spec!=='function'||INB.w
       if(x1>x0){g.save();g.fillStyle='rgba(62,207,142,.14)';g.fillRect(x0,r.gy,x1-x0,r.gh);g.strokeStyle='rgba(62,207,142,.8)';g.lineWidth=1;g.beginPath();g.moveTo(Math.round(x0)+.5,r.gy);g.lineTo(Math.round(x0)+.5,r.gy+r.gh);g.moveTo(Math.round(x1)+.5,r.gy);g.lineTo(Math.round(x1)+.5,r.gy+r.gh);g.stroke();
         if(r.gw>200){g.font='7px '+INS.look().mono;g.fillStyle='#3ecf8e';g.textAlign='left';g.textBaseline='top';g.fillText('LISTEN '+Math.round(INB.lo)+'-'+Math.round(INB.hi)+' Hz',Math.min(x0+3,r.gx+r.gw-90),r.gy+2)}g.restore()}}else if(INB.on&&INB.ctx!==ctx){INB.on=false}}}catch(e){if(!INB.err){INB.err=1;console.warn('band listen',e)}}return r};INB.wrapped=true;return true}
 if(!inbWrap()){const iv=setInterval(()=>{if(inbWrap())clearInterval(iv)},400)}
-function askChoice(title,text,btns,icon){return new Promise(res=>{const m=$('#cdlg');$('#cdT').textContent=title;$('#cdP').textContent=text;$('#cdI').innerHTML=icon||'';$('#cdI').hidden=!icon;$('#cdI').classList.toggle('del',/M4 7h16/.test(icon||''));
-  $('#cdB').innerHTML=btns.map((b,i)=>`<button data-i="${i}" class="${b.cls||''}">${esc(b.label)}</button>`).join('');m.hidden=false;
-  const done=v=>{m.hidden=true;m.onclick=null;document.removeEventListener('keydown',kd,true);res(v)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null)}};document.addEventListener('keydown',kd,true);
+function askChoice(title,text,btns,icon){return new Promise(res=>{ovOpenerSave();const m=$('#cdlg');$('#cdT').textContent=title;$('#cdP').textContent=text;$('#cdI').innerHTML=icon||'';$('#cdI').hidden=!icon;$('#cdI').classList.toggle('del',/M4 7h16/.test(icon||''));
+  $('#cdB').innerHTML=btns.map((b,i)=>`<button data-i="${i}" class="${b.cls||''}">${esc(b.label)}</button>`).join('');m.hidden=false;if(!m.querySelector('.ovkh'))$('#cdB').insertAdjacentHTML('afterend','<div class="ovkh cdk"></div>');m.querySelector('.cdk').textContent='Esc cancel · ↵ '+((btns.find(b=>/pri/.test(b.cls||''))||btns[0]).label);
+  const done=v=>{m.hidden=true;ovOpenerBack();m.onclick=null;document.removeEventListener('keydown',kd,true);res(v)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null)}};document.addEventListener('keydown',kd,true);
   m.onclick=e=>{const b=e.target.closest('[data-i]');if(b)done(btns[+b.dataset.i].v);else if(e.target===m)done(null)};setTimeout(()=>{const f=$('#cdB').querySelector('.pri')||$('#cdB button');f&&f.focus()},20)})}
 const ICSAVE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg>',ICDEL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg>';
 function savedList(){try{return JSON.parse(localStorage.getItem('audiolab-saved'))||[]}catch(e){return[]}}

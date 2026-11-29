@@ -4,8 +4,10 @@ Plan: docs/design-round-5-overlays.md section 5, picks `R2 D3 T3 N1 X1 K1`; late
 OV1 v0.256, OV2a/b v0.278/286, OV8 v0.300, OV6a/b v0.316/319, S16 v0.347 (motion tokens), OV3 (done by lane H's wrapper, nothing to build), E20 for overlays (CSS media query + `ovStill`).
 ## Done later
 N1 window reach and N2 bell in the top bar: v0.355 (ov_n12.py).
+## Done later
+OV4 part a v0.365: Tab trap, focus return, key hints on askChoice/askText (ov4.py).
 ## Next (one per daily run; two if small)
-- OV4: askChoice, askText and the stem, Export, Bounce and Audio to MIDI dialogs become D3 sheets (Tab trap, focus return, key hints, orbit-loader read-outs, "Keep working" sends a job to notify).
+- OV4 part b: stem, Export, Bounce, Audio to MIDI dialogs the same way; read-outs; "Keep working" sends a job to notify.
 - OV5 part b: move `updCard`, `liteNotice`, job progress, `SG_HOOKS.card` (as `node`) and lane B's `#st11Note` onto `notify` (part a v0.348 done: `notify`, stack, bell, `toast` routed).
 - (old text) OV5: `notify({kind,text,action,keep})` replaces `toast`, `updCard`, `liteNotice`, job progress; stack of 3 (`LOOK.ov.cards`), drain 6 s paused on hover, log behind a bell, "Do not show again". Put `SG_HOOKS.card(job)` strips in the card; `#st11Note` (lane B) moves there.
 - OV7: drop targets and caliper (X1) on arrangement, mixer reference slot, device racks, keyboard alternative.
