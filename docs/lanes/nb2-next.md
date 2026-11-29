@@ -11,7 +11,8 @@ Owns: native/instruments/ and its tests, .github/workflows/native-instruments.ym
 - instrument.h: noteOn(off, pitch, vel, lenFrames = -1) (a clip note's length; Psy Bass gates from it, a live note
   is gated when let go) and latency() (20 frames for Psy Bass and Acid).
 - inst_check: sound, finite, ends, live (no lengths), same bits at 37/128/512 and twice, every main knob, CPU, JSON.
-  Linux green (gcc, clang, ASan+UBSan). All five work.
+  Linux green (gcc, clang, ASan+UBSan); Mac arm64 green (run 46241928364).
+- **native instruments ready** (29 Nov 2026): all five work; NB2 stops here.
 
 ## Next week (N9)
 - Psy Bass roll pattern (pon, pat, poc, pdv) and accent steps; the Drum kit's notes outside 36..51 (GM fallback).

@@ -792,4 +792,4 @@ hit kept), **Drum kit** (16 pads, every pad type), **Analog** (the basic synth p
 CPU under 0.5 % of a core). **29 Nov: Psy Bass** (2x with a halfband, 24 dB ladder or 12 dB SVF, gate to the 16ths
 from the note's length; the roll pattern next week) and **Acid** (two low passes, accent, slide, drive, 2x) work too,
 so all five pass; notes may carry their length (`noteOn(off, pitch, vel, len)`) and `latency()` reports 20 frames
-for the two oversampled ones. Licences: no third-party code (textbook methods, written fresh).
+for the two oversampled ones. Green on Linux and Apple Silicon (run 46241928364): **native instruments ready**. Licences: no third-party code (textbook methods, written fresh).
