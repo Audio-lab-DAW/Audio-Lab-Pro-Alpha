@@ -7401,7 +7401,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.353',BUILD='29 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.354',BUILD='29 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -30711,6 +30711,24 @@ function mxDplAbout(){return'<div class="mxab" id="mxAbout"><div class="mxabH">'
 /* hooks: lane E's meters or lane I's title strip may show the live number */
 window.MX_HOOKS=window.MX_HOOKS||{};MX_HOOKS.dpl={on:t=>mxDplOn(t),lat:t=>mxDplLat(t),name:MXDPL.name,tag:MXDPL.tag};
 /* ===== end of task MX-5 ===== */
+/* ---------- task UV-3b (lane O, view engine; the user's UX1 pick S11): every pointer point for freehand drawing ----------
+   A fast stroke delivers one pointermove per frame, but the browser keeps every point the mouse or pen reported in between
+   (getCoalescedEvents). For the piano roll's freehand kinds (paint, erase, mute, velocity and CC drawing) the in-between points are
+   handed, oldest first, to lane A's own pointermove handler before the frame's last point, so a quick stroke paints every step,
+   erases every note it crosses and draws the CC curve it really made. One drawing per frame as before (the handler only sets dirty).
+   Predicted points (getPredictedEvents) never touch a committed result: UV_HOOKS.ahead(e) gives the point the pointer is heading
+   to, for a lane that draws a drag ghost (lanes A and F). Off with UVC.on=false. */
+const UVC={on:true,max:24,rep:false,kinds:{paint:1,erase:1,mute:1,vel:1,cc:1},n:{ev:0,pts:0}};
+function uvCoal(e){try{const a=e.getCoalescedEvents&&e.getCoalescedEvents();return a&&a.length?a:[e]}catch(err){return[e]}}
+function uvAhead(e){if(!e)return null;try{const a=e.getPredictedEvents&&e.getPredictedEvents();if(a&&a.length){const q=a[a.length-1];return{clientX:q.clientX,clientY:q.clientY,predicted:true}}}catch(err){}return{clientX:e.clientX,clientY:e.clientY,predicted:false}}
+prc.addEventListener('pointermove',e=>{if(UVC.rep||!UVC.on||!pd||!UVC.kinds[pd.k])return;const a=uvCoal(e);if(a.length<2)return;
+  const from=Math.max(0,a.length-1-UVC.max);UVC.rep=true;UVC.n.ev++;
+  try{for(let i=from;i<a.length-1;i++){const q=a[i];if(!pd||!UVC.kinds[pd.k])break;if(q.clientX===e.clientX&&q.clientY===e.clientY)continue;UVC.n.pts++;
+    prc.dispatchEvent(new PointerEvent('pointermove',{clientX:q.clientX,clientY:q.clientY,screenX:q.screenX,screenY:q.screenY,buttons:e.buttons,button:-1,
+      altKey:e.altKey,shiftKey:e.shiftKey,ctrlKey:e.ctrlKey,metaKey:e.metaKey,pointerId:e.pointerId,pointerType:e.pointerType,isPrimary:e.isPrimary,pressure:q.pressure,bubbles:false,cancelable:true}))}}
+  catch(err){}finally{UVC.rep=false}},true);
+UV_HOOKS.ahead=uvAhead;UV_HOOKS.replaying=()=>UVC.rep;
+/* ===== end of lane O UV-3b ===== */
 function askChoice(title,text,btns,icon){return new Promise(res=>{const m=$('#cdlg');$('#cdT').textContent=title;$('#cdP').textContent=text;$('#cdI').innerHTML=icon||'';$('#cdI').hidden=!icon;$('#cdI').classList.toggle('del',/M4 7h16/.test(icon||''));
   $('#cdB').innerHTML=btns.map((b,i)=>`<button data-i="${i}" class="${b.cls||''}">${esc(b.label)}</button>`).join('');m.hidden=false;
   const done=v=>{m.hidden=true;m.onclick=null;document.removeEventListener('keydown',kd,true);res(v)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null)}};document.addEventListener('keydown',kd,true);

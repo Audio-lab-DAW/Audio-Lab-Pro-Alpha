@@ -10,7 +10,7 @@ Source: the user's UX1 picks (27 Nov 2026, 22:02 Brussels), `docs/research-ux-sp
 |---|---|---|---|
 | UV-1 | S9, S13, E19 | Direct trackpad: a pinch and a trackpad scroll with a zoom key applied in the frame they arrive in; only notched mouse wheels eased, tau 15 ms (was 40); Speed and Anchor kept. Zoom without page layout: the header keeps its layout during a zoom, rows moved by transforms (each row its own layer), clip pictures scaled from their cache; laid out and drawn once at rest. Calmer Follow page turns. Frame test pinch against scroll. | built and tested, **done** (v0.314) |
 | UV-2 | S14 | (a) Tiled arrangement, (b) the glass engine reads the tiles. Tiled arrangement: the arrangement picture kept in tiles (track rows by a fixed time span); scrolling draws only the new strip, an edit only the touched tiles; the glass engine reads the tiles (see `docs/glass-engine-plan.md` §3.11, the GS3 strip-shift experiment). The tiles cache what lane A's drawers draw and never change it: a version counter (`UV_HOOKS.bump()` for lane A, plus a signature of the drawing inputs) drops old tiles on any drawing change. Pixel test at rest against the untiled drawing; frame tables for scroll, pinch and an edit while scrolled. | part a built and tested (taskUV_2.py 66/66, gate --quick passed), **done** (v0.341); part b next |
-| UV-3 | S10, S11 | Grab and fling with the middle button and on the overview (0.998 per ms glide, rubber band at the ends, stopped by any touch, none with reduced motion); coalesced points (`getCoalescedEvents`) for freehand drawing (automation pencil, piano roll paint); a predicted point (`getPredictedEvents`) for drag ghosts only (never for the committed result). After UV-3: "view engine complete". | **part a done** (v0.344: S10 fling, no rubber band); part b (S11) next |
+| UV-3 | S10, S11 | Grab and fling with the middle button and on the overview (0.998 per ms glide, rubber band at the ends, stopped by any touch, none with reduced motion); coalesced points (`getCoalescedEvents`) for freehand drawing (automation pencil, piano roll paint); a predicted point (`getPredictedEvents`) for drag ghosts only (never for the committed result). After UV-3: "view engine complete". | **done** (v0.344 S10 fling; v0.354 S11 coalesced and predicted points) |
 
 ## UV-1: what changed in the code
 
@@ -47,6 +47,13 @@ The plan assumed the glass engine reduces the whole arrangement canvas (`upload(
 - Left out: the rubber band at the ends (`clampV` already allows 40 % of a view before the start; an overshoot past `clampV` would need lane A's drawing of negative time).
 - Hooks: `UV_HOOKS.flinging()`, `UV_HOOKS.stopFling()`. Test `tools/ui-tests/taskUV_3.py` (13 checks, real mouse input).
 
+
+## UV-3 part b: what changed in the code (v0.354)
+
+- One capture-phase `pointermove` listener on `prc` (block before `askChoice`; lane A's handler is not edited). While `pd.k` is paint, erase, mute, vel or cc, the event's `getCoalescedEvents()` points (at most 24, oldest first, the last one skipped because the real event follows) are dispatched to `prc` as non-bubbling pointermoves, so lane A's own handler sees each one. `UVC.rep` guards against re-entry.
+- The arrangement has no freehand pencil (automation points are placed and dragged one by one), so nothing to do there; lane C's step sequencer lanes are cells, not strokes.
+- Predicted points: `UV_HOOKS.ahead(e)` returns the last `getPredictedEvents()` point (or the event's own); for drag ghosts only (lanes A, F), never for what is committed. `UV_HOOKS.replaying()`.
+- Test `tools/ui-tests/taskUV_4.py` (synthetic coalesced points after a real mouse press).
 
 ## Measurements
 

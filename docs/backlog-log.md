@@ -7700,3 +7700,10 @@ Starred card F18, step FT-F18b, with AE3's X15. **Phase Rotate**, a new effect (
 - Tracks nobody plays are rendered offline 32 beats at a time, a few bars ahead of the playhead (the exporter's per-track build, pre-roll on the song's 128-sample block grid, 64 beats for Plant and delays), and played as buffers into their fader; hand-over at one sample, then the live path sleeps. A change to a rendered track gives it back to live at the next unscheduled beat and it is refilled. `UI.ltRa` (off by default, read at Play; not in a loop), `LT_HOOKS.renderAhead(on)`.
 - Fractals Peak (tools/ui-tests/taskLT_5a.py, 8/8): 9 of 25 tracks rendered ahead and asleep live; live load 0.31 to 0.25 in two runs, unchanged (0.31) in a third, dropouts 0 to 0 (3 once): one track set is too small to show it, the x4 proof is LT-5c. Seams exact (below -130 dB) without delays, -52 to -59 dB with a Tape delay. Only measured instruments and devices (LTRA_OK, LTRA_FX); kits, SFX, reverbs and LFO devices stay live. Exports the same (Fractals Kick fb577dd5202b, Bass 392ec52590c7). Lint and smoke clean.
 - Left: LT-5b (loop, automation, longer delay pre-roll, more devices), LT-5c (256 MB budget, Settings row, x4 proof).
+
+## 29 November 2026, v0.354: task UV-3b, coalesced and predicted points (lane O, pick S11); view engine complete
+
+- A fast stroke in the piano roll (paint, erase, mute, velocity, CC) now uses every point the mouse reported between frames, through lane A's own handler (capture listener, no other lane's code edited).
+- `UV_HOOKS.ahead(e)`: the predicted pointer point for drag ghosts; lanes A and F may adopt it for their ghosts (never for committed results).
+- Edit script `tools/design-lab/uv/uv_4.py`, test `taskUV_4.py`, lint clean, quick smoke clean.
+- view engine complete

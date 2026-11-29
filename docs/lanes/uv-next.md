@@ -8,9 +8,11 @@ Plan: docs/view-build.md (status table at the top). Research: docs/research-ux-s
 - UV-2b: closed without code (the glass engine reads the track rows as a scene, not a canvas copy).
 - UV-3a v0.344: S10 grab and fling (`UVF`, `uvFling`, `uvFlMove`, `uvFlStop`; middle button on `arr` and `#ovwL`, plus the existing `ad.k==='pan'` and overview drags). Hooks `UV_HOOKS.flinging()`, `UV_HOOKS.stopFling()`. No rubber band.
 
+- UV-3b v0.354: S11 coalesced points in the piano roll's freehand kinds (paint, erase, mute, vel, cc) through a capture listener on `prc` (`UVC`, `uvCoal`); `uvAhead`. Hooks `UV_HOOKS.ahead(e)` (predicted point for drag ghosts, lanes A and F), `UV_HOOKS.replaying()`. Test taskUV_4.py 9/9.
+
 ## Next
-- UV-3b (S11): coalesced points (`getCoalescedEvents`) for freehand drawing (automation pencil, piano roll paint); a predicted point (`getPredictedEvents`) for drag ghosts only, never the committed result. Wrap the handlers or add a small hook; the drawers are lane A's (piano roll) and lane C's (pencil): check who owns each handler first.
-- Then log 'view engine complete' (docs/backlog-log.md) and stop.
+- Nothing: **view engine complete** (logged 29 Nov). If the task fires again, check main for anything of lane O not released and stop.
+- Open for other lanes: lane A or F may place drag ghosts with `UV_HOOKS.ahead(e)`.
 
 ## Rules for this lane
 - Edit scripts tools/design-lab/uv/uv_<n>.py (asserted anchors, block before `function askChoice(title,text,btns,icon){`); release docs release_<n>.py; `bash tools/design-lab/uv/release.sh <n>` on a fresh main (applies, bumps VERSION, syncs the dev manifest, writes docs, lints).
