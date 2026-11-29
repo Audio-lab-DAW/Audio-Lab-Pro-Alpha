@@ -97,7 +97,7 @@ with sync_playwright() as p:
     ok(SRC.count('/* ===== task MX-3 (lane K') == 1 and SRC.count('/* ===== task MX-2 (lane K') == 1, 'MX-2 and MX-3 are in, once each')
     # ---- Fractals: the newest backlog references ----
     ids = J(R, "Object.fromEntries(S.tracks.map(t=>[t.name,t.id]))"); R("S.master=-10;changed(true);syncGraph();0")
-    for nm, (hh, ref) in {'Kick': ('fb577dd5202b', -19.05560), 'Bass': ('392ec52590c7', -35.48685)}.items():
+    for nm, (hh, ref) in {'Kick': ('573f42d6cc92', -18.41741), 'Bass': ('b6a17334f5fb', -34.89536)}.items():
         x = render(pg, 64, 96, ids[nm], 44100); lv = db(float(np.sqrt(np.mean(x.astype(np.float64) ** 2))))
         ok(abs(lv - ref) < 0.002 and hsh(x) == hh, 'Fractals %s unchanged: %.5f dB %s (reference %.5f %s)' % (nm, lv, hsh(x), ref, hh))
     ok(J(R, "S.tracks.every(t=>(t.fx||[]).every(f=>!f.p||!f.p.sc))"), 'Fractals has no sidechain set (nothing new in old projects)')
@@ -121,7 +121,7 @@ with sync_playwright() as p:
     ok(abs(w(a0) - w(a1)) < .5, 'keyed from a copy of itself, the Compressor matches the browser\'s compressor on a steady tone within 0.5 dB (%.2f against %.2f dB)' % (w(a1), w(a0)))
     R("mxScSet(M3.bass.fx[0],null);syncGraph();0"); a2 = render(pg, 0, 5, None, 48000)
     ok(hsh(a2) == h0, 'a Compressor without a source renders bit-identically (%s, %s after a source was set and removed)' % (h0, hsh(a2)))
-    ok(J(R, "(X=>!X.mxK&&X.k instanceof DynamicsCompressorNode)(NODES.get(M3.bass.id).fxm.get(M3.bass.fx[0].id))"), 'live: the device is the browser\'s compressor again once the source is removed')
+    ok(J(R, "(X=>!X.mxK&&!X.key&&!!X.sndC)(NODES.get(M3.bass.id).fxm.get(M3.bass.fx[0].id))"), 'live: the device is the browser\'s compressor again once the source is removed (v0.367: Compressor v2, no key connected)')
     # tap points line up with the plan: a Limiter on the kick, key before or after it (the ducking measured against the same scene with a silent kick)
     R("M3.kick.fx=[(()=>{const f=mkFx('limit');f.p.look=5;return f})()];M3.bass.fx=[(()=>{%s})()];M3.bass.fx[0].p.sc={src:M3.kick.id,tap:'fx'};changed(true);syncGraph();0" % COMP)
     def onset(tap_js):

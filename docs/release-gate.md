@@ -87,7 +87,7 @@ python3 tools/release-gate/promote.py --results DIR --no-promote   # merge part 
 
 **e) Sound**
 - `tools/engine-tests/export_same.py` runs on both builds.
-- The Fractals Kick and Bass must be −19.05560 dB (fb577dd5202b) and −35.48685 dB (392ec52590c7) with the master at −10 dB.
+- The Fractals Kick and Bass must be −18.41741 dB (573f42d6cc92) and −34.89536 dB (b6a17334f5fb) with the master at −10 dB.
 - Each build renders twice. A line that differs between two renders of the same build is not repeatable, so it is listed and not compared. On 27 Nov 2026 that was Plant, Sampler, Sampler grains and Drum kit, which move by up to 1 dB from run to run on one build because their randomness runs free. The Fractals lines must always be repeatable.
 - Every repeatable export line must be bit-identical to the reference build. A release that changes a sound on purpose names that line in `audio-changes.json` with its version and reason.
 

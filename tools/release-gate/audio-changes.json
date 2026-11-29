@@ -1,1 +1,6 @@
-{}
+{
+ "Fractals Kick master -10 dB": "v0.367, task SND-2: Compressor v2 (Giannoulis soft knee, decoupled detector) replaces the browser compressor; the Fractals Kick and Bass go through it",
+ "Fractals Bass master -10 dB": "v0.367, task SND-2: Compressor v2 (Giannoulis soft knee, decoupled detector) replaces the browser compressor; the Fractals Kick and Bass go through it",
+ "Fractals Kick master put back to 0 dB": "v0.367, task SND-2: Compressor v2 (Giannoulis soft knee, decoupled detector) replaces the browser compressor; the Fractals Kick and Bass go through it",
+ "Fractals Bass master put back to 0 dB": "v0.367, task SND-2: Compressor v2 (Giannoulis soft knee, decoupled detector) replaces the browser compressor; the Fractals Kick and Bass go through it"
+}

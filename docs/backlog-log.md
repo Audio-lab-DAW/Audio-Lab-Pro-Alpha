@@ -7771,3 +7771,8 @@ Starred card F18, step FT-F18b, with AE3's X15. **Phase Rotate**, a new effect (
 
 ## 29 November 2026: task DV-6 (lane I, v0.366)
 Sub bass, Square bass, Reese bass join the basic instruments dock (closed start when added, two-row dock, On the picture); Sub, Growl, Acid, Fractal, Drum kit, Percussion keep the rail open by the rule (DVIRULE). Lint clean; basic-dock UI test extended to 9 instruments 80/81 (the one miss is the test counting DVIRULE keys); the Electron smoke cannot start in this cloud (same timeout on main without DV-6).
+
+## 29 November 2026, v0.367: task SND-2, Compressor v2 (built-in sounds, lane L, B26)
+- Worklet `al-snd-comp` (core `sndCompCore`, plain arithmetic: Giannoulis soft knee, decoupled peak detector, stereo linked) replaces the browser compressor in the Compressor (R1: no v1). New knobs: knee, rms, hpf (detector only), mix; key input fed by lane K's sidechain (`mxKeyUp`/`mxKeyDown` wrapped for 'comp'). Same 6 ms look-ahead and automatic make-up; level within 0.3 dB of the old on a drum test, peaks held harder. taskSND_2 19/19, lint clean, taskMX_3 passes (new references and the keyed-compressor check updated).
+- **Fractals Kick -18.41741 dB (573f42d6cc92), Bass -34.89536 dB (b6a17334f5fb)** (were -19.05560 and -35.48685): pins in gate.py, docs/release-gate.md, audio-changes.json and the tests that carry them updated.
+- Lane I: the Compressor is wider with four more knobs (open 705, was 602; closed rail 780, was 500): taskDV_1's widths. Lane E: `ingRed` asks `SND_HOOKS.compRed`, `ingComp` reads `p.knee`. Lane F: `fxDevHtml` knob getter `f.p[k]??d[2]`. NB: port `sndCompCore`. Next: SND-3 (OTT, Multiband).

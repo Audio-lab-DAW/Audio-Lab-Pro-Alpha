@@ -4317,7 +4317,7 @@ const EQCOL=['#ff6b6b','#ff9a3c','#f5c84c','#3ecf8e','#4cc9f0','#4c8dff','#b583f
 const EQNAME={highpass:'Low cut',lowshelf:'Low shelf',peaking:'Bell',highshelf:'High shelf',lowpass:'High cut'};
 const FXDEF={
   eq:{name:'Pro EQ',viz:1,p:{out:[-12,12,0,'dB']}},
-  comp:{name:'Compressor',viz:1,p:{threshold:[-60,0,-18,'dB'],ratio:[1,20,4,':1'],attack:[1,200,10,'ms'],release:[20,1000,200,'ms'],makeup:[0,24,3,'dB']}},
+  comp:{name:'Compressor',viz:1,p:{threshold:[-60,0,-18,'dB'],ratio:[1,20,4,':1'],attack:[1,200,10,'ms'],release:[20,1000,200,'ms'],makeup:[0,24,3,'dB'],knee:[0,24,6,'dB'],rms:[0,100,0,'%'],hpf:[20,500,20,'Hz',1],mix:[0,100,100,'%']}},
   delay:{name:'Echo delay',viz:1,p:{time:[.02,2,.25,'s'],feedback:[0,95,40,'%'],mix:[0,100,25,'%'],lowcut:[20,2000,150,'Hz',1],highcut:[1000,20000,7000,'Hz',1]}},
   reverb:{name:'Space reverb',viz:1,p:{decay:[.3,8,2.2,'s'],predelay:[0,200,15,'ms'],damp:[1000,20000,6000,'Hz',1],lowcut:[20,1000,120,'Hz',1],mix:[0,100,25,'%']}},
   drive:{name:'Drive',viz:1,p:{drive:[0,100,30,'%'],mix:[0,100,100,'%']}},
@@ -4683,8 +4683,7 @@ function mkFxNode(c,type){
   if(type==='eq')return mkEQ2(c);
   if(type==='eq_old'){const bs=[...Array(7)].map(()=>c.createBiquadFilter());for(let i=0;i<6;i++)bs[i].connect(bs[i+1]);const og=c.createGain(),an=c.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=.8;bs[6].connect(og);og.connect(an);
     return{in:bs[0],out:og,an,anOut:1,bs,set:p=>{const ny=c.sampleRate/2-50;p.bands.forEach((b,i)=>{const f=bs[i];f.type=b.t;if(!b.on){f.gain.value=0;f.Q.value=.7;f.frequency.value=b.t==='highpass'?5:b.t==='lowpass'?ny:b.f;return}f.frequency.value=Math.min(b.f,ny);f.Q.value=b.q;f.gain.value=b.g});og.gain.value=Math.pow(10,p.out/20)}}}
-  if(type==='comp'){const i=c.createGain(),an=c.createAnalyser(),k=c.createDynamicsCompressor(),g=c.createGain();an.fftSize=1024;i.connect(an);i.connect(k);k.connect(g);
-    return{in:i,out:g,mxG:g,an,k,set:p=>{k.threshold.value=p.threshold;k.ratio.value=p.ratio;k.knee.value=6;k.attack.value=p.attack/1000;k.release.value=p.release/1000;g.gain.value=Math.pow(10,p.makeup/20)}}}
+  if(type==='comp')return sndCompNode(c);/* task SND-2: Compressor v2 */
   if(type==='drive'){const i=c.createGain(),ws=c.createWaveShaper(),dry=c.createGain(),wet=c.createGain(),out=c.createGain();ws.oversample='4x';{const dl=c.createDelay(.05);dl.delayTime.value=192/c.sampleRate;i.connect(dl);dl.connect(dry)}/* the oversampled path is 192 samples late: the dry path waits for it, or a part-wet mix would sound hollow */dry.connect(out);i.connect(ws);ws.connect(wet);wet.connect(out);let last=-1;
     return{in:i,out,set:p=>{if(p.drive!==last){last=p.drive;const k=p.drive*1.5,n=2048,cu=new Float32Array(n);for(let j=0;j<n;j++){const x=j/(n-1)*2-1;cu[j]=(1+k)*x/(1+k*Math.abs(x))}ws.curve=cu}const m=p.mix/100;wet.gain.value=m/(1+p.drive/60);dry.gain.value=1-m}}}
   if(type==='filter'){const f=c.createBiquadFilter();f.type='lowpass';return{in:f,out:f,set:p=>{f.frequency.value=p.freq;f.Q.value=p.q}}}
@@ -6959,7 +6958,7 @@ function fxDevHtml(t,f,kn){const D=FXDEF[f.type];if(f.type==='chord')return chor
 
     const PLB={lo:'Low',mid:'Mid',hi:'High',up:'Upward',down:'Downward',out:'Output',lowcut:'Low cut',highcut:'High cut',predelay:'Pre-delay',freq:'Cutoff',q:'Resonance'};
     const DIALK=new Set(['tone','freq','q','damp','drive','wow','rate','width','shape','punch','sustain','ratio','attack','release','lo','mid','hi','out','makeup','vel','strum']);
-    const mkP=(k,d,kind)=>ctl(kind,'fx:'+f.id+':'+k,(D.lab&&D.lab[k])||PLB[k]||k[0].toUpperCase()+k.slice(1),specD(d),()=>f.p[k],v=>{f.p[k]=v;if(k==='time'){f.p.sync='free';const sl=fxin.querySelector(`.dev[data-id="${f.id}"] [data-x=sync]`);if(sl)sl.value='free'}changed(false)});
+    const mkP=(k,d,kind)=>ctl(kind,'fx:'+f.id+':'+k,(D.lab&&D.lab[k])||PLB[k]||k[0].toUpperCase()+k.slice(1),specD(d),()=>f.p[k]??d[2],v=>{f.p[k]=v;if(k==='time'){f.p.sync='free';const sl=fxin.querySelector(`.dev[data-id="${f.id}"] [data-x=sync]`);if(sl)sl.value='free'}changed(false)});
     const PE=Object.entries(D.p),dl=PE.filter(([k])=>DIALK.has(k)||(D.dial&&D.dial.includes(k))),sr=PE.filter(([k])=>!(DIALK.has(k)||(D.dial&&D.dial.includes(k))));
     let pars=(dl.length?`<div class="fxk">${dl.map(([k,d])=>mkP(k,d,'kn')).join('')}</div>`:'')+(sr.length?`<div class="fxs">${sr.map(([k,d])=>mkP(k,d,'hb')).join('')}</div>`:'');
     const pre=FXPRE[f.type]?`<label>Preset <select data-x="pre">${preOpts(FXPRE[f.type],f.p.pre)}</select></label>`:'';
@@ -7672,7 +7671,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.366',BUILD='29 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.367',BUILD='29 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -25624,7 +25623,7 @@ function ingCK(T,R,K){const key=T+'|'+R+'|'+K;let c=INSG.ck;if(c&&c.key===key)re
   slope=(x,k)=>{if(x<lt)return 1;const x2=x*1.001;return(l2d(kc(x2,k))-l2d(kc(x,k)))/(l2d(x2)-l2d(x))},xk=Math.pow(10,(T+K)/20),ds=1/Math.max(1,R);
   let lo=.1,hi=1e4,k=5;for(let i=0;i<15;i++){if(slope(xk,k)<ds)hi=k;else lo=k;k=Math.sqrt(lo*hi)}
   c=INSG.ck={key,lt,k,kc,xkDb:T+K,ykDb:l2d(kc(xk,k)),s:ds};return c}
-function ingRed(x,T,R,K){const c=ingCK(T,R,K),a=Math.pow(10,x/20);if(a<c.lt)return 0;if(x<c.xkDb)return 20*Math.log10(c.kc(a,c.k)/a);return c.ykDb+c.s*(x-c.xkDb)-x}
+function ingRed(x,T,R,K){if(SND_HOOKS.compRed)return SND_HOOKS.compRed(x,T,R,K);const c=ingCK(T,R,K),a=Math.pow(10,x/20);if(a<c.lt)return 0;if(x<c.xkDb)return 20*Math.log10(c.kc(a,c.k)/a);return c.ykDb+c.s*(x-c.xkDb)-x}
 /* G1: gain reduction history in the box x0,y0,w,h. o.n entries, o.at(i,A) fills A=[in dB, out dB, GR dB (<=0)] for i=0 (oldest) to n-1
    (newest), o.age(i) its age in seconds; o.top, o.bot the dB scale (GR hangs from the top with the same dB per pixel); o.lab 'out' or 'in'
    for the level scale outside or inside the left edge, o.rlab the same for the GR scale on the right; o.num {x,y,al} for the numbers. */
@@ -25666,7 +25665,7 @@ function ingBarLab(g,xc,y,gr,col,edge,fs){const L=INS.look();g.textAlign='center
   if(edge){g.font='6.5px '+L.mono;g.fillStyle=L.mut;g.fillText(edge,xc,y+8)}g.textAlign='left'}
 const ingHz=f=>f>=1000?INS.num(f/1000,f<10000?1:0).replace(/\.0$/,'')+'k':String(Math.round(f));
 /* ---------- Compressor (vizComp): G3 curve and G1 history ---------- */
-function ingComp(g,w,h,f,X){const L=INS.look(),p=f.p,G=compGeo(w,h),{S2,ox,oy,mx,my}=G,T=p.threshold,R=Math.max(1,p.ratio),K=INSG.KNEE,lw=INS.hair(g,L.lwGrid),now=performance.now(),st=ingSt(f.id,'c');
+function ingComp(g,w,h,f,X){const L=INS.look(),p=f.p,G=compGeo(w,h),{S2,ox,oy,mx,my}=G,T=p.threshold,R=Math.max(1,p.ratio),K=p.knee!=null?+p.knee:INSG.KNEE,lw=INS.hair(g,L.lwGrid),now=performance.now(),st=ingSt(f.id,'c');
   g.fillStyle='#07070a';g.fillRect(0,0,w,h);
   g.lineWidth=lw;for(const m of[0,1]){g.strokeStyle=m?'rgba(255,255,255,.1)':L.gMid;g.beginPath();for(let d=-60;d<=0;d+=6){if((d%12===0)!==!!m)continue;const a=INS.px(g,mx(d)),b=INS.px(g,my(d));g.moveTo(a,oy);g.lineTo(a,oy+S2);g.moveTo(ox,b);g.lineTo(ox+S2,b)}g.stroke()}
   g.font='6.5px '+L.mono;g.fillStyle=L.mut;g.textBaseline='bottom';g.textAlign='center';for(const d of[-48,-36,-24,-12])g.fillText(INS.num(d,0),mx(d),oy+S2-2);
@@ -25674,7 +25673,7 @@ function ingComp(g,w,h,f,X){const L=INS.look(),p=f.p,G=compGeo(w,h),{S2,ox,oy,mx
   g.textBaseline='bottom';g.textAlign='right';g.fillText('IN dBFS',ox+S2-2,oy+S2-10);g.textAlign='left';g.textBaseline='alphabetic';
   g.strokeStyle='rgba(255,255,255,.3)';g.lineWidth=1;g.setLineDash([3,3]);g.beginPath();g.moveTo(mx(-60),my(-60));g.lineTo(mx(0),my(0));g.stroke();
   g.strokeStyle='rgba(255,107,107,.7)';g.beginPath();g.moveTo(INS.px(g,mx(T)),oy);g.lineTo(INS.px(g,mx(T)),oy+S2);g.stroke();g.setLineDash([]);
-  let cv=st.cv;if(!cv||cv.key!==T+'|'+R){cv=st.cv={key:T+'|'+R,y:new Float32Array(121)};for(let i=0;i<=120;i++){const d=-60+i/2;cv.y[i]=d+ingRed(d,T,R,K)}}/* the curve once per setting */
+  let cv=st.cv;if(!cv||cv.key!==T+'|'+R+'|'+K){cv=st.cv={key:T+'|'+R+'|'+K,y:new Float32Array(121)};for(let i=0;i<=120;i++){const d=-60+i/2;cv.y[i]=d+ingRed(d,T,R,K)}}/* the curve once per setting */
   g.strokeStyle='#ffd27a';g.lineWidth=2;g.beginPath();for(let i=0;i<=120;i++){const d=-60+i/2,y=my(cv.y[i]);i?g.lineTo(mx(d),y):g.moveTo(mx(d),y)}g.stroke();g.lineWidth=1;
   /* the live point: the input's peak over the analyser's window (the compressor reads the peak), the reduction it reports */
   let pk=0;if(X&&X.an){const a=INS.td(X.an);for(let i=0;i<a.length;i++){const v=a[i]<0?-a[i]:a[i];if(v>pk)pk=v}}
@@ -29405,6 +29404,96 @@ function sndFltWL(){return '\n/* ===== AudioLab Filter v2 processor (task SND-1)
   "process(ins,outs,P){const i=ins[0]||[],o=outs[0];if(!o||!o[0])return true;this.e.block(i[0]||null,i[1]||i[0]||null,o[0],o[1]||o[0],o[0].length,P);return true}});\n"}
 {const _w=sndWL;sndWL=function(){return _w()+sndFltWL()}}
 
+/* ==SND2-js== v0.367 (task SND-2, lane L): Compressor v2 (B26). Replaces the browser's compressor node (R1: one sound, no v1 kept).
+   One worklet processor, al-snd-comp: the Giannoulis, Massberg and Reiss design (JAES 2012): a soft-knee gain computer in dB, the reduction
+   smoothed by the decoupled peak detector (release first, then attack, so a short peak is not over-compressed), stereo linked.
+   Attack and release are the time to get 95 % of the way (a time constant of a third of the knob), which is how fast the old browser
+   compressor felt (measured: its 63 % point sat at 0.2 to 0.4 of its release knob).
+   Knobs: threshold, ratio, attack, release, makeup as before, plus knee (0 to 24 dB), rms (0 = peak detector, 100 = RMS, the in-between blends;
+   the "styles"), hpf (a high-pass in front of the detector only, so bass does not pump the whole mix), mix (parallel compression, the dry sound
+   delayed like the wet one). The device keeps the old automatic make-up (0.6 of the reduction at 0 dBFS, as the browser's compressor had)
+   and its 6 ms look-ahead (fxLat unchanged: the sound is delayed, the detector is not).
+   Key input: the worklet has a second input; lane K's sidechain source (mxScSync) feeds it through two small wrappers below (mxKeyUp and
+   mxKeyDown handle a comp here; every other device goes to lane K's code). With nothing connected to the key the detector listens to the
+   input. The core (sndCompCore) is plain arithmetic for NB: Math.exp, Math.log, Math.sqrt only, doubles, no FMA; the worklet and the main
+   thread run the same code. Sleeps after 1 s of silence in and key. Own implementation from the paper; no code copied. */
+function sndCompCore(K){
+  const LOG20=8.685889638065035,EXP20=0.11512925464970229,TAU=6.283185307179586,FLOOR=-180;
+  // reduction in dB (>= 0) for a level x dB: the paper's soft knee (width W dB; 0 = hard), T threshold, R ratio
+  function red(x,T,R,W){const d=x-T,ir=1/R-1;
+    if(W>0){if(2*d<-W)return 0;if(2*d<=W){const t=d+W*0.5;return -ir*t*t/(2*W)}}else if(d<=0)return 0;
+    return -ir*d}
+  // the make-up the device adds on its own: 0.6 of the reduction a full-scale signal gets
+  const auto=(T,R,W)=>0.6*red(0,T,R,W);
+  class Engine{
+    constructor(sr){this.sr=sr;this.dl=Math.floor(0.006*sr+1e-6);this.sz=this.dl+1;this.b=[new Float64Array(this.sz),new Float64Array(this.sz)];this.w=0;
+      this.T=new K.Smooth(20,sr,-18);this.M=new K.Smooth(20,sr,0);this.X=new K.Smooth(20,sr,1);
+      this.first=true;this.pa=NaN;this.pr=NaN;this.ph=NaN;this.aA=0;this.aR=0;this.hc=0;this.cm=1-Math.exp(-1/(0.01*sr));
+      this.y1=0;this.ys=0;this.ms=0;this.lp0=0;this.lp1=0;this.R=4;this.W=6;this.rms=0;this.quiet=0;this.sleep=false;this.mx=0;this.cnt=0}
+    // the targets of this block (AudioParam values, k-rate, float32); the first block and the first one after a sleep jump
+    targets(P){const th=P.threshold[0],ra=P.ratio[0],at=P.attack[0],rl=P.release[0],mk=P.makeup[0],kn=P.knee[0],mx=P.mix[0],rm=P.rms[0],hp=P.hpf[0],J=this.first||this.sleep;
+      const R=ra<1?1:ra,W=kn<0?0:kn;this.R=R;this.W=W;this.rms=rm<0?0:(rm>1?1:rm);
+      const m=mk+auto(th,R,W),x=mx<0?0:(mx>1?1:mx);
+      if(J){this.T.jump(th);this.M.jump(m);this.X.jump(x)}else{this.T.to(th);this.M.to(m);this.X.to(x)}
+      if(at!==this.pa||this.first){this.pa=at;this.aA=Math.exp(-3/((at<0.1?0.1:at)*0.001*this.sr))}
+      if(rl!==this.pr||this.first){this.pr=rl;this.aR=Math.exp(-3/((rl<1?1:rl)*0.001*this.sr))}
+      if(hp!==this.ph||this.first){this.ph=hp;const f=hp<5?5:(hp>this.sr*0.45?this.sr*0.45:hp);this.hc=1-Math.exp(-TAU*f/this.sr)}
+      this.first=false}
+    // one block. inL/inR may be null (nothing connected), kL/kR null = the detector listens to the input
+    block(inL,inR,kL,kR,outL,outR,n,P){this.targets(P);
+      let pk=0;if(inL)for(let i=0;i<n;i++){const a=inL[i]<0?-inL[i]:inL[i];if(a>pk)pk=a}
+      if(inR&&inR!==inL)for(let i=0;i<n;i++){const a=inR[i]<0?-inR[i]:inR[i];if(a>pk)pk=a}
+      if(kL)for(let i=0;i<n;i++){const a=kL[i]<0?-kL[i]:kL[i];if(a>pk)pk=a}
+      if(kR&&kR!==kL)for(let i=0;i<n;i++){const a=kR[i]<0?-kR[i]:kR[i];if(a>pk)pk=a}
+      if(this.sleep){if(pk===0){for(let i=0;i<n;i++){outL[i]=0;if(outR!==outL)outR[i]=0}return}this.sleep=false;this.quiet=0}
+      const T=this.T,M=this.M,X=this.X,R=this.R,W=this.W,rm=this.rms,aA=this.aA,aR=this.aR,hc=this.hc,cm=this.cm,b0=this.b[0],b1=this.b[1],sz=this.sz;
+      let w=this.w,y1=this.y1,ys=this.ys,ms=this.ms,l0=this.lp0,l1=this.lp1,mx=this.mx;
+      for(let i=0;i<n;i++){
+        const xl=inL?inL[i]:0,xr=inR?inR[i]:xl,sl=kL?kL[i]:xl,sr=kL?(kR?kR[i]:sl):xr;
+        l0+=hc*(sl-l0);l1+=hc*(sr-l1);const dl=sl-l0,dr=sr-l1,al=dl<0?-dl:dl,ar=dr<0?-dr:dr,p=al>ar?al:ar;
+        let d=p;if(rm>0){ms+=cm*(p*p-ms);d=p+rm*(Math.sqrt(ms+ms)-p)}
+        const L=d>1e-9?LOG20*Math.log(d):FLOOR,g=red(L,T.next(),R,W),q=aR*y1+(1-aR)*g;y1=g>q?g:q;ys=aA*ys+(1-aA)*y1;if(ys>mx)mx=ys;
+        b0[w]=xl;b1[w]=xr;const r=w+1===sz?0:w+1,gl=Math.exp((M.next()-ys)*EXP20),k=X.next();w=r;
+        outL[i]=b0[r]*(1+k*(gl-1));if(outR!==outL)outR[i]=b1[r]*(1+k*(gl-1))}
+      this.w=w;this.y1=y1<1e-30?0:y1;this.ys=ys<1e-30?0:ys;this.ms=ms<1e-30?0:ms;this.lp0=l0<1e-30&&l0>-1e-30?0:l0;this.lp1=l1<1e-30&&l1>-1e-30?0:l1;this.mx=mx;
+      if(pk===0&&this.ys<1e-4){this.quiet+=n;if(this.quiet>=this.sr){this.sleep=true;b0.fill(0);b1.fill(0);this.y1=0;this.ys=0;this.ms=0;this.lp0=0;this.lp1=0;this.w=0}}else this.quiet=0;
+      this.cnt+=n}
+    // the deepest reduction since the last call, in dB (<= 0)
+    report(){const v=-this.mx;this.mx=0;this.cnt=0;return v}}
+  return{v:1,Engine,red,auto,LOG20,EXP20}}
+// the worklet part: appended to the kit's module (SNDK must exist)
+function sndCompWL(){return '\n/* ===== AudioLab Compressor v2 processor (task SND-2) ===== */\nconst SNDC=('+sndCompCore.toString()+')(SNDK);\n'+
+  "registerProcessor('al-snd-comp',class extends AudioWorkletProcessor{static get parameterDescriptors(){const k=(name,d,a,b)=>({name,defaultValue:d,minValue:a,maxValue:b,automationRate:'k-rate'});return[k('threshold',-18,-80,0),k('ratio',4,1,20),k('attack',10,0.1,200),k('release',200,1,1000),k('makeup',3,-24,36),k('knee',6,0,24),k('mix',1,0,1),k('rms',0,0,1),k('hpf',20,5,500)]}"+
+  "constructor(o){super();this.e=new SNDC.Engine(sampleRate);this.live=!!((o&&o.processorOptions)||{}).live;this.t=0}"+
+  "process(ins,outs,P){const i=ins[0]||[],k=ins[1]||[],o=outs[0];if(!o||!o[0])return true;const n=o[0].length;this.e.block(i[0]||null,i[1]||i[0]||null,k.length?k[0]:null,k.length?(k[1]||k[0]):null,o[0],o[1]||o[0],n,P);"+
+  "if(this.live){this.t+=n;if(this.t>=512){this.t=0;this.port.postMessage({g:this.e.report()})}}return true}});\n"}
+{const _w=sndWL;sndWL=function(){return _w()+sndCompWL()}}
+/* main thread: the node. o = {threshold, ratio, attack ms, release ms, makeup dB, knee dB, mix 0..1, rms 0..1, hpf Hz} */
+const SNDC_P=['threshold','ratio','attack','release','makeup','knee','mix','rms','hpf'];
+const SNDC_TIP={knee:'Knee|How gently the compression starts around the threshold. 0 dB is a hard corner, 6 dB the usual soft one, up to 24 dB for very smooth.',
+ rms:'Detector|0 % reacts to peaks (tight, grabs drums), 100 % to the average level (smooth, like a vocal or a bus). In between blends the two.',
+ hpf:'Sidechain high-pass|Cuts the lows from what the compressor listens to, so a big bass note does not make the whole sound pump. The sound itself is not filtered.',
+ mix:'Mix|How much compressed sound you hear against the original. Under 100 % is parallel compression: punch stays, level is held.'};
+let SNDC_K=null;
+function sndCompNode(c){const i=c.createGain(),out=c.createGain(),an=c.createAnalyser();an.fftSize=1024;i.connect(an);
+  const O={threshold:-18,ratio:4,attack:10,release:200,makeup:3,knee:6,mix:1,rms:0,hpf:20},P=v=>({value:v});
+  const k={threshold:P(-18),ratio:P(4),knee:P(6),attack:P(.01),release:P(.2),reduction:0};
+  const X={in:i,out,an,k,node:null,key:null,o:O,
+   set(p){const v={threshold:+p.threshold,ratio:+p.ratio,attack:+p.attack,release:+p.release,makeup:+p.makeup,knee:p.knee==null?6:+p.knee,mix:(p.mix==null?100:+p.mix)/100,rms:(p.rms==null?0:+p.rms)/100,hpf:p.hpf==null?20:+p.hpf},n=this.node;
+     for(const q of SNDC_P)if(v[q]===v[q]){O[q]=v[q];if(n){const a=n.parameters.get(q);try{a.setValueAtTime(v[q],c.currentTime)}catch(e){a.value=v[q]}}}
+     k.threshold.value=O.threshold;k.ratio.value=O.ratio;k.knee.value=O.knee;k.attack.value=O.attack/1000;k.release.value=O.release/1000},
+   sndC:{keyOn(key){X.key=key;if(X.node)key.connect(X.node,0,1)},keyOff(key){try{key.disconnect()}catch(e){}X.key=null}}};
+  const mk=()=>{if(X.node)return;try{const pd={};for(const q of SNDC_P)pd[q]=O[q];
+    const n=new AudioWorkletNode(c,'al-snd-comp',{numberOfInputs:2,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit',parameterData:pd,processorOptions:{live:c===ctx}});
+    n.port.onmessage=e=>{if(e.data&&e.data.g!=null)k.reduction=e.data.g};try{i.disconnect(out)}catch(e){}i.connect(n);n.connect(out);X.node=n;if(X.key)X.key.connect(n,0,1)}catch(e){console.warn('AudioLab Compressor v2',e)}};
+  i.connect(out);if(typeof OfflineAudioContext!=='undefined'&&c instanceof OfflineAudioContext){(c._pre=c._pre||[]).push(mk);if(!c._wl)wlLoad(c)}else if(c._wl)mk();else{(c._wlq=c._wlq||[]).push(mk);wlLoad(c)}return X}
+/* the display's curve (lane E's ingRed asks): reduction in dB (<= 0) at input level x dBFS */
+SND_HOOKS.compRed=function(x,T,R,K){return -(SNDC_K||(SNDC_K=sndCompCore(sndKitCore()))).red(x,T,Math.max(1,R),K)};
+/* lane K's sidechain: a comp has its key input in the worklet, so the key goes straight in (the rest of lane K's code is unchanged) */
+{const _ku=mxKeyUp,_kd=mxKeyDown;
+ mxKeyUp=function(c,X,f){if(f&&f.type==='comp'&&X&&X.sndC){if(X.mxK)return X.mxK;const key=c.createGain(),M={key,c,type:'comp',st:[],gr:[0,0,0,0,0],on:false,src:null,E:null,f,snd:1};X.mxK=M;X.sndC.keyOn(key);return M}return _ku.apply(this,arguments)};
+ mxKeyDown=function(X,f){const M=X&&X.mxK;if(M&&M.snd){try{if(M.src){try{M.src.disconnect(M.E?M.E.g:M.key)}catch(e){}}if(M.E){try{M.E.d.disconnect()}catch(e){}}}catch(e){}X.sndC.keyOff(M.key);X.mxK=null;return}return _kd.apply(this,arguments)}}
+
 /* ---- main thread: the node, its parameters and the analog curve for displays ---- */
 const SNDF_M={ladder:0,diode:1,ms20:2,svf12:3,svf24:4,comb:5,formant:6,bell:7},SNDF_MD={lp:0,bp:1,hp:2,notch:3,peak:4};
 const SNDF_P=['freq','res','drive','mix','out','vowel'];
@@ -29469,7 +29558,8 @@ const SNDF_TIP={model:'Model|Which filter circuit: Ladder 24 and Diode 24 are th
  drive:'Drive|Saturation inside the filter: louder parts get rounder and the resonance gets grittier. 0 % is clean.',vowel:'Vowel|For the Formant model: a, e, i, o, u and the shades in between.',
  mix:'Mix|How much of the filtered sound you hear against the dry sound.',out:'Output|Level after the filter, in dB.'};
 function sndTips(){const fx=document.getElementById('fxin');if(!fx)return;const t=typeof curT==='function'&&curT();if(!t||!t.fx)return;
-  for(const f of t.fx){if(f.type!=='filter2'&&f.type!=='afilt')continue;const D=fx.querySelector(`.dev[data-id="${f.id}"]`);if(!D)continue;
+  for(const f of t.fx){if(f.type==='comp'){const D=fx.querySelector(`.dev[data-id="${f.id}"]`);if(D)for(const k in SNDC_TIP){const e=D.querySelector(`[data-c="fx:${f.id}:${k}"]`);if(e&&!e.title&&!e.dataset.tip)e.title=SNDC_TIP[k]}continue}
+   if(f.type!=='filter2'&&f.type!=='afilt')continue;const D=fx.querySelector(`.dev[data-id="${f.id}"]`);if(!D)continue;
    for(const k of(f.type==='afilt'?['q']:['model','mode','os'])){const s=D.querySelector(`select[data-x="${k}"]`);if(s&&!s.title&&!s.dataset.tip){const p=SNDF_TIP[k].split('|');s.title=p[1];s.setAttribute('aria-label',p[0])}}
    if(f.type==='filter2')for(const k of['freq','res','drive','vowel','mix','out']){const e=D.querySelector(`[data-c="fx:${f.id}:${k}"]`);if(e&&!e.title&&!e.dataset.tip)e.title=SNDF_TIP[k].split('|')[1]}}}
 function sndDefFilter2(){
