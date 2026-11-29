@@ -8,8 +8,10 @@ Spec: docs/devices-display-first.md sections 7 (picks, starting states, rule) an
 - DV-5 v0.323 synths: DVIRULE (rule per instrument; instruments queued via mkTrack/chooseIB in one trusted event), DVBASIC dock in two rows, dvBasicH places, dvpBasic.
 
 ## Next
-- DV-6 Bass, acid and drums: Sub, Growl, Sub bass, Square bass, Reese bass, Acid, Fractal (instrument), Drum kit, Percussion.
+- DV-6 (v0.366, done): sub, bass, reese joined DVBASIC (taskDV6.py); sbass, growl, acid, crk, drums, perc in DVIRULE as open. Not built: chips on Acid/Fractal/Drum kit pictures (DV-12 open).
+- (old text) DV-6 Bass, acid and drums: Sub, Growl, Sub bass, Square bass, Reese bass, Acid, Fractal (instrument), Drum kit, Percussion.
   Sub bass, Square bass, Reese bass use duBasicDraw like the basic synths: add them to DVBASIC and DVIRULE (closed). Check the others' control counts.
+- DV-7 Sampling, FX, Grid, OTT, Limiter, Soft Clipper, Gate is NEXT.
 - DV-7 to DV-11 groups as in section 10; DV-12 the check of every device and the rule for new ones, then "display-first devices complete".
 
 ## How a step is added (no changes inside older blocks)

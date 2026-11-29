@@ -217,7 +217,7 @@ Each run does the next step not yet logged in `docs/backlog-log.md` ("task DV-<n
 | **DV-3** (v0.304, done) | **On the picture**, the mechanism (`DVPIC`: control positions per device, chips as engine faces, a More drawer for controls without a place) and **Pro EQ** (closed, on the picture: the band editor as a capsule under the selected dot, Gain as a slim fader at the right edge, the "no band selected" hint). | Pro EQ |
 | **DV-4** (v0.306, done) | **The closed picks**: hover reveal tuned as a bottom dock (DD4/DD1: knobs in one row, label over value), values line placed clear of each picture's own handles; on-the-picture positions where controls have a place (Threshold and Ratio on the curve, Attack and Release on their dots, Makeup at the output). | Compressor, Sidechain; Echo delay, Space reverb |
 | **DV-5** (v0.323, done) | Synths: starting state by the rule, picture under the rail, dock, on-the-picture positions where they have a place. | Venom, Plant, Wavetable, Orbit, Vector FM, Saw lead, Square lead, Soft pad, Strings, Pluck, Bounce, Soft keys |
-| DV-6 | Bass, acid and drums, the same. | Sub, Growl, Sub bass, Square bass, Reese bass, Acid, Fractal (instrument), Drum kit, Percussion |
+| **DV-6** (v0.366, done) | Bass, acid and drums, the same. | Sub, Growl, Sub bass, Square bass, Reese bass, Acid, Fractal (instrument), Drum kit, Percussion |
 | DV-7 | Sampling, FX, Grid (no parameter side today: the eye only where there are controls), and the first dynamics. | Sampler, Emit, Vector Grain, FX, Grid, OTT, Limiter, Soft Clipper, Gate |
 | DV-8 | Dynamics and space. | Multiband Dynamics, Transient Shaper, De-Esser, Resonance Suppressor, Ducker, Timeless delay, Blur, Convolution Reverb, Tape Stop / Stutter |
 | DV-9 | Delays, tone and colour. | Vector Delay, Bounce Delay, Low-pass filter, Drive, Auto Filter, Bitcrusher, Pitch & Formant, Pitch Correction |
@@ -270,3 +270,7 @@ Each run does the next step not yet logged in `docs/backlog-log.md` ("task DV-<n
 - **On the picture** for the basic instruments (`dvpBasic`, places from `dvBasicH`, duBasicDraw's own geometry): Cutoff and Resonance at the filter's corner, Attack at the top of the envelope, Decay where it falls to the sustain level, Sustain on that level, Release on the way down; More holds Preset, Sound (Wave, Detune) and Output (Level, Gain).
 - **The big synths closed**: DV-1's revealed panel (the rail's shape; 13 to 18 controls do not fit one row), and On the picture falls back to hover reveal (their pictures have a place for few of their controls). Open points for DV-12: Wavetable's dot (position and cutoff) could carry two chips; Venom's oscillator dots and filter handle likewise.
 
+
+### How DV-6 is built (v0.366)
+
+- `tools/edits/taskDV6.py`: a short block that adds `sub`, `bass`, `reese` to DV-5's `DVBASIC` (same words, anchors, fill, `dvpBasic`, starting state closed) and puts `sbass`, `growl`, `acid`, `crk`, `drums`, `perc` in `DVIRULE` as open (pages or many controls). No CSS.

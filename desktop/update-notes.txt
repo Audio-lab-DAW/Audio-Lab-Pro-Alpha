@@ -12,3 +12,4 @@ Render ahead (v0.361): tracks whose own effects are automated can now be rendere
 Channel window (v0.362): the grab bar with Back to panel and Close is its own tab above the window; the window fits its devices (wider lines them up, taller stacks them, snaps to the smallest fit).
 Safe volume (v0.363): a new or returning output fades in over 1.5 s and a new one starts at 20 %; when the listening output is unplugged AudioLab stops and asks (Settings > Audio > Safe volume).
 Band listen (v0.364): Alt+drag on any spectrum plays only that band of the master (Alt+click = a third of an octave); Esc or Alt+click inside it ends it.
+Display-first devices, step 6 (v0.366): Sub bass, Square bass and Reese bass get the same closed dock and On the picture as the leads and pads.

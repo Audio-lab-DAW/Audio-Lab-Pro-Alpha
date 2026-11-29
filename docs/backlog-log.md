@@ -7768,3 +7768,6 @@ Starred card F18, step FT-F18b, with AE3's X15. **Phase Rotate**, a new effect (
 
 ## 29 November 2026: task NB (native engine, run 2 of part 1: the last X1 effects)
 - Written fresh on native/dsp (engine/core/dev_nb.h): Low-pass filter (`filter`), Echo delay (`delay`: time or sync, feedback, mix, low and high cut in the loop, ping-pong, soft limit in the loop), Ducker (`duck`: key from the trigger track `p.src` through a new key input in the bus graph; filter, threshold, attack, hold, release, curve, depth, look-ahead compensated, hear the trigger), Utility (`util`: gain, pan, width, mono, phase; also the track's trim, width and phase). All ten X1 effects are now native. tools/native-lab/fx_check.py 33/33 (Release and ASan); the song now runs them too. In native-ci (Linux and Mac). Next: the bridge (N2c).
+
+## 29 November 2026: task DV-6 (lane I, v0.366)
+Sub bass, Square bass, Reese bass join the basic instruments dock (closed start when added, two-row dock, On the picture); Sub, Growl, Acid, Fractal, Drum kit, Percussion keep the rail open by the rule (DVIRULE). Lint clean; basic-dock UI test extended to 9 instruments 80/81 (the one miss is the test counting DVIRULE keys); the Electron smoke cannot start in this cloud (same timeout on main without DV-6).
