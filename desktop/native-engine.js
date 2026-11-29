@@ -11,6 +11,11 @@
 //                          must be the device's rate (task NB-R2). A 'rate' event with soundPaused: true means the
 //                          device changed rate: make the AudioContext again at event.value and call sound() again
 //   stop()                 stops the helper
+//   project(scene, bufs)   task NB (the bridge, N2c): the engine plays the project itself. scene: the mixer scene the
+//                          page builds from the project (native/engine/mix/scene_load.h); bufs: the audio clips' sounds
+//                          not sent before, [{ key, sr, ch: [Float32Array, ...] }], written once as <key>.wav next to
+//                          scene.json in a temporary folder. Then cmd('play', { beat, inMs }), cmd('stop'),
+//                          cmd('loop', { on, a, b }) drive it.
 // Events besides the engine's own: 'restarted' { ok, attempt } after a crash, 'gave-up' when the page should
 // play through the web engine again, 'engine-hung' { missed } when the watchdog killed an engine that stopped
 // answering (a 'restarted' follows), 'feeder-restarted' { ok, why, needPort: true } when the sound feeder was
@@ -53,7 +58,34 @@ function findUtility(given) {
 const osOk = () => process.platform === 'darwin' || process.env.AL_ENGINE_TEST === '1';
 
 const EVENTS = ['volume', 'rate', 'buffer', 'exclusive', 'devices', 'default-output', 'format', 'sound-connected', 'sound-disconnected', 'stopped', 'restarted', 'gave-up'];
-const COMMANDS = new Set(['devices', 'formats', 'open', 'close', 'volume', 'mute', 'status', 'clock']);
+const COMMANDS = new Set(['devices', 'formats', 'open', 'close', 'volume', 'mute', 'status', 'clock', 'play', 'stop', 'loop']);
+
+// task NB, the bridge: where the project goes for the engine (one folder per run of the app) and the WAV writer
+const os = require('os');
+const PROJ_DIR = path.join(os.tmpdir(), 'audiolab-native-' + process.pid);
+function wavFloat(file, sr, chans) {
+  const nc = Math.max(1, Math.min(2, chans.length)), n = chans[0] ? chans[0].length : 0, data = Buffer.alloc(n * nc * 4), h = Buffer.alloc(44);
+  for (let i = 0; i < n; i++) for (let c = 0; c < nc; c++) data.writeFloatLE(chans[c][i] || 0, (i * nc + c) * 4);
+  h.write('RIFF', 0); h.writeUInt32LE(36 + data.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(3, 20); h.writeUInt16LE(nc, 22);
+  h.writeUInt32LE(sr, 24); h.writeUInt32LE(sr * nc * 4, 28); h.writeUInt16LE(nc * 4, 32); h.writeUInt16LE(32, 34); h.write('data', 36); h.writeUInt32LE(data.length, 40);
+  const tmp = file + '.part'; fs.writeFileSync(tmp, Buffer.concat([h, data])); fs.renameSync(tmp, file);
+}
+const safeKey = k => String(k).replace(/[^A-Za-z0-9_.-]/g, '_').slice(0, 80);
+function writeProject(scene, bufs, written) {
+  fs.mkdirSync(PROJ_DIR, { recursive: true });
+  for (const b of Array.isArray(bufs) ? bufs : []) {
+    if (!b || !b.key || !Array.isArray(b.ch) || !b.ch.length) continue;
+    const k = safeKey(b.key), f = path.join(PROJ_DIR, k + '.wav');
+    if (written.has(k) && fs.existsSync(f)) continue;
+    const ch = b.ch.map(c => c instanceof Float32Array ? c : new Float32Array(c));
+    wavFloat(f, Math.round(+b.sr || 48000), ch); written.add(k);
+  }
+  // clip files by key only: the page never names a path on this computer
+  for (const n of (scene && scene.nodes) || []) for (const c of n.aclips || []) c.file = safeKey(c.key || c.file || '') + '.wav';
+  const p = path.join(PROJ_DIR, 'scene.json'), tmp = p + '.part';
+  fs.writeFileSync(tmp, JSON.stringify(scene)); fs.renameSync(tmp, p);
+  return p;
+}
 
 // task NB-R4b (review C6, RN6 1.4): the engine refuses a device volume louder than the device has been unless the
 // command says confirm. Only the person at the Mac may give that: the page arrives through an update channel that is
@@ -80,7 +112,8 @@ function setup({ ipcMain, app, utilityProcess, dialog }) {
   let feeder = null, feederId = 0, dog = null, engMissed = 0, engPinging = false; const feederRestarts = [];
   // crash recovery (research RN1, point 10): if the engine stops without being asked, start it again with the
   // last device and sound settings, at most 3 times a minute; then tell the page to go back to the web engine.
-  let wanted = false, lastOpen = null, lastSound = null; const restarts = [];
+  let wanted = false, lastOpen = null, lastSound = null, lastProject = null; const restarts = [];
+  const written = new Set();   // task NB: the audio clips already written for the engine
   const tap = { blocks: 0, frames: 0, firstAt: 0, lastAt: 0, worstGapMs: 0, notFloat: 0 };
   const tell = (ev, d) => { try { if (owner && !owner.isDestroyed()) owner.send('al:native-ev', Object.assign({ ev }, d || {})); } catch (e) { /* window gone */ } };
   const closePort = () => {
@@ -113,6 +146,7 @@ function setup({ ipcMain, app, utilityProcess, dialog }) {
     const r = await start(owner);
     let ok = !!r.ok;
     if (ok && lastOpen) ok = !!(await eng.send(Object.assign({}, lastOpen, { cmd: 'open' }))).ok;
+    if (ok && lastProject) ok = !!(await eng.send({ cmd: 'project', path: lastProject })).ok;   // task NB: the project again (the page sends play)
     if (ok && lastSound) ok = !!(await openSound(lastSound)).ok;   // refused if the device came back at another rate: then gave-up below
     tell('restarted', { ok, attempt: restarts.length, code: m && m.code });
     if (!ok) { wanted = false; stopDog(); closePort(); killFeeder(); tell('gave-up', { reason: 'the engine could not be started again' }); }
@@ -234,8 +268,17 @@ function setup({ ipcMain, app, utilityProcess, dialog }) {
     const r = await openSound(so); if (r.ok) lastSound = so;
     return r;
   });
+  // task NB, the bridge: the project for the engine to play
+  ipcMain.handle('al:native-project', async (e, scene, bufs) => {
+    if (!eng) return { ok: false, error: 'the engine is not running' };
+    if (!scene || typeof scene !== 'object' || !Array.isArray(scene.nodes)) return { ok: false, error: 'not a scene' };
+    let p; try { p = writeProject(scene, bufs, written); } catch (x) { return { ok: false, error: 'could not write the project for the engine: ' + (x && x.message || x) }; }
+    const r = await eng.send({ cmd: 'project', path: p }, 30000);
+    if (r.ok) lastProject = p;
+    return r;
+  });
   ipcMain.handle('al:native-silence', async () => { closePort(); lastSound = null; if (eng) { eng.stopSound(); return eng.silence(); } return { ok: true }; });
-  ipcMain.handle('al:native-stop', async () => { wanted = false; stopDog(); lastOpen = lastSound = null; closePort(); killFeeder(); const e = eng; eng = null; if (e) await e.stop(); return { ok: true }; });
+  ipcMain.handle('al:native-stop', async () => { wanted = false; stopDog(); lastOpen = lastSound = lastProject = null; closePort(); killFeeder(); const e = eng; eng = null; if (e) await e.stop(); return { ok: true }; });
   // the far end of the page's worklet port
   ipcMain.on('al:native-port', e => {
     const p = e.ports && e.ports[0];
@@ -264,4 +307,4 @@ function setup({ ipcMain, app, utilityProcess, dialog }) {
   app.on('will-quit', () => { wanted = false; stopDog(); closePort(); killFeeder(); if (eng) { const e = eng; eng = null; e.stop().catch(() => {}); } });
 }
 
-module.exports = { setup, enginePath };
+module.exports = { setup, enginePath, writeProject, PROJ_DIR };   // writeProject, PROJ_DIR: task NB (tools/native-lab/nb_scene_check.py)

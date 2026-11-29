@@ -32,7 +32,10 @@ if(APPLE)
 endif()
 
 # ---- the engine, first part (task NB-N1): owns the audio output, driven by JSON lines -------------------
-add_executable(alengine engine/engine_main.cpp common/coreaudio.cpp common/nulldevice.cpp)
+add_executable(alengine engine/engine_main.cpp common/coreaudio.cpp common/nulldevice.cpp engine/core/devices.cpp)
+# task NB, the bridge: the engine plays the project with the core's devices and the instruments
+target_compile_options(alengine PRIVATE -ffp-contract=off)
+target_link_libraries(alengine PRIVATE al_jsmath al_fdlibm al_rustfft al_instruments)
 if(APPLE)
   target_link_libraries(alengine PRIVATE "-framework CoreAudio" "-framework CoreFoundation")
 else()

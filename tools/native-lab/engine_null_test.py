@@ -307,7 +307,7 @@ r = e.cmd(cmd="source", type="file", path=bw)
 check(not r.get("ok") and e.cmd(cmd="status").get("open") is True, "a broken WAV file is refused, the engine keeps running", r)
 
 # ---- task NB-R4b: what the engine says never holds the sound (review C9); the format restart never waits in the listener ----
-check(ready and ready.get("engine") == "alengine 0.6", "ready says alengine 0.6", ready)
+check(ready and ready.get("engine") == "alengine 0.7", "ready says alengine 0.7", ready)
 o = e.cmd(cmd="open", uid="al-null-1", rate=48000, buffer=128)
 r = e.cmd(cmd="source", type="socket", path=sock, pageRate=48000, prefillMs=30, highMs=600)
 with e.cv: na = len(e.answers)

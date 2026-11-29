@@ -42,6 +42,7 @@ struct ChainSlot {
     std::string type;
     bool on = true;
     std::unique_ptr<WorkletShell> dev;
+    JValue params;                           // the settings it was made with (the scene loader reads the Ducker's src)
 };
 
 class Chain {
@@ -52,7 +53,7 @@ public:
         registerCoreDevices();
         auto it = deviceRegistry().find(type);
         if (it == deviceRegistry().end()) { err = "no native port of device '" + type + "' yet"; return false; }
-        ChainSlot s; s.type = type;
+        ChainSlot s; s.type = type; s.params = params;
         s.dev.reset(new WorkletShell(it->second(ctx_), ctx_));
         // processorOptions.p: the settings the worklet is created with
         if (params.t == JValue::Object) s.dev->proc().init(params);

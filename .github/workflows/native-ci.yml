@@ -90,6 +90,9 @@ jobs:
           set -o pipefail   # a failed check fails the step (tee alone hid the test's exit code)
           python3 tools/native-lab/engine_null_test.py build/alengine out/null | tee out/engine-null.txt
           python3 tools/native-lab/engine_null_test.py build-asan/alengine out/null-asan | tee out/engine-null-asan.txt
+          # task NB, the bridge: the engine plays a project itself (live equals the offline render, transport, loop, reload)
+          python3 tools/native-lab/engine_project_test.py build/alengine build/albus out/project | tee out/engine-project.txt
+          python3 tools/native-lab/engine_project_test.py build-asan/alengine build-asan/albus out/project-asan | tee out/engine-project-asan.txt
           # task NB-N1c: the deepest integer format on the wire ("bits":"deepest"), kept after a rate change
           python3 tools/native-lab/engine_deepest_test.py build/alengine | tee out/engine-deepest.txt
           python3 tools/native-lab/engine_deepest_test.py build-asan/alengine | tee out/engine-deepest-asan.txt
@@ -181,6 +184,8 @@ jobs:
           set -o pipefail
           python3 tools/native-lab/engine_null_test.py build-tsan/alengine out-tsan | tee engine-null-tsan.txt
           TSAN_OPTIONS=halt_on_error=1 python3 tools/native-lab/engine_deepest_test.py build-tsan/alengine | tee -a engine-null-tsan.txt
+          cmake --build build-tsan --target albus -j 4 2>&1 | grep -E ' error' || true
+          TSAN_OPTIONS=halt_on_error=1 python3 tools/native-lab/engine_project_test.py build-tsan/alengine build-tsan/albus out-tsan/project | tee -a engine-null-tsan.txt
           { echo '```'; cat engine-null-tsan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: failure()
@@ -237,6 +242,10 @@ jobs:
           python3 tools/native-lab/song_check.py build/albus out/song > out/song.json || { cat out/song.json; exit 1; }
           python3 tools/native-lab/fx_check.py build/albus out/fx > out/fx.json || { cat out/fx.json; exit 1; }
           head -c 600 out/song.json
+      - name: 'The engine plays a project on the null device (task NB, the bridge)'
+        run: |
+          set -o pipefail
+          python3 tools/native-lab/engine_project_test.py build/alengine build/albus out/project | tee out/engine-project.txt
       - name: "The mixer's buses against the references made on Linux (task NB-N3d; the Mac's own references below decide)"
         continue-on-error: true
         run: python3 tools/native-lab/run_bus.py build/albus out/bus-linuxref | tee out/bus-linuxref.txt

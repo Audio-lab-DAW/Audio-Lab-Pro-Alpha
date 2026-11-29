@@ -74,6 +74,7 @@ contextBridge.exposeInMainWorld('audiolabDesktop', {
     cmd: (name, o) => ipcRenderer.invoke('al:native-cmd', String(name), o || {}),
     sound: (o) => ipcRenderer.invoke('al:native-sound', o || {}),
     silence: () => ipcRenderer.invoke('al:native-silence'),
+    project: (scene, bufs) => ipcRenderer.invoke('al:native-project', scene, bufs || []),   // task NB, the bridge: the engine plays the project
     on: (cb) => { const f = (e, d) => cb(d); ipcRenderer.on('al:native-ev', f); return () => ipcRenderer.removeListener('al:native-ev', f); }
   } : null,
   dac: process.platform === 'darwin' ? {

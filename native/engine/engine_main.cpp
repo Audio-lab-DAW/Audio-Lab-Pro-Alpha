@@ -14,6 +14,13 @@
 // alengine 0.6 (task NB-R4b): everything it says goes out through one writer thread, so no thread waits on a shell
 // that stops reading; a format change is restarted by a worker, never on the system's listener thread; a file source at
 // another rate than the device is refused unless "anyRate":true.
+// alengine 0.7 (task NB, the bridge N2c): the engine plays the project itself. The shell writes the page's project as a
+// mixer scene (engine/mix/scene_load.h: tracks, instruments, MIDI and audio clips, devices, groups, sends, the master)
+// and the engine plays it on the device:
+//   {"cmd":"project","path":"/.../scene.json"}   load (off the device's thread), then swap in; answers what it left out
+//   {"cmd":"play","beat":8,"inMs":200}   from beat 8, the first sound in 200 ms (the page's head start)
+//   {"cmd":"stop"}   a 5 ms fade, then silence      {"cmd":"loop","on":true,"a":0,"b":16}   in beats
+// The source is then "project" (4); "source" with another type leaves it. status says "playing" and "beat".
 // Sound reaches it through a local socket as plain 32-bit float stereo at the device's rate and is handed to
 // the device untouched (see ring.h).
 #include "../common/json.h"
@@ -32,6 +39,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include "mix/scene_load.h"   // task NB: the engine plays the project (the bridge)
 #include "../common/coreaudio.h"   // on the Mac Core Audio; elsewhere the null device (common/nulldevice.cpp, task NB-R2)
 #ifndef __APPLE__
 #include "../common/nulldevice.h"
@@ -166,7 +174,7 @@ static int selftest() {
 struct Eng {
     OutputStream stream; Watcher watcher;
     std::atomic<uint32_t> dev{0}; std::atomic<bool> isOpen{false}; bool hog = false, fallback = true;   // isOpen: the format worker writes it (task NB-R4b, found by TSan)   // dev is read by the listener thread (review C5)
-    std::atomic<int> source{0};     // 0 silence, 1 tone, 2 file, 3 socket
+    std::atomic<int> source{0};     // 0 silence, 1 tone, 2 file, 3 socket, 4 the project (task NB)
     std::atomic<double> rate{48000};  // the device's rate; written by the listener thread, read by the device's thread (review C5)
     double tonePhase = 0;
     // task NB-R2, the rate contract (review A1): the page says at which rate it renders; sound plays only while that
@@ -192,8 +200,43 @@ struct Eng {
     std::thread rampThread; std::atomic<bool> ramping{false}, rampStop{false};
     std::map<uint32_t, double> ceiling;      // per device: the loudest level it has had (command thread only)
     std::mutex ceilLock;
+    // task NB, the bridge: the project's graph. Swapped only while the device's thread is off it (quiesce); the
+    // transport reaches the device's thread through atomics, read in render in the order play, seek, stop.
+    BusGraph* graph = nullptr; std::string projPath; std::map<std::string, SceneOpts::Buf> audioCache;
+    std::atomic<bool> playing{false}, stopReq{false}; std::atomic<long long> seekReq{-1}, waitFrames{0};
+    std::atomic<long long> loopA{-1}, loopB{-1};
+    std::atomic<long long> playFrame{0};    // the graph's next frame to render (device's thread)
+    std::vector<float> qL, qR; int qRead = 0, qFill = 0, fade = 0;
+    std::atomic<uint64_t> projQuanta{0};
 };
 static Eng E;
+
+// task NB, the bridge: the project on the device's thread, quantum by quantum (128 frames) through a small buffer
+static void renderProject(float* L, float* R, int frames) {
+    BusGraph* g = E.graph;
+    const bool on = E.playing.load();
+    if (!g || (!on && E.fade == 0)) { memset(L, 0, sizeof(float) * frames); memset(R, 0, sizeof(float) * frames); return; }
+    const long long sk = E.seekReq.exchange(-1);
+    if (sk >= 0) { g->seek((size_t)sk); E.playFrame = sk; E.qRead = E.qFill = 0; E.fade = 0; }
+    const int FADE = 240;                   // 5 ms at 48 kHz
+    if (E.stopReq.exchange(false)) { E.fade = FADE; E.playing = false; }
+    for (int i = 0; i < frames; i++) {
+        if (!E.playing.load(std::memory_order_relaxed) && E.fade == 0) { L[i] = R[i] = 0.f; continue; }
+        if (E.waitFrames.load(std::memory_order_relaxed) > 0) { E.waitFrames--; L[i] = R[i] = 0.f; continue; }
+        if (E.qRead >= E.qFill) {
+            long long pf = E.playFrame.load(std::memory_order_relaxed);
+            const long long la = E.loopA.load(std::memory_order_relaxed), lb = E.loopB.load(std::memory_order_relaxed);
+            if (la >= 0 && lb > la && pf >= lb) { g->seek((size_t)la); pf = la; }
+            g->renderQuantum((size_t)pf, E.qL.data(), E.qR.data());
+            E.qRead = 0; E.qFill = g->quantum;
+            if (la >= 0 && lb > la && pf < lb && pf + g->quantum > lb) E.qFill = (int)(lb - pf);   // the loop's end, to the frame
+            E.playFrame.store(pf + E.qFill, std::memory_order_relaxed); E.projQuanta++;
+        }
+        float a = E.qL[E.qRead], b = E.qR[E.qRead]; E.qRead++;
+        if (E.fade > 0) { const float k = (float)E.fade / FADE; a *= k; b *= k; E.fade--; }
+        L[i] = a; R[i] = b;
+    }
+}
 
 static void render(void*, float** out, int, int frames) {
     E.inRender.store(1);
@@ -210,6 +253,8 @@ static void render(void*, float** out, int, int frames) {
     } else if (src == 3) {   // the page renders at another rate: silence, never sound at the wrong speed
         E.mismatchFrames += E.ring.drain();
         memset(out[0], 0, sizeof(float) * frames); memset(out[1], 0, sizeof(float) * frames);
+    } else if (src == 4) {
+        renderProject(out[0], out[1], frames);
     } else { memset(out[0], 0, sizeof(float) * frames); memset(out[1], 0, sizeof(float) * frames); }
     // task NB-R4 (review C6): NaN and infinity become silence, anything past full scale is held at full scale. Every legal
     // sample (-1 to 1, and -0) passes untouched, so this costs nothing in bit-perfect terms.
@@ -229,6 +274,34 @@ static void quiesce() {
     E.source = 0;
     for (int i = 0; E.inRender.load() && i < 200000; i++) std::this_thread::sleep_for(std::chrono::microseconds(50));
 }
+
+// task NB, the bridge: loads a scene at the device's rate (on the command thread), then swaps it in with the device's
+// thread off the graph; the new graph continues at the old one's position. Answers what was loaded and left out.
+static std::string loadProject(const std::string& path) {
+    auto t0 = std::chrono::steady_clock::now();
+    std::unique_ptr<BusGraph> g(new BusGraph());
+    std::vector<std::string> skipped; std::string err; size_t frames = 0;
+    SceneOpts o; o.lenient = true; o.sr = E.rate.load() > 0 ? E.rate.load() : 48000; o.quantum = 128; o.skipped = &skipped; o.cache = &E.audioCache;
+    if (!loadScene(path, *g, frames, {}, err, o)) return "\"ok\":false,\"error\":" + jstr(err);
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    size_t devs = g->masterChain ? g->masterChain->size() : 0, insts = 0, aclips = 0;
+    for (auto& n : g->nodes) { devs += n.chain ? n.chain->size() : 0; insts += n.inst ? 1 : 0; aclips += n.aclips.size(); }
+    const int lat = g->sourceDelay(); const double sr = g->sr; const size_t nodes = g->nodes.size();
+    const int was = E.source.load();
+    quiesce();
+    BusGraph* old = E.graph;
+    const long long pf = E.playFrame.load();
+    g->seek((size_t)std::max(0LL, pf));
+    E.qL.assign(g->quantum, 0.f); E.qR.assign(g->quantum, 0.f); E.qRead = E.qFill = 0;
+    E.graph = g.release(); E.projPath = path;
+    E.source = 4;
+    (void)was;
+    delete old;
+    std::string sk = "["; for (size_t i = 0; i < skipped.size(); i++) sk += (i ? "," : "") + jstr(skipped[i]); sk += "]";
+    return "\"ok\":true,\"nodes\":" + std::to_string(nodes) + ",\"devices\":" + std::to_string(devs) + ",\"instruments\":" + std::to_string(insts) +
+           ",\"audioClips\":" + std::to_string(aclips) + ",\"rate\":" + jnum(sr) + ",\"latencyFrames\":" + std::to_string(lat) + ",\"loadMs\":" + jnum(ms) + ",\"skipped\":" + sk;
+}
+static double framesPerBeat() { BusGraph* g = E.graph; const double bpm = g && g->ctx.bpm > 1 ? g->ctx.bpm : 120; return (g ? g->sr : E.rate.load()) * 60.0 / bpm; }
 
 static void stopSocket() {
     E.sockRun = false;
@@ -319,7 +392,7 @@ static std::string statusJson() {
         ",\"output\":{\"waiting\":" + std::to_string(out::waiting.load()) + ",\"waitingMax\":" + std::to_string(out::waitingMax.load()) + ",\"eventsDropped\":" + std::to_string(out::dropped.load()) + "}" + ",\"volumeCeiling\":" + jnum(ceilingOf(E.dev)) + ",\"ramping\":" + tf(E.ramping.load()) +
         ",\"callbacks\":" + std::to_string(cb) + ",\"framesPerCallbackMin\":" + std::to_string(cb ? E.stream.minFrames.load() : 0) + ",\"framesPerCallbackMax\":" + std::to_string(E.stream.maxFrames.load()) +
         ",\"overloads\":" + std::to_string(E.stream.overloads.load()) + ",\"renderAvgMicroseconds\":" + jnum(cb ? E.stream.sumNs.load() / 1000.0 / cb : 0) + ",\"renderWorstMicroseconds\":" + jnum(E.stream.worstNs.load() / 1000.0) +
-        ",\"source\":" + std::to_string(E.source.load()) + ",\"peak\":" + jnum(E.peak.load()) +
+        ",\"source\":" + std::to_string(E.source.load()) + ",\"playing\":" + tf(E.playing.load()) + ",\"beat\":" + jnum((double)E.playFrame.load() / framesPerBeat()) + ",\"projectQuanta\":" + std::to_string(E.projQuanta.load()) + ",\"peak\":" + jnum(E.peak.load()) +
         ",\"pageRate\":" + jnum(E.pageRate.load()) + ",\"rateOk\":" + tf(E.source.load() != 3 || E.rateOk.load()) + ",\"framesAtWrongRate\":" + std::to_string(E.mismatchFrames.load()) +
         ",\"ring\":{\"fill\":" + std::to_string(E.ring.frames ? E.ring.fill() : 0) + ",\"received\":" + std::to_string(E.sockFrames.load()) + ",\"ranEmpty\":" + std::to_string(E.ring.underruns.load()) +
         ",\"fillMinMs\":" + (E.ring.fillMin.load() == UINT64_MAX || E.ring.fillMinResetReq.load() ? std::string("null") : jnum(std::round(E.ring.fillMin.load() * 10000.0 / E.rate.load()) / 10)) +   // task NB-R5
@@ -383,6 +456,7 @@ static std::string openDevice(const Msg& m) {
     if (m.has("buffer")) { uint32_t now = 0; std::string e; if (!setDeviceBuffer(want, (uint32_t)m.num("buffer"), now, e)) notes += "buffer not set, the device runs " + std::to_string(now) + " frames; "; }
     E.rate = deviceInfo(want).rate;
     if (E.source.load() == 3) E.rateOk = E.pageRate.load() == E.rate.load();   // another device or rate: the contract is checked again
+    if (E.graph && E.graph->sr != E.rate.load() && !E.projPath.empty()) notes += "project reloaded at the device's rate: " + loadProject(E.projPath) + "; ";   // task NB
     resetCounters();
     { double v0 = -1; if (getVolume(want, v0)) { std::lock_guard<std::mutex> g(E.ceilLock); if (!E.ceiling.count(want)) E.ceiling[want] = v0; } }
     E.stream.dither16 = m.flag("dither", false);   // task NB-R4 (review C7): off unless asked for
@@ -475,7 +549,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.6\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.7\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     std::string line;
     while (std::getline(std::cin, line)) {
         if (line.empty()) continue;
@@ -558,6 +632,25 @@ static int run() {
             } else { stopSocket(); quiesce(); }
             say(re + "\"ok\":" + tf(ok) + ",\"error\":" + jstr(err) + ",\"type\":" + jstr(t) + extra + "}");
         }
+        // task NB, the bridge: the project and its transport
+        else if (c == "project") say(re + loadProject(m.str("path")) + "}");
+        else if (c == "play") {
+            double beat = 0, inMs = 0; std::string e;
+            if ((m.has("beat") && !numArg(m, "beat", 0, 1e7, false, beat, e)) || (m.has("inMs") && !numArg(m, "inMs", 0, 2000, false, inMs, e))) { say(re + "\"ok\":false,\"error\":" + jstr(e) + "}"); continue; }
+            if (!E.graph) { say(re + "\"ok\":false,\"error\":\"no project loaded\"}"); continue; }
+            E.stopReq = false; E.seekReq = (long long)std::llround(beat * framesPerBeat()); E.waitFrames = (long long)std::llround(inMs * E.rate.load() / 1000.0);
+            E.playing = true;
+            if (E.source.load() != 4) { stopSocket(); quiesce(); E.source = 4; }
+            say(re + "\"ok\":true,\"beat\":" + jnum(beat) + "}");
+        }
+        else if (c == "stop") { if (E.playing.load()) E.stopReq = true; say(re + "\"ok\":true}"); }
+        else if (c == "loop") {
+            double a = 0, b = 0; std::string e; const bool on = m.flag("on");
+            if (on && (!numArg(m, "a", 0, 1e7, false, a, e) || !numArg(m, "b", 0, 1e7, false, b, e) || b <= a)) { say(re + "\"ok\":false,\"error\":" + jstr(e.empty() ? "the loop's end must be after its start" : e) + "}"); continue; }
+            const double fpb = framesPerBeat();
+            if (on) { E.loopB = -1; E.loopA = std::llround(a * fpb); E.loopB = std::llround(b * fpb); } else { E.loopA = -1; E.loopB = -1; }
+            say(re + "\"ok\":true,\"on\":" + tf(on) + "}");
+        }
         else if (c == "clock") { std::string mo = m.str("mode"); bool ok = mo == "follow" || mo == "exact"; if (ok) { E.ring.requestSteerReset(); E.ring.follow = mo == "follow"; } say(re + "\"ok\":" + tf(ok) + ",\"mode\":" + jstr(E.ring.follow.load() ? "follow" : "exact") + "}"); }
         else if (c == "status") { std::lock_guard<std::mutex> g(E.devLock); say(re + statusJson() + "}"); }   // the stream's format text may be rewritten by the format worker (task NB-R4b)
         else if (c == "reset") { resetCounters(); say(re + "\"ok\":true}"); }
@@ -571,6 +664,7 @@ static int run() {
         else say(re + "\"ok\":false,\"error\":\"unknown command\"}");
     }
     E.source = 0;
+    quiesce(); delete E.graph; E.graph = nullptr;
     stopRamp();
     stopSocket();
     E.watcher.stop();
