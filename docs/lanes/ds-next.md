@@ -5,6 +5,8 @@ Plan: docs/design-round-2.md section 6, picks at its end (`A5 P4 B3 T3 | AC3 AW3
 ## Done
 - DS-A3 v0.252 clips, DS-A4 v0.254 waveforms, DS-P1 v0.262, DS-P2 v0.272, DS-T2 v0.308, DS-B1a v0.335 (catalogue browser, B3 BR2 BP1).
 
+- Heavy list (29 Nov, user): H1 channel window v0.362 done (`ds_h1.py`: `dsDevFit/Apply/Auto`, `UI.devFitAuto`; head tab above the window). Next: H3 device tabs placement, then H5 track headers zoomed out; log 'design round 2 complete' after H5 and the rest of Next.
+
 ## Next (one per daily run; two if both small)
 - DS-B1b: S3 pop-up browser where you click (focus in search, frecency per word, Enter inserts there); uses lane F's sheet and focus code.
 - DS-B2: BM2 preset menu (what a preset changes).

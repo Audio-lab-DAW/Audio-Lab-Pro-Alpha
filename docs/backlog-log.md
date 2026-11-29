@@ -7744,3 +7744,13 @@ Starred card F18, step FT-F18b, with AE3's X15. **Phase Rotate**, a new effect (
 - A track whose own effects are automated is now rendered ahead with its automation (knobs set on the song's 256-sample grid), 17 device types measured (`LTRA_PA`); Bitcrusher rate, Delay, Tape delay and instrument automation still leave the track live. An automation edit gives the track back to live. Off by default (`UI.ltRa`); exports not touched.
 - Tests: taskLT_5b 8/8 (seams -63 dB Kick, -55 dB with a tape delay), taskLT_5a 8/8; lint clean. Electron smoke cannot run here (no Electron binary); a 20 s Chromium start-and-play stood in: no page errors.
 
+
+## 29 November 2026, v0.362: task DS H1, channel window design rule (lane A, heavy list H1)
+- The grab bar (grip, Back to panel, Close) is its own tab above the window's top right, like the mixer's; nothing of it over the devices. The v0.355/v0.356 keep-on-screen rule holds (the window cannot go above y 38; a stuck bar is pulled back).
+- The window fits its devices (`dsDevFit`, `dsDevApply`): at pop and when the track or its devices change it takes the smallest size that shows them all (all in a row if the screen allows, else stacked, capped to the screen). Dragging an edge: wider lines devices up in a row, taller stacks them, and the size snaps to the smallest fit and never gets bigger than all devices; smaller is allowed (it scrolls, and then it stops following the devices until dragged up to the fit again, `UI.devFitAuto`). Edit script `tools/design-lab/ds/ds_h1.py`. lint clean, sideheaders.py 0 failures, Chromium start 7 s no page errors (Electron smoke cannot run in the cloud).
+- Test:
+  1. Pop the devices out (drag the device tabs up, or the pop-out button): the Back to panel and Close buttons sit in a small tab above the window's top right corner.
+  2. Drag the window's right edge wider: devices line up in a row; drag it narrower: they stack; it snaps and never grows bigger than the devices.
+  3. Drag the bottom edge down past the last device: it snaps back to the devices; drag it up: it can be smaller and scrolls.
+  4. Click another track: the window resizes itself to that track's devices.
+  5. Drag the window up to the top of the screen: the tab never leaves the screen.
