@@ -7829,3 +7829,7 @@ Sub bass, Square bass, Reese bass join the basic instruments dock (closed start 
 3. Press Play. Wait 10 seconds, then click Copy report: a window shows the report and it is already copied.
 4. Then the recording: click Record 15 seconds, wait for the 3-second countdown, and during the 15 seconds: let the song play, scroll the arrangement, zoom in and out (pinch or Cmd+scroll), open the mixer and close it, click a track. Stop playing near the end.
 5. When the 15 seconds are over the report window opens by itself. Click Copy and paste it into the scheduling chat (both reports if you can).
+
+## 30 November 2026, v0.373: task LT-5c part 1 (lane J): render ahead's memory budget and Settings row
+- The windows waiting to play stay under 256 MB (`LTRA_MEM`, `ltRaMem`): over it no new track is taken on, rendered tracks keep being refilled; `LT_HOOKS.renderAhead()` reports `mem`/`memMax`. Fractals in the cloud: 9 tracks rendered ahead, 163 MB, no late windows.
+- Settings, Audio driver: "Render ahead" (`#ltRaChk`, row `renderAhead` through `LT_HOOKS.audioRows` for lane B), off by default, read at Play. taskLT_5a 8/8, lint clean, no page errors.
