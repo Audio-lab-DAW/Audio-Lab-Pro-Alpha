@@ -10,3 +10,4 @@ Settings, Audio (v0.339): a Devices card with Listen through and Record from, an
 Browser: instruments and effects in a searchable list with categories; the chosen sound shows its waveform, key, tempo and presets (arrow keys step and play), and can start on the next bar. Cards brings back the big live cards.
 Render ahead (v0.361): tracks whose own effects are automated can now be rendered ahead too (off by default).
 Channel window (v0.362): the grab bar with Back to panel and Close is its own tab above the window; the window fits its devices (wider lines them up, taller stacks them, snaps to the smallest fit).
+Safe volume (v0.363): a new or returning output fades in over 1.5 s and a new one starts at 20 %; when the listening output is unplugged AudioLab stops and asks (Settings > Audio > Safe volume).

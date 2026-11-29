@@ -2946,6 +2946,7 @@ html.tm-caps #setBody h4{text-transform:uppercase;letter-spacing:.08em;font-size
 .mxscr{display:flex;margin:3px 0 0}.mxscb{display:flex;align-items:center;gap:4px;box-sizing:border-box;width:100%;min-width:0;min-height:0;margin:0;padding:2px 5px;border-radius:5px;border:1px solid var(--ln);background:transparent;font:var(--fw5) var(--fs1)/12px var(--ffu);color:var(--mut);cursor:pointer;text-align:left}.mxscb .mxscl{flex:none;opacity:.8}.mxscb i{flex:none;width:6px;height:6px;border-radius:50%;background:var(--sc);box-shadow:inset 0 0 0 1px var(--mut)}.mxscb.set i{box-shadow:none}.mxscb .mxscn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mxscb b{flex:none;font-weight:400;opacity:.6}.mxscb:hover,.mxscb.set{color:var(--ink)}.mxscb:hover{border-color:var(--mut)}.mxscb.bad{border-color:#ff6b6b}.mxscb:focus-visible{outline:2px solid var(--acc);outline-offset:1px}.mxtail{display:flex;align-items:center;gap:5px;box-sizing:border-box;width:100%;min-height:0;margin:4px 0 0;padding:2px 6px;border-radius:5px;border:1px solid var(--ln);background:transparent;font:var(--fw5) var(--fs1)/12px var(--ffu);color:var(--mut);cursor:pointer;text-align:left}.mxtail i{flex:none;width:14px;height:8px;border-radius:4px;background:var(--ln);position:relative}.mxtail i:after{content:'';position:absolute;left:1px;top:1px;width:6px;height:6px;border-radius:50%;background:var(--mut)}.mxtail.on{color:var(--ink)}.mxtail.on i{background:#ff7a7a}.mxtail.on i:after{left:7px;background:#fff}.mxtail span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mxtail:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .tdev2 .tdbs .mxbm{grid-column:span 3}.mxbm{display:flex;align-items:center;justify-content:space-between;gap:3px;box-sizing:border-box;min-width:0;height:20px;min-height:0;margin:0;padding:0 2px 0 6px;border-radius:6px;border:1px solid var(--ln);background:transparent;font:var(--fw5) var(--fs1)/12px var(--ffu);color:var(--mut);cursor:pointer;text-align:left;overflow:hidden}.mxbm>span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mxbm b{flex:none;font-weight:400;opacity:.75;border-radius:4px;padding:1px 3px;white-space:nowrap}.mxbm b:hover{opacity:1;background:var(--ln)}.mxbm.on{color:var(--ink);border-color:#4cc9f0;background:rgba(76,201,240,.16)}.mxbm:hover{border-color:var(--mut)}.mxbm.on:hover{border-color:#8fe0fa}.mxbm:focus-visible{outline:2px solid var(--acc);outline-offset:1px}#fxin>.mxbmm{flex:none;align-self:flex-start;width:auto;margin:6px 4px 0 0}
 .mxtag{display:inline-flex;align-items:center;gap:3px;margin-left:8px;vertical-align:1px;font:var(--fw5,500) 9.5px/1 var(--ffu);letter-spacing:.02em;color:var(--mut);opacity:.85;cursor:help;text-transform:none}.mxatom{width:11px;height:11px;flex:none}.mxdplfirst{margin:8px 0 2px;padding:8px 10px;border:1px solid var(--line,rgba(127,127,127,.25));border-radius:8px}.mxdplfirst p{margin:4px 0}.mxdplpic{display:block;width:100%;max-width:300px;height:auto;margin:0 0 4px}.mxdplpic text{font:9px var(--ffu);fill:var(--mut)}.mxdplpic text.lo{fill:var(--unit,var(--mut))}.mxdplpic .ax{stroke:var(--mut);stroke-width:1;fill:none;opacity:.5}.mxdplpic .fa{fill:var(--acc,#5aa9ff);opacity:.85}.mxdplpic .sl{fill:var(--mut);opacity:.55}.mxdplpic .ar{stroke:var(--mut);stroke-width:1.2;fill:none}.mxab{margin:12px 0 6px;color:var(--mut)}.mxabH{display:flex;align-items:center;gap:5px;font:var(--fw5,500) 10px/1 var(--ffu);letter-spacing:.04em}.mxab .mxatom{width:12px;height:12px}.mxabR{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;margin-top:5px;font-size:var(--fs1,11px)}.mxabR b{color:var(--txt,inherit);font-weight:600}.mxabBy{opacity:.8}
+#set #st13Safe .chk{display:flex;align-items:center;gap:8px;margin:4px 0}
 .dacv{display:flex;flex-direction:column;gap:3px;padding:6px 6px 5px;border-radius:7px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
 .dacv .dvh{display:flex;align-items:center;justify-content:space-between;font:var(--fw6) var(--fs1) var(--ffu);letter-spacing:.05em;color:#9aa0ad}.dacv .dvh output{font:var(--fw6) var(--fs1) var(--ffu);color:#e6e8ee}
 .dacv input{width:100%;height:14px;margin:0;accent-color:#4cc9f0;cursor:pointer}.dacv small{font-size:var(--fs1);color:#7d8292;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -4671,7 +4672,7 @@ function wdTick(){if(!ctx||WD.busy)return;const now=performance.now();
   if(WD.state!=='ok'&&WD.state!=='fail'){WD.state='ok';engUI()}}
 setInterval(()=>{if(!document.hidden)wdTick()},500);
 for(const ev of['pointerdown','keydown'])document.addEventListener(ev,()=>{if(!WD.armed){WD.armed=true;wdHook()}},{capture:true});
-if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',async()=>{if(!ctx||!UI.sink)return;try{const ds=await navigator.mediaDevices.enumerateDevices();if(!ds.some(d=>d.kind==='audiooutput'&&d.deviceId===UI.sink)){wdLog('Output device disconnected');if(ctx.setSinkId)await ctx.setSinkId('').catch(()=>{});toast('⚠ Your audio output was disconnected. Playing through the default output for now.')}else if(ctx.setSinkId&&ctx.sinkId!==UI.sink){await ctx.setSinkId(UI.sink).catch(()=>{});toast('Audio output reconnected.')}}catch(e){}});
+if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',async()=>{if(!ctx||!UI.sink)return;try{const ds=await navigator.mediaDevices.enumerateDevices();if(!ds.some(d=>d.kind==='audiooutput'&&d.deviceId===UI.sink)){wdLog('Output device disconnected');if(typeof ST_HOOKS==='object'&&ST_HOOKS.unplug&&ST_HOOKS.unplug())return;if(ctx.setSinkId)await ctx.setSinkId('').catch(()=>{});toast('⚠ Your audio output was disconnected. Playing through the default output for now.')}else if(ctx.setSinkId&&ctx.sinkId!==UI.sink){await ctx.setSinkId(UI.sink).catch(()=>{});toast('Audio output reconnected.')}}catch(e){}});
 function engUI(){const d=$('#engDot');if(!d)return;const st=WD.state==='recover'?'recover':WD.state==='fail'?'fail':!ctx?'idle':ctx.state==='running'?'ok':WD.armed?'warn':'idle';d.className='eng '+st;
   d.parentElement.title=`Audio engine: ${{ok:'running',recover:'recovering…',fail:'failing repeatedly',warn:'not responding',idle:'waiting for your first click'}[st]}${WD.log.length?' · '+WD.log.length+' automatic fix'+(WD.log.length>1?'es':''):''}`}
 function irBuf(c,dec,damp){const sr=c.sampleRate,len=Math.floor(sr*(dec*1.1+.1)),b=c.createBuffer(2,len,sr);
@@ -7666,7 +7667,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.362',BUILD='29 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.363',BUILD='29 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -30247,9 +30248,10 @@ const ST11={done:false,busy:0,q:Promise.resolve(),nt:0,tk:0,
  score(d){if(!ST11.real(d.id))return -9;const l=d.label||'';let s=0;if(d.type==='int')s+=4;if(d.prof&&d.prof.k==='int')s+=3;if(ST11.pairOut(d.id))s+=2;
   if(/\busb\b|\([0-9a-f]{4}:[0-9a-f]{4}\)/i.test(l))s+=1;if(/built-?in|macbook|imac|internal|realtek|webcam|camera|facetime|array|headset/i.test(l))s-=3;if(['virtual','bt','display'].includes(d.type))s-=6;return s},
  bestIn(){let b=null,bs=0;for(const d of ST11.ins()){const s=ST11.score(d);if(s>bs){bs=s;b=d}}return b?b.id:null},
+ noBt(){const L=ST11.ins(),d=L.find(x=>x.def);if(!d||d.type!=='bt')return '';const w=L.find(x=>ST11.real(x.id)&&!['bt','virtual'].includes(x.type));return w?w.id:''},
  /* the Recording setup as it is now: what was chosen by hand, the rest filled automatically */
  rec(){const s=ST11.S();let i=s.R.i,ia=false,o=s.R.o,oa=false;
-  if(i==null){ia=true;const b=ST11.bestIn();i=b!=null?b:(s.L.i||'')}
+  if(i==null){ia=true;const b=ST11.bestIn();i=b!=null?b:(s.L.i||ST11.noBt())}
   if(o==null){oa=true;const p=ST11.pairOut(i);o=p!=null?p:(s.L.o||'')}return{o,i,oa,ia}},
  name(id,kind){const L=kind==='out'?ST11.outs():ST11.ins();let d=ST11.real(id)?L.find(x=>x.id===id):null;if(d)return d.label;
   if(id&&ST11.real(id))return kind==='out'?'an output that is not connected':'an input that is not connected';const df=L.find(x=>x.def);return df?'System default ('+df.label+')':'System default'},
@@ -30713,7 +30715,7 @@ const ST12={done:false,key:'',why:'',
    {k:'sys',t:'System mixer',v:'not visible',m:'unseen',w:'The browser cannot see what the system does after AudioLab: its own mixing, rate changes or sound effects. '+(typeof ST10HELP==='function'?ST10HELP():'')},
    {k:'dev',t:'Device',v:(typeof ST10==='object'&&ST10.outName?ST10.outName():'')||'system output',m:'seen',w:'The output device AudioLab plays through now.'},
    {k:'dfmt',t:'Device rate and bit depth',v:'not visible',m:'unseen',w:'The browser does not report the device\'s own rate or bit depth. The desktop helper will read them; until then the system\'s sound settings are the place to look.'},
-   {k:'dvol',t:'Device volume',v:'not visible',m:'unseen',w:'The device\'s own volume is not visible to the browser. The desktop helper will read it (the safe-volume step).'}];
+   {k:'dvol',t:'Device volume',v:(typeof ST13==='object'&&ST13.vol()!=null?Math.round(ST13.vol()*100)+' %':'not visible'),m:(typeof ST13==='object'&&ST13.vol()!=null?'seen':'unseen'),w:'The device\'s own volume is not visible to the browser. The desktop helper will read it (the safe-volume step).'}];
   return{light,say,B}},
  html(s){return '<div class="st12l" data-l="'+s.light+'"><i class="st12dot" aria-hidden="true"></i><span>'+ST12.esc(s.say)+'</span></div><div class="st12b" role="list">'+s.B.map(b=>'<button type="button" class="st12x" role="listitem" data-m="'+b.m+'" data-st12="'+b.k+'" title="'+ST12.esc(b.w)+'"><small>'+ST12.esc(b.t)+'</small><b>'+ST12.esc(b.v)+'</b></button>').join('')+'</div><p class="hint st12w" id="st12Why"></p><p class="hint">A filled dot is something AudioLab reads; a dashed box is something the browser cannot see. Click a box to see what it means. Buffer, delay and dropouts are in Running now.</p>'},
  build(){if(ST12.done)return;const n=ST12.$('st10Now');if(!n||typeof ST10!=='object'||!ST10.done)return;ST12.done=true;
@@ -31269,6 +31271,55 @@ UV_HOOKS.ahead=uvAhead;UV_HOOKS.replaying=()=>UVC.rep;
  for(const t of['pointerup','pointercancel'])bar.addEventListener(t,()=>{d=null;bar.classList.remove('on')})}
 /* live fix: a thinner project bar (25 points instead of 30), with everything in it scaled to match */
 {const st=document.createElement('style');st.textContent='body #ptabs{height:25px;align-items:center!important}body #ptabs #ptl{align-self:flex-end;height:auto}body #ptabs .ptab{height:21px!important;min-height:21px!important;font-size:11px!important;padding:0 4px 0 9px!important;line-height:18px;gap:4px}body #ptabs .ptab>*{font-size:11px!important;line-height:15px}body #ptabs .ptab i{font-size:10px!important}body #ptabs .ptab.on{box-shadow:inset 0 1.25px 0 var(--blue)!important}body #ptabs .ptab .ud{font-size:9px!important}body #ptabs #pAdd{height:18px!important;min-height:18px!important;width:22px;padding:0!important;font-size:13px!important;line-height:14px;align-self:center;display:flex;align-items:center;justify-content:center;margin:0 0 0 2px}body #ptabs>.cb{height:20px!important;align-self:center;padding-top:0!important;padding-bottom:0!important;border-radius:6px}body #ptabs .cb button{height:18px!important;min-height:18px!important;padding:0!important;display:inline-flex;align-items:center;justify-content:center}body #ptabs .cb button svg{width:13px!important;height:13px!important}body #ptabs #bellgrp #ovNtBell{width:30px}body #ptabs #bellgrp #ovNtBell b{font-size:9.5px}body #ptabs #tutgrp button{width:34px}body #ptabs #tmgrp button{width:24px}body #ptabs>.cb:not(#tutgrp):not(#bellgrp):not(#tmgrp) button{width:30px}body #ptabs>#phFlag{top:3px;height:19px;min-height:19px;font-size:11px}body #ptabs #dsStat{height:25px;font-size:11px!important}body #ptabs #dsStat *{font-size:11px!important}';document.head.appendChild(st);setTimeout(()=>{try{TMRC=null;dsT2Stat();dispatchEvent(new Event('resize'))}catch(e){}},300)}
+/* task ST-S13 (lane B, settings rebuild, step S13), v0.363: safe volume and what happens when the listening device is unplugged.
+   Browser part only: AudioLab can fade and limit its OWN output, it cannot see or set the device's volume (that needs the desktop helper;
+   ST_HOOKS.deviceVolume() -> 0..1 makes the Signal path's Device volume box visible). One card "Safe volume" on Audio after the Signal path:
+   fade in over 1.5 s for a new or returning device (V4), a new device starts at 20 % of AudioLab's level until "Normal level" (V3, own level
+   only), and U: stop and ask (default, U1), keep playing on the default output (U2, the old behaviour) or stop and wait (U3). Unplug: the
+   devicechange handler of the engine asks ST_HOOKS.unplug() first (one line); true = handled here. Keys: UI.st13fade, UI.st13low, UI.st13un. */
+const STS13={v:'0.363'};
+const ST13={done:false,gone:null,low:false,
+ $:id=>document.getElementById(id),
+ fade(){return UI.st13fade!==false},lowOn(){return UI.st13low!==false},
+ un(){const u=UI.st13un;return u==='fall'||u==='wait'?u:'ask'},
+ vol(){try{const h=typeof ST_HOOKS==='object'&&ST_HOOKS.deviceVolume,v=h?h():null;return typeof v==='number'&&v>=0&&v<=1?v:null}catch(e){return null}},
+ nm(id){try{return ST11.name(id,'out')}catch(e){return 'The output'}},
+ /* AudioLab's own output level, from silence up over sec seconds to peak times its normal level (dim respected) */
+ ramp(sec,peak){const c=typeof ctx!=='undefined'&&ctx?ctx:null,g=typeof MON==='object'&&MON&&MON.out&&MON.out.gain;if(!c||!g||c.state!=='running')return false;
+  try{const t=c.currentTime,to=(MONDIM&&!UI.bitPerfect?.178:1)*peak;g.cancelScheduledValues(t);g.setValueAtTime(0,t);g.linearRampToValueAtTime(to,t+sec)}catch(e){return false}return true},
+ normal(){const c=typeof ctx!=='undefined'&&ctx?ctx:null,g=typeof MON==='object'&&MON&&MON.out&&MON.out.gain;ST13.low=false;if(!c||!g)return;
+  try{const t=c.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(MONDIM&&!UI.bitPerfect?.178:1,t+.4)}catch(e){}},
+ /* a device that is new, or back after an unplug, is brought in softly */
+ bringIn(isNew){const low=isNew&&ST13.lowOn(),sec=ST13.fade()?1.5:.05;if(!low&&!ST13.fade())return;
+  if(!ST13.ramp(sec,low?.2:1))return;ST13.low=low;
+  if(low)try{notify({id:'st13low',kind:'info',keep:true,text:'A new output starts at 20 % of AudioLab\'s level. The device\'s own volume is not touched.',action:{label:'Normal level',run:()=>ST13.normal()}})}catch(e){}},
+ /* the engine's devicechange handler asks first: true = the unplug is handled here (nothing falls back to another output) */
+ lost(){if(ST13.un()==='fall')return false;const id=UI.sink,name=ST13.nm(id);ST13.gone={id,name};
+  try{if(play.on)stop()}catch(e){}
+  let nx=null;try{nx=ST11.outs().find(o=>ST11.real(o.id)&&o.id!==id)||null}catch(e){}
+  const o={id:'st13un',kind:'warn',keep:true,text:name+' was unplugged. Playback stopped'+(ST13.un()==='ask'?'.':' and waits for it.')};
+  if(ST13.un()==='ask')o.action={label:'Play through '+(nx?nx.label:'the system default')+' at 20 %',run:()=>ST13.take(nx?nx.id:'')};
+  try{notify(o)}catch(e){}return true},
+ async take(id){ST13.gone=null;try{const r=await ST11.sink(id);if(!r.ok){toast(r.msg);return}}catch(e){return}ST13.bringIn(true);try{ST11.take();ST11.paint()}catch(e){}},
+ async back(){const g=ST13.gone;if(!g)return;try{const ds=await navigator.mediaDevices.enumerateDevices();if(!ds.some(d=>d.kind==='audiooutput'&&d.deviceId===g.id))return}catch(e){return}
+  ST13.gone=null;ST13.bringIn(false);try{notify({id:'st13un',kind:'info',text:g.name+' is back. Playback stays stopped; press Play when you are ready.'})}catch(e){}},
+ ROWS:[{"id":"safeFade","l":"Fade in over 1.5 s","pg":"audio","b":"Safe volume","sc":"app","k":"UI.st13fade","c":"#st13Fade","t":"check","d":true,"h":"A new device, or one that comes back after being unplugged, is brought in over 1.5 seconds instead of at once.","w":"safe volume fade in new device unplug reconnect loud ears headphones"},
+  {"id":"safeLow","l":"A new device starts at 20 %","pg":"audio","b":"Safe volume","sc":"app","k":"UI.st13low","c":"#st13Low","t":"check","d":true,"h":"A device AudioLab has not played through before starts at 20 % of AudioLab's own level until you press Normal level. The device's own volume is never touched.","w":"safe volume new device quiet start headphones loud ears 20 percent"},
+  {"id":"unplugAct","l":"When the listening device is unplugged","pg":"audio","b":"Safe volume","sc":"app","k":"UI.st13un","c":"#st13Un","t":"select","d":"ask","h":"Stop and ask (recommended) stops playback and offers the next output at 20 %. Keep playing moves to the default output at once. Stop and wait stops and reconnects when the device is back; you press Play.","w":"unplug disconnect headphones fall back default output stop ask wait safe volume"}],
+ build(){if(ST13.done)return;const n=ST13.$('st12Path');if(!n||typeof ST10!=='object'||!ST10.done)return;ST13.done=true;
+  const d=ST10.card('st13Safe','Safe volume','<label class="chk" title="'+ST13.ROWS[0].h+'"><input type="checkbox" id="st13Fade"> Fade in over 1.5 s for a new or returning device</label>'
+   +'<label class="chk" title="'+ST13.ROWS[1].h+'"><input type="checkbox" id="st13Low"> A new device starts at 20 % of AudioLab\'s level</label>'
+   +'<div class="cprow"><span>When the listening device is unplugged</span><select id="st13Un" title="'+ST13.ROWS[2].h+'"><option value="ask">Stop and ask (recommended)</option><option value="fall">Keep playing on the default output</option><option value="wait">Stop and wait for it</option></select></div>'
+   +'<p class="hint">AudioLab never raises your device\'s volume by itself. Its own knob is not visible to the browser; the desktop helper will show it in the Signal path and can add a volume ceiling.</p>');
+  n.after(d);const f=ST13.$('st13Fade'),l=ST13.$('st13Low'),u=ST13.$('st13Un');f.checked=ST13.fade();l.checked=ST13.lowOn();u.value=ST13.un();
+  f.onchange=()=>{UI.st13fade=f.checked;try{saveUI()}catch(e){}};l.onchange=()=>{UI.st13low=l.checked;try{saveUI()}catch(e){}};u.onchange=()=>{UI.st13un=u.value;try{saveUI()}catch(e){}};
+  try{for(const r of ST13.ROWS)if(!STX.has(r.id)){const x=Object.assign({},r);STT.push(x);STX.set(x.id,x)}}catch(e){}
+  try{ST12.paint(true)}catch(e){}}};
+{const _o13=openSettings;openSettings=function(){const x=_o13.apply(this,arguments);try{ST13.build()}catch(e){console.warn('settings safe volume (ST-S13)',e)}return x}}
+/* a new device is brought in softly; a switch inside a setup (ST11.sink, quiet) already ramps, a known device is not touched */
+try{if(typeof ST_HOOKS==='object'){const f=ST_HOOKS.outChanged;ST_HOOKS.unplug=()=>{try{return ST13.lost()}catch(e){return false}};
+  ST_HOOKS.outChanged=function(prev,now){let nw=false;try{nw=!ST10.quiet&&prev!==now&&!ST10.seen(now)}catch(e){}const r=f?f.apply(this,arguments):undefined;if(nw)try{ST13.bringIn(true)}catch(e){}return r}}}catch(e){}
+try{navigator.mediaDevices.addEventListener('devicechange',()=>{setTimeout(()=>{try{ST13.back()}catch(e){}},700)})}catch(e){}
 function askChoice(title,text,btns,icon){return new Promise(res=>{const m=$('#cdlg');$('#cdT').textContent=title;$('#cdP').textContent=text;$('#cdI').innerHTML=icon||'';$('#cdI').hidden=!icon;$('#cdI').classList.toggle('del',/M4 7h16/.test(icon||''));
   $('#cdB').innerHTML=btns.map((b,i)=>`<button data-i="${i}" class="${b.cls||''}">${esc(b.label)}</button>`).join('');m.hidden=false;
   const done=v=>{m.hidden=true;m.onclick=null;document.removeEventListener('keydown',kd,true);res(v)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null)}};document.addEventListener('keydown',kd,true);
