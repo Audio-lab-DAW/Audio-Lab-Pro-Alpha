@@ -20,6 +20,11 @@
 //   {"cmd":"project","path":"/.../scene.json"}   load (off the device's thread), then swap in; answers what it left out
 //   {"cmd":"play","beat":8,"inMs":200}   from beat 8, the first sound in 200 ms (the page's head start)
 //   {"cmd":"stop"}   a 5 ms fade, then silence      {"cmd":"loop","on":true,"a":0,"b":16}   in beats
+// alengine 0.8 (task NB, N4: VST3 in the app), when built with the VST 3 SDK (AL_WITH_VST3):
+//   {"cmd":"plugins","folders":"/a|/b"}   scan (each bundle in a child process); answered when done, other commands go on
+//   {"cmd":"plugstate","key":"..."}   the plug-ins' states as base64 for the project file (every instance without key)
+//   {"cmd":"pluglist"}   the loaded instances.  In the scene: "inst":{"preset":"vst3","vst3":{...}}, {"type":"vst3","p":{...}}
+//   (engine/plug/plug_hooks.h). The answer to "project" also carries "plugins" (what was loaded, states not taken).
 // The source is then "project" (4); "source" with another type leaves it. status says "playing" and "beat".
 // Sound reaches it through a local socket as plain 32-bit float stereo at the device's rate and is handed to
 // the device untouched (see ring.h).
@@ -40,6 +45,11 @@
 #include <string>
 #include <thread>
 #include "mix/scene_load.h"   // task NB: the engine plays the project (the bridge)
+#ifdef AL_WITH_VST3
+#include "plug/vst3_nodes.h"   // task NB, N4
+#endif
+#include <climits>
+#include <cstdlib>
 #include "../common/coreaudio.h"   // on the Mac Core Audio; elsewhere the null device (common/nulldevice.cpp, task NB-R2)
 #ifndef __APPLE__
 #include "../common/nulldevice.h"
@@ -208,6 +218,7 @@ struct Eng {
     std::atomic<long long> playFrame{0};    // the graph's next frame to render (device's thread)
     std::vector<float> qL, qR; int qRead = 0, qFill = 0, fade = 0;
     std::atomic<uint64_t> projQuanta{0};
+    std::string selfExe;   // task NB, N4: the scanner child is this program
 };
 static Eng E;
 
@@ -281,6 +292,9 @@ static std::string loadProject(const std::string& path) {
     auto t0 = std::chrono::steady_clock::now();
     std::unique_ptr<BusGraph> g(new BusGraph());
     std::vector<std::string> skipped; std::string err; size_t frames = 0;
+#ifdef AL_WITH_VST3
+    vst3BeginLoad();
+#endif
     SceneOpts o; o.lenient = true; o.sr = E.rate.load() > 0 ? E.rate.load() : 48000; o.quantum = 128; o.skipped = &skipped; o.cache = &E.audioCache;
     if (!loadScene(path, *g, frames, {}, err, o)) return "\"ok\":false,\"error\":" + jstr(err);
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
@@ -297,9 +311,14 @@ static std::string loadProject(const std::string& path) {
     E.source = 4;
     (void)was;
     delete old;
+    std::string plug = "";
+#ifdef AL_WITH_VST3
+    const int freed = vst3Sweep();
+    plug = ",\"plugins\":" + vst3TakeLog() + ",\"pluginsFreed\":" + std::to_string(freed);
+#endif
     std::string sk = "["; for (size_t i = 0; i < skipped.size(); i++) sk += (i ? "," : "") + jstr(skipped[i]); sk += "]";
     return "\"ok\":true,\"nodes\":" + std::to_string(nodes) + ",\"devices\":" + std::to_string(devs) + ",\"instruments\":" + std::to_string(insts) +
-           ",\"audioClips\":" + std::to_string(aclips) + ",\"rate\":" + jnum(sr) + ",\"latencyFrames\":" + std::to_string(lat) + ",\"loadMs\":" + jnum(ms) + ",\"skipped\":" + sk;
+           ",\"audioClips\":" + std::to_string(aclips) + ",\"rate\":" + jnum(sr) + ",\"latencyFrames\":" + std::to_string(lat) + ",\"loadMs\":" + jnum(ms) + ",\"skipped\":" + sk + plug;
 }
 static double framesPerBeat() { BusGraph* g = E.graph; const double bpm = g && g->ctx.bpm > 1 ? g->ctx.bpm : 120; return (g ? g->sr : E.rate.load()) * 60.0 / bpm; }
 
@@ -549,7 +568,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.7\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.8\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     std::string line;
     while (std::getline(std::cin, line)) {
         if (line.empty()) continue;
@@ -655,6 +674,15 @@ static int run() {
         else if (c == "status") { std::lock_guard<std::mutex> g(E.devLock); say(re + statusJson() + "}"); }   // the stream's format text may be rewritten by the format worker (task NB-R4b)
         else if (c == "reset") { resetCounters(); say(re + "\"ok\":true}"); }
         else if (c == "selftest") selftest();
+#ifdef AL_WITH_VST3
+        else if (c == "plugins") {   // the scan takes seconds to a minute: on its own thread, answered when done
+            std::vector<std::string> folders; { std::string fs = m.str("folders"); size_t a = 0; while (a < fs.size()) { size_t b = fs.find('|', a); if (b == std::string::npos) b = fs.size(); if (b > a) folders.push_back(fs.substr(a, b - a)); a = b + 1; } }
+            const double to = m.num("timeout", 30);
+            std::thread([re, folders, to]() { say(re + "\"ok\":true," + vst3ScanJson(E.selfExe, folders, (int)to) + "}"); }).detach();
+        }
+        else if (c == "plugstate") say(re + "\"ok\":true," + vst3StateJson(m.str("key")) + "}");
+        else if (c == "pluglist") say(re + "\"ok\":true,\"loaded\":" + vst3ListJson() + "}");
+#endif
 #ifndef __APPLE__
         // the null device only: change a pretend device as another program would ({"change":"rate","value":96000})
         else if (c == "null") { double x = 0; std::string e; if (m.has("id") && !numArg(m, "id", 1, 4294967295.0, true, x, e)) { say(re + "\"ok\":false,\"error\":" + jstr(e) + "}"); continue; }
@@ -676,6 +704,11 @@ static int run() {
 }
 
 int main(int argc, char** argv) {
+#ifdef AL_WITH_VST3
+    { int code = 0; if (vst3ScannerChild(argc, argv, code)) return code; }   // the scanner child (--al-scan-one)
+    vst3Install();
+    { char b[PATH_MAX]; E.selfExe = realpath(argv[0], b) ? b : argv[0]; }
+#endif
     if (argc > 1 && std::string(argv[1]) == "selftest") return selftest();
     return run();
 }

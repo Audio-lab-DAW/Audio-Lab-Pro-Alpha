@@ -10,6 +10,7 @@
 #include "../../common/wav.h"
 #include "../core/json_value.h"
 #include "bus_graph.h"
+#include "../plug/plug_hooks.h"   // task NB, N4: VST3 plug-ins (filled in by alengine when built with the SDK)
 #include <cmath>
 #include <fstream>
 #include <map>
@@ -67,6 +68,14 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
             g.ctx.appRandom = nullptr;
             if (d["seed"].t == JValue::String) { rnds.emplace_back(new AppRandom(d["seed"].str())); g.ctx.appRandom = rnds.back().get(); }
             registerCoreDevices();
+            if (d["type"].str() == "vst3") {          // task NB, N4: a plug-in effect
+                if (d["on"].t == JValue::Bool && !d["on"].b) continue;
+                std::string pe; std::unique_ptr<Processor> pr;
+                if (plugHooks().makeFx) pr = plugHooks().makeFx(d["p"], g.sr, pe); else pe = "this engine was built without VST3";
+                if (!pr) { if (!opt.lenient) { err = plugLabel(d["p"]) + ": " + pe; return false; } if (opt.skipped) opt.skipped->push_back("plug-in " + plugLabel(d["p"]) + ": " + pe); continue; }
+                ch->addMade("vst3", d["p"], std::move(pr));
+                continue;
+            }
             if (opt.lenient && !deviceRegistry().count(d["type"].str())) { if (opt.skipped) opt.skipped->push_back("device " + d["type"].str()); continue; }
             if (opt.lenient && d["on"].t == JValue::Bool && !d["on"].b) continue;
             const bool ok = ch->add(d["type"].str(), d["p"], err);
@@ -87,8 +96,15 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
         }
         if (n["inst"].t == JValue::Object) {     // made and set here, off the audio thread (setJson renders the Kick's hits)
             const std::string preset = n["inst"]["preset"].str();
+            std::string pe;
+            if (preset == "vst3") {                   // task NB, N4: a plug-in instrument
+                if (plugHooks().makeInst) b.inst = plugHooks().makeInst(n["inst"]["vst3"], g.sr, pe); else pe = "this engine was built without VST3";
+                if (!b.inst && !opt.lenient) { err = plugLabel(n["inst"]["vst3"]) + ": " + pe + " (track " + b.id + ")"; return false; }
+                if (!b.inst && opt.skipped) opt.skipped->push_back("plug-in " + plugLabel(n["inst"]["vst3"]) + " (track " + b.id + "): " + pe);
+            } else
             b.inst = inst::makeInstrument(preset);
-            if (!b.inst && opt.lenient) { if (opt.skipped) opt.skipped->push_back("instrument " + preset + " (track " + b.id + ")"); }
+            if (!b.inst && preset == "vst3") {}
+            else if (!b.inst && opt.lenient) { if (opt.skipped) opt.skipped->push_back("instrument " + preset + " (track " + b.id + ")"); }
             else if (!b.inst) { err = "no native instrument for the preset '" + preset + "' (track " + b.id + ")"; return false; }
             if (b.inst) { b.inst->prepare(g.sr); b.inst->setTempo(g.ctx.bpm); b.inst->setJson(n["inst"]);
             const double fpb = g.sr * 60.0 / (g.ctx.bpm > 1 ? g.ctx.bpm : 120);   // frames per beat

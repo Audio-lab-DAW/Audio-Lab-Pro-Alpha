@@ -60,6 +60,12 @@ public:
         slots_.push_back(std::move(s));
         return true;
     }
+    // task NB, N4: a device made elsewhere (a VST3 plug-in through plugHooks)
+    void addMade(const std::string& type, const JValue& params, std::unique_ptr<Processor> proc) {
+        ChainSlot s; s.type = type; s.params = params;
+        s.dev.reset(new WorkletShell(std::move(proc), ctx_));
+        slots_.push_back(std::move(s));
+    }
     size_t size() const { return slots_.size(); }
     RenderContext& ctx() { return ctx_; }
     ChainSlot& slot(size_t i) { return slots_[i]; }

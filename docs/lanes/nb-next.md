@@ -6,29 +6,28 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
 
 ## Done
 - Before 29 Nov: 17 effects bit for bit (kept), mixer and buses (bus_graph.h), alengine, R1-R7.
-- 29 Nov run 1: toolkit native/dsp/al_dsp.h (aldspcheck 38); NB2's instruments in albus; song_check.py.
-- 29 Nov run 2: dev_nb.h filter, delay, duck (key input), util; all 10 X1 effects native; fx_check.py 33/33.
-- 29 Nov run 3 (v0.369): the bridge N2c. alengine 0.7: project/play/stop/loop, audio clips, scene_load.h (lenient);
-  BusGraph::renderQuantum/seek. Shell: al:native-project writes scene + clip WAVs (temp dir). Page block nbScene()
-  + transport follower + mute MON.out + switch (View menu on Mac, palette nb.native, nbToggle, UI.nbNative).
-  Checks: engine_project_test.py 13/13 (live == offline), nb_scene_check.py 7/7, nb_electron_check.js 8/8 (Linux).
-
-- 29 Nov run 3, step 2: native-app.yml (dispatch) -> pre-release native-app-1 (run 46299459750 green). 'Test on your
-  Mac' list in docs/backlog-log.md. 'native Mac build ready' is logged when the user hears it play.
+- 29 Nov runs 1-2: toolkit native/dsp; NB2's instruments in albus; all 10 X1 effects native (fx_check 33/33).
+- 29 Nov run 3 (v0.369): the bridge N2c (alengine 0.7 project/play/stop/loop, scene_load.h lenient, page block
+  nbScene + transport follower + switch). native-app.yml -> pre-release native-app-1, 'Test on your Mac' list.
+- 29 Nov run 4: VST3 in the engine, part 1 (alengine 0.8, built with the SDK): native/engine/plug/plug_hooks.h (hooks
+  the scene loader calls; empty without the SDK), plug/vst3_nodes.cpp (VstInstrument : inst::Instrument, VstFx :
+  Processor non-worklet, cache by key, base64 state, scan via --al-scan-one child). Commands plugins (folders "a|b",
+  own thread), plugstate {key}, pluglist; shell COMMANDS allow them (LONG timeouts). vst3_engine_check.py 14/14.
 
 ## Next (one or two per run)
-1. Read the user's report on native-app-1 (docs/native-mac-picks.md, backlog-log) and fix what it finds; re-run
-   native-app.yml for each new test build.
-   Test song: native presets are kick, psyb, acid, drums, analog/saw/square/sub/bass/reese/pad/strings/pluck/keys.
-   Fractals has only 3 native instrument tracks (plant, zclap, zsnare, zhat, ztom are not native).
-2. VST3 in the engine (N4: alhost into alengine; "plant" = Phase Plant tracks), 3. export (offline render of the same
-   scene = albus path; add a 'bounce' command), 4. recording.
+1. If the user reported on native-app-1 (docs/native-mac-picks.md, backlog-log): fix that first; re-run native-app.yml.
+2. VST3 part 2, the page (my marked block only): Plug-ins entry in the palette/View menu: scan once (cache list in
+   localStorage), add a plug-in instrument track or an effect on the selected track (t.inst={preset:'vst3',vst3:{..}}
+   / fx {type:'vst3',p:{..}}, key = track id + slot), nbScene passes them; before save, plugstate -> spec.state.
+   Web engine: such tracks stay silent (say so). Then rebuild native-app.yml (publish) + test list.
+3. VST3 part 3: the plug-in's window: engine main thread runs the run loop (stdin on a thread), NSWindow per editor,
+   command 'editor' {key}; latency change while playing (takeLatencyChanged -> re-prepare between quanta).
+4. Export (offline render = albus path with the plug-in hooks; 'bounce' command), 5. recording.
 - Bridge gaps: tempo map, automation, clip fades/envelopes, pre-fader sends, live keys muted during playback.
-- Mac run: native-ci workflow_dispatch mac=true once per batch (batch 2: with the packaged app).
 
 ## Anchors
 - Engine: engine/engine_main.cpp (renderProject, loadProject), mix/scene_load.h, mix/bus_graph.h, core/device.h.
-- Instruments: instruments/instrument.h (makeInstrument(preset), setJson off the audio thread, latency()).
+- Host: host/plugin_api.h (PluginInstance), host/vst3_format.cpp, host/scan.cpp. SDK tag v3.8.1_build_84.
 - Push: origin https://github.com/Audio-lab-DAW/audio-lab-beta (the new name's push is refused in these runs).
 - Lint needs: npm install --prefix tools/release-gate/.deps acorn@8.14.0. Smoke: electron@45 in a scratch folder,
   ELECTRON=... gate.py --rev $(git rev-parse HEAD) --quick --only a,c --scen none,keyboard.

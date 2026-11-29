@@ -30,10 +30,12 @@ jobs:
       - name: Machine
         run: |
           { echo "arch: $(uname -m)"; sw_vers; clang --version | head -1; cargo --version; cmake --version | head -1; } | tee machine.txt
-      - name: Build the engine (alengine) and its checks
+      - name: Get Steinberg's VST 3 SDK (MIT licence; task NB, N4: the engine hosts VST3 plug-ins)
+        run: git clone --quiet --depth 1 --branch v3.8.1_build_84 --recursive --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git "$RUNNER_TEMP/vst3sdk"
+      - name: Build the engine (alengine, with VST3) and its checks
         run: |
-          cmake -S native -B build -DCMAKE_BUILD_TYPE=Release > cmake.txt 2>&1 || { tail -40 cmake.txt; exit 1; }
-          cmake --build build --target alengine albus -j 4
+          cmake -S native -B build -DVST3_SDK_ROOT="$RUNNER_TEMP/vst3sdk" -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_BUILD_TYPE=Release > cmake.txt 2>&1 || { tail -40 cmake.txt; exit 1; }
+          cmake --build build --target alengine albus mda-vst3 adelay al-strict-synth -j 4
           file build/alengine
           build/alengine selftest | tail -1
           mkdir -p out
@@ -42,6 +44,8 @@ jobs:
           # the engine loads the test song and answers (no sound device is needed for this)
           printf '%s\n' "{\"cmd\":\"project\",\"path\":\"$PWD/out/song/song.json\"}" '{"cmd":"status"}' '{"cmd":"quit"}' | build/alengine | tee out/engine-project.txt
           grep -q '"re":"project","ok":true' out/engine-project.txt
+          # task NB, N4: plug-ins in the engine (the SDK's examples, on the Mac's null-free path: Core Audio may have no device here)
+          python3 tools/native-lab/vst3_engine_check.py build/alengine build/VST3/Release out/vst3 | tee out/vst3.txt || echo "vst3_engine_check failed (see out/vst3.txt)"
           mkdir -p desktop/bin && cp build/alengine desktop/bin/alengine && codesign --force --sign - desktop/bin/alengine
       - run: npm ci
         working-directory: desktop

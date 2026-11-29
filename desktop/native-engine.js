@@ -6,7 +6,7 @@
 // What the page gets (through preload.js, window.audiolabDesktop.nativeEngine):
 //   available()            { mac, engine, bridge }: is there an engine to start
 //   start()                starts the helper; events come back through on(cb) as { ev, ... }
-//   cmd(name, options)     devices, formats, open, close, volume, mute, status, clock
+//   cmd(name, options)     devices, formats, open, close, volume, mute, status, clock; plugins, plugstate, pluglist (VST3, task NB N4)
 //   sound(options)         opens the way for sound ({ pageRate, prefillMs, highMs, clock: 'exact' | 'follow' }); pageRate
 //                          must be the device's rate (task NB-R2). A 'rate' event with soundPaused: true means the
 //                          device changed rate: make the AudioContext again at event.value and call sound() again
@@ -58,7 +58,8 @@ function findUtility(given) {
 const osOk = () => process.platform === 'darwin' || process.env.AL_ENGINE_TEST === '1';
 
 const EVENTS = ['volume', 'rate', 'buffer', 'exclusive', 'devices', 'default-output', 'format', 'sound-connected', 'sound-disconnected', 'stopped', 'restarted', 'gave-up'];
-const COMMANDS = new Set(['devices', 'formats', 'open', 'close', 'volume', 'mute', 'status', 'clock', 'play', 'stop', 'loop']);
+const COMMANDS = new Set(['devices', 'formats', 'open', 'close', 'volume', 'mute', 'status', 'clock', 'play', 'stop', 'loop', 'plugins', 'plugstate', 'pluglist']);   // task NB, N4: VST3 scan, states, loaded instances
+const LONG = { plugins: 300000, plugstate: 20000 };   // the scan opens every bundle in a child process: up to minutes
 
 // task NB, the bridge: where the project goes for the engine (one folder per run of the app) and the WAV writer
 const os = require('os');
@@ -245,7 +246,7 @@ function setup({ ipcMain, app, utilityProcess, dialog }) {
     if (!eng) return { ok: false, error: 'the engine is not running' };
     const oo = Object.assign({}, o && typeof o === 'object' ? o : {});
     delete oo.req; delete oo.confirm;   // task NB-R4b: the bridge numbers requests; only the shell's own dialog confirms a louder volume
-    let r = await eng.send(Object.assign({}, oo, { cmd: name }));
+    let r = await eng.send(Object.assign({}, oo, { cmd: name }), LONG[name]);
     if (name === 'volume' && r.needsConfirm && eng) {
       const st = await eng.send({ cmd: 'status' });
       if (await askRaise(DLG, r.value, +oo.value, st && st.device)) r = eng ? await eng.send(Object.assign({}, oo, { cmd: 'volume', confirm: true })) : r;

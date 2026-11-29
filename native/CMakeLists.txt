@@ -168,6 +168,12 @@ if(VST3_SDK_ROOT)
   add_executable(alvst3 host/cli.cpp)
   target_link_libraries(alvst3 PRIVATE alhost)
 
+  # task NB, N4: VST3 in the app. alengine hosts plug-ins when the SDK is there (engine/plug/vst3_nodes.cpp); without it
+  # the engine builds as before and a project's plug-ins are named as left out.
+  target_sources(alengine PRIVATE engine/plug/vst3_nodes.cpp)
+  target_compile_definitions(alengine PRIVATE AL_WITH_VST3)
+  target_link_libraries(alengine PRIVATE alhost)
+
   if(APPLE)
     set(APPNAME "AudioLab VST3 test")
     add_executable(alvst3app MACOSX_BUNDLE testapp/main.mm common/coreaudio.cpp)

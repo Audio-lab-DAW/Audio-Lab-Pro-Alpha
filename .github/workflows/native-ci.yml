@@ -194,6 +194,32 @@ jobs:
           path: out-tsan
           retention-days: 14
 
+  vst3:   # task NB, N4: alengine built with the VST 3 SDK plays plug-ins in the project (Release, then sanitizers)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      VST3_SDK_TAG: v3.8.1_build_84
+    steps:
+      - uses: actions/checkout@v5
+      - name: Get Steinberg's VST 3 SDK (MIT licence)
+        run: git clone --quiet --depth 1 --branch "$VST3_SDK_TAG" --recursive --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git "$RUNNER_TEMP/vst3sdk"
+      - name: Build alengine with VST3 and the SDK's example plug-ins
+        run: |
+          cmake -S native -B build -DVST3_SDK_ROOT="$RUNNER_TEMP/vst3sdk" -DCMAKE_BUILD_TYPE=Release > cmake.txt 2>&1 || { tail -40 cmake.txt; exit 1; }
+          cmake --build build --target alengine albus mda-vst3 adelay al-strict-synth -j 4
+          cmake -S native -B build-asan -DVST3_SDK_ROOT="$RUNNER_TEMP/vst3sdk" -DAL_SDK_EXAMPLES=OFF -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined" > cmake-asan.txt 2>&1 || { tail -40 cmake-asan.txt; exit 1; }
+          cmake --build build-asan --target alengine -j 4
+      - name: Plug-ins in the engine (Release, then sanitizers)
+        run: |
+          python3 tools/native-lab/vst3_engine_check.py build/alengine build/VST3/Release out/r | tee vst3.txt
+          ASAN_OPTIONS=detect_leaks=0 python3 tools/native-lab/vst3_engine_check.py build-asan/alengine build/VST3/Release out/a | tee -a vst3.txt
+          python3 tools/native-lab/engine_project_test.py build/alengine build/albus out/p | tail -1 | tee -a vst3.txt
+      - name: Summary
+        if: always()
+        run: |
+          { echo '```'; cat vst3.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
   node:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
