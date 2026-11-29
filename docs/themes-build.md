@@ -18,8 +18,8 @@ guide). Themes never touch audio: no audio node, no worklet, no export path is r
 | TM1 | tokens, eight theme files, `tmApply`, the Settings row, default A1 | released on main as v0.342 (taskTM1 69/69, lint clean, smoke clean) |
 | TM2 | the contrast check as a release-gate step (`tools/release-gate/themes_gate.py`, empty baseline: all 10 sets pass), taskTM2 2/2 | built; gate.py call is task RG's (see release-gate.md f) |
 | TM3 | the app icon follows the theme (`tmIconFor` over APIC_HOOKS), taskTM3 13/13 | released v0.343 |
-| TM4 | the Settings (gear) button and the theme's small marks drawn per theme | to do |
-| TM5 | the adoption guide for lanes A, E, F, I and the glass floor per theme | to do; then "themes complete" |
+| TM4 | the Settings (gear) button and the theme's small marks drawn per theme | released v0.368 (taskTM4 14/14) |
+| TM5 | the adoption guide for lanes A, E, F, I and the glass floor per theme | done v0.368 (section below); themes complete |
 
 ## The themes that ship
 
@@ -192,6 +192,25 @@ Fractals levels unchanged (Kick −19.05560 dB, Bass −35.48685 dB with the mas
   table: A1 59 %, B1 81 %, C2 31 % (C2N measured in TM1), D2 68 %, E2 50 % / E2L 0 %, G2 47 %, H1 53 %, J2 0 % / J2D 23 %),
   the rule "never draw the tint thinner than the floor", the optional text plate, and never `backdrop-filter`.
 - After TM5: "themes complete".
+
+### TM4 as built, and TM5: adoption guide (29 Nov 2026)
+
+**TM4.** `TM_HOOKS.mark(name,{size,tokens})` returns an SVG string; `name` is `gear focus corner toggle check cap`. `TM_HOOKS.markInfo(name)` gives `{tok,color,ratio}`; the colour is the first token of the mark's list that reaches 3:1 on its surfaces (gear: accent, lab, ink on panel/panel2/strip). Stroke weight is 1.5 x `edgeW`. The Settings window's title strip carries the gear (redrawn once per theme change). Lane F: put `TM_HOOKS.mark('gear',{size:16})` in the logo menu's Settings row (`crow:'set'`) and the palette's Settings entry; TM does not edit those. Test `taskTM4.py`.
+
+**Subscribe:** `const off=TM_HOOKS.applied(t=>{...})` runs once after every theme change with the token object (`TM_HOOKS.tokens()` any time). Never poll, never per frame.
+
+| Lane | Tokens to read instead of literal colours | Check |
+|---|---|---|
+| A arrangement | `lane0 lane1 laneSel ruler rulerTxt ph pal clipA edgeW clipHead grid gridK gridMinor dash` (TH already follows; clip titles on light lanes and the map are yours) | gate rules T1, T5, clip-title rule; remove baseline misses as you adopt |
+| E meters, displays | `display inkD unitD accentD selD overD m0..m3 warn ok` (displays stay dark wells in every theme) | T6, meter ramps against `display` |
+| F menus, dialogs, tooltips | `panel panel2 line ink lab mut dis tip tipInk tipEdge accentFill onAccent focusIn focusOut caps fTitle` plus the six marks | T1 to T4, tooltip rule, focus rule |
+| I device frames | `strip panel2 line lab accent sel` | T2, T4 on `strip` |
+
+Light themes still keep Orbit's dark glass chrome until F and I adopt the tokens (`html.tm-light`, `--tm-*` are set for you).
+
+**Glass floor** (`glassA`, `glassFloor` in each set; for the glass engine's owner): never draw the tint thinner than the floor, add the text plate where text sits on glass, never `backdrop-filter`. Floors: A1 Orbit 59 %, B1 Chart 81 %, C2N Space Race 27 % (tint 65 %), D2 Chalk 68 %, E2 Blueprint night 50 % / E2L 0 %, G2 Cutaway 47 %, H1 Rutherford 53 %, J2 Patent 0 % / J2D 23 %. `tmGlass()` already lifts `--ga` to the floor.
+
+themes complete.
 
 ## Rules every step keeps
 
