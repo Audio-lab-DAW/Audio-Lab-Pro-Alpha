@@ -1,0 +1,103 @@
+# The native Mac app for testing (task NB, step 2 of the goal: "a native Mac app that plays a song through the engine").
+# The desktop app (Electron, the same interface) with the native engine (alengine, native/) inside Resources/bin, where
+# desktop/native-engine.js looks for it. Unsigned, ad hoc signed (desktop/scripts/afterPack.js), Apple Silicon.
+# A separate app (AudioLab Native Test, its own settings folder), so the user's own AudioLab Pro is never touched;
+# desktop.yml (the real app's releases) is not changed. Published as a pre-release 'native-app-<run number>'.
+# Started by hand (workflow_dispatch); task NB starts it once per batch.
+name: Native Mac app (test build)
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish a pre-release with the zip'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: Machine
+        run: |
+          { echo "arch: $(uname -m)"; sw_vers; clang --version | head -1; cargo --version; cmake --version | head -1; } | tee machine.txt
+      - name: Build the engine (alengine) and its checks
+        run: |
+          cmake -S native -B build -DCMAKE_BUILD_TYPE=Release > cmake.txt 2>&1 || { tail -40 cmake.txt; exit 1; }
+          cmake --build build --target alengine albus -j 4
+          file build/alengine
+          build/alengine selftest | tail -1
+          mkdir -p out
+          python3 tools/native-lab/song_check.py build/albus out/song > out/song.json || { cat out/song.json; exit 1; }
+          python3 tools/native-lab/fx_check.py build/albus out/fx > out/fx.json || { cat out/fx.json; exit 1; }
+          # the engine loads the test song and answers (no sound device is needed for this)
+          printf '%s\n' "{\"cmd\":\"project\",\"path\":\"$PWD/out/song/song.json\"}" '{"cmd":"status"}' '{"cmd":"quit"}' | build/alengine | tee out/engine-project.txt
+          grep -q '"re":"project","ok":true' out/engine-project.txt
+          mkdir -p desktop/bin && cp build/alengine desktop/bin/alengine && codesign --force --sign - desktop/bin/alengine
+      - run: npm ci
+        working-directory: desktop
+      - name: Build the Core Audio volume helper
+        working-directory: desktop
+        run: |
+          mkdir -p bin
+          swiftc -O -target arm64-apple-macos11 native/alvol.swift -o bin/alvol
+          codesign --force --sign - bin/alvol
+      - name: Compile the Icon Composer app icon (needs Xcode 26; the test app may go without it)
+        id: icon
+        continue-on-error: true
+        working-directory: desktop
+        run: bash scripts/build-mac-icon.sh
+      - name: Make it the test app (its own name and settings folder, the engine inside, a zip)
+        working-directory: desktop
+        run: |
+          node -e "
+            const fs=require('fs'),p=JSON.parse(fs.readFileSync('package.json','utf8')),b=p.build;
+            p.productName=b.productName='AudioLab Native Test'; b.appId='com.audiolab.nativetest';
+            b.extraResources=(b.extraResources||[]).filter(x=>fs.existsSync(typeof x==='string'?x:x.from));
+            b.extraResources.push({from:'bin/alengine',to:'bin/alengine'});
+            b.mac.target=[{target:'zip',arch:['arm64']}]; b.publish=null;
+            fs.writeFileSync('package.json',JSON.stringify(p,null,2));"
+          node scripts/sync-app.js
+      - name: Build the app
+        working-directory: desktop
+        run: |
+          # without the Icon Composer icon the release check in afterPack.js would stop the build: the test app may go without it
+          if [ "${{ steps.icon.outcome }}" != "success" ]; then unset CI; fi
+          npx electron-builder --mac --arm64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Check what is inside the app
+        run: |
+          A=$(ls -d desktop/dist/mac-arm64/*.app | head -1); echo "$A"
+          ls -la "$A/Contents/Resources/bin"
+          test -x "$A/Contents/Resources/bin/alengine"
+          codesign --verify --deep --strict "$A" && echo "signature valid"
+          "$A/Contents/Resources/bin/alengine" selftest | tail -1
+          grep -c "task NB: the native engine bridge" "$A/Contents/Resources/app/index.html" 2>/dev/null || grep -rl "task NB: the native engine bridge" "$A/Contents/Resources" | head -3
+          ls -la desktop/dist/*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audiolab-native-test
+          path: |
+            desktop/dist/*.zip
+            out/
+            machine.txt
+      - name: Publish the pre-release
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          T="native-app-${{ github.run_number }}"
+          Z=$(ls desktop/dist/*.zip | head -1)
+          V=$(node -p "require('./package.json').version" 2>/dev/null || true)
+          printf 'AudioLab Native Test (task NB): the desktop app with the native engine inside. Unsigned (ad hoc): right-click the app, Open, then Open. View > Play Through the Native Engine (test, on/off). Built from %s.\n' "${GITHUB_SHA::10}" > notes.txt
+          gh release create "$T" --prerelease --title "AudioLab Native Test ${{ github.run_number }}" --notes-file notes.txt --target "$GITHUB_SHA" "$Z#AudioLab-Native-Test-arm64.zip"
