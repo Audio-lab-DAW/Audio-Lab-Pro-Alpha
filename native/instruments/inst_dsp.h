@@ -115,6 +115,66 @@ struct ExpEnv {
     }
 };
 
+// 2x down: a halfband low pass (Kaiser-windowed sinc, 79 taps, beta 10.2: flat to 0.4 of the output rate, about
+// 100 dB down from 0.6) that takes two inner samples and gives one. Latency: 39 inner samples = 19.5 output frames.
+struct Halfband2x {
+    static constexpr int L = 79, M = 39;
+    double h[L]; double buf[2 * L] = {0}; int pos = 0;
+    static double bi0(double x) { double s = 1, t = 1; for (int k = 1; k < 40; k++) { t *= (x / (2 * k)) * (x / (2 * k)); s += t; if (t < 1e-17 * s) break; } return s; }
+    Halfband2x() {
+        const double be = 10.2, d = bi0(be); double sm = 0;
+        for (int n = 0; n < L; n++) {
+            const int m = n - M; const double r = (double)m / M, w = bi0(be * std::sqrt(std::max(0.0, 1 - r * r))) / d;
+            const double sn = m == 0 ? .5 : (m % 2 == 0 ? 0 : std::sin(PI * m / 2) / (PI * m));
+            h[n] = sn * w; sm += h[n];
+        }
+        for (double& x : h) x /= sm;
+    }
+    void reset() { for (double& x : buf) x = 0; pos = 0; }
+    void push(double x) { buf[pos] = buf[pos + L] = x; pos = pos + 1 == L ? 0 : pos + 1; }
+    // after two pushes: one output sample (only the odd taps and the centre are not zero)
+    double out() const {
+        const double* w = buf + pos;   // w[0] oldest .. w[L-1] newest
+        double y = h[M] * w[L - 1 - M];
+        for (int k = 0; k < L; k += 2) y += h[k] * w[L - 1 - k];
+        return y;
+    }
+};
+
+// one envelope segment from a to b in n samples; curve c = 0 straight, more = faster at the start (a capacitor)
+struct Seg {
+    double a = 0, b = 0, E = 0, r = 0, x = 1, c = 0; long n = 1, i = 0;
+    void set(double from, double to, double len, double curve) {
+        a = from; b = to; n = std::max(1L, (long)std::lround(len)); i = 0; c = curve; x = 1;
+        if (c > 1e-4) { E = std::exp(-c); r = std::exp(-c / (double)n); } else { E = 0; r = 0; }
+    }
+    bool done() const { return i >= n; }
+    double tick() {
+        if (++i >= n) return b;
+        double w;
+        if (c > 1e-4) { x *= r; w = (x - E) / (1 - E); } else w = 1 - (double)i / n;
+        return b + (a - b) * w;
+    }
+};
+// attack to 1, decay to sustain, hold, release to 0 (times in samples), the curve on every stage
+struct Adsr {
+    enum { Att, Dec, Sus, Rel, Done } st = Done;
+    Seg s; double v = 0, S = 0, D = 1, c = 0;
+    void start(double A, double Dn, double Sv, double curve) { S = Sv; D = Dn; c = curve; st = Att; v = 0; s.set(0, 1, A, c); }
+    void release(double R) { if (st >= Rel) return; st = Rel; s.set(v, 0, R, c); }
+    double tick() {
+        if (st == Done) return 0;
+        if (st == Sus) return v = S;
+        double y = s.tick();
+        if (s.done()) {
+            if (st == Att) { st = Dec; s.set(1, S, D, c); y = 1; }
+            else if (st == Dec) { st = Sus; y = S; }
+            else { st = Done; y = 0; }
+        }
+        return v = y;
+    }
+};
+
 // equal-power pan of a mono sound, p in [-1, 1]
 inline void panGains(double p, double& gl, double& gr) {
     const double x = (clamp(p, -1, 1) + 1) * 0.5;

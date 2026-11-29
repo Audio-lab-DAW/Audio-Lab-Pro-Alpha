@@ -789,4 +789,7 @@ workflow `native-instruments.yml`, Mac by hand). The interface and registry are 
 key, settings in the app's keys and units, `setJson` takes the track's `inst` object). **Working: Kick** (NB-N3j's
 hit kept), **Drum kit** (16 pads, every pad type), **Analog** (the basic synth presets). Each passes the checks
 (sound, no NaN or runaway level, silence after the notes, the same bits at any block size, every main knob acts,
-CPU under 0.5 % of a core). Next: Psy Bass, Acid. Licences: no third-party code (textbook methods, written fresh).
+CPU under 0.5 % of a core). **29 Nov: Psy Bass** (2x with a halfband, 24 dB ladder or 12 dB SVF, gate to the 16ths
+from the note's length; the roll pattern next week) and **Acid** (two low passes, accent, slide, drive, 2x) work too,
+so all five pass; notes may carry their length (`noteOn(off, pitch, vel, len)`) and `latency()` reports 20 frames
+for the two oversampled ones. Licences: no third-party code (textbook methods, written fresh).

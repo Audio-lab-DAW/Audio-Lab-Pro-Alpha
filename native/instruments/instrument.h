@@ -60,7 +60,9 @@ public:
 
     // ---- audio thread ----
     // events for the next process() call, at frame `offset` of it (0 .. n-1); any order
-    void noteOn(int offset, int pitch, double vel) { queue(offset, 1, pitch, vel); }
+    // lenFrames: the note's length when it is known (a clip's note), -1 when it is not (played live); instruments
+    // that gate to the tempo (Psy Bass) use it
+    void noteOn(int offset, int pitch, double vel, long lenFrames = -1) { queue(offset, 1, pitch, vel, lenFrames); }
     void noteOff(int offset, int pitch) { queue(offset, 0, pitch, 0); }
     void allNotesOff(int offset = 0) { queue(offset, 2, 0, 0); }
     // writes n frames (does not add)
@@ -78,12 +80,15 @@ public:
         ev_.clear();
     }
     double sampleRate() const { return sr_; }
+    // frames the output comes late (oversampled instruments): the engine's delay compensation adds it
+    virtual int latency() const { return 0; }
 
 protected:
     virtual void reset() {}
     virtual void changed(const std::string& key) { (void)key; }
     virtual void setExtra(const std::string& key, double v) { (void)key; (void)v; }
     virtual void onNoteOn(int pitch, double vel) = 0;
+    virtual void onNoteOnLen(int pitch, double vel, long lenFrames) { (void)lenFrames; onNoteOn(pitch, vel); }
     virtual void onNoteOff(int pitch) = 0;
     virtual void onAllOff() = 0;
     virtual void renderSpan(float* L, float* R, int n) = 0;
@@ -93,18 +98,18 @@ protected:
     std::map<std::string, double> vals_;
 
 private:
-    struct Ev { int off, kind, pitch; double vel; };
+    struct Ev { int off, kind, pitch; double vel; long len; };
     // kept in frame order (stable: same frame keeps arrival order), no allocation on the audio thread
-    void queue(int off, int kind, int pitch, double vel) {
+    void queue(int off, int kind, int pitch, double vel, long len = -1) {
         if (ev_.size() >= kMaxEvents) return;
-        Ev e{std::max(0, off), kind, pitch, vel};
+        Ev e{std::max(0, off), kind, pitch, vel, len};
         size_t i = ev_.size();
         ev_.push_back(e);
         while (i > 0 && ev_[i - 1].off > e.off) { ev_[i] = ev_[i - 1]; i--; }
         ev_[i] = e;
     }
     void fire(const Ev& e) {
-        if (e.kind == 1) { if (e.vel > 0) onNoteOn(e.pitch, e.vel); else onNoteOff(e.pitch); }
+        if (e.kind == 1) { if (e.vel > 0) onNoteOnLen(e.pitch, e.vel, e.len); else onNoteOff(e.pitch); }
         else if (e.kind == 0) onNoteOff(e.pitch);
         else onAllOff();
     }

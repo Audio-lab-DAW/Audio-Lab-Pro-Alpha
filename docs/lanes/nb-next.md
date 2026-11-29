@@ -8,3 +8,5 @@
 - The instruments' bridge: native/instruments/instrument.h (makeInstrument(t.inst.preset), setJson(t.inst),
   setTempo(S.bpm), noteOn/noteOff at a frame offset, process(L,R,n)). Link the OBJECT library al_instruments
   (native/instruments/CMakeLists.txt) into the engine. Please call setJson off the audio thread (it renders hits).
+- 29 Nov: all five instruments work. noteOn takes an optional length in frames (pass a clip note's length: Psy Bass
+  gates from it) and Instrument::latency() reports 20 frames for Psy Bass and Acid (2x oversampled): add it to delay compensation.

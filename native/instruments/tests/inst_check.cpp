@@ -3,6 +3,7 @@
 //   sound   it makes sound (peak above -40 dB) and no runaway level (peak under +6 dB)
 //   finite  no NaN or infinity anywhere, also with every knob at both ends
 //   ends    after the notes it falls to silence (last 100 ms under -100 dB)
+//   live    the same notes without their lengths (played live) sound and end
 //   blocks  the same bits at 37, 128 and 512 frames per call (notes on their exact frame) and on a second render
 //   knobs   every main knob, moved to either end, changes the sound
 //   cpu     time per second of sound (one core), and the tail of silence is not slower than sound (denormals)
@@ -19,6 +20,7 @@ using namespace al::inst;
 
 namespace {
 const double SR = 48000;
+bool gLive = false;   // notes without their length (played live)
 struct N { double t, dur; int pitch; double vel; };
 
 std::vector<N> patternFor(const std::string& preset) {
@@ -53,16 +55,16 @@ struct Render { std::vector<float> L, R; double sec = 0, tailSec = 0; };
 Render render(Instrument& I, const std::vector<N>& pat, int block, double len, double tail) {
     const long total = (long)((len + tail) * SR), soundEnd = (long)(len * SR);
     Render r; r.L.assign(total, 0); r.R.assign(total, 0);
-    struct E { long f; int on, pitch; double vel; };
+    struct E { long f; int on, pitch; double vel; long len; };
     std::vector<E> ev;
-    for (const N& n : pat) { ev.push_back({(long)std::llround(n.t * SR), 1, n.pitch, n.vel}); ev.push_back({(long)std::llround((n.t + n.dur) * SR), 0, n.pitch, 0}); }
+    for (const N& n : pat) { const long f0 = (long)std::llround(n.t * SR), f1 = (long)std::llround((n.t + n.dur) * SR); ev.push_back({f0, 1, n.pitch, n.vel, f1 - f0}); ev.push_back({f1, 0, n.pitch, 0, 0}); }
     std::stable_sort(ev.begin(), ev.end(), [](const E& a, const E& b) { return a.f < b.f; });
     size_t k = 0;
     for (long pos = 0; pos < total; pos += block) {
         const int n = (int)std::min<long>(block, total - pos);
         while (k < ev.size() && ev[k].f < pos + n) {
             const int off = (int)(ev[k].f - pos);
-            if (ev[k].on) I.noteOn(off, ev[k].pitch, ev[k].vel); else I.noteOff(off, ev[k].pitch);
+            if (ev[k].on) I.noteOn(off, ev[k].pitch, ev[k].vel, gLive ? -1 : ev[k].len); else I.noteOff(off, ev[k].pitch);
             k++;
         }
         const auto t0 = std::chrono::steady_clock::now();
@@ -142,6 +144,10 @@ int main(int argc, char** argv) {
         if (endPk > 1e-5) bad.push_back("does not end (" + std::to_string(endPk) + ")");
         for (int b : {37, 512}) { auto J = fresh(name); if (!same(ref, render(*J, pat, b, len, tail))) bad.push_back("differs at " + std::to_string(b) + " frames per call"); }
         { auto J = fresh(name); if (!same(ref, render(*J, pat, 128, len, tail))) bad.push_back("second render differs"); }
+        {   // played live: the same notes without their lengths
+            gLive = true; auto J = fresh(name); const Render x = render(*J, pat, 64, len, tail); gLive = false;
+            if (!finite(x) || peakOf(x) < .01 || peakOf(x) > 2.0 || peakOf(x, (long)x.L.size() - (long)(.1 * SR)) > 1e-5) bad.push_back("played live (no note lengths) fails");
+        }
         int knobs = 0, knobsOk = 0;
         const double r0 = std::max(1e-9, rms(ref));
         for (const ParamInfo& pi : I->params()) {
@@ -153,7 +159,7 @@ int main(int argc, char** argv) {
                 auto J = fresh(name);
                 J->set(pi.key, v);
                 const Render x = render(*J, pat, 128, len, tail);
-                if (!finite(x) || peakOf(x) > 4.0) { ok = false; bad.push_back(pi.key + "=" + std::to_string(v) + " NaN or runaway"); }
+                if (!finite(x) || peakOf(x) > std::max(4.0, 4.5 * pk))  /* a level knob may add its own dB */ { ok = false; bad.push_back(pi.key + "=" + std::to_string(v) + " NaN or runaway"); }
                 if (diffRms(ref, x) > 1e-4 * r0) moved = true;
             }
             if (!moved) bad.push_back("knob " + pi.key + " does nothing");
@@ -175,6 +181,8 @@ int main(int argc, char** argv) {
             {"reese", "{\"preset\":\"reese\",\"wave\":\"sawtooth\",\"det\":22,\"cutoff\":900,\"res\":2,\"a\":0.01,\"d\":0.3,\"s\":0.9,\"r\":0.2,\"gain\":0.35}"},
             {"sub", "{\"preset\":\"sub\",\"wave\":\"sine\",\"det\":0,\"cutoff\":900,\"res\":1,\"a\":0.003,\"d\":0.2,\"s\":0.9,\"r\":0.1,\"gain\":0.6}"},
             {"square", "{\"preset\":\"square\",\"wave\":\"square\",\"det\":5,\"cutoff\":2400,\"res\":3,\"a\":0.005,\"d\":0.2,\"s\":0.7,\"r\":0.2,\"gain\":0.3}"},
+            {"psyb", "{\"preset\":\"psyb\",\"ft\":\"12\",\"cut\":600,\"res\":40,\"fe\":3,\"sub\":30,\"so\":1,\"oc\":-1,\"rt\":false,\"go\":true,\"gt\":50,\"lv\":-3}"},
+            {"acid", "{\"preset\":\"acid\",\"wave\":\"square\",\"cut\":260,\"res\":18,\"env\":60,\"dec\":0.22,\"acc\":55,\"slide\":0.06,\"dist\":50,\"gain\":0.35}"},
             {"kick", "{\"preset\":\"kick\",\"tune\":36,\"click\":80,\"ctype\":\"knock\",\"kt\":true,\"gain\":0.5}"},
             {"drums", "{\"preset\":\"drums\",\"gain\":0.5,\"pads\":[{\"type\":\"kd\",\"k\":{\"tune\":28,\"len\":0.6},\"tune\":0,\"dec\":1,\"tone\":0.5,\"lvl\":0.8,\"pan\":0},{\"type\":\"clap\",\"tune\":3,\"lvl\":1,\"pan\":-0.5,\"mute\":false}]}"}};
         for (auto& c : cases) {

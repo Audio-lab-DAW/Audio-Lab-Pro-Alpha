@@ -1,0 +1,182 @@
+// Psy Bass (preset "psyb"), native (task NB2). Written fresh in the spirit of the app's psbCore: everything runs at
+// twice the sample rate and comes down through a halfband. One voice: band-limited saw blended into a square
+// (PolyBLEP), drive (tanh on the wave), a 24 dB zero-delay-feedback ladder or a 12 dB state-variable low pass
+// (ft "24" / "12"), saturation after the filter, a low cut, the amp envelope; a sine sub beside the filter.
+// The filter opens Opening octaves at each note and closes in Close time, with a 3 ms Tick on top.
+// Gate to the kick (go, on by default): a note sounds Gate % of its 16th steps and never runs into the next step;
+// a clip note's length is known (noteOn with its length), a note played live is gated when it is let go.
+// Mono with two voices: a new note chokes the one before in 1.5 ms. Settings are read at each note's start.
+// Not yet (next week, N9): the roll pattern (pon, pat, poc, pdv). Licences: no third-party code.
+#include <cmath>
+#include "inst_dsp.h"
+#include "instrument.h"
+
+namespace al {
+namespace inst {
+
+class PsyBass : public Instrument {
+public:
+    const std::vector<ParamInfo>& params() const override {
+        static const std::vector<ParamInfo> P = {
+            {"cut", "Cutoff", "Hz", 40, 8000, 420}, {"res", "Resonance", "%", 0, 95, 10}, {"fe", "Opening", "oct", 0, 6, 2},
+            {"fd", "Close time", "s", .005, 1, .045}, {"ad", "Decay", "s", .01, 2, .075}, {"ar", "Release", "s", .001, .3, .02},
+            {"tk", "Tick", "%", 0, 100, 25}, {"gt", "Gate", "%", 20, 95, 62}, {"mix", "Square", "%", 0, 100, 0},
+            {"sub", "Sub", "%", 0, 100, 0}, {"drv", "Drive", "%", 0, 100, 0}, {"sat", "Saturate", "%", 0, 100, 20},
+            {"kt", "Key track", "%", 0, 100, 30}, {"lc", "Low cut", "Hz", 10, 120, 30}, {"lv", "Level", "dB", -12, 12, 0},
+            {"vl", "Velocity", "%", 0, 100, 40}, {"vc", "Vel bright", "oct", 0, 3, .5},
+            {"as", "Sustain", "x%", 0, 1, 0},
+            // the fine ones
+            {"ph", "Start phase", "deg", 0, 360, 0, false}, {"fa", "Open time", "s", .0001, .05, .0001, false},
+            {"fs", "Stays open", "x%", 0, 1, 0, false}, {"fc", "Close curve", "%", 0, 100, 60, false},
+            {"aa", "Attack", "s", .0001, .05, .0005, false}, {"ac", "Curve", "%", 0, 100, 60, false},
+            {"acc", "Accent", "dB", 0, 12, 4, false}};
+        return P;
+    }
+    void setText(const std::string& key, const std::string& v) override {
+        if (key == "ft") ft12_ = v == "12";
+    }
+    int latency() const override { return 20; }   // the halfband: 19.5 frames
+
+protected:
+    void setExtra(const std::string& key, double v) override {
+        if (key == "ft") ft12_ = std::lround(v) == 12;
+        else if (key == "oc") oc_ = (int)std::lround(dsp::clamp(v, -2, 2));
+        else if (key == "so") so_ = std::lround(v) == 1;
+        else if (key == "rt") rt_ = v >= .5;
+        else if (key == "go") go_ = v >= .5;
+    }
+    void reset() override {
+        for (V& v : v_) v.on = false;
+        hb_.reset();
+        phase_ = 0;
+    }
+    void onNoteOn(int pitch, double vel) override { onNoteOnLen(pitch, vel, -1); }
+    void onNoteOnLen(int pitch, double vel, long len) override {
+        const double fs = 2 * sr_;
+        V* v = nullptr;
+        for (V& u : v_) if (!u.on) { v = &u; break; }
+        if (!v) { v = &v_[0]; for (V& u : v_) if (!u.fade) { v = &u; break; } }
+        for (V& u : v_) if (&u != v && u.on && !u.fade) { u.fade = std::max(1L, (long)(.0015 * fs)); u.fi = 0; }
+        V& s = *v;
+        const double prevPh = s.on ? s.o.ph : phase_;
+        s = V();
+        s.on = true; s.pitch = pitch;
+        const double f = dsp::mtof(pitch + 12.0 * oc_);
+        s.o.setFreq(f, fs);
+        s.o.ph = rt_ ? std::fmod(p("ph") / 360.0 + .5, 1.0) : prevPh;
+        s.subInc = (so_ ? .5 : 1) * f / fs;
+        vel = std::min(1.5, vel);
+        s.lev = 1.18 * dsp::dbToGain(p("lv")) * (1 - p("vl") / 100 + p("vl") / 100 * vel);
+        s.cut = p("cut") * std::pow(f / 55, p("kt") / 100) * std::pow(2.0, p("vc") * (vel - 1));
+        s.fe = p("fe"); s.tk6 = p("tk") / 100 * 6;
+        const double res = p("res") / 100;
+        s.ladder = !ft12_;
+        s.kr = s.ladder ? res * 3.9 : 1.41421356 * (1 - .96 * res);
+        s.sq = p("mix") / 100; s.sub = p("sub") / 100;
+        const double drv = p("drv") / 100; s.dk = drv > 0 ? 1 + 7 * drv * drv : 0; s.dn = s.dk > 0 ? 1 / std::tanh(s.dk) : 1;
+        const double sat = p("sat") / 100; s.sk = 1 + 9 * sat * sat; s.sn = sat > 0 ? 1 / std::tanh(s.sk) : 0; s.sat = sat > 0;
+        s.lc.set(p("lc"), .7071, fs);
+        s.A.start(p("aa") * fs, p("ad") * fs, p("as"), p("ac") / 100 * 8);
+        s.F.start(p("fa") * fs, p("fd") * fs, p("fs"), p("fc") / 100 * 8);
+        s.T.start(0, .003 * fs, 0, 4);
+        s.rel = p("ar") * fs;
+        s.step = sr_ * 60.0 / bpm_ / 4;   // a 16th, in output frames
+        s.endN = -1; s.maxN = -1;
+        if (len >= 0) gateTo(s, std::max(1L, len));
+    }
+    void onNoteOff(int pitch) override {
+        for (V& s : v_) {
+            if (!s.on || s.pitch != pitch || s.A.st >= dsp::Adsr::Rel) continue;
+            const long held = std::max(1L, s.n / 2);
+            if (s.endN < 0) gateTo(s, held);
+            else s.endN = std::min(s.endN, std::max(s.n, 2 * held));
+        }
+    }
+    void onAllOff() override { for (V& s : v_) if (s.on && !s.fade) { s.fade = (long)(.005 * 2 * sr_); s.fi = 0; } }
+    void renderSpan(float* L, float* R, int n) override {
+        const double fs = 2 * sr_;
+        for (int i = 0; i < n; i++) {
+            for (int o = 0; o < 2; o++) {
+                double x = 0;
+                for (V& s : v_) if (s.on) x += tick(s, fs);
+                hb_.push(x);
+            }
+            const float y = (float)dsp::flush(hb_.out());
+            L[i] = R[i] = y;
+        }
+    }
+
+private:
+    struct V {
+        bool on = false, ladder = true, sat = false; int pitch = 0;
+        dsp::Osc o; double sq = 0, sub = 0, subPh = 0, subInc = 0, dk = 0, dn = 1, sk = 1, sn = 0;
+        double lev = 1, cut = 420, fe = 2, tk6 = 1.5, kr = 0, lastFc = -1, g = 0;
+        double s1 = 0, s2 = 0, s3 = 0, s4 = 0;   // ladder
+        dsp::Svf svf, lc;
+        dsp::Adsr A, F, T;
+        double rel = 1, step = 0; long n = 0, endN = -1, maxN = -1, fade = 0, fi = 0;
+    };
+    // the gate: from the note's length in output frames, when the release starts and the latest it may end
+    void gateTo(V& s, long lenFrames) {
+        long end = 2 * lenFrames;
+        if (go_ && s.step > 0) {
+            const long ns = std::max(1L, (long)std::ceil(lenFrames / s.step - .01));
+            const long gl = std::max(1L, std::lround(p("gt") / 100 * s.step * ns));
+            if (gl < lenFrames) end = 2 * gl;
+            s.maxN = std::max(end + 2, 2 * std::lround(s.step * ns) - std::lround(.0005 * 2 * sr_));
+        }
+        s.endN = std::max(s.n, end);
+    }
+    double tick(V& s, double fs) {
+        if (s.endN >= 0 && s.n == s.endN) {
+            double r = s.rel;
+            if (s.maxN > 0) r = std::max(1.0, std::min(r, (double)(s.maxN - s.endN)));
+            s.A.release(r); s.F.release(r);
+        }
+        s.n++;
+        const double a = s.A.tick(), fe = s.F.tick(), tk = s.T.tick();
+        if (s.A.st == dsp::Adsr::Done) { s.on = false; return 0; }
+        // the wave: saw blended into square, then the drive on the wave
+        const double dt = s.o.dt, t = s.o.ph;
+        double saw = 2 * t - 1 - dsp::blep(t, dt);
+        double sqr = 0;
+        if (s.sq > 0) { double t2 = t + .5; if (t2 >= 1) t2 -= 1; sqr = (t < .5 ? 1 : -1) + dsp::blep(t, dt) - dsp::blep(t2, dt); }
+        s.o.ph += dt; if (s.o.ph >= 1) s.o.ph -= 1;
+        double x = (1 - s.sq) * saw + s.sq * sqr;
+        if (s.dk > 0) x = std::tanh(s.dk * x) * s.dn;
+        // the cutoff for this sample
+        double fc = s.cut * std::exp2(s.fe * fe + s.tk6 * tk);
+        fc = dsp::clamp(fc, 16.0, std::min(20000.0, .45 * fs));
+        if (fc != s.lastFc) { s.lastFc = fc; s.g = std::tan(dsp::PI * fc / fs); if (!s.ladder) s.svf.set(fc, 1 / s.kr, fs); }
+        if (s.ladder) {
+            const double g = s.g, G = g / (1 + g), m = 1 - G, k = s.kr;
+            const double S = G * G * G * m * s.s1 + G * G * m * s.s2 + G * m * s.s3 + m * s.s4, G4 = G * G * G * G;
+            const double u = (x - k * S) / (1 + k * G4);
+            double w = (u - s.s1) * G, y = w + s.s1; s.s1 = dsp::flush(y + w);
+            w = (y - s.s2) * G; y = w + s.s2; s.s2 = dsp::flush(y + w);
+            w = (y - s.s3) * G; y = w + s.s3; s.s3 = dsp::flush(y + w);
+            w = (y - s.s4) * G; y = w + s.s4; s.s4 = dsp::flush(y + w);
+            x = y * (1 + k);
+        } else {
+            x = s.svf.tick(x);
+        }
+        if (s.sat) x = std::tanh(s.sk * x) * s.sn;
+        s.lc.tick(x); x = s.lc.hp;   // the low cut (and any DC), before the amp so the note ends at zero
+        if (s.sub > 0) { x += s.sub * std::sin(dsp::TAU * s.subPh); s.subPh += s.subInc; if (s.subPh >= 1) s.subPh -= 1; }
+        x *= a * s.lev;
+        if (s.fade) { const long q = ++s.fi; if (q >= s.fade) { s.on = false; return 0; } x *= .5 + .5 * std::cos(dsp::PI * q / s.fade); }
+        if (!s.on) return 0;
+        phase_ = s.o.ph;
+        return x;
+    }
+    V v_[2];
+    dsp::Halfband2x hb_;
+    double phase_ = 0;
+    bool ft12_ = false, rt_ = true, go_ = true, so_ = false;
+    int oc_ = 0;
+};
+
+REGISTER_AL_INSTRUMENT("psyb", PsyBass);
+
+}  // namespace inst
+}  // namespace al
