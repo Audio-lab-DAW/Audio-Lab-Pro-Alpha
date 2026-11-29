@@ -133,6 +133,7 @@ jobs:
           python3 tools/native-lab/compare_nodes.py out/kick | tail -1 | tee -a out/nodes-compare.txt
           test "$(grep -c '^\([0-9]*\) of \1 node cases bit for bit' out/nodes-compare.txt)" = 3
       - name: 'Every ported device against the web engine, bit for bit (Release; sanitizers at 128 and 7 frames per call)'
+        continue-on-error: true   # information only since 28 Nov: native devices need not match the web ones (streamline doc, the user 21:43)
         run: |
           run() { # build blocksize dir
             mkdir -p "$3/native"; [ "$3" = out/core ] || cp -r out/core/web out/core/cases.json "$3/"
@@ -243,6 +244,7 @@ jobs:
           python3 -m pip install --quiet --break-system-packages playwright numpy > out/pip.txt 2>&1 || python3 -m pip install --quiet --user playwright numpy >> out/pip.txt 2>&1
           python3 -m playwright install chromium > out/playwright.txt 2>&1 || { tail -20 out/playwright.txt; exit 1; }
       - name: "Every ported device and the mixer's buses against the web engine on the Mac, bit for bit (tasks NB-N3a, N3c, N3d, N3e)"
+        continue-on-error: true   # information only since 28 Nov (streamline doc)
         if: steps.macchrome.outcome == 'success'
         run: |
           T=$(build/alrender list | python3 -c "import json,sys;print(','.join(json.load(sys.stdin)))")
