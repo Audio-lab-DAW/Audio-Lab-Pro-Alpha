@@ -5,8 +5,7 @@ Rules: CLAUDE.md, docs/streamline-2026-11-28.md. Plan and picks: docs/design-rou
 IN-A base `INS` (v0.241), IN-M meters, IN-L loudness history `INL`/`INS.lhist`, IN-S spectrum `INS.spec`, IN-E EQ calipers, IN-G dynamics (`INS.grh`, `ingBar`), IN-O stereo (`inoCorr`, `inoMaster`), IN-V Visualizer, IN-C/IN-D (v0.330: `INC`, `IND`; `INC.tc` adds the budget tick to lane A's default CPU line), IN-X19 (v0.333: `INX`, LOW beside the master Stereo value). IN-X25 = the green target band IN-L already draws: nothing to build.
 
 ## Left
-- IN-X17 band listen on any spectrum: needs lane K's `MX_HOOKS.bandFilter` (MX-4). Check `grep -c bandFilter index.html`; if 0, log 'waiting for MX-4' and stop.
-- When X17 is done (or the user drops it): log 'instruments complete' and stop.
+- Nothing: IN-X17 band listen done (v0.364, `INB`). 'instruments complete' is logged; do not run lane E again.
 
 ## Anchors
 - Blocks sit before `function askChoice(`; edit scripts in tools/design-lab/in/ (assert unique anchors, re-run after a rebase); tests tools/ui-tests/taskIN_*.py (use `tools/remake/alab.py`).
