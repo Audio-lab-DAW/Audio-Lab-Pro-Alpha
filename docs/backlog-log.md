@@ -7718,3 +7718,9 @@ Starred card F18, step FT-F18b, with AE3's X15. **Phase Rotate**, a new effect (
 
 ## 29 November 2026, v0.357: live fix, Load from folder (developer setting)
 - Settings, General, Developer (desktop app only): run index.html from a chosen folder; the app reloads when it changes (unsaved work is lost on reload). `AL_DEV_FOLDER=<path>` turns it on for one run. Needs the new shell (main.js, preload.js): installed apps get it with the next app build.
+
+## 29 November 2026, v0.358: live fix, Settings, view and Pro EQ
+- Settings: one Theme grid (each theme resets its own sliders, faders, meters), Nucleus, Layout page merged into Appearance, glass controls and Playhead look link there, interface size automatic and applied at start, new standard values (moved once if unchanged), darker boxes, Performance mode page with frame graph, light glass once on a struggling computer, icon drop-downs.
+- View: tooltips wait longer and follow the cursor; start screen picture sharp and carried over from a smaller splash (1 s hold, 1.05 s transition); status line with autosave; bell replaces Full screen; follow menu compact, small arrow button, 200 ms glide; Hairline first and standard; map caption, drag with ghost and landing line, hidden-map delays; Control-drag range, blue selection, no caliper while moving clips; device tab eye; mixer compact by itself with a minimum size; loudness pop-up pin; Instrument Browser Piano button.
+- Pro EQ: band editor no longer covers Scale and Out, grey width mark on top, no strip or stray arrow behind the parameters, Gain under the eye and pin.
+- Touches several lanes' areas. Left for later: docs/lanes/heavy-list.md. Only the lint and a desktop start check were run (no full smoke test).
