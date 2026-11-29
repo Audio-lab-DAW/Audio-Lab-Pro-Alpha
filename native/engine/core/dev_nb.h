@@ -1,0 +1,172 @@
+// The effects written fresh on the shared toolkit (task NB, streamline X1, N1, N6): close to the app's devices in
+// level and character, not bit for bit. Each reads the settings the page keeps in f.p (FXDEF / ABXP in index.html).
+//   filter  Low-pass filter    freq (Hz), q (the web biquad's resonance in dB)
+//   delay   Echo delay         time (s) or sync ('1/8', ..., 'free'), feedback (%), mix (%), lowcut, highcut (Hz), ping
+//   duck    Ducker             src (the trigger track), amt (%), th (dB), gain (dB), at, hd, rl (ms), cv (%), la (ms),
+//                              ff (Hz), fo ('all', 'low', 'band', 'high', 'spec'), ls (hear the trigger)
+//   util    Utility            gain (dB), pan (-1 .. 1), width (%), mono, phl, phr (flip a side's phase); also the
+//                              track's own trim, width and phase (mxUtilOff in the app) when the engine plays a song
+// Every gain and time moves through a smoother, so turning a knob never clicks. All written for AudioLab, no
+// third-party code.
+#pragma once
+#include "device.h"
+#include "../../dsp/al_dsp.h"
+
+namespace al {
+namespace nb {
+
+using namespace al::dsp;
+
+inline double syncBeats(const std::string& s) {
+    if (s == "1/2") return 2; if (s == "1/4") return 1; if (s == "1/4 dotted") return 1.5; if (s == "1/4 triplet") return 2.0 / 3;
+    if (s == "1/8") return 0.5; if (s == "1/8 dotted") return 0.75; if (s == "1/8 triplet") return 1.0 / 3; if (s == "1/16") return 0.25;
+    return 0;   // free
+}
+
+// ---- Low-pass filter: a TPT state-variable low pass, cutoff glided on a log scale ----
+struct Filter : Processor {
+    RenderContext& c; Svf f[2]; Smoother lf, qs; bool first = true;
+    explicit Filter(RenderContext& cx) : c(cx) { lf.setTime(15, cx.sampleRate); qs.setTime(15, cx.sampleRate); }
+    void targets() {
+        const double fr = clampd(p.nnNum("freq", 2500), 20, 20000), qdb = clampd(p.nnNum("q", 1), -10, 30);
+        lf.set(std::log(fr));
+        qs.set(std::max(0.5, std::pow(10.0, qdb / 20.0)));   // the web lowpass's Q is its peak in dB
+        if (first) { lf.snap(std::log(fr)); qs.snap(std::max(0.5, std::pow(10.0, qdb / 20.0))); first = false; }
+    }
+    void process(const float* L, const float* R, float* oL, float* oR, int n) override {
+        targets();
+        const double sr = c.sampleRate;
+        for (int i = 0; i < n; i++) {
+            if ((i & 15) == 0 || lf.moving() || qs.moving()) {
+                const double fr = std::exp(lf.tick()), q = qs.tick();
+                f[0].set(fr, q, sr, Svf::LP); f[1].set(fr, q, sr, Svf::LP);
+            }
+            oL[i] = (float)f[0].tickMode(L[i], Svf::LP);
+            oR[i] = (float)f[1].tickMode(R[i], Svf::LP);
+        }
+    }
+    void flushTiny() override {}
+};
+
+// ---- Echo delay: stereo or ping-pong, the repeats darkened and thinned by a filter in the loop, a soft limit in
+// the loop so 95 % feedback never runs away; the time glides (tape-like) when changed ----
+struct Echo : Processor {
+    RenderContext& c; DelayLine d[2]; Svf hp[2], lp[2]; Smoother tm, fb, wet; double lc = -1, hc = -1; bool first = true;
+    explicit Echo(RenderContext& cx) : c(cx) {
+        for (auto& x : d) x.allocate((size_t)(cx.sampleRate * 4.2));
+        tm.setTime(60, cx.sampleRate); fb.setTime(20, cx.sampleRate); wet.setTime(20, cx.sampleRate);
+    }
+    bool runsOnSilence() const override { return true; }   // the repeats go on after the input stops
+    void process(const float* L, const float* R, float* oL, float* oR, int n) override {
+        const double sr = c.sampleRate;
+        const std::string sync = p.at("sync").t == JValue::String ? p.at("sync").s : std::string("free");
+        const double beats = syncBeats(sync);
+        double secs = beats > 0 ? beats * 60.0 / std::max(20.0, c.bpm) : p.nnNum("time", 0.25);
+        secs = clampd(secs, 0.001, 4.0);
+        const double f = clampd(p.nnNum("feedback", 40), 0, 99) / 100, w = clampd(p.nnNum("mix", 25), 0, 100) / 100;
+        const double nlc = clampd(p.nnNum("lowcut", 150), 10, 5000), nhc = clampd(p.nnNum("highcut", 7000), 200, 22000);
+        if (nlc != lc || nhc != hc) { lc = nlc; hc = nhc; for (int k = 0; k < 2; k++) { hp[k].set(lc, 0.707, sr, Svf::HP); lp[k].set(hc, 0.707, sr, Svf::LP); } }
+        tm.set(secs * sr); fb.set(f); wet.set(w);
+        if (first) { tm.snap(secs * sr); fb.snap(f); wet.snap(w); first = false; }
+        const bool ping = p.truthy("ping");
+        for (int i = 0; i < n; i++) {
+            const double D = tm.tick(), g = fb.tick(), m = wet.tick();
+            const double yl = lp[0].tickMode(hp[0].tickMode(d[0].read(D), Svf::HP), Svf::LP);
+            const double yr = lp[1].tickMode(hp[1].tickMode(d[1].read(D), Svf::HP), Svf::LP);
+            double inl, inr;
+            if (ping) { inl = 0.5 * (L[i] + R[i]) + g * yr; inr = g * yl; }       // the repeats bounce left, right, left
+            else { inl = L[i] + g * yl; inr = R[i] + g * yr; }
+            d[0].push(sat::soft(inl * 0.8) / 0.8); d[1].push(sat::soft(inr * 0.8) / 0.8);   // linear below about -2 dBFS
+            oL[i] = (float)(L[i] + m * yl);
+            oR[i] = (float)(R[i] + m * yr);
+        }
+    }
+    std::vector<std::pair<std::string, double>> meters() const override { return {{"delayFrames", tm.v}}; }
+    void flushTiny() override {}
+};
+
+// ---- Ducker: this track gets quieter while the trigger track plays. The key is the trigger track's output this
+// block (the bus graph hands it in: keyL/keyR); it is filtered (fo, ff), turned up or down (gain) and measured as a
+// fast peak in dB; over the threshold (a 6 dB soft knee) it opens an envelope with attack, hold and release; the
+// curve bends the release (positive: comes back late and fast, negative: early and slow); amt is the depth
+// (100 % silent, 50 % about -6 dB). la delays this track so the duck starts before the hit (reported as latency).
+struct Duck : Processor {
+    RenderContext& c; Svf kf[2]; Follower det; DelayLine dl[2]; Smoother depth;
+    double env = 0, holdLeft = 0, lastFf = -1; std::string lastFo; bool first = true; double gr = 0;
+    explicit Duck(RenderContext& cx) : c(cx) {
+        for (auto& x : dl) x.allocate((size_t)(cx.sampleRate * 0.012) + 8);
+        det.set(0.05, 8, cx.sampleRate); depth.setTime(20, cx.sampleRate);
+    }
+    bool runsOnSilence() const override { return true; }   // the key reads on while this track is silent
+    int laFrames() const { return (int)std::lround(clampd(p.nnNum("la", 0), 0, 10) * c.sampleRate / 1000); }
+    int addedLatency() const override { return laFrames(); }
+    int maxAddedLatency() const override { return laFrames(); }
+    void process(const float* L, const float* R, float* oL, float* oR, int n) override {
+        const double sr = c.sampleRate;
+        const std::string fo = p.at("fo").t == JValue::String ? p.at("fo").s : std::string("all");
+        const double ff = clampd(p.nnNum("ff", 120), 20, 16000);
+        if (fo != lastFo || ff != lastFf) {
+            lastFo = fo; lastFf = ff;
+            const Svf::Mode m = fo == "high" ? Svf::HP : fo == "band" ? Svf::BP : Svf::LP;
+            for (auto& k : kf) { k.set(ff, fo == "band" ? 2.0 : 0.707, sr, m); }
+        }
+        const Svf::Mode km = fo == "high" ? Svf::HP : fo == "band" ? Svf::BP : Svf::LP;
+        const bool filt = fo != "all";                       // 'spec' (32 bands in the app) listens to the lows here
+        const double kg = dbToGain(clampd(p.nnNum("gain", 0), -24, 24)), th = clampd(p.nnNum("th", -30), -80, 0);
+        const double atS = clampd(p.nnNum("at", 1), 0, 200) / 1000, hdS = clampd(p.nnNum("hd", 30), 0, 2000) / 1000, rlS = clampd(p.nnNum("rl", 200), 5, 5000) / 1000;
+        const double cv = clampd(p.nnNum("cv", 0), -100, 100) / 100, amt = clampd(p.nnNum("amt", 70), 0, 100) / 100;
+        const bool listen = p.truthy("ls");
+        depth.set(amt); if (first) { depth.snap(amt); first = false; }
+        const double up = atS <= 0 ? 1.0 : 1.0 / (atS * sr), down = 1.0 / (rlS * sr);
+        const int la = laFrames();
+        const float* kL = keyL ? keyL + keyPos : nullptr; const float* kR = keyR ? keyR + keyPos : nullptr;
+        double maxGr = 0;
+        for (int i = 0; i < n; i++) {
+            double xl = kL ? kL[i] : 0.0, xr = kR ? kR[i] : 0.0;
+            if (filt) { xl = kf[0].tickMode(xl, km); xr = kf[1].tickMode(xr, km); }
+            xl *= kg; xr *= kg;
+            const double lev = gainToDb(det.tickPeak(std::max(std::fabs(xl), std::fabs(xr))));
+            const double target = clampd((lev - th + 3.0) / 6.0, 0, 1);   // 6 dB soft knee around the threshold
+            if (target >= env) { env = std::min(target, env + up); holdLeft = hdS * sr; }
+            else if (holdLeft > 0) holdLeft--;
+            else env = std::max(target, env - down);
+            // the release's bend: env^k, k > 1 lets the track back late (curve > 0), k < 1 early
+            const double shaped = std::pow(env, std::exp2(cv * 1.5));
+            const double g = 1.0 - depth.tick() * shaped;
+            maxGr = std::max(maxGr, 1 - g);
+            double sl = L[i], sr2 = R[i];
+            if (la > 0) { dl[0].push(sl); dl[1].push(sr2); sl = dl[0].at((size_t)la); sr2 = dl[1].at((size_t)la); }
+            if (listen) { oL[i] = (float)xl; oR[i] = (float)xr; }
+            else { oL[i] = (float)(sl * g); oR[i] = (float)(sr2 * g); }
+        }
+        gr = maxGr;
+    }
+    std::vector<std::pair<std::string, double>> meters() const override { return {{"duck", gr}, {"env", env}}; }
+    void flushTiny() override {}
+};
+
+// ---- Utility: gain, pan, stereo width, mono, phase per side ----
+struct Util : Processor {
+    RenderContext& c; Smoother gl, gr, wd; bool first = true;
+    explicit Util(RenderContext& cx) : c(cx) { gl.setTime(10, cx.sampleRate); gr.setTime(10, cx.sampleRate); wd.setTime(10, cx.sampleRate); }
+    void process(const float* L, const float* R, float* oL, float* oR, int n) override {
+        const double g = dbToGain(clampd(p.nnNum("gain", 0), -60, 36));
+        const double pan = clampd(p.nnNum("pan", 0), -1, 1);
+        double w = clampd(p.nnNum("width", 100), 0, 400) / 100;
+        if (p.truthy("mono")) w = 0;
+        // balance pan: the side away from the pan comes down, the other stays (0 dB in the centre)
+        const double bl = pan > 0 ? 1 - pan : 1, br = pan < 0 ? 1 + pan : 1;
+        const double sl = p.truthy("phl") ? -1 : 1, sr2 = p.truthy("phr") ? -1 : 1;
+        gl.set(g * bl * sl); gr.set(g * br * sr2); wd.set(w);
+        if (first) { gl.snap(g * bl * sl); gr.snap(g * br * sr2); wd.snap(w); first = false; }
+        for (int i = 0; i < n; i++) {
+            const double W = wd.tick(), m = 0.5 * (L[i] + R[i]), s = 0.5 * (L[i] - R[i]) * W;
+            oL[i] = (float)((m + s) * gl.tick());
+            oR[i] = (float)((m - s) * gr.tick());
+        }
+    }
+    void flushTiny() override {}
+};
+
+}  // namespace nb
+}  // namespace al

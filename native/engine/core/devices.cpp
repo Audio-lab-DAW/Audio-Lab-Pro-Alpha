@@ -8,6 +8,7 @@
 #include "dev_side.h"
 #include "dev_shape.h"
 #include "dev_tdelay.h"
+#include "dev_nb.h"
 
 namespace al {
 template <class T> static ProcessorFactory mk() { return [](RenderContext& c) { return std::unique_ptr<Processor>(new T(c)); }; }
@@ -39,5 +40,10 @@ void registerCoreDevices() {
     deviceRegistry()["tdelay"] = mk<tdl::TDelay>();
     // task NB-N3i: the Space reverb (Chromium's ConvolverNode with the app's generated impulse)
     deviceRegistry()["reverb"] = mk<rvb::SpaceReverb>();
+    // task NB (29 Nov, streamline X1): written fresh on the shared toolkit (native/dsp), close in sound, not bit for bit
+    deviceRegistry()["filter"] = mk<nb::Filter>();
+    deviceRegistry()["delay"] = mk<nb::Echo>();
+    deviceRegistry()["duck"] = mk<nb::Duck>();
+    deviceRegistry()["util"] = mk<nb::Util>();
 }
 }  // namespace al

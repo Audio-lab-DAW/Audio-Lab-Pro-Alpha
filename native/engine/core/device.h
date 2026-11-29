@@ -93,6 +93,9 @@ struct Processor {
     // currentTime in the worklet is winStart / sampleRate, and the call's first frame is frame winOff of it.
     double winStart = 0;
     int winOff = 0;
+    // A key (sidechain) input for this block (task NB: the Ducker), set by the bus graph: the trigger track's output,
+    // keyPos the frame of keyL/keyR that goes with this call's first frame. Devices that read it run on silence.
+    const float* keyL = nullptr; const float* keyR = nullptr; int keyPos = 0;
     static void z(double& v) { if (v < 1e-30 && v > -1e-30 && v != 0) v = 0; }
 };
 
@@ -115,13 +118,14 @@ public:
     void set(const JValue& np) { p_->set(np); }
     // ctx.currentFrame must be the frame of L[0].
     void process(const float* L, const float* R, float* oL, float* oR, int n) {
-        if (!p_->worklet()) { p_->process(L, R, oL, oR, n); return; }
+        if (!p_->worklet()) { p_->keyPos = 0; p_->process(L, R, oL, oR, n); return; }
         int done = 0;
         while (done < n) {
             const double frame = ctx_.currentFrame + done;
             const int W = win();
             const int off = (int)std::fmod(frame, (double)W);
             const int m = std::min(n - done, W - off);
+            p_->keyPos = done;
             piece(L + done, R + done, oL + done, oR + done, m, frame - off, off);
             done += m;
         }

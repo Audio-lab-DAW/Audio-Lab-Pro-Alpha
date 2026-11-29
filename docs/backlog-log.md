@@ -7765,3 +7765,6 @@ Starred card F18, step FT-F18b, with AE3's X15. **Phase Rotate**, a new effect (
 
 ## 29 November 2026, v0.365: task OV4 (lane F, overlays): choice and text dialogs get a Tab trap, focus return and key hints
 - N1 (windows reachable, v0.355/356) and N2 (bell next to Help, v0.355) were already released; skipped. `askChoice` and `askText` now trap Tab inside, return focus to the opener on close, and show "Esc cancel · ↵ default" (`ovOpenerSave/Back`, `.ovkh`). Not yet: sheet look, read-outs, "Keep working" (next with OV5 part b). Edit script `tools/design-lab/ov/ov4.py`. lint clean, smoke clean.
+
+## 29 November 2026: task NB (native engine, run 2 of part 1: the last X1 effects)
+- Written fresh on native/dsp (engine/core/dev_nb.h): Low-pass filter (`filter`), Echo delay (`delay`: time or sync, feedback, mix, low and high cut in the loop, ping-pong, soft limit in the loop), Ducker (`duck`: key from the trigger track `p.src` through a new key input in the bus graph; filter, threshold, attack, hold, release, curve, depth, look-ahead compensated, hear the trigger), Utility (`util`: gain, pan, width, mono, phase; also the track's trim, width and phase). All ten X1 effects are now native. tools/native-lab/fx_check.py 33/33 (Release and ASan); the song now runs them too. In native-ci (Linux and Mac). Next: the bridge (N2c).

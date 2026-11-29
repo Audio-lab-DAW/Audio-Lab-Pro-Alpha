@@ -44,6 +44,8 @@ struct BusNode {
     // an instrument track (task NB): the instrument makes the source; its notes, sorted (offs before ons on one frame)
     std::unique_ptr<inst::Instrument> inst;
     std::vector<NoteEv> notes; size_t notePos = 0;
+    // sidechain keys (task NB: the Ducker): chain slot -> the node whose output is its key (the trigger track)
+    std::vector<std::pair<size_t, std::string>> keyNames; std::vector<std::pair<size_t, int>> keys;
     int userDelay = -1;                      // the delay the scene asked for; prepare() adds the instruments' alignment
     // this quantum's output (after the pan): always stereo
     std::vector<float> oL, oR;
@@ -63,6 +65,10 @@ struct BusGraph {
 
     bool prepare(std::string& err) {
         ctx.sampleRate = sr; ctx.quantum = quantum; ctx.currentFrame = 0;
+        for (auto& n : nodes) {
+            n.keys.clear();
+            for (auto& kn : n.keyNames) { const int f = find(kn.second); if (f < 0) { err = "the Ducker on " + n.id + " listens to an unknown track " + kn.second; return false; } n.keys.push_back({kn.first, f}); }
+        }
         // depth-first from the master: a node after everything that feeds it
         std::vector<int> state(nodes.size(), 0);
         topo.clear();
@@ -71,18 +77,26 @@ struct BusGraph {
             if (state[i] == 1) { err = "the routing has a loop at " + nodes[i].id; return false; }
             state[i] = 1;
             for (auto& c : nodes[i].in) if (!visit(c.from)) return false;
+            for (auto& k : nodes[i].keys) if (!visit(k.second)) return false;   // a key is ready before the device that reads it
             state[i] = 2; topo.push_back(i); return true;
         };
         for (auto& c : masterIn) if (!visit(c.from)) return false;
         for (size_t i = 0; i < nodes.size(); i++) if (!visit((int)i)) return false;   // nodes that reach nothing still run (their devices keep time)
         // delay compensation for the instruments' own latency (oversampled ones report it): every source is held back
         // to the latest one, so the tracks stay in time with each other
+        // and for the devices' own latency on a source track (the Ducker's look-ahead); groups and returns are not
+        // aligned yet (they pass their tracks' alignment on)
+        auto lat = [](BusNode& n) {
+            int l = n.inst ? n.inst->latency() : 0;
+            if (n.chain) for (size_t k = 0; k < n.chain->size(); k++) if (n.chain->slot(k).on) l += n.chain->slot(k).dev->proc().maxAddedLatency();
+            return l;
+        };
         int maxLat = 0;
-        for (auto& n : nodes) if (n.inst) maxLat = std::max(maxLat, n.inst->latency());
+        for (auto& n : nodes) if (n.inst || n.hasSrc) maxLat = std::max(maxLat, lat(n));
         for (auto& n : nodes) {
             if (n.userDelay < 0) n.userDelay = n.delay;
             const bool source = n.inst || n.hasSrc;
-            n.delay = n.userDelay + (source ? maxLat - (n.inst ? n.inst->latency() : 0) : 0);
+            n.delay = n.userDelay + (source ? maxLat - lat(n) : 0);
             n.notePos = 0;
             std::stable_sort(n.notes.begin(), n.notes.end(), [](const NoteEv& a, const NoteEv& b) { return a.frame != b.frame ? a.frame < b.frame : a.on < b.on; });
         }
@@ -134,6 +148,7 @@ struct BusGraph {
                     for (int i = 0; i < Q; i++) { size_t k = pos + i; L[i] = k < nd.srcL.size() ? nd.srcL[k] : 0.f; R[i] = nd.srcMono ? L[i] : (k < nd.srcR.size() ? nd.srcR[k] : 0.f); }
                     mono = nd.srcMono;
                 } else { bool none; mono = sumInputs(nd.in, L.data(), R.data(), sL.data(), sR.data(), Q, none); }
+                for (auto& k : nd.keys) { Processor& pr = nd.chain->slot(k.first).dev->proc(); pr.keyL = nodes[k.second].oL.data(); pr.keyR = nodes[k.second].oR.data(); }
                 if (nd.chain && nd.chain->size()) {
                     bool anyOn = false; for (size_t k = 0; k < nd.chain->size(); k++) anyOn |= nd.chain->slot(k).on;
                     if (anyOn) nd.chain->process(L.data(), R.data(), Q, &mono);   // a worklet device gives two channels, the Pro EQ keeps one

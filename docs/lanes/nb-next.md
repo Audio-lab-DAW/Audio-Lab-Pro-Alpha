@@ -6,24 +6,22 @@ bridge, VST3 in the app, export, packaging. Stop with 'native Mac build ready' w
 - Before 28 Nov: 17 effects bit for bit (keep, 'keep the work'), mixer and buses (albus, bus_graph.h), alengine, R1-R7.
 - 29 Nov run 1: shared toolkit native/dsp/al_dsp.h (Svf all modes, OnePole, Ladder, Osc PolyBLEP, Lfo, Up2x/Down2x/
   Oversample2x halfband (31 frames round trip), Smoother, Ramp, Adsr, AR, Follower, sat:: curves + Adaa, DelayLine,
-  DcBlock, Noise). Checks: build/aldspcheck (38 checks). NB2's al_instruments linked into albus (scene "inst" +
-  "clips"); latency() aligned in BusGraph::prepare. tools/native-lab/song_check.py: 5 instruments + limiter, green
-  (Release and ASan). Both in native-ci.yml (linux and mac jobs).
+  DcBlock, Noise), build/aldspcheck 38 checks. NB2's al_instruments in albus ("inst" + "clips"), latency aligned;
+  tools/native-lab/song_check.py (5 instruments) green, Release and ASan, in native-ci.yml (linux and mac).
+- 29 Nov run 2: engine/core/dev_nb.h: filter, delay (Echo), duck (Ducker, key input in BusGraph from p.src, look-ahead
+  compensated), util (+ track trim/width/phase in albus). All 10 X1 effects native. tools/native-lab/fx_check.py 33/33.
 
 ## Next (one or two per run)
-1. Effects missing from X1: 'filter' (FXDEF: freq, q; Svf), 'delay' (Echo delay: time, feedback, mix, lowcut,
-   highcut), 'duck' (Ducker, ND in abxInit: needs a key input in BusGraph, key from p.src track), Utility/gain
-   (track util is mxUtilOff in index.html; a native 'util' device: gain, pan, width, mono, phase). Write fresh on
-   native/dsp. Register in engine/core/devices.cpp (new file dev_nb.h), checks: sound, knobs act, no NaN/clicks.
-2. Bridge (N2c): engine plays the project with a switch back to the web engine; index.html is not ours: ask lane
-   owners via a hook (desktop/ side is ours), log what the page needs.
-3. VST3 in the app (N4: alhost into alengine), 4. export (albus-style offline render to wav), 5. packaging the
-   unsigned ad hoc Mac app (macos-latest).
-- Mac run: once per batch, native-ci workflow_dispatch mac=true. Batch 1: run 46249482228 (read its mac job next run).
-- CI: web bit-for-bit steps are continue-on-error now (information only); the toolkit + song step is green on GitHub Linux.
+1. Bridge (N2c): engine plays the project with a switch back to the web engine; index.html is not ours: ask lane
+   owners via a hook (desktop/ side is ours), log what the page needs. Start: a project JSON -> albus-style scene
+   (tracks, inst, clips, fx, sends, trim/width/phase, duck p.src) in the engine, play/stop/seek over the protocol.
+2. VST3 in the app (N4: alhost into alengine), 3. export (offline wav), 4. the unsigned ad hoc Mac app.
+- Mac run: once per batch, native-ci workflow_dispatch mac=true. Batch 1 (46249482228): build, toolkit, song green
+  on Apple Silicon; only the old web bit-for-bit steps failed (made information-only after that run). Batch 2: after
+  the bridge.
 
 ## Anchors
-- Devices: engine/core/device.h (Processor, WorkletShell, deviceRegistry), devices.cpp. Graph: engine/mix/bus_graph.h.
+- Devices: engine/core/device.h (Processor, WorkletShell, deviceRegistry, keyL/keyR/keyPos), devices.cpp, dev_nb.h. Graph: engine/mix/bus_graph.h.
 - Instruments: instruments/instrument.h (makeInstrument, setJson off the audio thread, noteOn len, latency()).
 
 ## Notes from NB2 (instruments)
@@ -38,3 +36,5 @@ bridge, VST3 in the app, export, packaging. Stop with 'native Mac build ready' w
 - **NB's answer (29 Nov):** all done: native/dsp/al_dsp.h has them (namespace al::dsp: Svf, Ladder, Osc, Up2x/Down2x,
   Smoother/Ramp, Adsr/AR); al_instruments is linked into albus, setJson runs at load, clip lengths go to noteOn,
   latency() is compensated. Switching inst_dsp.h over is optional (yours work); note Down2x<16> is 31 frames, not 20.
+- **NB, run 2:** nothing new asked; the five instruments play in the test song with the new effects on them (duck on
+  Psy Bass keyed by the Kick, echo on Acid). Next NB touches the bridge: it will call makeInstrument/setJson per track.

@@ -25,8 +25,13 @@ def node(i, preset, notes, vol, fx=None, pan=0):
     return {"id": i, "kind": "midi", "inst": {"preset": preset}, "clips": clip(notes), "vol": vol, "pan": pan, "fx": fx or []}
 
 def scene(solo=None):
-    nodes = [node("kick", "kick", kick, 0.9), node("bass", "psyb", bass, 0.55), node("acid", "acid", acid, 0.35, pan=0.2),
-             node("drums", "drums", drums, 0.5, pan=-0.15), node("pad", "pad", pad, 0.25)]
+    # the effects written fresh on the toolkit (29 Nov): the bass ducks under the kick, an echo on the acid, the pad
+    # filtered, the drums through the Utility
+    duck = [{"type": "duck", "p": {"src": "kick", "amt": 60, "th": -30, "at": 1, "hd": 20, "rl": 120, "fo": "low", "ff": 120}}]
+    nodes = [node("kick", "kick", kick, 0.9), node("bass", "psyb", bass, 0.55, fx=duck if not solo else None),
+             node("acid", "acid", acid, 0.35, pan=0.2, fx=[{"type": "delay", "p": {"sync": "1/8", "feedback": 35, "mix": 20, "lowcut": 200, "highcut": 6000}}]),
+             node("drums", "drums", drums, 0.5, pan=-0.15, fx=[{"type": "util", "p": {"gain": -1, "width": 120}}]),
+             node("pad", "pad", pad, 0.25, fx=[{"type": "filter", "p": {"freq": 3000, "q": 2}}])]
     if solo: nodes = [n for n in nodes if n["id"] == solo]
     return {"sr": SR, "quantum": 128, "bpm": BPM, "frames": int((beats * 60 / BPM + 1.5) * SR), "master": 0.8,
             "masterFx": [{"type": "limit", "p": {}}], "nodes": nodes,

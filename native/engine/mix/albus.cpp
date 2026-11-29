@@ -8,6 +8,7 @@
 // An instrument track (task NB, the instruments of task NB2): "inst" is the track's instrument object from the
 // project as it is (t.inst, its "preset" picks the instrument) and "clips" the app's MIDI clips, in beats:
 //    {"id":"bass","kind":"midi","inst":{"preset":"psyb","cut":900},"clips":[{"s":0,"l":4,"off":0,"notes":[{"p":40,"s":0.25,"l":0.2,"v":0.9}]}]}
+//    "trim" (dB), "width" (%), "phase": the track's own utility; a "duck" device's p.src names its trigger track.
 //    a note plays when off <= n.s < off + l, at clip.s + n.s - off; muted notes (m) do not. The scene's "bpm" times them.
 // Device settings ("p") are the ones the page posts to the worklet. Paths are relative to the scene's folder.
 //   albus scene.json out.wav [--reps N] [--order bus=2,0,1]
@@ -74,6 +75,15 @@ static bool load(const std::string& path, BusGraph& g, size_t& frames, std::vect
             }
         }
         if (!chainOf(n["fx"], b.chain)) return false;
+        if (n["fx"].t == JValue::Array)        // the Ducker's trigger track (f.p.src)
+            for (size_t k = 0; k < n["fx"].a.size(); k++) { const JValue& d = n["fx"].a[k]; if (d["type"].str() == "duck" && d["p"]["src"].t == JValue::String) b.keyNames.push_back({k, d["p"]["src"].s}); }
+        // the track's own trim, width and phase (mxUtilOff in the app), after its devices
+        if (n["trim"].t == JValue::Number || n["width"].t == JValue::Number || (n["phase"].t == JValue::Bool && n["phase"].b)) {
+            JValue up; std::string e2;
+            const bool ph = n["phase"].t == JValue::Bool && n["phase"].b;
+            char js[200]; snprintf(js, sizeof js, "{\"gain\":%.9g,\"width\":%.9g,\"phl\":%s,\"phr\":%s}", n["trim"].num(0), n["width"].num(100), ph ? "true" : "false", ph ? "true" : "false");
+            if (!parseJson(js, up, e2) || !b.chain->add("util", up, err)) return false;
+        }
         g.nodes.push_back(std::move(b));
     }
     const JValue& ins = s["inputs"];
