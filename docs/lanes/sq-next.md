@@ -1,13 +1,15 @@
 # Lane N (SQ, sound quality, prefix `sq`): cheat sheet
 
-Done: SQ1 Hi-Fi switch (v0.296), SQ3 resample once (v0.310), SQ3b pitched read: part a Sampler and drum designers (v0.320), part b grain worklets (v0.329); R1 (songs without a setting are Hi-Fi on, no old-song note) in v0.324.
+**Sound quality complete** (v0.360). Done: SQ1 Hi-Fi switch (v0.296), SQ3 resample once (v0.310), SQ3b pitched read part a (v0.320) and part b (v0.329), R1 (v0.324), SQ4 true-peak Limiter style `tp4`, export safety limiter at -1 dBTP, export report (v0.360).
 
-Next: **SQ4** (Q13 to Q15): the Limiter style "True peak 4x" (BS.1770 detection with lane E's true-peak filter through INS or a hook; 4x final clip), the export safety limiter in `postProc` replaced by it at -1 dBTP (only exports that would clip change), the export report (true peak, overs, clipped samples) through lane F's notification or dialog code. Then log "sound quality complete". Later, not now: Q9 (task NB), Q16 shaped dither.
+Next: nothing this week. Later, only when asked: Q16 shaped dither (check the 9 Wannamaker coefficients first); Q9 is task NB's. Native (NB) still needs SQTP (tp4 style + export limiter) and SQRD ported.
 
-Code: `tools/engine-lab/sq/` (sq1.js + sq1.py; sq3.js + sq3.py; sq3b.js + sq3b.py; sq3b2.js + sq3b2.py; sq_r1.py replaces SQ1's block in place). Blocks sit in order SQ1, SQ3, SQ3b, SQ3b part b (each anchored on the previous end marker); new JS before `function askChoice(title,text,btns,icon){`, CSS before `.dacv{display:flex;`. Re-running sq1.py would move SQ1 to askChoice: edit blocks in place (sq_r1.py style) instead.
+Code: `tools/engine-lab/sq/` (sq1, sq3, sq3b, sq3b2, sq4: each .js block + .py edit script; sq_r1.py edits SQ1 in place). Blocks in order SQ1, SQ3, SQ3b, SQ3b part b, SQ4 (each anchored on the previous end marker). Edit blocks in place, never re-run sq1.py.
 
-Hooks: `SQ_HOOKS.of/proj/reg/dc/chip/useAll/resample/resampleNow/warm/pitched/pitchedNow/warmPitched`; `sqOf(device)` reads the quality (effect `q`, instrument `quality`, song `S.sq`; missing = on); worklets get `P.sq`; `window.SQ_WL` in the worklet bundle (SQRD, SQR4).
+SQ4 hooks: one guarded line at the top of al-limit's process (style 'tp4' runs `SQTP`), the style list entry, postProc's 5th argument `lim` (doExport passes `#exLim`, renderMix gets false), the report appended to export-info.txt, fxLat wrapped (look + 18 samples).
 
-Tests: tools/ui-tests/taskSQ1.py, taskSQ3.py, taskSQ3b.py, taskSQ3b2.py. Before a push: lint + smoke (none, keyboard, push1-loop, 20 s).
+Hooks: `SQ_HOOKS.of/proj/reg/dc/chip/useAll/resample/resampleNow/warm/pitched/pitchedNow/warmPitched/tp/tpScan/exLimit/exReport`; `sqOf(device)` reads the quality; worklets get `P.sq`; `window.SQ_WL` (SQRD, SQR4, SQTP, SQTPH, SQHP).
 
-Notes: lane L owns the three grain processors (one guarded term each is ours); lane K owns renderMix (we only wrap); lane F the notifications and dialogs (SQ4's report goes through them).
+Tests: tools/ui-tests/taskSQ1.py, taskSQ3.py, taskSQ3b.py, taskSQ3b2.py, taskSQ4.py. Before a push: lint + smoke (the Electron smoke does not start in the cloud container; use a Chromium start-and-play there).
+
+Notes: lane L owns the worklets (our lines are guarded); lane K owns renderMix and fxLat (we only wrap); lane F the notifications (OV_HOOKS.notify).

@@ -7731,3 +7731,10 @@ Starred card F18, step FT-F18b, with AE3's X15. **Phase Rotate**, a new effect (
 - Arrangement and headers: no hover tags (automation buttons keep theirs), finer automation, quieter caliper, thinner track strips and project bar.
 - Add effect: 39 drawings, one per track, saved with the track. Settings card shows a drawing; About, Design and Sound engine tabs simplified, dark only. Mixer: compact comes earlier and has its own master pin.
 - The heavy list was handed to the tasks manager chat. Touches several lanes' areas.
+
+## 29 November 2026, v0.360: task SQ4, true-peak Limiter style, export safety limiter, export report (lane N, sound quality, Q13 to Q15)
+- Limiter style "True peak 4x" (`tp4`): BS.1770-5 detection (the meter's 48 taps) and a 4x clip done as a low-passed error signal (`SQTP`, in `window.SQ_WL` and on the main thread). Latency look-ahead + 18 samples (fxLat wrapped). Measured: +24 dB into ceiling -1: -1.000 dBTP (Transparent -0.98); a +6 dB 12 kHz tone into -0.3: -0.300 dBTP (Transparent +0.20). Under the ceiling it passes bit for bit.
+- Export: the safety limiter is SQTP at -1 dBTP in `postProc` (the old DynamicsCompressor stays for other renderMix callers); only renders above -1 dBTP change (+10.3 dBTP in, -1.02 out, no clipped samples). Report (true peak, overs, clipped samples, what the limiter did) in export-info.txt and one notification (OV_HOOKS.notify).
+- Tests: taskSQ4.py 7/7; lint clean. The Electron smoke test cannot start in this cloud container (it also times out on the unchanged v0.359), so a 20 s Chromium start-and-play with the new style stood in: no page errors.
+- Native (task NB): the `tp4` style and the export limiter are not ported; port SQTP as written. **sound quality complete** (Q16 shaped dither stays for later).
+
