@@ -14,3 +14,4 @@ Synths (v0.323): Saw lead, Square lead, Soft pad, Strings, Pluck and Soft keys s
 Render ahead (v0.353, test switch, off by default): tracks nobody plays can be rendered a few bars ahead and played back as audio, so the engine has less to do live; the track you play stays live.
 Load from folder (v0.357, developer setting, needs a newer app): Settings, General, Developer runs AudioLab from a folder on this computer and reloads when index.html changes.
 Settings, view and Pro EQ fixes (v0.358): one Theme grid, tidier Appearance and Performance, new standard values, calmer tooltips, a smaller follow menu, map dragging, automatic compact mixer, and a cleaner Pro EQ.
+Piano roll, devices and About fixes (v0.359): a floating, resizable piano roll with sharper tool icons, devices that fold or show only their controls, finer waveforms, a cleaner Pro EQ panel, drawings behind Add effect, and a simpler About window.

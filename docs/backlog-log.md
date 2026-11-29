@@ -7724,3 +7724,10 @@ Starred card F18, step FT-F18b, with AE3's X15. **Phase Rotate**, a new effect (
 - View: tooltips wait longer and follow the cursor; start screen picture sharp and carried over from a smaller splash (1 s hold, 1.05 s transition); status line with autosave; bell replaces Full screen; follow menu compact, small arrow button, 200 ms glide; Hairline first and standard; map caption, drag with ghost and landing line, hidden-map delays; Control-drag range, blue selection, no caliper while moving clips; device tab eye; mixer compact by itself with a minimum size; loudness pop-up pin; Instrument Browser Piano button.
 - Pro EQ: band editor no longer covers Scale and Out, grey width mark on top, no strip or stray arrow behind the parameters, Gain under the eye and pin.
 - Touches several lanes' areas. Left for later: docs/lanes/heavy-list.md. Only the lint and a desktop start check were run (no full smoke test).
+
+## 29 November 2026, v0.359: live fix, piano roll, devices, tabs, mixer, About
+- Devices: tabs, strip and scroll bar; fold from the side bar and a controls-only button; 75 ms hide and show; a sideways swipe no longer turns controls; dial names no longer overlap; Pro EQ panel and width mark; smooth waveforms.
+- Piano roll docked: floats over the transport bar, resizes, takes the devices' tabs away while they are open, new tool icons. A pinch no longer zooms the whole app.
+- Arrangement and headers: no hover tags (automation buttons keep theirs), finer automation, quieter caliper, thinner track strips and project bar.
+- Add effect: 39 drawings, one per track, saved with the track. Settings card shows a drawing; About, Design and Sound engine tabs simplified, dark only. Mixer: compact comes earlier and has its own master pin.
+- The heavy list was handed to the tasks manager chat. Touches several lanes' areas.

@@ -53,7 +53,7 @@ body.tr-right #hglass{border-right:0;border-left:1px solid rgba(255,255,255,.1)}
 #hdrclip{position:absolute;top:0;left:0;right:0;bottom:0;overflow:hidden}#hdrclip>#hdrin{top:43px}
 #hdrin{position:absolute;top:0;left:0;right:0;will-change:transform}
 /* Cubase-style track headers */
-.hdr{pointer-events:auto;height:var(--th,64px);display:grid;grid-template-columns:26px 50px minmax(0,1fr) 9px;overflow:hidden;border-bottom:1px solid rgba(0,0,0,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);background:rgba(255,255,255,.015)}
+.hdr{pointer-events:auto;height:var(--th,64px);display:grid;grid-template-columns:20px 50px minmax(0,1fr) 9px;overflow:hidden;border-bottom:1px solid rgba(0,0,0,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);background:rgba(255,255,255,.015)}
 .hdr.sel{background:rgba(255,255,255,.09)}
 .tc{background:var(--c);display:flex;flex-direction:column;align-items:center;gap:2px;padding-top:4px;color:rgba(0,0,0,.75);font:var(--fw6) var(--fs1)/12px var(--ffu)}
 .tc svg{width:15px;height:15px}
@@ -89,7 +89,7 @@ body.tr-right #hglass{border-right:0;border-left:1px solid rgba(255,255,255,.1)}
 #hdrin:not(.big) .r4{display:none}
 #hdrin.small .r3{display:none}
 #hdrin.small .ms .pic{display:none}
-#hdrin.tiny .hdr{grid-template-columns:26px 50px minmax(0,1fr) 9px}
+#hdrin.tiny .hdr{grid-template-columns:20px 50px minmax(0,1fr) 9px}
 #hdrin.tiny .hm{flex-direction:row;align-items:center;gap:8px;padding-top:0;padding-bottom:0}
 #hdrin.tiny .hm .r1{flex:0 1 38%}
 #hdrin.tiny .hm .r2{flex:1}
@@ -760,8 +760,32 @@ body.modmap #fxin .macdev .mitem{outline:1px dashed #f5c84c;cursor:crosshair}
 #fxin .dev.eq2 .eqmain,#fx #fxin .dev.eq2 .eqmain{position:relative;display:flex!important;flex-direction:column;align-self:stretch}
 #fxin .dev.eq2 canvas.eqv,#fx:not(.popped) #fxin .dev.eq2 canvas.eqv{flex:1 1 0;height:0!important;min-height:0}
 #fxin .dev.eq2>.devb{align-items:stretch;height:100%}
+/* live fix: the Pro EQ's parameters are smaller, so every band and control is on screen at once */
+#fxin .dev.eq2 .eqside{gap:3px!important;overflow:hidden!important}
+#fxin .dev.eq2 .eqside>.dspr{gap:3px!important;row-gap:3px!important}
+#fxin .dev.eq2 .eqside>.dspr select,#fxin .dev.eq2 .eqside>.dspr button{height:19px!important;min-height:19px!important;padding-top:0!important;padding-bottom:0!important;font-size:10px!important}
+#fxin .dev.eq2 .eqside>.eqbands{flex-wrap:nowrap!important;gap:2px!important;flex:none}
+#fxin .dev.eq2 .eqside .eqc{flex:1 1 0!important;min-width:0!important;max-width:34px;height:17px!important;padding:0 1px!important;gap:1px!important;justify-content:center;border-radius:5px}
+#fxin .dev.eq2 .eqside .eqc input{width:9px!important;height:9px!important;flex:none}
+#fxin .dev.eq2 .eqside .eqc b{font-size:9.5px!important;line-height:12px!important;min-width:0!important}
+#fxin .dev.eq2 .eqside .eqc.sel{box-shadow:0 0 4px color-mix(in srgb,var(--bc) 55%,transparent)!important}
+#fxin .dev.eq2 .eqside .eqadd{flex:0 0 18px;height:17px!important;min-height:17px!important;padding:0!important;font-size:11px!important}
+#fxin .dev.eq2 .eqside>.lfinfo{flex:none;align-self:stretch;height:17px;line-height:15px;padding:0 6px;border-radius:5px;border:1px solid var(--bc,transparent);background:rgba(8,9,12,.85);color:#eef0f4;font:600 9.5px/15px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fxin .dev.eq2 .eqside>.lfinfo:empty{display:none}
+#fxin .dev.eq2 .eqside>.eqb{overflow:hidden!important;flex:1 1 0!important;min-height:0!important;padding:3px 5px!important;gap:3px!important}
+#fxin .dev.eq2 .eqside .eqbh{min-height:0}
+#fxin .dev.eq2 .eqside .eqbh button{height:15px!important;min-height:15px!important;font-size:9.5px!important;padding:0 6px!important}
+#fxin .dev.eq2 .eqside .eqbh b,#fxin .dev.eq2 .eqside .eqbh span{font-size:10px!important;line-height:13px!important}
+#fxin .dev.eq2 .eqside .eqty{gap:2px!important}
+#fxin .dev.eq2 .eqside .eqty button{height:16px!important;min-height:16px!important;padding:0!important}
+#fxin .dev.eq2 .eqside .eqty svg{width:13px;height:13px}
+#fxin .dev.eq2 .eqside .eqkn{zoom:.8}
+#fxin .dev.eq2 .eqside .eqx{gap:2px!important}
+#fxin .dev.eq2 .eqside .eqx .seg button{height:19px;min-height:19px}
+#fxin .dev.eq2 .eqside>.eqov2{height:20px;min-height:20px;padding-top:0!important;padding-bottom:0!important}
+#fxin .dev.eq2 .eqside>.eqov2 label{font-size:10px!important}
 /* live fix: a selected band's editor stays inside its own space (it scrolls if the panel is very low) and never covers Scale and Out; the sidechain line steps aside unless the band is dynamic */
-#fxin .dev.eq2 .eqside>.eqb:not(.eqnone){overflow:hidden auto;min-height:0;flex:1 1 0;scrollbar-width:thin}
+#fxin .dev.eq2 .eqside>.eqb:not(.eqnone){min-height:0}
 #fxin .dev.eq2 .eqside:has(>.eqb:not(.eqnone)):not(:has(.eqdyn input:checked))>.mxscr{display:none!important}
 /* live fix: with the parameters open, the slim strip used while they are closed is gone (it showed as a faint pill behind the controls) */
 #fxin:not(.pinb) .dev.eq2.dvf.dvopen>.devb>.dvrail{display:none!important}
@@ -923,8 +947,8 @@ body.ovw #ovwChip{opacity:1}
 #ovwChip b{font-weight:var(--fw6)}
 #ovwChip svg{width:8px;height:8px;opacity:.7}
 /* track header layout editor (v0.164): #hdrin.hcz is set when the layout differs from the default */
-#hdrin.hcz.hcz .hdr{grid-template-columns:24px auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr)}
-#hdrin.hcz.hcz.nano .hdr{grid-template-columns:20px auto minmax(0,1fr) auto}
+#hdrin.hcz.hcz .hdr{grid-template-columns:18px auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr)}
+#hdrin.hcz.hcz.nano .hdr{grid-template-columns:14px auto minmax(0,1fr) auto}
 #hdrin.hcz.hcz .hdr>.tc{grid-column:1;grid-row:1}#hdrin.hcz.hcz .hdr>.ms{grid-column:2;grid-row:1}#hdrin.hcz.hcz .hdr>.zm{grid-column:3;grid-row:1}#hdrin.hcz.hcz .hdr>.vm{grid-column:4;grid-row:1;width:8px}
 #hdrin.hcz.hcz.znom .hdr>.vm{display:none}
 #hdrin.hcz.hcz .hdr .ms{display:flex!important;flex-direction:column!important;align-items:flex-start;justify-content:flex-start;gap:0;padding:4px 3px 4px 4px!important;min-width:0}
@@ -1987,7 +2011,7 @@ body #splash.ab.ab2>canvas.abBg{grid-area:1/1;position:sticky;top:0;left:0;justi
 body #splash.ab.ab2>.abC{grid-area:1/1;position:relative;z-index:1;width:100%;min-height:var(--abh,0);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(22px,5vh,48px) 16px 20px}
 body #splash.ab.ab2 .abx{background:rgba(10,15,24,.85)!important;border:1px solid var(--abline)!important;border-radius:8px!important;color:#c9d6ea!important;box-shadow:none!important;font-size:var(--fs3)}
 body #splash.ab.ab2 .abx:hover{border-color:rgba(122,170,255,.5)!important;color:#fff!important}
-#splash.ab2 .abAtom{width:116px;height:116px;flex:none;display:block;aspect-ratio:auto}
+#splash.ab2 .abAtom{width:184px;height:184px;flex:none;display:block;aspect-ratio:auto}
 #splash.ab2 .abW{font-size:44px;line-height:1;margin-top:4px}
 #splash.ab2 .abW .wm .wmL{background:linear-gradient(95deg,#6ed0ee,#7aaaff);-webkit-background-clip:text;background-clip:text}
 #splash.ab2 .abW .wm .wmP{border-color:rgba(122,170,255,.7);border-width:1px;color:#b9d2ff;-webkit-text-fill-color:#b9d2ff}
@@ -2024,7 +2048,7 @@ body #splash.ab.ab2 .ab2dTabs button:hover{color:#fff!important}
 body #splash.ab.ab2 .ab2dTabs button:focus-visible{outline:2px solid var(--abfield);outline-offset:1px}
 body #splash.ab.ab2.ab2dOn>.abC{display:none}
 body #splash.ab.ab2.ab2dOn>canvas.abBg{visibility:hidden}
-#splash.ab2 .ab2dP{--dbg:#05080e;--dfg:#e8eef9;--dmut:#a3b3cd;--ddim:#7f90ab;--dln:rgba(122,170,255,.16);--dam:#ffb547;--damf:rgba(255,181,71,.34);--dtile:rgba(122,170,255,.07);
+#splash.ab2 .ab2dP{--dbg:#05080e;--dfg:#e8eef9;--dmut:#a3b3cd;--ddim:#7f90ab;--dln:rgba(122,170,255,.16);--dam:#ffb547;--damf:rgba(255,181,71,.34);--dmark:rgba(222,190,138,.72);--dside:rgba(222,190,138,.34);--dtile:rgba(122,170,255,.07);
  grid-area:1/1;position:relative;z-index:2;width:100%;min-height:var(--abh,100%);box-sizing:border-box;background:var(--dbg);color:var(--dfg);padding:58px 18px 24px;text-align:left;font-variant-numeric:tabular-nums}
 #splash.ab2 .ab2dP[hidden]{display:none}
 #splash.ab2 .ab2dP.lt{--dbg:#f3f0e8;--dfg:#1b2233;--dmut:#4a5368;--ddim:#6b7385;--dln:rgba(27,34,51,.14);--dam:#9a5d00;--damf:rgba(154,93,0,.32);--dtile:rgba(27,34,51,.06)}
@@ -2049,7 +2073,7 @@ body #splash.ab.ab2.ab2dOn>canvas.abBg{visibility:hidden}
 #splash.ab2 .ab2dT{display:block;flex:none;width:40px;height:40px;border-radius:9px;background-color:var(--dtile);background-repeat:no-repeat}
 #splash.ab2 .ab2dT.sm{width:32px;height:32px;border-radius:7px;margin:4px}
 #splash.ab2 .ab2dT.dw{width:88px;height:45px;border-radius:5px}
-#splash.ab2 .ab2dT.dw.fin{box-shadow:0 2px 0 -0.5px var(--dam)}
+#splash.ab2 .ab2dT.dw.fin{box-shadow:0 1px 0 0 var(--dmark)}
 #splash.ab2 .ab2dSep{flex:none;width:1px;height:28px;background:var(--dln);margin:0 4px}
 #splash.ab2 .ab2dSv{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:1}
 #splash.ab2 .ab2dNo{max-width:700px;margin:14px auto 0;font:var(--fw5) var(--fs1) var(--ffu);color:var(--ddim)}
@@ -2075,6 +2099,9 @@ body #splash.ab.ab2 .ab2dL b{font-size:var(--fs4)}
 #splash.ab2 .ab2eV{font:var(--fw5) var(--fs1) var(--ffu);color:var(--dam);font-variant-numeric:tabular-nums}
 #splash.ab2 .ab2eTag{display:inline-flex;align-items:center;gap:4px;font:var(--fw5) var(--fs1)/1 var(--ffu);color:var(--ddim);border:1px solid var(--dln);border-radius:5px;padding:2px 6px;white-space:nowrap;cursor:help}
 #splash.ab2 .ab2eAt{flex:none}
+#splash.ab2 .ab2dR:not(.ui){grid-template-columns:minmax(0,1fr)}
+#splash.ab2 .ab2eTag{border:0;padding:0;margin-left:auto}#splash.ab2 .ab2eTag .wm{font:700 11px/1 var(--ffu);letter-spacing:0;white-space:nowrap}#splash.ab2 .ab2eTag .wmA{color:#e8eef9}#splash.ab2 .ab2eTag .wmL{background:linear-gradient(95deg,#6ed0ee,#7aaaff);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+#splash.ab2 .ab2eTag .wmP{display:inline-block;margin-left:3px;font-size:6.5px;line-height:1;letter-spacing:.06em;vertical-align:5px;border:1px solid rgba(122,170,255,.7);border-radius:5px;padding:1px 3px;color:#b9d2ff;-webkit-text-fill-color:#b9d2ff}
 @media (max-width:640px){#splash.ab2 .abI{grid-template-columns:repeat(2,auto)}#splash.ab2 .abF,#splash.ab2 .abAll{grid-template-columns:1fr}#splash.ab2 .abCol{margin-bottom:20px}}
 /* v0.226 (task D3): the type scale C1. Four sizes, three weights, two families, all defined here and nowhere else.
    Every font size, weight and family in the CSS of the app refers to these tokens (tools/edits/taskD3.py put them in by rule, the mapping is in docs/backlog-log.md).
@@ -2130,7 +2157,7 @@ body #bCap.ls .cpd{animation:cpl2 1.6s steps(12,jump-none) infinite}
 /* v0.229 (task AB2): the About card in the Settings menu. One canvas (.nab) behind the fine atom with a small splash drawing; the card's ground, the name and the version take the drawing's colours (--sp..., set by AB2), as on the splash. The blurred coloured balls are gone. */
 #setNav .navAtom.ab2c{background:radial-gradient(circle at 50% 38%,var(--spg,#0f1830) 0%,var(--spbg,#070910) 66%,var(--spe,#040508) 100%);border-color:rgba(255,255,255,.08)}
 #setNav .navAtom.ab2c:hover{border-color:color-mix(in srgb,var(--spa,#4cc9f0) 45%,transparent)}
-#setNav .navAtom>canvas.nab{position:absolute;inset:0;width:100%!important;height:100%!important;pointer-events:none;z-index:0;display:block;background:none}
+/* live fix: the card is tall enough for its drawing, with the name at the bottom */#setNav .navAtom>#navAtomC{display:none!important}#setNav .navAtom{flex:0 0 auto!important;min-height:184px!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important;align-items:center}#setNav .navAtom>canvas.nab{position:absolute;inset:0;width:100%!important;height:100%!important;pointer-events:none;z-index:0;display:block;background:none}
 #setNav .navAtom.ab2c .wmA{color:var(--spink,#eaf1ff)!important;-webkit-text-fill-color:var(--spink,#eaf1ff)}
 #setNav .navAtom.ab2c .wmL{background:linear-gradient(100deg,var(--spa,#4cc9f0),var(--spb,#6096ff));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
 #setNav .navAtom.ab2c .wmP{border-color:var(--spa,#4cc9f0);color:var(--spp,#a8d8ff);-webkit-text-fill-color:var(--spp,#a8d8ff)}
@@ -3344,7 +3371,7 @@ body.fx-top #fxin{padding:6px 10px 0}body.fx-top #fx:not(.collapsed){height:256p
 #hdrin.small .ms .pic{display:grid!important;max-height:30px}#hdrin.small .ms .pic svg{width:20px;height:20px}
 #hdrin.tiny .tc svg{display:block!important;width:14px;height:14px}#hdrin.tiny .tc{gap:3px}
 #hdrin.micro .tc b{display:none}#hdrin.micro .tc svg{width:13px;height:13px}
-#hdrin.nano .hdr{grid-template-columns:20px 34px minmax(0,1fr) 6px}#hdrin.nano .r2,#hdrin.nano .r3,#hdrin.nano .lnb{display:none!important}#hdrin.nano .ms{padding:1px 3px}#hdrin.nano .ms button{height:11px;min-height:11px;font-size:var(--fs1);line-height:9px}#hdrin.nano .nm{font-size:var(--fs1);font-weight:var(--fw5)}#hdrin.nano .hm{padding:0 4px 0 2px}#hdrin.nano .tc svg{width:11px;height:11px}#hdrin.nano .vm{padding:1px 1px 1px 0}
+#hdrin.nano .hdr{grid-template-columns:14px 34px minmax(0,1fr) 6px}#hdrin.nano .r2,#hdrin.nano .r3,#hdrin.nano .lnb{display:none!important}#hdrin.nano .ms{padding:1px 3px}#hdrin.nano .ms button{height:11px;min-height:11px;font-size:var(--fs1);line-height:9px}#hdrin.nano .nm{font-size:var(--fs1);font-weight:var(--fw5)}#hdrin.nano .hm{padding:0 4px 0 2px}#hdrin.nano .tc svg{width:11px;height:11px}#hdrin.nano .vm{padding:1px 1px 1px 0}
 .vm i{background:linear-gradient(to top,rgba(31,200,224,.07),rgba(232,211,58,.05) 75%,rgba(255,77,77,.08)),repeating-linear-gradient(to top,transparent 0 7px,rgba(255,255,255,.045) 7px 8px),#121418;box-shadow:inset 0 0 0 1px rgba(255,255,255,.035)}
 #hdrin.tiny .ms .pic{display:none!important}
 .vm{background:#060708!important;gap:0!important}.vm i{background:#060708!important;box-shadow:none!important;border-radius:0}.vm i+i{border-left:1px solid rgba(255,255,255,.09)}
@@ -3438,7 +3465,7 @@ body.mlearn::after{content:'MIDI LEARN: click a control, then move a knob on you
 #hdrin .hdr .rw.r3{max-width:100%;overflow:visible}#hdrin .hdr .rw.r3 .hb,#hdrin .hdr .rw.r3 .hb.pan{flex:1 1 0!important;min-width:34px;max-width:100%;width:auto}#hdrin .hdr .rw.r3 .bts{flex:none}
 /* compact headers: automation button sits in the name row, so no reserved corner and no dead space */
 #hdrin .hdr .hm{padding-right:6px!important}#hdrin .hdr .r1 .lnb{position:static!important;transform:none!important;margin-left:auto;flex:none;right:auto!important;bottom:auto!important;top:auto!important;opacity:.9;height:16px;min-height:16px;max-width:42px}
-#hdrin .hdr{grid-template-columns:24px 44px minmax(0,1fr) 8px}#hdrin.tiny .hdr{grid-template-columns:22px 60px minmax(0,1fr) 8px}#hdrin.micro .hdr{grid-template-columns:22px 60px minmax(0,1fr) 8px}#hdrin.nano .hdr{grid-template-columns:20px 54px minmax(0,1fr) 6px}
+#hdrin .hdr{grid-template-columns:18px 44px minmax(0,1fr) 8px}#hdrin.tiny .hdr{grid-template-columns:16px 60px minmax(0,1fr) 8px}#hdrin.micro .hdr{grid-template-columns:16px 60px minmax(0,1fr) 8px}#hdrin.nano .hdr{grid-template-columns:14px 54px minmax(0,1fr) 6px}
 #hdrin .hdr .ms{padding:4px 3px 4px 4px}#hdrin .hdr .hm{gap:3px}#hdrin .hdr .hm .rw{gap:4px}
 #hdrin.tiny .hdr .r1 .lnb,#hdrin.micro .hdr .r1 .lnb{display:flex!important;height:12px!important;min-height:12px!important;min-width:18px!important}#hdrin.nano .hdr .r1 .lnb{display:none!important}
 #hdrin .hdr .hm .r1{min-height:15px;gap:3px}
@@ -3458,7 +3485,7 @@ body.mlearn::after{content:'MIDI LEARN: click a control, then move a knob on you
 #hdrin .autrow{display:flex;align-items:center;gap:5px;height:24px;padding:3px 8px 0;font:var(--fw6) var(--fs1) var(--ffu);letter-spacing:0;text-transform:none;color:#6f7484}#hdrin .autrow>span{flex:1}#hdrin .autrow button{position:static!important;width:auto!important;height:20px!important;min-height:20px!important;padding:0 8px!important;display:flex!important;align-items:center;gap:5px;border-radius:5px!important;font:var(--fw5) var(--fs1)/13px var(--ffu);text-transform:none;letter-spacing:0}#hdrin .autrow button svg{width:13px;height:13px}#hdrin .autrow #bAR{color:#c9ccd6}#hdrin .autrow #bAR.on{background:#e5484d!important;border-color:#ff7b80!important;color:#fff}
 #bAut{position:absolute;right:32px;top:2px;width:22px;height:14px;min-height:14px;padding:0;display:grid;place-items:center;border-radius:3px;line-height:0;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#c5c8d2;z-index:5}#bAut:hover{background:rgba(255,255,255,.14);color:#fff}#bAut.on{background:rgba(var(--bl3),.3);color:#fff;border-color:rgba(var(--bl3),.6)}#bAut svg{width:11px;height:11px}body.tr-right #bAut{right:auto;left:32px}
 .mxs{cursor:grab}.mxs.grabbing{cursor:grabbing;user-select:none}.mxs .mx,.mxs .mxf,.mxs .mxn{cursor:inherit}.mxs button,.mxs .slot{cursor:pointer}.mxs .fwrap{cursor:ns-resize}
-.mhdr{margin:10px 0 24px;height:var(--msh,42px);box-sizing:border-box;pointer-events:auto;display:grid;grid-template-columns:24px 1fr;border-radius:6px 0 0 6px;background:linear-gradient(135deg,#1b1d24,#101216);border:1px solid rgba(207,211,219,.14);border-left:3px solid rgba(207,211,219,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.04);overflow:hidden;opacity:.92}
+.mhdr{margin:10px 0 24px;height:var(--msh,42px);box-sizing:border-box;pointer-events:auto;display:grid;grid-template-columns:18px 1fr;border-radius:6px 0 0 6px;background:linear-gradient(135deg,#1b1d24,#101216);border:1px solid rgba(207,211,219,.14);border-left:3px solid rgba(207,211,219,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.04);overflow:hidden;opacity:.92}
 .mhdr.sel{border-color:rgba(255,255,255,.7);opacity:1}
 .mhdr .mtc{display:grid;place-items:center;background:rgba(207,211,219,.05);color:#aab0bd}.mhdr .mtc svg{width:15px;height:15px}
 .mhdr .mbd{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:3px 7px;min-width:0}
@@ -5679,12 +5706,190 @@ function miniNotes(g,c,x,y,w,h,col){
     g.globalAlpha=n.m?.3:1;g.fillRect(x+(s-c.off)/c.len*w,y+(span===1?(h-nh)/2:(hi-n.p)/(span-1||1)*(h-nh)),Math.max(1,(e-s)/c.len*w-.5),nh)}
   g.globalAlpha=1;
 }
+/* live fix: sharp waveforms. Everything is worked out per screen pixel (two per point on a Retina screen) and drawn as one shape, so the
+   edges are smooth. lfEnv fills the outline between a top and a bottom value; col(u0,u1) gets the part of the picture one screen pixel covers
+   (in points from the left of the wave) and returns [top, bottom] */
+function lfDev(g){return Math.abs(g.getTransform().a)||1}
+function lfPx(g,x,y,w,h){const k=lfDev(g),a=Math.round(x*k)/k,b=Math.round(y*k)/k;return{x:a,y:b,w:Math.max(1/k,Math.round((x+w)*k)/k-a),h:Math.max(1/k,Math.round((y+h)*k)/k-b),p:1/k}}
+function lfEnv(g,x,i0,i1,col){const k=lfDev(g),n=Math.ceil((i1-i0)*k);if(n<1)return;const T=[],B=[],thin=1/k;
+  for(let j=0;j<n;j++){const u=i0+j/k,v=col(u,u+1/k);if(!v)break;let a=v[0],b=v[1];if(b-a<thin){const m=(a+b)/2;a=m-thin/2;b=m+thin/2}T.push(a);B.push(b)}
+  const m=T.length;if(!m)return;g.beginPath();g.moveTo(x+i0,T[0]);for(let j=0;j<m;j++)g.lineTo(x+i0+(j+.5)/k,T[j]);g.lineTo(x+i0+m/k,T[m-1]);g.lineTo(x+i0+m/k,B[m-1]);for(let j=m-1;j>=0;j--)g.lineTo(x+i0+(j+.5)/k,B[j]);g.lineTo(x+i0,B[0]);g.closePath();g.fill()}
+/* lfWave draws the samples d[0..n) over w points: as a fine line through the wave itself while it can still be followed, and as a filled
+   outline once there are far more samples than pixels. It uses the current fill and stroke colour */
+function lfWave(g,d,x,w,mid,amp,n){n=n||d.length;if(n<2||w<1)return;const k=lfDev(g),spp=n/(w*k),at=i=>d[i<0?0:i>=d.length?d.length-1:i]||0;
+  if(spp>48||n>60000){lfEnv(g,x,0,w,(u0,u1)=>{const a=Math.floor(u0/w*n),b=Math.min(d.length,Math.max(a+1,Math.ceil(u1/w*n)+1));if(a>=d.length)return null;let mx=-9,mn=9;const st=Math.max(1,(b-a)>>9);for(let i=a;i<b;i+=st){const v=d[i];if(v>mx)mx=v;if(v<mn)mn=v}return[mid-mx*amp,mid-mn*amp]});return}
+  g.save();g.lineWidth=Math.max(1.15/k,.6);g.lineJoin='round';g.lineCap='round';g.beginPath();
+  if(spp>=.5){const m=Math.min(n,d.length);for(let i=0;i<m;i++){const X=x+i/(n-1)*w,Y=mid-d[i]*amp;i?g.lineTo(X,Y):g.moveTo(X,Y)}}
+  else{const m=Math.ceil(w*k*2);for(let j=0;j<=m;j++){const t=j/m*(n-1),i=Math.floor(t),f=t-i,a=at(i-1),b=at(i),c=at(i+1),e=at(i+2),v=b+.5*f*(c-a+f*(2*a-5*b+4*c-e+f*(3*(b-c)+e-a))),X=x+j/m*w;j?g.lineTo(X,mid-v*amp):g.moveTo(X,mid-v*amp)}}
+  g.stroke();g.restore()}
 function miniWave(g,c,x,y,w,h,col,xmin,xmax,PP){
   const B=srcView(c);if(!B||w<1)return;const P=PP||B.peaks,N=P.length/2,full=B.full,mid=y+h/2,ga=Math.pow(10,(c.gain||0)/20);g.fillStyle=col;
-  const i0=Math.max(0,Math.floor(xmin-x)),i1=Math.min(Math.ceil(w),Math.ceil(xmax-x));
-  for(let i=i0;i<i1;i++){const k=Math.min(N-1,Math.max(0,Math.floor((c.off+i/w*c.len)/full*N)));const mn=Math.max(-1,P[2*k]*ga),mx=Math.min(1,P[2*k+1]*ga);g.fillRect(x+i,mid-mx*h/2,1,Math.max(1,(mx-mn)*h/2))}
+  const i0=Math.max(0,Math.floor(xmin-x)),i1=Math.min(Math.ceil(w),Math.ceil(xmax-x));if(i1<=i0)return;const at=u=>(c.off+u/w*c.len)/full*N,hi=q=>P[2*Math.min(N-1,Math.max(0,q))+1],lo=q=>P[2*Math.min(N-1,Math.max(0,q))];
+  lfEnv(g,x,i0,i1,(u0,u1)=>{const t0=at(u0),t1=at(u1);let mn,mx;
+    if(t1-t0<1){const t=(t0+t1)/2-.5,q=Math.floor(t),f=t-q;mx=hi(q)+(hi(q+1)-hi(q))*f;mn=lo(q)+(lo(q+1)-lo(q))*f}
+    else{const a=Math.floor(t0),b=Math.ceil(t1);mx=-9;mn=9;for(let q=a;q<b;q++){const H=hi(q),L=lo(q);if(H>mx)mx=H;if(L<mn)mn=L}}
+    return[mid-Math.min(1,mx*ga)*h/2,mid-Math.max(-1,mn*ga)*h/2]})
 }
-function clipGeom(i,c){const y=AY+(TRY[i]??i*V.th)-V.y,top=V.th>=40?14:0,st=PREVMAP&&(!PREVT||(S.tracks[i]&&PREVT.has(S.tracks[i].id)))?PREVMAP(c.start):c.start,x=X0+(st-V.x)*V.ppb;return{x,y:y+2,w:c.len*V.ppb,h:V.th-5,top,by:y+2+top,bh:V.th-5-top}}
+/* live fix: the clip's title bar follows the track height smoothly: 9 px on low tracks, about 11.5 at the normal height, 15 zoomed right in */
+function lfClipTop(th){return th<36?0:Math.round(clamp(9+(th-36)*.06,9,15)*2)/2}
+const lfTopFont=top=>clamp(top*.8,7.5,11.5);
+/* live fix: automation is drawn fine. Lines are one screen pixel, growing by half a point on tall tracks; the dots grow with the track height,
+   fade out on low tracks or when zoomed far out in time, and then go away */
+/* zoomed far out in time, the line along the top of a clip and the automation's name fade out and then go away */
+{const st=document.createElement('style');st.textContent='body #hdrin .hdr .tc{padding-left:0!important}body #hdrin .hdr .tc b{font-size:10.2px!important;line-height:11.5px}body #hdrin .hdr .tc svg{width:13.5px!important;height:13.5px!important}body #hdrin.tiny .hdr .tc svg,body #hdrin.micro .hdr .tc svg{width:12px!important;height:12px!important}body #hdrin.nano .hdr .tc svg{width:10px!important;height:10px!important}body .mhdr .mtc svg{width:11.5px!important;height:11.5px!important}';document.head.appendChild(st)}
+{const st=document.createElement('style');st.textContent=[
+ 'body #fxin .dev.eq2 .eqside{width:312px!important;min-width:312px}body #fxin:not(.pinb) .dev.eq2.dvf.dvopen>.devb>.dug{left:0!important}body #fxin:not(.pinb) .dev.eq2.dvf.dvopen>.devb>.eqmain{flex:1 1 auto!important}',
+ 'body #fxin .dev.eq2 .eqside>.dspr select,body #fxin .dev.eq2 .eqside>.dspr button{height:21px!important;min-height:21px!important;font-size:10.5px!important}',
+ 'body #fxin .dev.eq2 .eqside .eqc,body #fxin .dev.eq2 .eqside .eqadd{height:20px!important;min-height:20px!important}body #fxin .dev.eq2 .eqside>.lfinfo{height:19px;line-height:17px}',
+ 'body #fxin .dev.eq2 .eqside .eqbh button{height:17px!important;min-height:17px!important;font-size:10px!important}',
+ 'body #fxin .dev.eq2 .eqside .eqty button{height:19px!important;min-height:19px!important}body #fxin .dev.eq2 .eqside .eqty svg{width:15px;height:15px}',
+ 'body #fxin .dev.eq2 .eqside .eqkn{zoom:.95}',
+ 'body #fxin .dev.eq2 .eqside .eqx{flex:0 0 auto!important;min-width:140px}body #fxin .dev.eq2 .eqside .eqx .seg{flex:none;align-self:flex-start}body #fxin .dev.eq2 .eqside .eqx .seg button{height:21px;min-height:21px;min-width:44px;padding-left:6px;padding-right:6px;white-space:nowrap}',
+ 'body #fxin .dev.eq2 .eqside>.eqov2{height:22px;min-height:22px}body #fxin .dev.eq2 .eqside>.eqov2 .eqgl input{zoom:.68;width:104px}'
+].join('');document.head.appendChild(st)}
+/* live fix: every device, effects and instruments alike, folds to its side bar: a click anywhere on the bar, apart from its buttons, folds it
+   and another opens it. A device with a picture and a set of controls also has a Controls button on the bar (above Remove): it shows only the
+   controls, without the picture. The press and release themselves are read, so nothing on the way can swallow the click */
+{const st=document.createElement('style');st.textContent=['#fxin .dev>.devh.dsl{cursor:pointer}',
+ 'body #fxin .dev.lffold{width:30px!important;min-width:30px!important;max-width:30px!important;flex:0 0 30px!important}body #fxin .dev.lffold>:not(.devh){display:none!important}',
+ 'body #fxin .dev.lfpar{width:auto!important;min-width:0!important;max-width:none!important;flex:0 0 auto!important}body #fxin .dev.lfpar>.devb{min-width:0!important;flex:0 0 auto!important;width:auto!important}',
+ 'body #fxin .dev.lfpar>.devb>:not(.dfs):not(.eqside):not(.dug):not(.dvtr){display:none!important}',
+ 'body #fxin .dev.du.lfpar>.devb>:is(.dfs,.eqside){display:flex!important;position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;opacity:1!important;pointer-events:auto!important;transform:none!important;margin:0!important}',
+ 'body #fxin .dev.du.lfpar>.devb>.dug{position:relative!important;left:0!important;right:0!important;top:auto!important;bottom:auto!important;opacity:1!important;pointer-events:auto!important;transform:none!important;margin:0!important}',
+ 'body #fxin .dev.du.lfpar>.devb>.dvtr{opacity:1!important;pointer-events:auto!important;transform:none!important}',
+ '#fxin .devh.dsl>.lfpbtn{flex:none;width:22px;height:22px;min-height:22px;padding:0;margin:0 0 4px;display:grid;place-items:center;background:none;border:1px solid transparent;border-radius:6px;box-shadow:none;color:#9aa0ad;cursor:pointer}',
+ '#fxin .devh.dsl>.lfpbtn:hover{background:rgba(255,255,255,.08);color:#fff}#fxin .devh.dsl>.lfpbtn[aria-pressed=true]{background:rgba(122,170,255,.18);border-color:rgba(122,170,255,.45);color:#dce8ff}#fxin .devh.dsl>.lfpbtn svg{width:14px;height:14px}'
+].join('');document.head.appendChild(st)}
+function lfFoldOwn(D){if(!D||(D.dataset.d!=='fx'&&D.dataset.d!=='inst'))return null;const t=curT();return t?(D.dataset.d==='fx'?t.fx.find(q=>q.id===D.dataset.id):t.inst)||null:null}
+function lfSplit(D){const B=D.querySelector(':scope>.devb');if(!B)return false;const side=B.querySelector(':scope>.dfs,:scope>.eqside');return!!side&&[...B.children].some(c=>c!==side&&!c.matches('.dfs,.eqside,.dug,.dvtr,.dvrail,.dvval'))}
+function lfFoldPaint(){for(const D of fxin.querySelectorAll(':scope>.dev')){const o=lfFoldOwn(D),h=D.querySelector(':scope>.devh.dsl');if(!o||!h){D.classList.remove('lffold','lfpar');continue}
+  const can=lfSplit(D),fold=!!o.lfFold,par=!fold&&can&&!!o.lfPar;if(D.classList.contains('lffold')!==fold)D.classList.toggle('lffold',fold);if(D.classList.contains('lfpar')!==par)D.classList.toggle('lfpar',par);
+  let b=h.querySelector(':scope>.lfpbtn');if(!can){if(b)b.remove();continue}
+  if(!b){b=document.createElement('button');b.type='button';b.className='lfpbtn';b.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 2.5v11M8 2.5v11M13 2.5v11"/><path d="M1.5 10h3M6.5 5h3M11.5 8.5h3" stroke-width="2.4"/></svg>';
+    const rm=h.querySelector(':scope>.dsrm')||[...h.querySelectorAll(':scope>button')].pop();h.insertBefore(b,rm&&rm!==h.firstElementChild?rm:null)}
+  const on=!!o.lfPar&&!fold;b.setAttribute('aria-pressed',String(on));b.title=on?'Show the whole device again':'Show only the controls, without the picture';b.setAttribute('aria-label',b.title)}}
+function lfFoldApply(o){lfFoldPaint();dirty=true;try{drawChain()}catch(e){}try{dvgDirty()}catch(e){}if(!o.lfFold)renderFx()}
+{let dn=null;
+ addEventListener('pointerdown',e=>{dn=null;if(e.button)return;const h=e.target.closest&&e.target.closest('#fxin .dev>.devh.dsl');if(!h||e.target.closest('button,input,select'))return;dn={x:e.clientX,y:e.clientY,t:performance.now(),D:h.parentElement}},true);
+ addEventListener('pointerup',e=>{const d=dn;dn=null;if(!d||Math.hypot(e.clientX-d.x,e.clientY-d.y)>6||performance.now()-d.t>700||!d.D.isConnected)return;const o=lfFoldOwn(d.D);if(!o)return;if(o.lfFold)delete o.lfFold;else o.lfFold=true;lfFoldApply(o)},true);
+ addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#fxin .devh.dsl>.lfpbtn');if(!b)return;e.stopImmediatePropagation();e.preventDefault();const o=lfFoldOwn(b.closest('.dev'));if(!o)return;if(o.lfFold){delete o.lfFold;o.lfPar=true}else if(o.lfPar)delete o.lfPar;else o.lfPar=true;lfFoldApply({})},true)}
+{const _rf=renderFx;renderFx=function(){const r=_rf.apply(this,arguments);try{lfFoldPaint()}catch(e){console.error('AudioLab device fold',e)}return r};setTimeout(()=>{try{lfFoldPaint()}catch(e){}},0)}
+/* live fix: dial names never run into each other: where a name is wider than its column, every column of that group is made wide enough */
+function lfKnFit(){const G=new Map();for(const k of fxin.querySelectorAll('.dev .dfs .kn')){const sp=k.querySelector(':scope>span');if(!sp||!k.offsetWidth)continue;const g=k.parentElement;G.set(g,Math.max(G.get(g)||0,sp.scrollWidth))}
+  for(const[g,need] of G){const w=Math.ceil(need)+7,now=parseFloat(g.style.getPropertyValue('--dukw'))||54;if(w>now&&getComputedStyle(g).display==='grid'&&/var\(--dukw/.test(g.style.gridTemplateColumns)){g.style.setProperty('--dukw',w+'px');
+      const S=g.closest('.dfs');if(S){const over=g.scrollWidth-g.clientWidth;if(S.scrollWidth>S.clientWidth+1||over>1)S.style.minWidth=(S.offsetWidth+Math.max(over,S.scrollWidth-S.clientWidth))+'px';const B=S.parentElement;if(B&&B.style.minWidth)B.style.minWidth=''}dirty=true}}}
+/* the buttons come once the devices have their finished layout, which is made after the first drawing */
+{let q=0;const again=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;try{lfFoldPaint();lfKnFit()}catch(e){}})};setTimeout(()=>{try{new MutationObserver(again).observe(fxin,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});again()}catch(e){}},0)}
+/* live fix: the devices slide down when they are hidden and up when they come back, in 75 ms. The slide is only a picture of the move
+   (the layout changes once), and it is skipped when motion is switched off. It is put around the other hooks once they are all in place */
+setTimeout(()=>{const _dhA=devHide,MS=75;let run=null;
+ const parts=()=>['fx','fxglass','fxband'].map(id=>document.getElementById(id)).filter(e=>e&&e.offsetHeight>2);
+ /* it moves down and is cut off at its own bottom edge, so it never slides over the transport bar */
+ const slide=(out,h)=>parts().map(el=>el.animate([{transform:'translateY(0)',clipPath:'inset(-40px 0 0px 0)',opacity:1},{transform:'translateY('+h+'px)',clipPath:'inset(-40px 0 '+h+'px 0)',opacity:.35}],{duration:MS,easing:out?'cubic-bezier(.4,0,1,1)':'cubic-bezier(0,0,.2,1)',direction:out?'normal':'reverse',fill:out?'forwards':'none'}));
+ devHide=function(on){const fx=document.getElementById('fx'),self=this,args=arguments;
+  if(run){const r=run;run=null;r.end()}
+  const was=!!fx&&fx.classList.contains('collapsed');
+  if(!fx||!!on===was||document.hidden||fx.classList.contains('popped')||document.body.classList.contains('split')||ovStill())return _dhA.apply(self,args);
+  if(on){const h=fx.offsetHeight;if(h<20)return _dhA.apply(self,args);const A=slide(true,h);let done=false;const r={end:()=>{if(done)return;done=true;clearTimeout(r.t);_dhA.apply(self,args);for(const a of A)a.cancel();try{dvgDirty()}catch(e){}dirty=true}};r.t=setTimeout(()=>{if(run===r)run=null;r.end()},MS);run=r;return}
+  const out=_dhA.apply(self,args),h=fx.offsetHeight;if(h>20)slide(false,h);setTimeout(()=>{try{dvgDirty()}catch(e){}dirty=true},MS+10);return out}},700);
+/* live fix: a click on the tab that is already selected hides the devices */
+addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#fxTitle .fxsw button.on:not(.fxov),#fxTitle .fxmst.on');if(!b||e.button||e.detail>1)return;const fx=document.getElementById('fx');if(!fx||fx.classList.contains('popped')||fx.classList.contains('collapsed'))return;e.stopImmediatePropagation();e.preventDefault();devHide(true)},true);
+/* live fix: thirty-nine hairline drawings behind the Add effect button, after the app icons that were picked (the Earth and its field,
+   the atom models of history) and the science drawings of the start-up screen. Each new track gets one at random, keeps it, and no two
+   tracks share one until all of them are in use. Drawn in a 130 x 240 frame, the middle at (65,120) */
+const LFART_N=39;
+function lfArtLayers(n){
+  const CX=65,CY=120,TAU=Math.PI*2,PI=Math.PI,f=v=>v.toFixed(1),rad=a=>a*PI/180,L=[],S2=[];/* L: full lines, S2: fainter helper lines */
+  const rot=(x,y,a)=>[CX+x*Math.cos(a)-y*Math.sin(a),CY+x*Math.sin(a)+y*Math.cos(a)];
+  const poly=(N,fn)=>{let d='',pen=false;for(let i=0;i<=N;i++){const q=fn(i/N);if(!q){pen=false;continue}d+=(pen?'L':'M')+f(q[0])+' '+f(q[1]);pen=true}return d};
+  const seg=(a,b)=>'M'+f(a[0])+' '+f(a[1])+'L'+f(b[0])+' '+f(b[1]),line=(x1,y1,x2,y2)=>seg([CX+x1,CY+y1],[CX+x2,CY+y2]);
+  const ell=(rx,ry,a,x,y)=>poly(120,u=>{const q=rot(rx*Math.cos(u*TAU),ry*Math.sin(u*TAU),a||0);return[q[0]+(x||0),q[1]+(y||0)]}),ring=(r,x,y)=>ell(r,r,0,x,y),DOTS=new Set(),dot=(x,y,r)=>{const d=ring(r,x,y);DOTS.add(d);return d};
+  const ticks=(r,N,l,k)=>{let d='';for(let i=0;i<N;i++){const a=i/N*TAU,m=i%(k||6)?l:l*2.1;d+=line(r*Math.cos(a),r*Math.sin(a),(r+m)*Math.cos(a),(r+m)*Math.sin(a))}return d};
+  const polar=(N,fn,a)=>poly(N,u=>{const t=u*TAU,r=fn(t);return rot(r*Math.cos(t),r*Math.sin(t),a||0)});
+  const xy=(N,fn)=>poly(N,u=>{const q=fn(u);return q&&[CX+q[0],CY+q[1]]});
+  const globe=(R,T,mer,lat,A)=>{A.push(ell(R,R,0));for(const m of mer)for(const g of m?[1,-1]:[1])A.push(poly(60,u=>{const a=-PI/2+u*PI;return rot(g*R*Math.sin(rad(m))*Math.cos(a),R*Math.sin(a),T)}));
+    for(const l of lat)A.push(poly(60,u=>{const a=u*PI;return rot(R*Math.cos(rad(l))*Math.cos(a),-R*Math.sin(rad(l))+R*Math.cos(rad(l))*.2*Math.sin(a),T)}))};
+  const dipole=(R,T,Ls,A)=>{for(const Lr of Ls)for(const g of[1,-1])A.push(poly(120,u=>{const th=u*PI,r=Lr*Math.sin(th)*Math.sin(th);return r<R?null:rot(g*r*Math.sin(th),-r*Math.cos(th),T)}))};
+  const nucleus=(list,r)=>{for(const[x,y] of list)L.push(dot(x,y,r))};
+  const atom=(rx,ry,angles,A)=>{for(const a of angles)(A||L).push(ell(rx,ry,rad(a)))};
+  const D=[
+  /* 0 Earth and Moon (the app icon) */()=>{const R=47,T=rad(14),O=rad(-11);globe(R,T,[0,36,72],[-48,-22,6,34,60],L);L.push(seg(rot(0,-R-30,T),rot(0,-R,T))+seg(rot(0,R,T),rot(0,R+30,T)));
+     const orb=(a,rx,ry)=>{const q=rot(rx*Math.cos(a),ry*Math.sin(a),O);return Math.sin(a)<0&&Math.hypot(q[0]-CX,q[1]-CY)<R?null:q},M=orb(.9,60,23);
+     L.push(poly(220,u=>{const q=orb(u*TAU,60,23);return q&&Math.hypot(q[0]-M[0],q[1]-M[1])>8?q:null}),dot(M[0]-CX,M[1]-CY,8));dipole(R,T,[80,118,166],S2)},
+  /* 1 magnetosphere */()=>{L.push(ring(15));dipole(15,rad(12),[30,52,82,125,190],L);S2.push(xy(120,u=>{const y=-120+u*240;return[-58+y*y/260,y]}),xy(120,u=>{const y=-120+u*240;return[-70+y*y/225,y]}))},
+  /* 2 globe and axes */()=>{globe(54,rad(-16),[0,24,48,72],[-60,-30,0,30,60],L);L.push(seg(rot(0,-92,rad(-16)),rot(0,-54,rad(-16)))+seg(rot(0,54,rad(-16)),rot(0,92,rad(-16))),seg(rot(0,-88,rad(8)),rot(0,-58,rad(8)))+seg(rot(0,58,rad(8)),rot(0,88,rad(8))));S2.push(ell(74,17,rad(-16)))},
+  /* 3 field dial */()=>{L.push(ring(58),ticks(58,90,3,5),ring(12));dipole(12,0,[28,44,57],L);S2.push(ring(70),ticks(70,36,2.4,3),line(0,-96,0,96))},
+  /* 4 measured field */()=>{L.push(ring(13));dipole(13,rad(20),[34,60,96],L);let d='';for(let i=-11;i<=11;i++)d+=line(-60,i*10,-60+(i%5?4:9),i*10)+line(i*10,104,i*10,104-(i%5?4:9));S2.push(d,line(-60,-110,-60,104),line(-60,104,62,104));atom(52,18,[-34])},
+  /* 5 the logo atom */()=>{atom(70,24,[90,30,-30]);L.push(ring(11),dot(33,-52,4.5))},
+  /* 6 three rings */()=>{atom(72,22,[90,32,-32]);nucleus([[0,0],[9,-4],[-8,5],[3,9],[-4,-8],[10,7],[-12,-3]],6.4)},
+  /* 7 Dalton: the hatched sphere */()=>{L.push(ring(56));for(let i=1;i<=13;i++){const k=-1+i/7;S2.push(poly(80,u=>{const a=-PI/2+u*PI;return rot(k*56*Math.cos(a)+(1-k*k)*9*Math.cos(a),56*Math.sin(a),rad(24))}))}},
+  /* 8 Thomson: charges in a sphere */()=>{L.push(ring(57));S2.push(ring(38),ring(20));for(const[r,N] of[[20,3],[38,7]])for(let i=0;i<N;i++){const a=i/N*TAU+r;L.push(dot(r*Math.cos(a),r*Math.sin(a),4.6))}L.push(line(-3.5,0,3.5,0)+line(0,-3.5,0,3.5))},
+  /* 9 Nagaoka: the ringed atom */()=>{L.push(ring(31),ell(74,19,rad(-13)),ell(66,16,rad(-13)));for(let i=0;i<16;i++){const q=rot(70*Math.cos(i/16*TAU),17.5*Math.sin(i/16*TAU),rad(-13));L.push(dot(q[0]-CX,q[1]-CY,2.7))}S2.push(ell(31,8,rad(-13)))},
+  /* 10 Rutherford scattering */()=>{L.push(ring(4.5));for(let i=-8;i<=8;i++){if(!i)continue;const b=i*9;L.push(xy(90,u=>{const x=-68+u*136,k=1/(1+Math.exp(-(x+4)/9));return[x,b+Math.sign(b)*k*k*1500/(Math.abs(b)+16)*(x>-4?(x+4)/60+.15:.15)]}))}S2.push(ring(14),ring(26))},
+  /* 11 Bohr 1913 */()=>{L.push(ring(10),ring(25),ring(43),ring(64));S2.push(ring(88));for(const[r,N,o] of[[25,2,.5],[43,4,1.2],[64,3,2.5]])for(let i=0;i<N;i++)L.push(dot(r*Math.cos(i/N*TAU+o),r*Math.sin(i/N*TAU+o),3.4));L.push(poly(60,u=>{const a=-1.2+u*.9,r=43+21*u+3*Math.sin(u*38);return[CX+r*Math.cos(a),CY+r*Math.sin(a)]}))},
+  /* 12 Sommerfeld 1916 */()=>{atom(66,44,[0,60,120]);L.push(ring(26),ring(7));S2.push(ring(80),ticks(26,24,2.2))},
+  /* 13 Chadwick 1932 */()=>{atom(70,25,[35,-35]);nucleus([[0,0],[11,0],[-11,1],[5,9],[-6,10],[6,-9],[-5,-10],[0,18],[0,-18]],6)},
+  /* 14 orbital wireframe */()=>{for(const a of[45,135])for(const k of[1,.82,.64])L.push(polar(200,t=>78*k*Math.abs(Math.cos(t)),rad(a)));L.push(ring(4))},
+  /* 15 patent drawing */()=>{atom(66,22,[90,30,-30]);L.push(ring(13),ring(7));let d=line(-58,92,58,92)+line(-58,86,-58,98)+line(58,86,58,98)+line(-58,92,-50,89)+line(-58,92,-50,95)+line(58,92,50,89)+line(58,92,50,95);S2.push(d,line(0,-100,0,100),line(-65,0,65,0),line(13,-9,44,-70)+line(44,-70,60,-70))},
+  /* 16 blueprint */()=>{let d='';for(let x=-60;x<=60;x+=15)d+=line(x,-120,x,120);for(let y=-120;y<=120;y+=15)d+=line(-65,y,65,y);S2.push(d);atom(60,20,[20,80,140]);L.push(ring(45),ring(8),line(-8,-8,8,8)+line(-8,8,8,-8))},
+  /* 17 Sputnik */()=>{L.push(ring(22),ell(22,6,0));for(const a of[118,138,222,242])L.push(line(18*Math.cos(rad(a)),18*Math.sin(rad(a)),92*Math.cos(rad(a)),92*Math.sin(rad(a))));S2.push(ell(64,30,rad(-24)),ell(80,40,rad(-24)));for(const[x,y] of[[40,-58],[52,34],[-14,70],[30,78],[-48,-30],[10,-86]])S2.push(line(x-3,y,x+3,y)+line(x,y-3,x,y+3))},
+  /* 18 Lissajous 3:2 */()=>{L.push(xy(400,u=>[60*Math.sin(3*u*TAU+PI/4),72*Math.sin(2*u*TAU)]));S2.push(line(0,-96,0,96),line(-65,0,65,0),ticks(84,48,3))},
+  /* 19 Lissajous 5:4 */()=>{L.push(xy(600,u=>[58*Math.sin(5*u*TAU),82*Math.sin(4*u*TAU+PI/3)]));S2.push(xy(4,u=>[[-60,-84],[60,-84],[60,84],[-60,84],[-60,-84]][Math.round(u*4)]))},
+  /* 20 interference */()=>{for(const y of[-27,27])for(let r=9;r<=108;r+=11)(y<0?L:S2).push(ring(r,0,y));L.push(dot(0,-27,3),dot(0,27,3))},
+  /* 21 standing waves */()=>{for(let m=1;m<=5;m++){const y=-72+(m-1)*36;for(const g of[1,-1])L.push(xy(120,u=>[-54+108*u,y+g*13*Math.sin(m*PI*u)]));S2.push(line(-54,y,54,y))}S2.push(line(-54,-94,-54,94),line(54,-94,54,94))},
+  /* 22 harmonics summed */()=>{for(let m=1;m<=7;m+=2)S2.push(xy(160,u=>[34*Math.sin(m*u*TAU)/m,-100+200*u]));L.push(xy(260,u=>{let v=0;for(let m=1;m<=11;m+=2)v+=Math.sin(m*u*TAU)/m;return[46*v,-100+200*u]}),line(0,-108,0,108))},
+  /* 23 Fourier circles */()=>{let x=0,y=-34;const t=.9;for(let m=1;m<=9;m+=2){const r=38/m*1.15,nx=x+r*Math.cos(m*t),ny=y+r*Math.sin(m*t);L.push(ring(r,x,y),line(x,y,nx,ny));x=nx;y=ny}S2.push(xy(200,u=>{let v=0;for(let m=1;m<=9;m+=2)v+=Math.sin(m*(t-u*9))/m;return[-60+120*u,52+30*v]}),line(-62,52,62,52))},
+  /* 24 Paul trap */()=>{for(const k of[1,-1]){L.push(xy(80,u=>{const x=-58+116*u;return[x,k*Math.sqrt(900+x*x*.8)+k*14]}),xy(80,u=>{const y=-60+120*u;return[k*Math.sqrt(520+y*y*.28)+k*14,y]}))}S2.push(xy(500,u=>{const t=u*TAU;return[20*Math.cos(3*t)*(1+.16*Math.cos(26*t)),24*Math.sin(2*t)*(1-.16*Math.cos(26*t))]}))},
+  /* 25 moons of Jupiter */()=>{L.push(ring(15),line(-8,-4,8,-4)+line(-13,3,13,3));for(const[r,a] of[[28,.4],[40,2.2],[53,4.1],[68,5.6]]){L.push(ell(r,r*.34,rad(-18)));const q=rot(r*Math.cos(a),r*.34*Math.sin(a),rad(-18));L.push(dot(q[0]-CX,q[1]-CY,3.2))}for(let k=0;k<4;k++)S2.push(xy(160,u=>[(18+k*11)*Math.sin(u*TAU*(4.4-k*.9)+k),36+u*76]))},
+  /* 26 Venus and Earth, the five-petal dance */()=>{L.push(xy(900,u=>{const t=u*TAU*8,x=Math.cos(t)-.72*Math.cos(t*13/8),y=Math.sin(t)-.72*Math.sin(t*13/8);return[37*x,37*y]}));S2.push(ring(68),ticks(68,60,2.4,5))},
+  /* 27 spirograph */()=>{L.push(xy(900,u=>{const t=u*TAU*7,R=60,r=60*3/7,d=r*1.25;return[(R-r)*Math.cos(t)+d*Math.cos((R-r)/r*t),(R-r)*Math.sin(t)-d*Math.sin((R-r)/r*t)]}));S2.push(ring(70))},
+  /* 28 rose curves */()=>{L.push(polar(600,t=>66*Math.cos(4*t)));S2.push(polar(600,t=>40*Math.cos(4*t+PI/2)),ring(74),line(-65,0,65,0),line(0,-92,0,92))},
+  /* 29 sunflower (phyllotaxis) */()=>{for(let i=1;i<150;i++){const a=i*2.39996,r=6.2*Math.sqrt(i);(i%3?S2:L).push(dot(r*Math.cos(a),r*Math.sin(a),1+i*.013))}},
+  /* 30 golden spiral */()=>{L.push(xy(400,u=>{const t=u*TAU*3.1,r=2.2*Math.exp(.2065*t);return r<150?[r*Math.cos(t+1)-6,r*Math.sin(t+1)+8]:null}));let w=118,h=190,x=-59,y=-95,d='';for(let i=0;i<8;i++){d+=xy(4,u=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]][Math.round(u*4)]);const k=Math.min(w,h);if(w<h){if(i%4<2)y+=k;h-=k}else{if(i%4<2)x+=k;w-=k}}S2.push(d)},
+  /* 31 nested gyroscope */()=>{L.push(ring(66),ring(61),ell(61,22,rad(18)),ell(57,20,rad(18)),ell(22,54,rad(18)),ell(18,50,rad(18)),ell(40,11,rad(-52)),ring(7),line(0,-92,0,-66)+line(0,66,0,92));S2.push(ticks(66,48,3))},
+  /* 32 lotus orbits */()=>{for(let i=0;i<6;i++){const a=i*PI/6;L.push(ell(68,16,a))}S2.push(ring(40),ring(74));L.push(ring(8))},
+  /* 34 tunnel */()=>{for(let i=0;i<12;i++){const r=96*Math.pow(.83,i);(i%2?S2:L).push(xy(6,u=>{const a=u*TAU+i*.17;return[r*Math.cos(a),r*Math.sin(a)]}))}for(let i=0;i<6;i++)S2.push(line(0,0,96*Math.cos(i/6*TAU),96*Math.sin(i/6*TAU)))},
+  /* 35 pendulum wave */()=>{S2.push(line(-60,-92,60,-92));for(let i=0;i<13;i++){const x=-54+i*9,len=70+i*8.5,a=.2*Math.sin(i*.72);L.push(line(x,-92,x+len*Math.sin(a),-92+len*Math.cos(a)),dot(x+len*Math.sin(a),-92+len*Math.cos(a),3.2))}},
+  /* 36 phase portrait */()=>{for(const e of[.25,.6,1,1.55]){L.push(xy(200,u=>{const x=-PI+u*TAU,v=2*e*e*1-(1-Math.cos(x))*1;return v>0?[x*19,-Math.sqrt(v)*40]:null}),xy(200,u=>{const x=-PI+u*TAU,v=2*e*e*1-(1-Math.cos(x))*1;return v>0?[x*19,Math.sqrt(v)*40]:null}))}S2.push(line(-62,0,62,0),line(0,-100,0,100))},
+  /* 37 two charges */()=>{for(const[y,q] of[[-34,1],[34,-1]])L.push(dot(0,y,6),q>0?line(-3,y,3,y)+line(0,y-3,0,y+3):line(-3,y,3,y));for(let k=1;k<=11;k+=2){const a=k/12*PI;for(const sg of[1,-1]){let x=sg*6*Math.sin(a),y=-34-6*Math.cos(a)*-1;y=-34+6*Math.cos(a);let d='M'+f(CX+x)+' '+f(CY+y);for(let i=0;i<220;i++){const ax=x,ay=y+34,by=y-34,r1=Math.pow(ax*ax+ay*ay,1.5),r2=Math.pow(ax*ax+by*by,1.5);let ex=ax/r1-ax/r2,ey=ay/r1-by/r2;const m=Math.hypot(ex,ey)||1;x+=ex/m*2.2;y+=ey/m*2.2;d+='L'+f(CX+x)+' '+f(CY+y);if(Math.hypot(x,y-34)<6||Math.abs(x)>90||Math.abs(y)>140)break}L.push(d)}}},
+  /* 38 Chladni figure */()=>{L.push(xy(4,u=>[[-58,-72],[58,-72],[58,72],[-58,72],[-58,-72]][Math.round(u*4)]));const F=(x,y)=>Math.cos(3*PI*x)*Math.cos(6*PI*y)-.72*Math.cos(6*PI*x)*Math.cos(3*PI*y)+.18*Math.cos(2*PI*x)*Math.cos(2*PI*y),N=52;let d='';for(let i=0;i<N;i++)for(let j=0;j<N;j++){const x0=i/N,x1=(i+1)/N,y0=j/N,y1=(j+1)/N,v=[F(x0,y0),F(x1,y0),F(x1,y1),F(x0,y1)],P=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]],c=[];for(let k=0;k<4;k++){const a=v[k],b=v[(k+1)%4];if(a*b<0){const t=a/(a-b);c.push([-58+116*(P[k][0]+(P[(k+1)%4][0]-P[k][0])*t),-72+144*(P[k][1]+(P[(k+1)%4][1]-P[k][1])*t)])}}if(c.length>=2)d+=line(c[0][0],c[0][1],c[1][0],c[1][1]);if(c.length===4)d+=line(c[2][0],c[2][1],c[3][0],c[3][1])}L.push(d)},
+  /* 39 wave packet */()=>{for(const[o,A,A2] of[[-48,24,L],[6,30,L],[62,18,S2]]){A2.push(xy(300,u=>{const x=-60+120*u,e=Math.exp(-x*x/760);return[x,o+A*e*Math.cos(x*.62+o)]}));S2.push(xy(120,u=>{const x=-60+120*u;return[x,o-A*Math.exp(-x*x/760)]}),xy(120,u=>{const x=-60+120*u;return[x,o+A*Math.exp(-x*x/760)]}),line(-62,o,62,o))}}
+  ];
+  const k=((n%D.length)+D.length)%D.length;D[k]();
+  /* some lines are kept in a group of their own (every third ball or electron, and some main outlines); today all are drawn alike */
+  const B=[],main={0:[0],2:[0],3:[0],7:[0],8:[0],9:[0],11:[0],12:[3],18:[0],21:[0],22:[0],26:[0],28:[0],30:[0],31:[0,2],32:[0,3],35:[0]}[k]||[],full=L.slice();let q=0;L.length=0;
+  full.forEach((d,i)=>{if(main.includes(i)||(DOTS.has(d)&&q++%3===0))B.push(d);else L.push(d)});
+  if(k===29){const rest=[];S2.forEach((d,i)=>{if(i%4===1)L.push(d);else rest.push(d)});S2.length=0;S2.push(...rest)}return{L,S2,B}}
+const LFARTC=new Map(),LFARTM=new Map();
+function lfArtUrl(n){let u=LFARTC.get(n);if(u)return u;const{L,S2,B}=lfArtLayers(n);
+  /* thin single strokes, a little under one screen pixel, close in weight: the heavier ones are only a fifth heavier */
+  const hw=Math.max(.5,1/(window.devicePixelRatio||1))*.72,P=(A,c,k)=>A.length?'<g fill="none" stroke="'+c+'" stroke-width="'+(hw*(k||1)).toFixed(3)+'" stroke-linecap="butt" stroke-linejoin="round" shape-rendering="geometricPrecision">'+A.map(d=>'<path vector-effect="non-scaling-stroke" d="'+d+'"/>').join('')+'</g>':'';
+  u='url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 240" preserveAspectRatio="xMidYMid slice">'+P(S2,'rgba(128,139,164,0.235)')+P(L,'rgba(134,144,169,0.30)')+P(B,'rgba(134,144,169,0.30)',1.2)+'</svg>')+'")';LFARTC.set(n,u);return u}
+/* the drawing of a track: chosen once, at random among those no other track uses (or the least used ones), and saved with the track.
+   A copied track gets its own; after an undo a track still has the one it had */
+function lfArtOf(t){if(!t||!t.id)return 0;const a=t.lfArt;if(a&&a.id===t.id&&a.n>=0&&a.n<LFART_N){LFARTM.set(t.id,a.n);return a.n}
+  let n=LFARTM.get(t.id);if(n===undefined){const use=new Array(LFART_N).fill(0);for(const o of S.tracks){const b=o!==t&&o.lfArt;if(b&&b.id===o.id&&use[b.n]!==undefined)use[b.n]++}
+    const lo=Math.min(...use),free=use.map((c,i)=>c===lo?i:-1).filter(i=>i>=0);n=free[Math.floor(Math.random()*free.length)]}
+  t.lfArt={id:t.id,n};LFARTM.set(t.id,n);clearTimeout(lfArtOf.s);lfArtOf.s=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S));if(PJ)saveProjects()}catch(e){}},900);return n}
+function lfArtPaint(){const A=fxin.querySelector(':scope>.dev.add');if(!A)return;const t=curT();if(!t)return;for(const o of S.tracks)lfArtOf(o);
+  const n=S.tracks.includes(t)?lfArtOf(t):0;A.dataset.art=n;A.style.setProperty('--lfart',lfArtUrl(n));}
+{const st=document.createElement('style');st.textContent='body #fxin .dev.add{background-image:var(--lfart,none)!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important}body #fxin .dev.add>button{position:relative}';document.head.appendChild(st)}
+{const _rf=renderFx;renderFx=function(){const r=_rf.apply(this,arguments);try{lfArtPaint()}catch(e){console.error('AudioLab engraved art',e)}return r};setTimeout(()=>{try{lfArtPaint()}catch(e){}},400)}
+/* live fix: a pinch (or Ctrl and scroll) never zooms the whole app, wherever the pointer is; the views that zoom themselves still do */
+addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{capture:true,passive:false});
+for(const ty of['gesturestart','gesturechange','gestureend'])document.addEventListener(ty,e=>e.preventDefault(),{passive:false});
+{const st=document.createElement('style');st.textContent=[
+ /* floating like the transport bar: its width, its corners, the same gap */
+ 'body.lfpr1 #pr.open.prdk{margin:0 10px 7px!important;border:1px solid rgba(255,255,255,.13)!important;border-radius:11px;overflow:hidden}body.lfpr1 #pr.open.prdk.prcol{margin-bottom:6px!important}',
+ /* devices open under the roll: no tabs and no band behind them */
+ 'body.lfpr1 #fx>#fxTitle,body.lfpr1 #fxband{display:none!important}',
+ /* the Devices button stays inside the roll, bottom right */
+ 'body.lfpr1 #fx .fxbtns{top:-35px!important;right:16px!important;bottom:auto!important;background:none!important}body.lfpr1 #fx.collapsed .fxbtns{top:-34px!important}'
+].join('');document.head.appendChild(st)}
+function lfFar(){return clamp((V.ppb-12)/4,0,1)}
+function lfAutoLine(){return 1/((window.devicePixelRatio||1)*ZOOM)+.5*clamp((V.th-60)/90,0,1)}
+function lfAutoDot(){const a=Math.min(clamp((V.th-42)/10,0,1),clamp((V.ppb-4)/4,0,1));return{r:clamp(1.5+(V.th-52)*.015,1.5,3),a}}
+function clipGeom(i,c){const y=AY+(TRY[i]??i*V.th)-V.y,top=lfClipTop(V.th),st=PREVMAP&&(!PREVT||(S.tracks[i]&&PREVT.has(S.tracks[i].id)))?PREVMAP(c.start):c.start,x=X0+(st-V.x)*V.ppb;return{x,y:y+2,w:c.len*V.ppb,h:V.th-5,top,by:y+2+top,bh:V.th-5-top}}
 const envY=(G,v)=>G.by+3+(1-v)*(G.bh-6);
 const gainY=(G,gn)=>G.by+4+(6-gn)/30*(G.bh-8);
 function hexRGB(h){const n=parseInt(h.slice(1),16);return[n>>16,(n>>8)&255,n&255]}
@@ -5725,10 +5930,10 @@ function drawClip(g,t,c,G,w){
     for(let i=0;i<P.length;i++){const mx=G.x+(P[i].b-c.off)*V.ppb;if(mx<G.x-6||mx>G.x+G.w+6)continue;const end=i===0||i===P.length-1;g.fillStyle=end?'rgba(255,255,255,.55)':'#ffd27a';g.beginPath();g.moveTo(mx,yb-4.5);g.lineTo(mx+4,yb);g.lineTo(mx,yb+4.5);g.lineTo(mx-4,yb);g.closePath();g.fill()}
     g.restore()}
   if(G.top&&DS3)dsClipName(g,c,G,col,mu,lx);
-  else if(G.top){const hb=TH.hd==='none'?(sel?shade(col,.18):col):sel?shade(col,-.08):shade(col,TH.hdk??-.3),ht=inkOn(hb);if(TH.hd!=='none'){g.fillStyle=hb;g.globalAlpha=mu?.5:.92;g.fillRect(G.x,G.y,G.w,14);g.globalAlpha=1}
-    g.font='500 11px Inter,system-ui,sans-serif';const label=(mu?'muted · ':'')+c.name;if(ht==='#ffffff'){g.fillStyle='rgba(0,0,0,.35)';g.fillText(label,lx,G.y+11.5)}g.fillStyle=ht;g.fillText(label,lx,G.y+11);
-    const meta=c.notes?`${c.notes.length} notes · ${Math.round(c.len/4)} bars`:`${Math.round(c.len/4*10)/10} bars`;g.font='500 9px Inter,system-ui,sans-serif';const mw=g.measureText(meta).width,tw=g.measureText(label).width*1.15;const vw=G.x+G.w-lx;if(vw>tw+mw+30){g.fillStyle=ht==='#ffffff'?'rgba(255,255,255,.62)':'rgba(16,17,20,.6)';g.fillText(meta,G.x+G.w-mw-7,G.y+10.5)}
-    if(c.notes){g.fillStyle=ht==='#ffffff'?'rgba(255,255,255,.8)':'rgba(16,17,20,.75)';const ix=G.x+G.w-(vw>tw+mw+30?mw+20:12);if(vw>tw+30)for(let k=0;k<3;k++)g.fillRect(ix+k*3,G.y+4+(k%2)*3,2,5-(k%2)*3)}}
+  else if(G.top){const hb=TH.hd==='none'?(sel?shade(col,.18):col):sel?shade(col,-.08):shade(col,TH.hdk??-.3),ht=inkOn(hb);if(TH.hd!=='none'){g.fillStyle=hb;g.globalAlpha=mu?.5:.92;g.fillRect(G.x,G.y,G.w,G.top);g.globalAlpha=1}
+    const lfs=lfTopFont(G.top),lby=G.y+G.top/2+lfs*.36;g.font='500 '+lfs.toFixed(1)+'px Inter,system-ui,sans-serif';const label=(mu?'muted · ':'')+c.name;if(ht==='#ffffff'){g.fillStyle='rgba(0,0,0,.35)';g.fillText(label,lx,lby+.5)}g.fillStyle=ht;g.fillText(label,lx,lby);
+    const meta=c.notes?`${c.notes.length} notes · ${Math.round(c.len/4)} bars`:`${Math.round(c.len/4*10)/10} bars`;g.font='500 9px Inter,system-ui,sans-serif';const mw=g.measureText(meta).width,tw=g.measureText(label).width*1.15;const vw=G.x+G.w-lx;if(vw>tw+mw+30){g.fillStyle=ht==='#ffffff'?'rgba(255,255,255,.62)':'rgba(16,17,20,.6)';g.fillText(meta,G.x+G.w-mw-7,lby-.5)}
+    if(c.notes){g.fillStyle=ht==='#ffffff'?'rgba(255,255,255,.8)':'rgba(16,17,20,.75)';const ix=G.x+G.w-(vw>tw+mw+30?mw+20:12);if(vw>tw+30)for(let k=0;k<3;k++)g.fillRect(ix+k*3,G.y+G.top/2-3+(k%2)*2,2,5-(k%2)*3)}}
   if(c.notes&&G.bh>=18){const fi=(c.fi||0)*V.ppb,fo=(c.fo||0)*V.ppb,bt=G.y+G.h;g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=1;fadeDraw(g,c,G,fi,fo,bt,hov);
     if(hov){g.fillStyle='#fff';const tri=(x0,dir)=>{g.beginPath();g.moveTo(x0,G.by+1);g.lineTo(x0+dir*8,G.by+1);g.lineTo(x0,G.by+9);g.closePath();g.fill()};tri(G.x+fi,1);tri(G.x+G.w-fo,-1)}}
   if(!c.notes){const fi=(c.fi||0)*V.ppb,fo=(c.fo||0)*V.ppb,bt=G.y+G.h;
@@ -5738,9 +5943,9 @@ function drawClip(g,t,c,G,w){
     if(hov&&G.bh>=24){g.fillStyle='#fff';const tri=(x0,dir)=>{g.beginPath();g.moveTo(x0,G.by+1);g.lineTo(x0+dir*8,G.by+1);g.lineTo(x0,G.by+9);g.closePath();g.fill()};tri(G.x+fi,1);tri(G.x+G.w-fo,-1);
       const gy=gainY(G,c.gain||0);g.fillRect(G.x+G.w/2-3.5,gy-3.5,7,7);if(c.gain){g.font='600 10px Inter,system-ui,sans-serif';g.fillText((c.gain>0?'+':'')+c.gain.toFixed(1)+' dB',G.x+G.w/2+7,gy+3.5)}}}
   if(c.envShow&&G.bh>=16){const pts=(c.env&&c.env[c.envShow])||[],d=ENVDEF[c.envShow],ev=b=>envY(G,envAt(pts,b,d));
-    g.strokeStyle='#fff6c2';g.fillStyle='rgba(255,246,194,.07)';g.lineWidth=1.5;g.beginPath();g.moveTo(G.x,ev(0));envTrace(g,pts,b=>G.x+b*V.ppb,v=>envY(G,v));g.lineTo(G.x+G.w,ev(c.len));g.stroke();
-    g.lineTo(G.x+G.w,G.y+G.h);g.lineTo(G.x,G.y+G.h);g.closePath();g.fill();g.fillStyle='#fff6c2';for(const q of pts){g.beginPath();g.arc(G.x+q.b*V.ppb,envY(G,q.v),3.5,0,7);g.fill()}
-    g.font='600 9px Inter,system-ui,sans-serif';g.fillText(ENVNAME[c.envShow],lx,G.by+11)}
+    g.strokeStyle='#fff6c2';g.fillStyle='rgba(255,246,194,.07)';g.lineWidth=lfAutoLine();g.beginPath();g.moveTo(G.x,ev(0));envTrace(g,pts,b=>G.x+b*V.ppb,v=>envY(G,v));g.lineTo(G.x+G.w,ev(c.len));g.stroke();
+    g.lineTo(G.x+G.w,G.y+G.h);g.lineTo(G.x,G.y+G.h);g.closePath();g.fill();g.fillStyle='#fff6c2';const lfD=lfAutoDot();if(lfD.a>0){g.globalAlpha=lfD.a;for(const q of pts){g.beginPath();g.arc(G.x+q.b*V.ppb,envY(G,q.v),lfD.r,0,7);g.fill()}g.globalAlpha=1}
+    const lfN=lfFar();if(lfN>0){g.globalAlpha=lfN;g.font='600 9px Inter,system-ui,sans-serif';g.fillText(ENVNAME[c.envShow],lx,G.by+11);g.globalAlpha=1}}
   g.restore();
   if(sel){rr(g,G.x+.75,G.y+.75,G.w-1.5,G.h-1.5,CR);g.strokeStyle=lkSel(.22);g.lineWidth=4;g.stroke();g.strokeStyle='rgba(0,0,0,.55)';g.lineWidth=2.6;g.stroke();g.strokeStyle=lkT().sel;g.lineWidth=1.4;g.stroke()}else if(!thin){g.strokeStyle=shade(col,-.45);g.globalAlpha=.6;g.lineWidth=1;rr(g,G.x+.5,G.y,G.w-1,G.h,CR);g.stroke();g.globalAlpha=1}
 }
@@ -5890,9 +6095,10 @@ function mapBox(w,h){const M=mapGeom(w,h),x=M.bx(V.x),y=M.ry(V.y/V.th),x1=M.bx(V
 function mapPH(g,w,h,M){
   g.fillStyle='#3ecf8e';g.fillRect(M.bx(curDisp()),0,1,h);
   const B=mapBox(w,h);g.fillStyle='rgba(0,0,0,.55)';g.fillRect(0,0,B.x,h);g.fillRect(B.x+B.w,0,w-B.x-B.w,h);g.fillRect(B.x,0,B.w,B.y);g.fillRect(B.x,B.y+B.h,B.w,h-B.y-B.h);
-  g.strokeStyle='#fff';g.lineWidth=1.5;g.strokeRect(B.x+.75,B.y+.75,B.w-1.5,B.h-1.5);
-  g.fillStyle='#fff';const hy=B.y+B.h/2,hx=B.x+B.w/2;
-  g.fillRect(B.x-1,hy-8,4,16);g.fillRect(B.x+B.w-3,hy-8,4,16);g.fillRect(hx-8,B.y-1,16,4);g.fillRect(hx-8,B.y+B.h-3,16,4);
+  /* live fix: where you are looking is a hairline in a soft grey, with thin grips on its four sides */
+  const lh=1/((window.devicePixelRatio||1)*ZOOM)+.5;g.strokeStyle='rgba(196,201,212,.85)';g.lineWidth=lh;g.strokeRect(B.x+lh/2,B.y+lh/2,B.w-lh,B.h-lh);
+  g.fillStyle='rgba(196,201,212,.85)';const hy=B.y+B.h/2,hx=B.x+B.w/2;
+  g.fillRect(B.x,hy-7,2,14);g.fillRect(B.x+B.w-2,hy-7,2,14);g.fillRect(hx-7,B.y,14,2);g.fillRect(hx-7,B.y+B.h-2,14,2);
 }
 let MAPK='';
 function mapKey(){let k=map.width+'x'+map.height+'|'+S.tracks.length+'|'+mapLen()+'|'+NVr()+'|'+!!UI.lite;for(const t of S.tracks){k+=t.color;for(const c of t.clips)k+=','+c.start+':'+c.len+':'+(c.mute?1:0)+':'+(c.notes?c.notes.length:c.buf)+(c.warp?warpSig(c):'')}for(const sc of S.sections||[])k+=sc.start+sc.len+sc.color;return k}
@@ -6288,9 +6494,9 @@ function paSyncBtn(){const b=$('#bAR');if(b){b.classList.toggle('on',!!UI.autoRe
 function paDrawLane(g,w,top,vy,LI,col){const pts=LI.pts,px=b=>X0+(b-V.x)*V.ppb,b1=V.x+(w-X0)/V.ppb;
   g.save();g.beginPath();g.rect(X0,top,w-X0,LH);g.clip();
   g.beginPath();g.moveTo(X0,vy(envAt(pts,V.x,LI.def)));envTrace(g,pts,px,vy);g.lineTo(w,vy(envAt(pts,b1,LI.def)));
-  g.strokeStyle=pts.length?col:'rgba(255,255,255,.3)';g.lineWidth=1.6;if(!pts.length)g.setLineDash([3,3]);g.stroke();g.setLineDash([]);const SL=PSEL.id===LI.id?PSEL.set:null;if(pts.length>1&&SL&&SL.size)envHandles(g,pts,px,vy,col,44,SL);
+  g.strokeStyle=pts.length?col:'rgba(255,255,255,.3)';g.lineWidth=lfAutoLine();if(!pts.length)g.setLineDash([3,3]);g.stroke();g.setLineDash([]);const SL=PSEL.id===LI.id?PSEL.set:null;if(pts.length>1&&SL&&SL.size)envHandles(g,pts,px,vy,col,44,SL);
   if(pts.length){g.lineTo(w,top+LH);g.lineTo(X0,top+LH);g.closePath();g.fillStyle=col+'1c';g.fill()}
-  g.fillStyle=col;for(const q of pts){g.beginPath();g.arc(px(q.b),vy(q.v),3.2,0,7);g.fill();if(SL&&SL.has(q)){g.beginPath();g.arc(px(q.b),vy(q.v),5.4,0,7);g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}}
+  g.fillStyle=col;const lfD=lfAutoDot();for(const q of pts){const sel=SL&&SL.has(q);/* selected points stay visible even when the others are hidden */if(!sel&&lfD.a<=0)continue;g.globalAlpha=sel?1:lfD.a;g.beginPath();g.arc(px(q.b),vy(q.v),lfD.r,0,7);g.fill();g.globalAlpha=1;if(sel){g.beginPath();g.arc(px(q.b),vy(q.v),lfD.r+2,0,7);g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}}
   g.restore()}
 function paMenuItems(t,ref){const ids=new Set(Object.keys(S.pauto||{}));for(const k of t.lanes||[])if(k.startsWith('p:'))ids.add(k.slice(2));if(!ids.size)return[];
   return[{head:'Parameters'},...[...ids].map(id=>{const on=(t.lanes||[]).includes('p:'+id),n=((S.pauto||{})[id]||[]).length;return{label:paLabel(id),ic:`<span style="color:#7fd0ff;display:grid">${paIc()}</span>`,sw:true,check:on,sub:n?n+' points':'empty',act:()=>{t.lanes=t.lanes||[];t.lanes=t.lanes.includes('p:'+id)?t.lanes.filter(q=>q!=='p:'+id):[...t.lanes,'p:'+id];ref()}}})]}
@@ -6329,9 +6535,9 @@ function drawLanes(g,w,h){for(let i=0;i<S.tracks.length;i++){const t=S.tracks[i]
     const LI=laneInfo(k),col=LI.col,vy=v=>top+3+(1-v)*(LH-6),d=LI.def;g.fillStyle='rgba(255,255,255,.07)';g.fillRect(X0,Math.round(vy(d))+.5,w-X0,1);
     if(LI.id)paDrawLane(g,w,top,vy,LI,col);else for(const c of t.clips){const x0=X0+(c.start-V.x)*V.ppb,x1=x0+c.len*V.ppb;if(x1<X0||x0>w)continue;const pts=(c.env&&c.env[k])||[],off=c.envOff&&c.envOff[k];
       g.fillStyle='rgba(255,255,255,.035)';g.fillRect(x0,top+1,x1-x0,LH-2);g.save();g.beginPath();g.rect(Math.max(x0,X0),top,x1-Math.max(x0,X0),LH);g.clip();
-      g.beginPath();g.moveTo(x0,vy(envAt(pts,0,d)));envTrace(g,pts,b=>x0+b*V.ppb,vy);g.lineTo(x1,vy(envAt(pts,c.len,d)));g.strokeStyle=off?'rgba(255,255,255,.25)':col;g.lineWidth=pts.length?1.6:1;if(!pts.length)g.setLineDash([3,3]);g.stroke();g.setLineDash([]);
+      g.beginPath();g.moveTo(x0,vy(envAt(pts,0,d)));envTrace(g,pts,b=>x0+b*V.ppb,vy);g.lineTo(x1,vy(envAt(pts,c.len,d)));g.strokeStyle=off?'rgba(255,255,255,.25)':col;g.lineWidth=lfAutoLine();if(!pts.length)g.setLineDash([3,3]);g.stroke();g.setLineDash([]);
       if(pts.length&&!off){g.lineTo(x1,top+LH);g.lineTo(x0,top+LH);g.closePath();g.fillStyle=col+'1c';g.fill()}
-      g.fillStyle=off?'#777':col;for(const q of pts){g.beginPath();g.arc(x0+q.b*V.ppb,vy(q.v),3.2,0,7);g.fill()}if(!off)envHandles(g,pts,b=>x0+b*V.ppb,vy,col,30);g.restore()}})}}
+      g.fillStyle=off?'#777':col;const lfD=lfAutoDot();if(lfD.a>0){g.globalAlpha=lfD.a;for(const q of pts){g.beginPath();g.arc(x0+q.b*V.ppb,vy(q.v),lfD.r,0,7);g.fill()}g.globalAlpha=1;if(!off)envHandles(g,pts,b=>x0+b*V.ppb,vy,col,30)}g.restore()}})}}
 const ENVCOL={vol:'#ffe08a',pan:'#8fe3ff',cut:'#b583ff',res:'#ff9a8a'};
 const EVI=d=>`<svg class="evi" viewBox="0 0 16 16" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const EVIC={vol:EVI('M2 6h3l4-3v10l-4-3H2zM11 5.5a3.5 3.5 0 0 1 0 5'),pan:EVI('M2 8h12M5 5L2 8l3 3M11 5l3 3-3 3'),cut:EVI('M1.5 5h7c2 0 2.5 1.5 3.5 3.5s1.5 4 3 4.5'),res:EVI('M1.5 11h5c1.5 0 1.5-7 3-7s1.5 7 3 7h2')};
@@ -6598,7 +6804,7 @@ function tipText(el){if(el.title){el.dataset.tip=el.title;el.removeAttribute('ti
 function tipTarget(t){for(let el=t,d=0;el&&el!==document.body&&d<6;el=el.parentElement,d++){if(el.nodeType!==1)continue;if(el.title||el.dataset.tip)return el;for(const k in TIPS)if(el.matches(k))return el}return null}
 function tipShow(el){ovT3Show(el)}/* task OV6a: the T3 callout (ovT3Show) */
 {const fe=document.createElement('div');fe.id='fbTipEl';fe.dataset.follow='';fe.style.cssText='position:fixed;pointer-events:none;width:1px;height:1px;left:-9px;top:-9px';document.body.appendChild(fe);let tT=0,on=false;
- arr.addEventListener('pointermove',e=>{const{x,y}=arrPt(e),hit=FB&&x>=FB.x-2&&x<=FB.x+FB.w+2&&y>=FB.y-2&&y<=FB.y+FB.h+2;if(hit&&!on){on=true;const r=arr.getBoundingClientRect(),z=ZOOM;fe.style.left=(r.left/z+FB.x)+'px';fe.style.top=(r.top/z+FB.y)+'px';fe.style.width=FB.w+'px';fe.style.height=FB.h+'px';clearTimeout(tT);tT=setTimeout(()=>tipShow(fe),450)}else if(!hit&&on){on=false;clearTimeout(tT);tipHide()}});arr.addEventListener('pointerleave',()=>{if(on){on=false;clearTimeout(tT);tipHide()}})}
+ arr.addEventListener('pointermove',e=>{const{x,y}=arrPt(e),hit=FB&&x>=FB.x-2&&x<=FB.x+FB.w+2&&y>=FB.y-2&&y<=FB.y+FB.h+2;if(hit&&!on){on=true;const r=arr.getBoundingClientRect(),z=ZOOM;fe.style.left=(r.left/z+FB.x)+'px';fe.style.top=(r.top/z+FB.y)+'px';fe.style.width=FB.w+'px';fe.style.height=FB.h+'px';clearTimeout(tT)}else if(!hit&&on){on=false;clearTimeout(tT);tipHide()}});arr.addEventListener('pointerleave',()=>{if(on){on=false;clearTimeout(tT);tipHide()}})}
 const tipHide=()=>{clearTimeout(tipT);tipFor=null;if(TIPEL)TIPEL.className='';ovT3Off()};
 document.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;ovT3Over(e)},true);
 document.addEventListener('pointerout',e=>{ovT3Out(e)},true);
@@ -6887,8 +7093,12 @@ function lfMxAuto(){const w=document.getElementById('mixWin');if(!w||w.hidden)re
   const strips=ms.querySelectorAll('.mx:not(.master)'),n=strips.length,pr=strips[0];if(!pr)return;
   const slots=Math.max(1,...[...strips].map(t=>t.querySelectorAll('.slot').length)),fixed=['.mxn','.mxp','.mxb','.mxout'].reduce((a,q)=>a+hOf(pr,q),0)+60;
   const needH=chrome+pad+fixed+(mxsO().fx?slots*22+4:0)+40+64,needW=w.offsetWidth-ms.clientWidth+M.offsetWidth+Math.min(n,6)*(mxsO().w+6);
-  const on=!!UI.mxCompact,slack=on?24:0,user=!!(UI.winSized&&UI.winSized.mixWin),want=(user&&w.offsetWidth<needW-8+slack)||w.offsetHeight<needH+slack;
-  if(want!==on){UI.mxCompact=want;saveUI();w.classList.toggle('mxcmp',want);try{mxsApply();s1PanBuild(w);s1Pin(w);mxFit()}catch(e){}dirty=true}}
+  /* it comes on a little early: as soon as the window is dragged just inside the full channels (or 24 points before they get tight), and 36
+     before the window reaches the lowest it can go, so pushing the bottom edge up always ends in compact. Compact channels need less width, so
+     it goes off when the window is back at the width it came on at, or as wide as compact goes; the window then takes its full width again */
+  const on=!!UI.mxCompact,user=!!(UI.winSized&&UI.winSized.mixWin),natW=ms.scrollWidth+w.offsetWidth-ms.clientWidth,lim=on&&UI.mxCmpAt?UI.mxCmpAt:{w:Math.min(needW+24,natW-4),nat:natW,h:Math.max(needH,minH)+36};
+  const narrow=user&&(on?w.offsetWidth<Math.min(lim.w+12,natW-1):w.offsetWidth<lim.w),low=user&&w.offsetHeight<lim.h+(on?12:0),want=narrow||low||w.offsetHeight<needH+(on?24:0);
+  if(want!==on){if(want)UI.mxCmpAt=lim;else if(lim.nat&&w.offsetWidth<lim.nat)w.style.width=Math.min(lim.nat,innerWidth/ZOOM-24)+'px';UI.mxCompact=want;saveUI();w.classList.toggle('mxcmp',want);try{mxsApply();s1PanBuild(w);s1Pin(w);mxFit()}catch(e){}dirty=true}}
 {const st=document.createElement('style');st.textContent='#mxCmp{display:none!important}';document.head.appendChild(st)}
 {const _rmA=renderMixer;renderMixer=function(){const r=_rmA.apply(this,arguments);setTimeout(()=>{try{lfMxAuto();mxFit()}catch(e){console.error('AudioLab mixer size',e)}},80);return r}}
 {let rt=0;const ro=new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{try{lfMxAuto()}catch(e){console.error('AudioLab mixer size',e)}mxFit()},30)});const iv=setInterval(()=>{const w=document.getElementById('mixWin');if(w){ro.observe(w);clearInterval(iv)}},300)}
@@ -7199,7 +7409,7 @@ function drawIV(){const t=curT();if(!t||!t.inst)return;const I=t.inst;for(const 
     else{const cx=w/2,cy=h/2,R=h*.4;g.save();g.translate(cx,cy);for(let ring=6;ring>=1;ring--){const r=R*ring/6,a=amp(ring/6)*6;g.beginPath();if(I.rt==='membrane')g.arc(0,0,Math.max(1,r+a),0,7);else g.rect(-r*1.3-a,-r-a,2*(r*1.3+a),2*(r+a));g.fillStyle=ring===6?col:'rgba(0,0,0,.12)';g.fill();g.strokeStyle='rgba(255,255,255,.08)';g.stroke()}g.restore()}
     const px=mx+I.pos*MW,py=h*.52-38+(1-I.stiff/100)*8;g.strokeStyle='#ccc';g.lineWidth=2;g.beginPath();g.moveTo(px+18,py-24);g.lineTo(px+2,py-2);g.stroke();g.fillStyle=`hsl(0,0%,${30+I.stiff*.6}%)`;g.beginPath();g.arc(px,py,7,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=1;g.stroke();
     if(T<.25){g.fillStyle=`rgba(255,255,255,${.5*(1-T/.25)})`;g.beginPath();g.arc(px,py+10,10+T*80,0,7);g.fill()}g.fillStyle='rgba(255,255,255,.4)';g.font='9px Inter,system-ui,sans-serif';g.fillText('drag the mallet ↔ hit point · ↕ hardness · click to strike',6,12)}
-  else if(k==='samp'){const B=sampleBuf(I.buf);if(B){const d=B.getChannelData(0),n=d.length,spp=n/w,mid=h/2;g.fillStyle=t.color;g.globalAlpha=.75;for(let x=0;x<w;x++){let mn=1,mx=-1;const a=Math.floor(x*spp),b=Math.min(n,a+Math.ceil(spp));for(let i=a;i<b;i+=4){const v=d[i];if(v<mn)mn=v;if(v>mx)mx=v}g.fillRect(x,mid-mx*mid*.9,1,Math.max(1,(mx-mn)*mid*.9))}g.globalAlpha=1;
+  else if(k==='samp'){const B=sampleBuf(I.buf);if(B){const d=B.getChannelData(0),n=d.length,spp=n/w,mid=h/2;g.fillStyle=t.color;g.strokeStyle=t.color;g.globalAlpha=.85;lfWave(g,d,0,w,mid,mid*.9,n);g.globalAlpha=1;
       if(I.mode==='grain'){const px=I.pos*w,sw=I.spray/100*.4*w;g.fillStyle='rgba(76,201,240,.15)';g.fillRect(px-sw/2,0,sw,h);g.fillStyle='#4cc9f0';g.fillRect(px-1,0,2,h);const act=age<(hit?hit.dur+I.r:0);
         if(act){for(let i=0;i<Math.min(40,I.dens);i++){const r=(Math.sin(i*12.9898+Math.floor(tm*I.dens/4)*78.233)*43758.5453)%1,gx=px+(r-.5)*sw+I.scan/100*age*.1*w,gy=h*(.15+((i*.37)%0.7));g.fillStyle=`rgba(143,227,255,${.4+.6*Math.abs(r)})`;g.beginPath();g.arc(gx,gy,2+I.size*20,0,7);g.fill()}}
         g.fillStyle='#fff';g.font='600 10px Inter,system-ui,sans-serif';g.fillText('position · spray',px+5,12)}
@@ -7438,7 +7648,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.358',BUILD='29 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.359',BUILD='29 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -7633,12 +7843,11 @@ function drawKick(){const cv=KVIZ;if(!cv||!cv.isConnected||!cvVis(cv))return;con
   for(let s=0;s<=G.T;s+=st){if(G.X(s)>G.pw-36)break;const x=Math.round(G.X(s))+.5;g.fillStyle='rgba(255,255,255,.05)';g.fillRect(x,0,1,h);g.fillStyle='rgba(255,255,255,.3)';g.fillText(s<1?Math.round(s*1000)+'ms':s.toFixed(2)+'s',x+3,10)}
   if(KV.mode==='pitch')for(const f of[50,100,200,500,1000,2000,5000]){const y=Math.round(G.Y(f))+.5;g.fillStyle='rgba(255,255,255,.05)';g.fillRect(0,y,G.pw,1);g.fillStyle='rgba(255,255,255,.3)';g.fillText(f>=1000?f/1000+'k':f,G.pw+5,y+3)}
   else for(const a of[.25,.5,.75,1]){const y=Math.round(G.A(a))+.5;g.fillStyle='rgba(255,255,255,.05)';g.fillRect(0,y,G.pw,1);g.fillStyle='rgba(255,255,255,.3)';g.fillText(Math.round(a*100)+'%',G.pw+5,y+3)}
-  const buf=kickRender(I,22050,0),d=buf.getChannelData(0),mid=(KG.top+h-KG.bot)/2,amp=(h-KG.top-KG.bot)/2-2,spp=buf.sampleRate*G.T/G.pw;
+  const buf=kickRender(I,44100,0),d=buf.getChannelData(0),mid=(KG.top+h-KG.bot)/2,amp=(h-KG.top-KG.bot)/2-2,spp=buf.sampleRate*G.T/G.pw;
   const gr=g.createLinearGradient(0,0,G.pw,0);gr.addColorStop(0,'#6aa8ff');gr.addColorStop(Math.min(.99,I.sweep/G.T*1.4),'#5b8def');gr.addColorStop(1,'#9aa6c4');
-  g.beginPath();for(let x=0;x<G.pw;x++){const a=Math.floor(x*spp),b=Math.min(d.length,Math.floor((x+1)*spp)+1);let mx=-1,mn=1;for(let i=a;i<b;i++){const v=d[i];if(v>mx)mx=v;if(v<mn)mn=v}if(a>=d.length){mx=0;mn=0}g.rect(x,mid-mx*amp,1,Math.max(1,(mx-mn)*amp))}
-  g.fillStyle=gr;g.globalAlpha=.85;g.fill();g.globalAlpha=1;
+  g.fillStyle=gr;g.strokeStyle=gr;g.globalAlpha=.92;{const need=Math.ceil(G.pw*spp),dd=need>d.length?(()=>{const z=new Float32Array(need);z.set(d);return z})():d;lfWave(g,dd,0,G.pw,mid,amp,need)}g.globalAlpha=1;
   g.lineWidth=1.6;g.strokeStyle=KV.mode==='pitch'?'#fff':'#ffb454';g.beginPath();
-  for(let x=0;x<=G.pw;x+=2){const s=G.xT(x);if(s>I.len)break;const y=KV.mode==='pitch'?G.Y(kFreq(I,s)):G.A(kAmp(I,s));x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+  for(let x=0;x<=G.pw;x+=.5){const s=G.xT(x);if(s>I.len)break;const y=KV.mode==='pitch'?G.Y(kFreq(I,s)):G.A(kAmp(I,s));x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
   g.fillStyle='rgba(0,0,0,.45)';g.fillRect(G.X(I.len),KG.top-4,Math.max(0,G.pw-G.X(I.len)),h);
   for(const n of kNodes(I,G)){const hot=KV.drag&&KV.drag.k===n.k||KV.hover===n.k;g.beginPath();g.arc(n.x,n.y,hot?6:4.5,0,7);g.fillStyle=n.k==='C'||n.k==='D'?'#0b0c10':'#fff';g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}
   g.font='600 10px Inter,system-ui,sans-serif';g.fillStyle='#fff';
@@ -7751,6 +7960,9 @@ setInterval(()=>{if(!ctx)return;const now=ctx.currentTime;for(const X of DYNEQ){
   const gs=(X.p.gs??100)/100;for(const S2 of X.stages)if(S2.bi===d.bi&&/shelf|peak/.test(b.t))S2.q.gain.setTargetAtTime(b.g*gs+nv,now,.015)}}},30);
 function eqResp(X,f,w){const n=Math.ceil(w/2);if(!FQ||FQ.length!==n){FQ=new Float32Array(n);MG=new Float32Array(n);PH=new Float32Array(n);MT=new Float32Array(n);for(let i=0;i<n;i++)FQ[i]=xF(i*2,w)}MT.fill(1);
   if(X&&X.stages){for(const s2 of X.stages){if(s2.ch==='s')continue;s2.q.getFrequencyResponse(FQ,MG,PH);for(let k=0;k<n;k++)MT[k]*=MG[k]}}return n}
+/* live fix: writes the band read-out into the parameters; false when they are not on screen (then the graph draws it) */
+function lfEqInfo(f,txt,col){let shown=false;for(const e of document.querySelectorAll('.dev[data-id="'+f.id+'"] .lfinfo')){if(e.dataset.t!==txt){e.dataset.t=txt;e.textContent=txt;e.title=txt}if(e.style.getPropertyValue('--bc')!==col)e.style.setProperty('--bc',col);
+  const sd=e.parentElement;if(sd&&sd.offsetWidth>0&&getComputedStyle(sd).opacity!=='0')shown=true}return shown}
 function vizEQ2(g,w,h,f,X){const p=f.p,sel=eqSel(f),R=24,dy=db=>h/2-db/R*(h/2-12),gs=(p.gs??100)/100;INSE.bw=[];INSE.cal=[];INSE.corner=[];/* IN-E */
   const bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#0b0d14');bg.addColorStop(1,'#06070a');g.fillStyle=bg;g.fillRect(0,0,w,h);
   const L=lkT(),dd=INS.dpr(g);g.font='9px Inter,system-ui,sans-serif';for(const fr of[30,50,100,200,300,500,1000,2000,3000,5000,10000,20000]){const x=Math.round(fX(fr,w)*dd)/dd;g.fillStyle=/^10*$/.test(String(fr))?L.gMaj:/^(2|5)0*$/.test(String(fr))?L.gMid:L.gMin;g.fillRect(x,0,1/dd,h);if(/^(1|2|5)0*$/.test(String(fr))||fr===50){g.fillStyle='rgba(255,255,255,.32)';g.fillText(fr>=1000?fr/1000+'k':fr,x+3,h-4)}}
@@ -7760,20 +7972,20 @@ function vizEQ2(g,w,h,f,X){const p=f.p,sel=eqSel(f),R=24,dy=db=>h/2-db/R*(h/2-12
   const n=eqResp(X,f,w);
   // individual band curves for selected bands
   const hv0=EQH.get(f);if(X&&X.stages)for(let i=0;i<p.bands.length;i++){const b=p.bands[i];if(!b||!b.on)continue;const hot=sel.has(i)||(hv0&&hv0.band===i);const M2=new Float32Array(n).fill(1);for(const s2 of X.stages){if(s2.bi!==i||s2.ch==='s')continue;s2.q.getFrequencyResponse(FQ,MG,PH);for(let k=0;k<n;k++)M2[k]*=MG[k]}g.beginPath();for(let k=0;k<n;k++){const y=dy(clamp(20*Math.log10(M2[k]),-30,30));k?g.lineTo(k*2,y):g.moveTo(0,y)}const col=EQC12[i%12];g.strokeStyle=col+(hot?'ee':'70');g.lineWidth=hot?1.4:1;g.stroke();ineBand(i,b,M2,n,w,dy);if(hot){g.lineTo(w,dy(0));g.lineTo(0,dy(0));g.closePath();g.fillStyle=col+'30';g.fill()}}
-  ineFill(g,p,n,dy);/* IN-E: E3 */const og=Math.pow(10,(p.out||0)/20);g.beginPath();for(let k=0;k<n;k++){const y=dy(clamp(20*Math.log10(MT[k]*og),-30,30));k?g.lineTo(k*2,y):g.moveTo(0,y)}g.save();g.shadowColor='rgba(255,210,122,.6)';g.shadowBlur=8;g.strokeStyle='#ffd27a';g.lineWidth=2;g.stroke();g.restore();const lfCal=INSE.cal;INSE.cal=[];ineMarks(g,w,h);INSE.lfCal=lfCal;
+  ineFill(g,p,n,dy);/* IN-E: E3 */const og=Math.pow(10,(p.out||0)/20);g.beginPath();for(let k=0;k<n;k++){const y=dy(clamp(20*Math.log10(MT[k]*og),-30,30));k?g.lineTo(k*2,y):g.moveTo(0,y)}g.save();g.shadowColor='rgba(255,210,122,.6)';g.shadowBlur=8;g.strokeStyle='#ffd27a';g.lineWidth=2;g.stroke();g.restore();const lfCal=INSE.cal;INSE.cal=[];ineMarks(g,w,h);
   const solo=p.bands.findIndex(b=>b.on&&b.solo);
   p.bands.forEach((b,i)=>{const col=EQC12[i%12],x=fX(b.f,w),gst=/shelf|peak|tilt/.test(b.t)?b.g*gs:0,gl=gst+(X&&X.dyn[i]||0),y=dy(gl),on=b.on,isS=sel.has(i);
     if(b.dyn&&/shelf|peak|tilt/.test(b.t)){const y0=dy(gst),y1=dy(gst+(b.dr??-6));g.fillStyle=col+'40';g.fillRect(x-2,Math.min(y0,y1),4,Math.abs(y1-y0));g.strokeStyle=col;g.lineWidth=1;g.beginPath();g.arc(x,y0,7,0,7);g.stroke()}
-    if(isS){g.beginPath();g.arc(x,y,11,0,7);g.fillStyle=col+'2a';g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}
     g.beginPath();g.arc(x,y,7,0,7);g.fillStyle=on?(solo>=0&&solo!==i?col+'55':col):'rgba(10,10,14,.85)';g.fill();g.strokeStyle=on?'rgba(0,0,0,.6)':col;g.lineWidth=1.5;if(!on)g.setLineDash([2,2]);g.stroke();g.setLineDash([]);
+    if(isS){g.save();g.shadowColor=col;g.shadowBlur=5;g.beginPath();g.arc(x,y,8.4,0,7);g.strokeStyle='#fff';g.lineWidth=1.1;g.stroke();g.stroke();g.restore()}
     g.fillStyle=on?'#0b0b0f':col;g.font='600 8.5px Inter,system-ui,sans-serif';const lab=String(i+1);g.fillText(lab,x-g.measureText(lab).width/2,y+3);
     if(b.pl&&b.pl!=='st'){g.fillStyle='#fff';g.font='600 8px Inter,system-ui,sans-serif';g.fillText(b.pl==='m'?'M':'S',x+8,y-7)}if(b.solo){g.fillStyle='#f5c84c';g.fillText('S',x-14,y-7)}});
+  /* live fix: the width mark of the selected band lies on top of everything */
+  for(const[x1,x2,y,t,up,bi] of lfCal)if(sel.has(bi))ineCaliper(g,x1,x2,y,t,up,30,h-30);
   const hv=EQH.get(f);if(hv&&hv.box){const B=hv.box;g.fillStyle='rgba(120,170,255,.12)';g.fillRect(B.x,B.y,B.w,B.h);g.strokeStyle='rgba(150,190,255,.9)';g.setLineDash([4,3]);g.strokeRect(B.x+.5,B.y+.5,B.w,B.h);g.setLineDash([])}
-  const show=hv&&hv.band!=null?hv.band:sel.size===1?[...sel][0]:null;if(show!=null&&p.bands[show]){const b=p.bands[show],x=fX(b.f,w),txt=`${EQT[b.t]} · ${fmt(b.f,'Hz')} ${INS.note(b.f).name}${/shelf|peak|tilt/.test(b.t)?' · '+(b.g>0?'+':'')+b.g.toFixed(1)+' dB':''}${/pass/.test(b.t)&&b.t!=='bandpass'?' · '+(b.sl||12)+' dB/oct':' · Q '+b.q.toFixed(2)+(INSE.bw[show]?' · '+ineOct(INSE.bw[show]):'')}${b.dyn?' · dyn '+(b.dr??-6)+' dB':''}`;g.font='600 10.5px Inter,system-ui,sans-serif';const tw=g.measureText(txt).width+14,bx=clamp(x-tw/2,4,w-tw-4);g.fillStyle='rgba(8,9,12,.88)';rr(g,bx,32,tw,20,5);g.fill();g.strokeStyle=EQC12[show%12];g.lineWidth=1;g.stroke();g.fillStyle='#eef0f4';g.fillText(txt,bx+7,46)}
+  const show=hv&&hv.band!=null?hv.band:sel.size===1?[...sel][0]:null;if(show!=null&&p.bands[show]){const b=p.bands[show],x=fX(b.f,w),txt=`${EQT[b.t]} · ${fmt(b.f,'Hz')} ${INS.note(b.f).name}${/shelf|peak|tilt/.test(b.t)?' · '+(b.g>0?'+':'')+b.g.toFixed(1)+' dB':''}${/pass/.test(b.t)&&b.t!=='bandpass'?' · '+(b.sl||12)+' dB/oct':' · Q '+b.q.toFixed(2)+(INSE.bw[show]?' · '+ineOct(INSE.bw[show]):'')}${b.dyn?' · dyn '+(b.dr??-6)+' dB':''}`;if(!lfEqInfo(f,txt,EQC12[show%12])){g.font='600 9px Inter,system-ui,sans-serif';const tw=g.measureText(txt).width+12,bx=Math.max(4,w-tw-6);g.fillStyle='rgba(8,9,12,.85)';rr(g,bx,16,tw,16,4);g.fill();g.strokeStyle=EQC12[show%12];g.lineWidth=1;g.stroke();g.fillStyle='#eef0f4';g.fillText(txt,bx+6,27.5)}}else lfEqInfo(f,'','');
   if(hv&&hv.mx!=null&&hv.band==null&&!hv.box){const fr=xF(hv.mx,w),note=Math.round(69+12*Math.log2(fr/440));g.fillStyle='rgba(255,255,255,.55)';g.font='9.5px Inter,system-ui,sans-serif';g.fillText(`${fmt(fr,'Hz')} · ${nname(note)}`,clamp(hv.mx+8,4,w-90),h-16)}
-  if(X&&p.auto){g.fillStyle='#3ecf8e';g.font='600 9px Inter,system-ui,sans-serif';g.fillText(`auto gain ${X.auto>0?'+':''}${X.auto.toFixed(1)} dB`,8,h-16)}
-  /* live fix: the width mark lies over the curves, dots and labels */
-  for(const[x1,x2,y,t,up] of INSE.lfCal||[])ineCaliper(g,x1,x2,y,t,up,72,h-30);INSE.lfCal=[];}
+  if(X&&p.auto){g.fillStyle='#3ecf8e';g.font='600 9px Inter,system-ui,sans-serif';g.fillText(`auto gain ${X.auto>0?'+':''}${X.auto.toFixed(1)} dB`,8,h-16)}}
 const EQH=new WeakMap();
 function eqHit(f,x,y,w,h){const R=24,dy=db=>h/2-db/R*(h/2-12),gs=(f.p.gs??100)/100,X=vizInst(f);let best=null,bd=13;f.p.bands.forEach((b,i)=>{const gl=(/shelf|peak|tilt/.test(b.t)?b.g*gs:0)+(X&&X.dyn&&X.dyn[i]||0),d=Math.hypot(fX(b.f,w)-x,dy(gl)-y);if(d<bd){bd=d;best=i}});return best}
 function eqNewBand(f,x,y,w,h,type){if(f.p.bands.length>=12){toast('The Pro EQ has up to 12 bands.');return null}const fr=xF(x,w),t=type||(fr<35?'highpass':fr>16000?'lowpass':'peaking'),g=/shelf|peak/.test(t)?clamp((h/2-y)/(h/2-12)*24,-24,24):0;f.p.bands.push({t,f:fr,g:+g.toFixed(1),q:t==='peaking'?1:.7,on:true,sl:12,pl:'st'});return f.p.bands.length-1}
@@ -7790,7 +8002,7 @@ function eqDev(t,f,kn){const p=f.p,sel=[...eqSel(f)].filter(i=>p.bands[i]).sort(
     <div class="devh eqov"><button class="pw" aria-pressed="${f.on}" title="On / off">⏻</button><span>Pro EQ</span><select class="eqpre" data-eq="pre" title="Presets"><option value="">Presets…</option>${preOpts(EQPRE,p.pre)}</select><i class="ibsp"></i>
       <div class="seg eqan" title="Spectrum analyser">${[['off','Off'],['post','Post'],['prepost','Pre+Post']].map(([k,l])=>`<button data-eqa="${k}" class="${(p.an||'post')===k?'on':''}">${l}</button>`).join('')}</div><label class="tgl" title="Auto gain keeps the loudness the same"><input type="checkbox" data-eq="auto"${p.auto?' checked':''}><i></i>Auto</label><button class="x" title="Remove Pro EQ">✕</button></div>
     <div class="eqov2">${rg('gs','Scale',-200,200,100,'%')}${rg('out','Out',-12,12,0,' dB')}</div></div>
-    <div class="eqside">${chips}${side}</div></div></div>`}
+    <div class="eqside">${chips}<div class="lfinfo"></div>${side}</div></div></div>`}
 
 function vizEQ(g,w,h,f,X){
   g.fillStyle='#07070a';g.fillRect(0,0,w,h);gridFreq(g,w,h);
@@ -7991,7 +8203,7 @@ const snapA=(v,alt)=>alt?v:V.ppb<10?Math.round(v/4)*4:V.ppb>120?Math.round(v*4)/
 const svgCur=(d,x,y,fb)=>`url("data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">'+d+'</svg>')}") ${x} ${y}, ${fb}`;
 const CUR_PEN=svgCur('<path d="M3 21l1-5L16 4l4 4L8 20z" fill="#fff" stroke="#000" stroke-width="1.4" stroke-linejoin="round"/><path d="M14 6l4 4" stroke="#000" stroke-width="1.4"/><path d="M3 21l1-5 4 4z" fill="#4cc9f0" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/>',3,21,'crosshair');
 const CUR_CURVE=svgCur('<path d="M3 20C3 9 9 5 20 5" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round"/><path d="M3 20C3 9 9 5 20 5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="8.5" cy="9.5" r="3.6" fill="#4ea2ff" stroke="#fff" stroke-width="1.6"/><path d="M19 13v7M15.5 16.5h7" stroke="#000" stroke-width="3.4"/><path d="M19 13v7M15.5 16.5h7" stroke="#fff" stroke-width="1.5"/>',9,10,'ns-resize');
-const CUR={move:'grab',wm:'ew-resize',wstrip:'cell',res:'ew-resize',resl:'ew-resize',fi:'ew-resize',fo:'ew-resize',gain:'ns-resize',envpt:CUR_PEN,envline:CUR_PEN,fic:CUR_CURVE,foc:CUR_CURVE};
+const CUR={move:'move'/* live fix: moving a clip has its own cursor; the hand is for grabbing empty arrangement */,wm:'ew-resize',wstrip:'cell',res:'ew-resize',resl:'ew-resize',fi:'ew-resize',fo:'ew-resize',gain:'ns-resize',envpt:CUR_PEN,envline:CUR_PEN,fic:CUR_CURVE,foc:CUR_CURVE};
 arr.addEventListener('contextmenu',e=>{e.preventDefault();if(RS&&!RS.fake){RS.ctx={clientX:e.clientX,clientY:e.clientY};return}if(performance.now()-RSEND<450)return;ad=null;const{x,y}=arrPt(e);{const P=loopX();if(P&&S.loopRange&&y>=TY-2&&y<TY+RUL&&x>=P.x1-8&&x<=P.x2+8){pushUndo();S.loopRange=null;S.loop=false;syncTransportUI();changed(false);dirty=true;toast('Loop removed. Drag along the ruler to draw a new one.');return}}if(y>=TY+RUL&&y<TY+RUL+SECH){secMenu(e.clientX,e.clientY,V.x+(x-X0)/V.ppb);return}if(FB&&x>=FB.x-2&&x<=FB.x+FB.w+2&&y>=FB.y-2&&y<=FB.y+FB.h+2){followMenu(e.clientX,e.clientY);return}if(y<AY)return;const H=arrHit(x,y);
   if(H.c){if(H.zone==='wm'){pushUndo();H.c.warp.pts.splice(H.pt,1);changed(false);return}if(H.zone==='envpt'){pushUndo();const pts=H.c.env[H.c.envShow];pts.splice(pts.indexOf(H.pt),1);changed(false);return}clipMenu(e.clientX,e.clientY,H.t,H.c)}
   else if(H.t){selectTrack(H.t.id);trackMenu(e.clientX,e.clientY,H.t,H.b)}else emptyMenu(e.clientX,e.clientY)});
@@ -8213,7 +8425,7 @@ function drawPR(){
   g.font='10px Inter,system-ui,sans-serif';
   for(const n of c.notes){const x=KEYW+(n.s-PR.x)*PR.ppb,y=py(n.p),nw=Math.max(3,n.l*PR.ppb-1);if(x>w||x+nw<KEYW||y>gh||y+PR.rh<PRUL)continue;
     if(n.m){g.strokeStyle=t.color;g.globalAlpha=.6;g.lineWidth=1;g.setLineDash([3,2]);rr(g,x+.5,y+1.5,nw-1,PR.rh-3,2);g.stroke();g.setLineDash([]);g.globalAlpha=1}
-    else if(DQ.on)dsP2Note(g,n,x,y,nw,t.color);else{g.globalAlpha=.45+.55*n.v;g.fillStyle=t.color;rr(g,x,y+1,nw,PR.rh-2,2);g.fill();g.globalAlpha=1}
+    else if(DQ.on)dsP2Note(g,n,x,y,nw,t.color);else{g.globalAlpha=.45+.55*n.v;g.fillStyle=t.color;const B=lfPx(g,x,y+1,nw,PR.rh-2);rr(g,B.x,B.y,B.w,B.h,2);g.fill();g.globalAlpha=1}
     if(n.sel){rr(g,x,y+1,nw,PR.rh-2,2);g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=2.6;g.stroke();g.strokeStyle=lkT().sel;g.lineWidth=1.4;g.stroke()}
     if(DQ.on)dsP2Name(g,n,x,y,nw,t.color);else if(nw>26&&PR.rh>=12){g.fillStyle=n.m?t.color:'#0b0b0e';g.fillText(nname(n.p),x+4,y+PR.rh/2+3.5)}if(DQ.on)dsP1Out(g,DQ,n,x,y,nw)}
   dsP1Labels(g,DQ,w);if(pd&&pd.k==='rect'){g.fillStyle=lkSel(.12);g.strokeStyle=lkT().sel;g.lineWidth=1;const rx=Math.min(pd.x0,pd.x1),ry=Math.min(pd.y0,pd.y1),rw=Math.abs(pd.x1-pd.x0),rh=Math.abs(pd.y1-pd.y0);g.fillRect(rx,ry,rw,rh);g.strokeRect(rx+.5,ry+.5,rw,rh)}
@@ -8354,6 +8566,25 @@ $('#prGhost').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),others
   openMenu(r.left,r.bottom+4,[{head:'Ghost notes'},{label:'In colour',sub:'Each track in its own colour',check:gm==='col',keep:1,act:()=>setG('col')},{label:'Subtle grey',sub:'Quiet grey shapes in the background',check:gm==='grey',dot:'#888',keep:1,act:()=>setG('grey')},{label:'Off',sub:'Show only this clip',check:gm==='off',keep:1,act:()=>setG('off')},'-',{head:'Tracks'},
     ...(others.length?others.map(t=>({label:t.name,dot:t.color,check:!PR.ghostOff.has(t.id),keep:1,act:()=>{PR.ghostOff.has(t.id)?PR.ghostOff.delete(t.id):PR.ghostOff.add(t.id);dirty=true}})):[{label:'No other instrument tracks',dis:1}])])};
 $('#prTools').onclick=e=>{const b=e.target.closest('button');if(b)setPRTool(b.dataset.tool)};
+/* live fix: the piano roll tools have new icons, drawn at their real size so they stay sharp, with the shortcut letter small and clear in the
+   corner (before, a key cap box lay over each icon) */
+{const P=d=>'<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true">'+d+'</svg>',p=d=>'<path d="'+d+'"/>',c=(x,y,r)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'"/>';
+ const I={draw:p('M2.5 13.5l.8-3.2 7.5-7.5a1.55 1.55 0 0 1 2.2 0l.2.2a1.55 1.55 0 0 1 0 2.2l-7.5 7.5zM9.6 4l2.4 2.4'),
+  paint:p('M13.5 2.5C10.9 3.4 8 6 6.4 8.3l1.8 1.8c2.3-1.6 4.4-4.8 5.3-7.6z')+p('M6 9.1c-1.7 0-2.6 1.1-2.7 2.5-.1.9-.4 1.5-.8 1.9 2.9.8 5.7-.2 5.5-2.7'),
+  delete:p('M2.6 9.4l6.2-6.2a1 1 0 0 1 1.4 0l3.1 3.1a1 1 0 0 1 0 1.4L7.600 13.4H5.600L2.600 10.4a.7.7 0 0 1 0-1zM5.7 6.3l4.5 4.500M7.600 13.4h5.9'),
+  mute:p('M2.5 6h2.3L8.5 3v10L4.800 10H2.500zM10.700 6.200l3.600 3.600M14.300 6.200l-3.600 3.600'),
+  slice:c(4,4.4,1.9)+c(4,11.6,1.9)+p('M5.600 5.5l7.9 6M5.600 10.500l7.900-6'),
+  select:p('M2.5 4.8V3.5a1 1 0 0 1 1-1h1.3M7 2.5h2M11.200 2.500h1.300a1 1 0 0 1 1 1v1.300M2.500 7v2M2.500 11.200v1.300a1 1 0 0 0 1 1h1.300')+p('M7 7l6.8 2.5-2.9 1.1-1.1 2.900z'),
+  move:p('M5.2 9V4a1 1 0 0 1 2 0v3.600M7.2 7.200V2.900a1 1 0 0 1 2 0v4.300M9.2 7.300V3.800a1 1 0 0 1 2 0v4.200M11.2 6.200a1 1 0 0 1 2 0v3.3c0 2.800-1.8 4.500-4.400 4.500-2 0-3.200-.900-4.200-2.500L3 9.300c-.5-.900.6-1.700 1.4-1L5.200 9.400'),
+  zoom:c(6.9,6.9,4.4)+p('M10.100 10.100L13.700 13.700M4.900 6.900h4M6.900 4.900v4'),
+  scrub:p('M2 6h2.200L7.500 3.200v9.600L4.200 10H2zM9.8 6a2.800 2.800 0 0 1 0 4M11.7 4.2a5.4 5.4 0 0 1 0 7.600')};
+ for(const k in I){PRICO[k]=P(I[k]);const b=document.querySelector('#prTools button[data-tool="'+k+'"]'),o=b&&b.querySelector(':scope>svg');if(o)o.outerHTML=PRICO[k]}
+ const st=document.createElement('style');st.textContent='body #pr .ptools button{min-width:36px;height:28px;min-height:28px;padding:0 9px 3px 0!important}body #pr .ptools button svg{width:16px!important;height:16px!important;overflow:visible}'+
+  'body #pr .ptools kbd{position:absolute;right:3px;bottom:2px;min-width:0;width:auto;height:auto;padding:0;background:none!important;border:0!important;box-shadow:none!important;border-radius:0;display:block;font:700 8.5px/8px Inter,system-ui,sans-serif;color:#b9c0d0;opacity:1;text-shadow:none}body #pr .ptools button.on kbd{color:#fff}'+
+  'body #pr .ptools .car{position:absolute;right:3px;bottom:2px;font-size:8px;line-height:8px}'+
+  'body #pr.prcmp .ptools button{min-width:24px!important;height:24px!important;min-height:24px!important;padding:0 3px!important}body #pr.prcmp .ptools button svg{width:16px!important;height:16px!important}body #pr.prcmp .ptools kbd{display:none}body #pr.prcmp .ptools .car{right:1px;bottom:1px;font-size:6px}'+
+  /* Feel and Ghost have the same room on both sides, so their words are never clipped */
+  'body #pr #prFeel,body #pr #prGhost{flex:none;white-space:nowrap;padding:0 10px 0 9px!important;gap:5px}body #pr #prFeel{margin-right:4px}body #pr.prcmp #prFeel,body #pr.prcmp #prGhost{padding:0 6px!important;margin-right:0}';document.head.appendChild(st)}
 const FXM={timing:[['quantize','Quantize','Snap note starts to the grid'],['quantize50','Quantize 50%','Move halfway to the grid, keeps some feel'],['qends','Quantize ends','Snap note ends to the grid'],'-',['humanize','Humanize','Small random timing and velocity changes'],['humanize2','Humanize more','Looser, more live feel']],
   length:[['legato','Legato','Stretch each note to the next one'],['chop','Chop','Cut notes into snap-sized pieces'],['glue','Glue','Join touching notes of the same pitch'],['half','Half length','Make notes twice as short'],['double','Double length','Make notes twice as long']],
   shape:[['strum','Strum','Spread chord notes like a guitar strum'],['flip','Flip','Mirror the pitches upside down'],['reverse','Reverse','Play the notes backwards in time'],['up','Octave up','Move notes 12 semitones up'],['down','Octave down','Move notes 12 semitones down']]};
@@ -9523,14 +9754,16 @@ const LMCSS=`#lufsB{display:flex;align-items:center;gap:6px;min-width:96px;paddi
 #lufsPop canvas{width:100%;height:110px;border-radius:9px;background:#0b0c11;display:block}#lufsPop select{width:100%}#lufsPop .lfm{color:#9a9fb0;line-height:1.45}#lufsPop .lfm b{color:#e8ebf3}`;
 {const st=document.createElement('style');st.textContent=LMCSS;document.head.appendChild(st)}
 let LMP=null;
-function lmOpen(){if(LMP){lmClose();return}const b=$('#lufsB');LMP=document.createElement('div');LMP.id='lufsPop';LMP.innerHTML=`<h4><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#4cc9f0" stroke-width="2"><path d="M3 18 8 10l4 5 5-10 4 8"/></svg>Master loudness<button data-lm="pin" class="lmpin" style="margin-left:auto" aria-pressed="false" aria-label="Pin" title="Pin: stays open while you work, as see-through glass"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h4l-.5 4 2.5 2.5H4L6.5 6zM8 8.5V14"/></svg></button><button data-lm="spec" style="margin-left:0" title="A see-through spectrum of the master you can pin anywhere">Spectrum overlay</button><button data-lm="reset" style="margin-left:0" title="Start the integrated measurement again">Reset</button><button data-lm="x" class="lmx" aria-label="Close" title="Close">✕</button></h4>
+function lmOpen(){if(LMP){lmClose();return}const b=$('#lufsB');LMP=document.createElement('div');LMP.id='lufsPop';LMP.innerHTML=`<h4><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#4cc9f0" stroke-width="2"><path d="M3 18 8 10l4 5 5-10 4 8"/></svg><span class="lfttl">Master loudness</span><button data-lm="spec" title="A see-through spectrum of the master you can pin anywhere">Spectrum overlay</button><button data-lm="pin" class="lmpin" aria-pressed="false" aria-label="Pin" title="Pin: stays open while you work, as see-through glass"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h4l-.5 4 2.5 2.5H4L6.5 6zM8 8.5V14"/></svg></button><button data-lm="x" class="lmx" aria-label="Close" title="Close">✕</button></h4>
 <div class="lfg"><div><small>Short-term</small><b id="lmS">–</b></div><div><small>Integrated</small><b id="lmI">–</b></div><div><small>True peak max</small><b id="lmP">–</b></div></div>
-<canvas id="lmC"></canvas><label>Target<select id="lmSel">${LMT.map(x=>`<option value="${x[0]}"${x[0]===lmTarget()[0]?' selected':''}>${x[1]} · ${x[2]} LUFS, peaks under ${x[3]} dBTP</option>`).join('')}</select></label><div class="lfm" id="lmMsg"></div>`;
-  document.body.appendChild(LMP);popPlace(LMP,b);popDrag(LMP,LMP.querySelector('h4'));
+<canvas id="lmC"></canvas><label>Target<select id="lmSel">${LMT.map(x=>`<option value="${x[0]}"${x[0]===lmTarget()[0]?' selected':''}>${x[1]} · ${x[2]} LUFS, peaks under ${x[3]} dBTP</option>`).join('')}</select></label><div class="lfm" id="lmMsg"></div><div class="lffoot"><button type="button" data-lm="reset" title="Start the integrated measurement again">Reset</button></div>`;
+  document.body.appendChild(LMP);popPlace(LMP,b);popDrag(LMP,LMP.querySelector('h4'));popDrag(LMP,LMP.querySelector('.lfg'));
   $('#lmSel').onchange=e=>{UI.lufsP=e.target.value;saveUI();lmPaint()};LMP.onclick=e=>{if(e.target.closest('[data-lm="pin"]')){lfLmPin(!LMP.classList.contains('pinned'));return}if(e.target.closest('[data-lm="x"]')){lmClose();return}if(e.target.closest('[data-lm="spec"]')){lmClose();spoOpen('master');return}if(e.target.closest('[data-lm="reset"]')){if(LM.w)LM.w.cmd('reset');LM.tpMax=-90;LM.hist=[];lmPaint()}};setTimeout(()=>document.addEventListener('pointerdown',lmOut,true),0);lmPaint()}
 /* live fix: pinned, the pop-up stays open when you click elsewhere and turns into see-through glass */
 function lfLmPin(on){if(!LMP)return;LMP.classList.toggle('pinned',on);const b=LMP.querySelector('.lmpin');b.setAttribute('aria-pressed',String(on));b.title=on?'Unpin':'Pin: stays open while you work, as see-through glass';
   document.removeEventListener('pointerdown',lmOut,true);if(!on)document.addEventListener('pointerdown',lmOut,true);dirty=true}
+/* live fix: tidier master loudness window; pinned it keeps its width and its pin and close buttons stay put. The device strip ends inside the panel's rounded edge */
+{const st=document.createElement('style');st.textContent='body #lufsPop{padding:8px;gap:8px;border-radius:12px}body #lufsPop h4{height:24px;gap:4px;font-size:var(--fs2);cursor:grab}body #lufsPop h4>svg{width:15px;height:15px;margin:0 2px}body #lufsPop .lfttl{margin-right:auto}body #lufsPop h4 button,body #lufsPop .lffoot button{margin:0!important;height:24px;min-height:24px!important;padding:0 9px!important;display:inline-flex;align-items:center;justify-content:center;border-radius:7px;font:var(--fw6) var(--fs1)/13px var(--ffu)!important;color:#cfd3db;background:linear-gradient(rgba(255,255,255,.09),rgba(255,255,255,.035));border:1px solid rgba(255,255,255,.11);box-shadow:none}body #lufsPop h4 button:hover,body #lufsPop .lffoot button:hover{color:#fff;background:rgba(255,255,255,.14)}body #lufsPop h4 .lmpin,body #lufsPop h4 .lmx{width:26px;padding:0!important}body #lufsPop.pinned h4 .lmpin{color:#fff;background:var(--blue);border-color:var(--blue)}body #lufsPop .lfg{gap:4px}body #lufsPop .lfg div{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:3px 7px;border-radius:7px;background:rgba(6,7,10,.6);text-align:left;white-space:nowrap}body #lufsPop .lfg small{font-size:9.5px;line-height:13px}body #lufsPop .lfg b{font:var(--fw6) var(--fs2)/16px var(--ffu)}body #lufsPop canvas{height:96px;border-radius:7px}body #lufsPop .lfm{font-size:var(--fs1);line-height:1.4}body #lufsPop .lffoot{display:flex;justify-content:flex-end}body #lufsPop.pinned{padding:2px;gap:2px;border-radius:10px}body #lufsPop.pinned h4{position:absolute;top:8px;right:8px;left:auto;z-index:2}body #lufsPop.pinned h4>svg,body #lufsPop.pinned .lfttl,body #lufsPop.pinned h4 [data-lm=spec],body #lufsPop.pinned label,body #lufsPop.pinned .lfm,body #lufsPop.pinned .lffoot{display:none}body #lufsPop.pinned .lfg{gap:2px;margin:4px 66px 2px 2px;min-height:32px;align-items:center;cursor:grab}body #lufsPop.pinned .lfg div{flex-direction:column;align-items:flex-start;gap:0;padding:2px 6px}body #lufsPop.pinned canvas{border-radius:8px}body #fx:not(.popped) #fxin{margin:0 11px 7px!important;padding-left:9px!important;padding-right:9px!important;border-radius:11px!important}';document.head.appendChild(st)}
 {const st=document.createElement('style');st.textContent='#lufsPop .lmpin{width:26px;min-height:24px!important;padding:0!important;display:grid;place-items:center}#lufsPop.pinned .lmpin{color:#fff;background:var(--blue)}'+
   '#lufsPop.pinned{background:rgba(var(--gtr2),.38);border-color:rgba(255,255,255,.2)}#lufsPop.pinned canvas{background:rgba(5,6,9,.35)}#lufsPop.pinned.glfsol{background:rgb(var(--gtr2))}'+
   /* live fix: the mixer and master loudness buttons light up a little under the pointer, each on its own */
@@ -9958,7 +10191,7 @@ hdrin.addEventListener('contextmenu',e=>{const b=e.target.closest&&e.target.clos
 /* hover tooltips for clips (canvas): what it is and how to work with it, with a small animation */
 {const fe=document.createElement('div');fe.id='clipTipEl';fe.style.cssText='position:fixed;pointer-events:none;width:1px;height:1px;left:-9px;top:-9px';document.body.appendChild(fe);let tT=0,cur=null,lx=0,ly=0;
  const stop=()=>{clearTimeout(tT);if(cur){cur=null;if(!(typeof OV_T3==='object'&&OV_T3&&OV_T3.ptr))tipHide()}};
- arr.addEventListener('pointermove',e=>{if(e.buttons||UI.tips===false){stop();return}if(Math.abs(e.clientX-lx)+Math.abs(e.clientY-ly)<3&&cur)return;lx=e.clientX;ly=e.clientY;const{x,y}=arrPt(e);let H=null;try{H=y>=AY&&x>=X0?arrHit(x,y):null}catch(err){}
+ arr.addEventListener('pointermove',e=>{return;/* live fix: the clip tags over the arrangement are off */if(e.buttons||UI.tips===false){stop();return}if(Math.abs(e.clientX-lx)+Math.abs(e.clientY-ly)<3&&cur)return;lx=e.clientX;ly=e.clientY;const{x,y}=arrPt(e);let H=null;try{H=y>=AY&&x>=X0?arrHit(x,y):null}catch(err){}
    const key=H&&H.c?H.c.id+':'+H.zone:null;if(key===(cur&&cur.k))return;stop();if(!key)return;const c=H.c,mid=!!c.notes,z=H.zone;
    let ti,de,vi;if(z==='res'||z==='resl'){ti='Resize clip';de='Drag this edge to make the clip longer or shorter.';vi='clipedge'}
    else if(z==='fi'||z==='fo'||z==='fic'||z==='foc'){ti='Fade';de='Drag the corner handle to fade in or out. Drag the small dot to curve the fade.'}
@@ -16133,10 +16366,12 @@ function prDockFit(){const el=$('#pr'),fx=$('#fx');if(!el||!fx)return;
   const dk=!!PR.open&&!el.classList.contains('full')&&!el.classList.contains('float');
   const adj=dk&&prAdj(),col=fx.classList.contains('collapsed');
   const fh=adj&&!col&&UI.fxDH?UI.fxDH+'px':'';if(fx.style.height!==fh)fx.style.height=fh;
+  const lf1=dk&&adj&&!document.body.classList.contains('fx-top');if(document.body.classList.contains('lfpr1')!==lf1){document.body.classList.toggle('lfpr1',lf1);setTimeout(()=>{try{GB.lt=0;gbCopy();dvgDirty()}catch(e){}dirty=true},60)}
   if(!dk){if(el.classList.contains('prdk')){el.classList.remove('prdk','prgap','prcol');el.style.removeProperty('--prh')}return}
-  const fxh=prFxOpenH();let h=(UI.prDH||fxh)+(adj&&col?fxh:0);
-  const st=$('#stage');let others=0;for(const c of el.parentElement.children){if(c===el||c.id==='fxglass'||c.id==='fxband')continue;others+=c===fx?(col?0:(UI.fxDH&&adj?UI.fxDH:c.offsetHeight)):c.offsetHeight}
-  const gap=adj?PRSTRIP:0,mx=Math.max(90,(st?st.clientHeight:innerHeight/ZOOM)-others-gap-2);h=Math.round(Math.max(Math.min(PRMIN,mx),Math.min(h,mx)));
+  const fxh=prFxOpenH();let h=(UI.prDH||fxh)+(adj&&col?fxh+(lf1?1:0):0);
+  /* live fix: the room there really is: the stage, less what is docked at the top, less everything under the roll with its margins */
+  const st=$('#stage'),mg=c=>{const q=getComputedStyle(c);return(parseFloat(q.marginTop)||0)+(parseFloat(q.marginBottom)||0)};let others=0;for(const c of el.parentElement.children){if(c===el||c.id==='fxglass'||c.id==='fxband'||!c.offsetParent&&c!==fx)continue;others+=c===fx?(col?0:(UI.fxDH&&adj?UI.fxDH:c.offsetHeight)+mg(c)):c.offsetHeight+mg(c)}
+  const gap=lf1?(col?6:7):adj?PRSTRIP:0,top=$('#dockT')?$('#dockT').offsetHeight:0,mx=Math.max(90,(st?st.clientHeight:innerHeight/ZOOM)-top-others-gap-4);h=Math.round(Math.max(Math.min(PRMIN,mx),Math.min(h,mx)));
   el.classList.add('prdk');el.classList.toggle('prgap',!!adj);el.classList.toggle('prcol',!!(adj&&col));el.classList.toggle('pradj',!!adj);
   const v=h+'px';if(el.style.getPropertyValue('--prh')!==v){el.style.setProperty('--prh',v);dirty=true}}
 /* compact buttons */
@@ -16161,7 +16396,7 @@ function prHandles(){const el=$('#pr');if(!el||$('#prTopH'))return;
     PRDK.drag={k,y0:e.clientY,p0:el.offsetHeight,f0:fx.offsetHeight,col:fx.classList.contains('collapsed'),fxh:prFxOpenH()};e.target.setPointerCapture(e.pointerId);document.body.classList.add('prdrag')};
   const move=e=>{const d=PRDK.drag;if(!d)return;const dy=(e.clientY-d.y0)/ZOOM;
     if(d.k==='div'){const tot=d.p0+d.f0,f=Math.round(Math.min(Math.max(d.f0-dy,FXMIN),tot-PRMIN));UI.fxDH=f;UI.prDH=tot-f;PRDK.fxh=f}
-    else{const p=Math.max(PRMIN,d.p0-dy);UI.prDH=Math.round(d.col?Math.max(PRMIN,p-d.fxh):p)}
+    else{const p=Math.max(PRMIN,d.p0-dy);/* live fix: with the devices hidden the roll can be made as small as when they show (the stored height may then be below zero) */UI.prDH=d.col?(Math.round(p-d.fxh-1)||1):Math.round(p)}
     prDockFit();dirty=true};
   const end=()=>{if(!PRDK.drag)return;PRDK.drag=null;document.body.classList.remove('prdrag');saveUI();prDockFit();try{FITV++}catch(e){}dirty=true};
   for(const [id,k] of[['prTopH','top'],['prDiv','div']]){const h=document.getElementById(id);h.addEventListener('pointerdown',e=>start(e,k));h.addEventListener('pointermove',move);h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end)}
@@ -16269,10 +16504,11 @@ document.addEventListener('change',e=>{const el=e.target;if(el&&el.dataset&&el.d
 /* master pin */
 const S1PIN='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/></svg>';
 function s1Pin(w){w=w||document.getElementById('mixWin');if(!w||w.hidden)return;const o=mxsO(),lim=UI.mxCompact?360:600,narrow=w.offsetWidth<lim;if(!narrow)w._pinForce=0;
-  const pinned=!!o.pin&&(!narrow||!!w._pinForce);w.classList.toggle('mxunpin',!pinned);const b=w.querySelector('.mx.master .mxpin');
+  /* live fix: compact channels have a pin of their own, off until you pin the master there; back at full size the earlier choice returns */
+  const pinned=UI.mxCompact?!!o.pinC:!!o.pin&&(!narrow||!!w._pinForce);w.classList.toggle('mxunpin',!pinned);const b=w.querySelector('.mx.master .mxpin');
   if(b){b.classList.toggle('on',pinned);b.title=pinned?'The master stays in view while you scroll. Click to let it scroll with the channels.':o.pin&&narrow?'The mixer is narrow, so the master scrolls with the channels. Click to keep it in view anyway.':'The master scrolls with the channels. Click to keep it at the right edge.';b.setAttribute('aria-pressed',pinned?'true':'false')}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#mixWin .mxpin');if(!b)return;e.stopPropagation();e.preventDefault();const w=document.getElementById('mixWin'),o=mxsO(),on=b.classList.contains('on');
-  if(on)mxsSet('pin',0);else{w._pinForce=1;mxsSet('pin',1)}s1Pin(w)},true);
+  if(UI.mxCompact)mxsSet('pinC',on?0:1);else if(on)mxsSet('pin',0);else{w._pinForce=1;mxsSet('pin',1)}s1Pin(w)},true);
 {const _rm=renderMixer;renderMixer=function(){const r=_rm.apply(this,arguments);try{const w=document.getElementById('mixWin');if(w&&!w.hidden){const n=w.querySelector('.mx.master .mxn');if(n&&!n.querySelector('.mxpin'))n.insertAdjacentHTML('beforeend',`<button class="mxpin" type="button" aria-label="Keep the master in view">${S1PIN}</button>`);s1PanBuild(w);s1Pin(w);s1Watch(w)}}catch(e){console.error('AudioLab mixer S1',e)}return r}}
 function s1Watch(w){if(w._s1w)return;w._s1w=1;let t=0;new ResizeObserver(()=>{cancelAnimationFrame(t);t=requestAnimationFrame(()=>s1Pin(w))}).observe(w);
   /* the transport button glows while the mixer is open */
@@ -21749,14 +21985,14 @@ function gleSig(){let h=0x2545F491;const mix=x=>{h=(Math.imul(h^(x|0),0x9E3779B1
     const pm=PREVMAP&&(!PREVT||PREVT.has(t.id));for(const c of t.clips){mix((pm?PREVMAP(c.start):c.start)*1024);mix(c.len*1024);mix((c.mute?1:0)|(c.id===selC||SELCS.has(c.id)?2:0))}}
   return h}
 /* the rectangle list, from the same values drawArr and drawClip use. Clip x and width are in beats and y in the unscrolled track stack, so scroll and zoom never need a new list. */
-function gleBuild(){const lanes=[],clips=[],CA=(UI.clipA??60)/100*dsBody(),DS3=dsAC3(),th=V.th,top=th>=40?14:0,BIG=1e6,dk=[8/255,9/255,12/255];
+function gleBuild(){const lanes=[],clips=[],CA=(UI.clipA??60)/100*dsBody(),DS3=dsAC3(),th=V.th,top=lfClipTop(th),BIG=1e6,dk=[8/255,9/255,12/255];
   for(let i=0;i<S.tracks.length;i++){const t=S.tracks[i];if(HIDT.has(t))continue;const y=TRY[i],tm=t.mute&&!t.solo,pm=PREVMAP&&(!PREVT||PREVT.has(t.id));
     lanes.push({y,h:th,color:gleCol(t.id===selT?TH.laneSel:(i%2?TH.lane1:TH.lane0))});
     for(const c of t.clips){if(BOOTF!=null&&hashU(c.id)>=BOOTF)continue;const mu=c.mute||tm,sel=c.id===selC||SELCS.has(c.id),col=mu?'#5b5f66':(TH.cmix?thMix(t.color):t.color),q=gleCol(col),x=pm?PREVMAP(c.start):c.start,a=mu?CA*.45:Math.min(1,CA+(sel?.12:0));
       /* body: the dark underlay and the colour on top of it, worked out as one rectangle */
       if(UI.lite)clips.push({x,y:y+2,w:c.len,h:th-5,color:q,alpha:a,titleH:0});
       else{const A=1-.7*(1-a),k=.3*(1-a);clips.push({x,y:y+2,w:c.len,h:th-5,color:[(dk[0]*k+q[0]*a)/A,(dk[1]*k+q[1]*a)/A,(dk[2]*k+q[2]*a)/A,1],alpha:A,titleH:0})}
-      if(DS3)clips.push({x,y:y+2,w:c.len,h:2,color:q,alpha:mu?.5:1,titleH:0});else if(top&&TH.hd!=='none')clips.push({x,y:y+2,w:c.len,h:14,color:gleCol(sel?shade(col,-.08):shade(col,TH.hdk??-.3)),alpha:mu?.5:.92,titleH:0})}}
+      if(DS3)clips.push({x,y:y+2,w:c.len,h:2,color:q,alpha:mu?.5:1,titleH:0});else if(top&&TH.hd!=='none')clips.push({x,y:y+2,w:c.len,h:top,color:gleCol(sel?shade(col,-.08):shade(col,TH.hdk??-.3)),alpha:mu?.5:.92,titleH:0})}}
   /* below the last track and after the end of the song the arrangement is darker */
   lanes.push({y:TOTH,h:BIG,color:[0,0,0,.25]});
   clips.push({x:Math.max(songEnd(),loopEnd()),y:-BIG,w:BIG,h:2*BIG,color:[0,0,0,1],alpha:.42,titleH:0});
@@ -21925,7 +22161,7 @@ const FATOM=(()=>{const TAU=Math.PI*2,CI=.42,SI=Math.sqrt(1-CI*CI),NB=6,PER=128,
     /* the nucleus: a small tight ball of fine dots, half warm (protons) and half pale (neutrons) */
     const N=[];for(let i=0;i<NUC;i++){const z=rnd()*2-1,f=rnd()*TAU,q=Math.sqrt(1-z*z),k=.92*Math.cbrt(rnd());N.push([q*Math.cos(f)*k,q*Math.sin(f)*k,z*k,i%2])}
     return{orb,P:new Float32Array(P),n:P.length/10,N,el:[[0,.4,1],[1,2.9,0],[2,5.1,0]],B:Array.from({length:NB*3},()=>[]),NB:[[],[],[],[]]}}
-  function paint(g,cx,cy,size,t,o){o=o||{};M=M||make();const R=size*.42,k=Math.max(.8,Math.min(1.7,size/116)),al=o.alpha==null?1:o.alpha,rn=R*RN;
+  function paint(g,cx,cy,size,t,o){o=o||{};M=M||make();const R=size*.42,k=o.k||Math.max(.8,Math.min(1.7,size/116)),al=o.alpha==null?1:o.alpha,rn=R*RN;
     /* the whole atom sways a few degrees so the depth can be seen; the mark stays recognisable */
     const ya=.15*Math.sin(t*TAU/26),xa=.075*Math.sin(t*TAU/19+1),ca=Math.cos(ya),sa=Math.sin(ya),cb=Math.cos(xa),sb=Math.sin(xa);
     let X=0,Y=0,Z=0;const rot=(x,y,z)=>{const x1=x*ca+z*sa,z1=-x*sa+z*ca;X=x1;Y=y*cb-z1*sb;Z=y*sb+z1*cb};
@@ -21952,7 +22188,7 @@ const FATOM=(()=>{const TAU=Math.PI*2,CI=.42,SI=Math.sqrt(1-CI*CI),NB=6,PER=128,
   function canvas(cv,size,t,o){o=o||{};let sc=o.scale;if(!(sc>0)){const cw=cv.clientWidth,z=cw?cv.getBoundingClientRect().width/cw:1;sc=Math.min(3,(window.devicePixelRatio||1)*(z>.3&&z<4?z:1))}
     const px=Math.max(1,Math.round(size*sc));if(cv.width!==px||cv.height!==px){cv.width=px;cv.height=px}const g=cv.getContext('2d');g.setTransform(px/size,0,0,px/size,0,0);g.clearRect(0,0,size,size);paint(g,size/2,size/2,size,t,o);return sc}
   return{paint,canvas,count:()=>{M=M||make();return M.n+3+M.N.length}}})();
-const AB1=(()=>{const TAU=Math.PI*2,D=Math.PI/180,ATOM=116,KINDS=['corner','sheet','orbit','arcs'];/* orbit, arcs: task SC-B */
+const AB1=(()=>{const TAU=Math.PI*2,D=Math.PI/180,ATOM=184,KINDS=['corner','sheet','orbit','arcs'];/* orbit, arcs: task SC-B */
   /* where the Earth sits in a 780 x 720 window (it follows the real window), its size, the lean of its axis on screen (roll), how far we look from above (elev), and the belt style */
   const KIND={corner:{R:140,elev:22,roll:26,lon:-20,b:'glow',pos:(w,h,k)=>[w-66*k,h-74*k]},sheet:{R:104,elev:9,roll:-12,lon:60,b:'fine',pos:(w,h)=>[-6,h*.425]}};
   /* the Earth as picked (S3, drafted): heavier outline, graticule every 15 degrees, coastlines, the night side shaded, axis ticks */
@@ -22052,7 +22288,7 @@ const AB1=(()=>{const TAU=Math.PI*2,D=Math.PI/180,ATOM=116,KINDS=['corner','shee
       +'<div class="abS">Digital audio workstation · Version '+VERSION+'</div><div class="abBy">Designed by<span>Ilja V. Jakovliev</span></div>'
       +'<div class="abI">'+info.map(([a,b])=>'<div><span>'+a+'</span><span class="v">'+esc(String(b))+'</span></div>').join('')+'</div><div class="abH">Under the hood</div>'
       +'<div class="abF">'+hl.map(([k,nm,d,v])=>'<div class="abT" title="'+esc(d)+'"><span class="n">'+esc(nm)+'</span><span class="v">'+esc(SHORT[k]||v)+'</span></div>').join('')+'</div>'
-      +'<div class="abB"><button type="button" id="abMore" aria-expanded="false" aria-controls="abAll" data-n="'+all+'">All '+all+' features</button><button type="button" id="abUpd" title="'+(window.audiolabDesktop?'Looks for a newer AudioLab, shows what is new and installs it inside the app':'Shows which version this is. The web version is always current.')+'">Check for updates</button></div>'
+      +'<div class="abB"><button type="button" id="abUpd" title="'+(window.audiolabDesktop?'Looks for a newer AudioLab, shows what is new and installs it inside the app':'Shows which version this is. The web version is always current.')+'">Check for updates</button></div>'
       +'<div class="abAll" id="abAll" hidden>'+[[0,3,5],[1,2,4]].map(col=>'<div class="abCol">'+col.map(i=>grp(AHF[i])).join('')+'</div>').join('')+'<div class="abNote">Measured in AudioLab\'s own tests on a test computer. Your computer may give other numbers. AI voices need the desktop app.</div></div>'
       +'<div class="abCr">© 2026 Ilja V. Jakovliev. All rights reserved.</div></div>'}
   /* measure the window and the text, size the picture's canvas (at most 2 canvas pixels per point), build the veil once as a small picture */
@@ -22065,7 +22301,7 @@ const AB1=(()=>{const TAU=Math.PI*2,D=Math.PI/180,ATOM=116,KINDS=['corner','shee
     for(let j=0;j<vh;j++)for(let i=0;i<vw;i++){const q=(j*vw+i)*4;dt[q]=5;dt[q+1]=8;dt[q+2]=14;dt[q+3]=255*.86*mask(M,i*4+2,j*4+2)}x.putImageData(im,0,0);M.veil=v;
     A.M=M;A.w=w;A.h=h;A.sc=sc;A.asc=Math.min(3,(window.devicePixelRatio||1)*zz);return true}
   function drawBg(ts){const A=S;if(!A.w&&!fit())return;const c=A.c;c.setTransform(A.sc,0,0,A.sc,0,0);scene(c,A.w,A.h,A.st?47:(ts-A.t0)/1000+A.off,A.k,A.M);n.bg++}
-  function drawAtom(ts){const A=S;if(!A.w)return;FATOM.canvas(A.at,ATOM,A.st?7.4:(ts-A.t0)/1000+A.off,{scale:A.asc});n.atom++}
+  function drawAtom(ts){const A=S;if(!A.w)return;FATOM.canvas(A.at,ATOM,A.st?7.4:(ts-A.t0)/1000+A.off,{scale:A.asc,k:1.12})/* live fix: bigger, with its lines and dots kept fine */;n.atom++}
   /* the picture at most 30 times a second, the atom at most 60; both from the one frame that the page asks for */
   function tick(ts){const A=S;if(!A||!A.on)return;A.raf=0;if(!A.el.isConnected||!SPL||SPL.el!==A.el){stop();return}if(A.st||A.hold)return;
     if(ts-A.lastB>=32){A.lastB=ts;drawBg(ts)}if(ts-A.lastA>=15){A.lastA=ts;drawAtom(ts)}A.raf=window.requestAnimationFrame(tick)}
@@ -22105,84 +22341,76 @@ const AB2D=(()=>{let D=null,U=null;const n={build:0,tree:0,decode:0};
     D=JSON.parse(t[0]);U={ic:blob(t[1]),dr:blob(t[2]),ui:blob(t[3])};return D}
   const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0)/4294967296};
   const unit=(v,u)=>'<b>'+v+'</b><u>'+u+'</u>';
+  /* live fix: the notes under a row without their pick rounds and codes */
+  const lfPl=t=>/\bRounds?\b|\b[A-Z]{1,3}\d\b/.test(t||'')?'':String(t||'');
   /* one section: a row per round, the label (round, date, count) then the tiles */
   function sect(key,title,S,dw,ui){let i=0,picks=0,fin=0,tot=0;const rows=S.rounds.map(([r,date,note,L,pline])=>{
       let big='',sm='';for(const it of L){const k=it[0],x=i%S.cols,y=Math.floor(i/S.cols);i++;tot++;
         const pk=dw||ui?it[3]:it[4],fi=dw&&!ui&&it[4],small=!dw&&!ui&&it[3];if(pk)picks++;if(fi)fin++;
         const uw=L.length>=6?94:L.length===5?116:146,uh=Math.round(uw*154/272),st=ui?'background-image:var(--ab2dUi);background-size:'+S.cols*uw+'px auto;background-position:'+(-x*uw)+'px '+(-y*uh)+'px;width:'+uw+'px;height:'+uh+'px':dw?'background-image:var(--ab2dDr);background-size:'+S.cols*88+'px auto;background-position:'+(-x*88)+'px '+(-y*45)+'px'
           :'background-image:var(--ab2dIc);background-size:'+S.cols*40+'px auto;background-position:'+(-x*40)+'px '+(-y*40)+'px';
-        const lab=ui?it[2]+(pk?', picked':''):it[1]+', '+it[2]+', round '+r+(pk?', picked':'')+(fi?', in the final set':'');
+        const lab=ui?it[2]+(pk?', picked':''):it[1]+', '+it[2]+(pk?', picked':'')+(fi?', in the final set':'');
         const h0='<i class="ab2dT'+(ui?' ui':dw?' dw':'')+(small?' sm':'')+(fi?' fin':'')+'" data-k="'+k+'"'+(pk?' data-pk="1"':'')+' role="img" aria-label="'+esc(lab)+'" title="'+esc(lab)+'" style="'+st+'"></i>',h=ui?'<figure class="ab2dF">'+h0+'<figcaption>'+esc(it[1])+'</figcaption></figure>':h0;
         if(small)sm+=h;else big+=h}
-      return'<div class="ab2dR"><div class="ab2dL" title="'+esc(note)+'">'+(ui?'<b>'+esc(r)+'</b>':unit(r,'round'))+'<br>'+esc(date)+'<br>'+unit(L.length,ui?'views':dw?'drawings':'designs')+'</div><div class="ab2dG">'+big+(sm?'<span class="ab2dSep" aria-hidden="true"></span>'+sm:'')+(pline?'<div class="ab2dPl">'+esc(pline)+'</div>':'')+'</div></div>'}).join('');
-    const sum=unit(S.rounds.length,'rounds')+' · '+unit(tot,ui?'views':dw?'drawings':'designs')+' · '+unit(picks,'picks')+(dw&&!ui?' · '+unit(fin,'in the final set'):'');
-    return{html:'<section class="ab2dS" id="'+key+'" aria-label="'+esc(title)+'"><div class="ab2dSt2"><span>'+esc(title)+'</span><span>'+sum+'</span></div><div class="ab2dSh">'+rows+'<svg class="ab2dSv" aria-hidden="true"></svg></div></section>',tot,picks,fin}}
+      return'<div class="ab2dR'+(ui?' ui':'')+'">'+(ui?'<div class="ab2dL"><b>'+esc(r)+'</b></div>':'')+'<div class="ab2dG">'+big+(sm?'<span class="ab2dSep" aria-hidden="true"></span>'+sm:'')+(lfPl(pline)?'<div class="ab2dPl">'+esc(lfPl(pline))+'</div>':'')+'</div></div>'}).join('');
+    return{html:'<section class="ab2dS" id="'+key+'" aria-label="'+esc(title)+'"><div class="ab2dSt2"><span>'+esc(title)+'</span></div><div class="ab2dSh">'+rows+'<svg class="ab2dSv" aria-hidden="true"></svg></div></section>',tot,picks,fin}}
   function build(P){const d=data();if(!d){P.innerHTML='<div class="ab2dNo">The design pictures are not in this build.</div>';return}n.build++;
     P.style.setProperty('--ab2dIc','url('+U.ic+')');P.style.setProperty('--ab2dDr','url('+U.dr+')');P.style.setProperty('--ab2dUi','url('+U.ui+')');
-    const a=sect('ab2dIcons','App icon',d.ic,false),b=sect('ab2dDraws','Splash and start screen drawings',d.dr,true),c=sect('ab2dUi','Interface and splash, build by build',d.ui,true,true),lt=light();
-    const pen='<svg width="18" height="12"><ellipse cx="9" cy="6" rx="7.5" ry="4.6" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
-    P.innerHTML='<div class="ab2dTop"><span class="ab2dH">Design</span><span class="ab2dSt">'+unit(d.ic.rounds.length+d.dr.rounds.length+d.ui.rounds.length,'rounds')+' · '+unit(a.tot+b.tot+c.tot,'designs and views')+' · '+unit(a.picks+b.picks+c.picks,'picks')+' · 27 to 28 Nov 2026</span>'
-      +'<span class="ab2dSw" role="group" aria-label="Page colour"><button type="button" id="ab2dDark" aria-pressed="'+!lt+'">Dark</button><button type="button" id="ab2dLight" aria-pressed="'+lt+'">Light</button></span></div>'
-      +'<div class="ab2dKey"><span style="color:var(--dam)">'+pen+'<span style="color:var(--ddim)">picked</span></span><span><svg width="22" height="12"><path d="M1 6h20" style="stroke:var(--dam);stroke-width:1.6px"/></svg>picked lineage</span><span><svg width="22" height="12"><path d="M1 6h20" style="stroke:var(--damf);stroke-width:1.2px;stroke-dasharray:1 3.2;stroke-linecap:round"/></svg>side branch</span><span><svg width="22" height="12"><path d="M1 9h20" style="stroke:var(--dam);stroke-width:2px"/></svg>final set</span><span>after the bar: small icons</span></div>'
-      +a.html+b.html+c.html+'<div class="ab2dNo">Every design as it was shown on its round\'s pick page. Hover a picture for its name. Interface: real builds from the version tags, and the screenshots each pick page started from, next to today.</div>';
-    P.classList.toggle('lt',lt)}
-  function light(){try{return localStorage.getItem('audiolab-about-design')==='light'}catch(e){return false}}
-  /* the pencil: a loop that overshoots where it closes, and a second faint pass beside it */
-  function loop(cx,cy,rx,ry,k){const h=hash(k),a0=h*6.283,N=30,sw=6.283+.55,P=[];for(let j=0;j<=N;j++){const t=a0+sw*j/N,w=1+.05*Math.sin(3*t+h*9)+.03*Math.sin(5*t+h*4)+.04*(j/N);P.push((cx+Math.cos(t)*rx*w).toFixed(1)+' '+(cy+Math.sin(t)*ry*w).toFixed(1))}return'M'+P.join('L')}
+    const a=sect('ab2dIcons','App icon',d.ic,false),b=sect('ab2dDraws','Splash and start screen drawings',d.dr,true),c=sect('ab2dUi','Interface and splash, build by build',d.ui,true,true);
+    const ln=(css,h)=>'<svg width="22" height="12"><path d="M1 '+(h||6.5)+'h20" style="fill:none;'+css+'"/></svg>';
+    P.innerHTML='<div class="ab2dTop"><span class="ab2dH">Design</span></div>'
+      +'<div class="ab2dKey"><span><svg width="20" height="14"><path d="M2 5V2h3M15 2h3v3M18 9v3h-3M5 12H2V9" style="fill:none;stroke:var(--dmark);stroke-width:1px"/></svg>picked</span><span>'+ln('stroke:var(--dmark);stroke-width:1px')+'picked lineage</span><span>'+ln('stroke:var(--dside);stroke-width:1px;stroke-dasharray:2 3')+'side branch</span><span>'+ln('stroke:var(--dmark);stroke-width:1px',10.5)+'final set</span></div>'
+      +a.html+b.html+c.html}
+  /* live fix: drawn like a diagram, not by hand: corner marks round a picked picture, square-cornered hairlines with a small node at each end */
   function tree(sh,T){const sv=sh.querySelector('.ab2dSv');if(!sv)return;n.tree++;const W=sh.clientWidth,H=sh.clientHeight;sv.setAttribute('width',W);sv.setAttribute('height',H);sv.setAttribute('viewBox','0 0 '+W+' '+H);
     const at={};for(const el of sh.querySelectorAll('.ab2dT')){let x=el.offsetLeft,y=el.offsetTop;for(let p=el.offsetParent;p&&p!==sh;p=p.offsetParent){x+=p.offsetLeft;y+=p.offsetTop}
-      at[el.dataset.k]={x:x+el.offsetWidth/2,y:y+el.offsetHeight/2,rx:el.offsetWidth/2+4,ry:el.offsetHeight/2+4,pk:!!el.dataset.pk}}
-    let s='';const stroke=(d,c,w,o,extra)=>'<path d="'+d+'" style="fill:none;stroke:'+c+';stroke-width:'+w+'px;stroke-linecap:round;stroke-linejoin:round;opacity:'+o+'"'+(extra||'')+'/>';
-    /* the lines first: from the edge of the parent's circle to the edge of the child's, a soft S between rows */
+      at[el.dataset.k]={x:x+el.offsetWidth/2,y:y+el.offsetHeight/2,rx:el.offsetWidth/2+3,ry:el.offsetHeight/2+3,pk:!!el.dataset.pk}}
+    const q2=v=>Math.round(v)+.5;let s='';const path=(d,c,extra)=>'<path d="'+d+'" style="fill:none;stroke:'+c+';stroke-width:1px"'+(extra||'')+' shape-rendering="crispEdges"/>',node=(x,y,c)=>'<circle cx="'+x+'" cy="'+y+'" r="1.6" style="fill:'+c+'"/>';
     for(const[a,b,m]of T){const p=at[a],q=at[b];if(!p||!q)continue;let x1,y1,x2,y2,d;
-      if(Math.abs(q.y-p.y)<8){const sg=q.x>p.x?1:-1;x1=p.x+sg*p.rx;x2=q.x-sg*q.rx;y1=p.y;y2=q.y;d='M'+x1+' '+y1+'C'+(x1+x2)/2+' '+(y1-10)+' '+(x1+x2)/2+' '+(y2-10)+' '+x2+' '+y2}
-      else{const sg=q.y>p.y?1:-1;x1=p.x;y1=p.y+sg*p.ry;x2=q.x;y2=q.y-sg*q.ry;const dy=(y2-y1)*.55;d='M'+x1+' '+y1+'C'+x1+' '+(y1+dy)+' '+x2+' '+(y2-dy)+' '+x2+' '+y2}
-      s+=m?stroke(d,'var(--dam)',1.7,.92)+stroke(d,'var(--dam)',.7,.4,' transform="translate(.8 .5)"'):stroke(d,'var(--damf)',1.1,1,' stroke-dasharray="1 3.2"')}
-    for(const k in at){const c=at[k];if(!c.pk)continue;const d=loop(c.x,c.y,c.rx,c.ry,k);s+=stroke(d,'var(--dam)',1.5,.95)+stroke(d,'var(--dam)',.6,.45,' transform="translate(.7 -.6)"')}
+      if(Math.abs(q.y-p.y)<8){const sg=q.x>p.x?1:-1;x1=q2(p.x+sg*p.rx);x2=q2(q.x-sg*q.rx);y1=y2=q2(p.y);d='M'+x1+' '+y1+'H'+x2}
+      else{const sg=q.y>p.y?1:-1;x1=q2(p.x);y1=q2(p.y+sg*p.ry);x2=q2(q.x);y2=q2(q.y-sg*q.ry);const ym=q2(y2-sg*5);d='M'+x1+' '+y1+'V'+ym+'H'+x2+'V'+y2}
+      const c=m?'var(--dmark)':'var(--dside)';s+=path(d,c,m?'':' stroke-dasharray="2 3"')+node(x1,y1,c)+node(x2,y2,c)}
+    for(const k in at){const c=at[k];if(!c.pk)continue;const l=q2(c.x-c.rx),r=q2(c.x+c.rx),t=q2(c.y-c.ry),u=q2(c.y+c.ry),e=Math.min(7,c.rx/2);
+      s+=path('M'+l+' '+(t+e)+'V'+t+'H'+(l+e)+'M'+(r-e)+' '+t+'H'+r+'V'+(t+e)+'M'+r+' '+(u-e)+'V'+u+'H'+(r-e)+'M'+(l+e)+' '+u+'H'+l+'V'+(u-e),'var(--dmark)')}
     sv.innerHTML=s}
-  /* ---- AB2c: the Sound engine tab. Plain words, one or two sentences a card. The tag "AudioLab Pro Technology" (small grey, atom mark; never the word "original")
-     only where docs/research-features-new.md (prior art lines, 27 Nov), docs/research-mixing.md (X7, 28 Nov) found nothing like it in another DAW. "Not found" is what the research says, not a promise. */
-  const TAGTIP='In our research (27 and 28 November 2026) no other DAW has this. "Not found" means our searches did not turn it up.';
+
+  /* ---- AB2c: the Sound engine tab. A few words a card. live fix: the features found in no other DAW (research of 27 and 28 November 2026,
+     docs/research-features-new.md and docs/research-mixing.md) sit among the others and carry the AudioLab Pro wordmark */
+  const TAGTIP='In our research no other DAW has this. That is what our searches say, not a promise.';
   const ENG=[
-   ['AudioLab Pro Technology','#ffb547',[
-    ['Dual Path Latency','Other DAWs switch slow effects off while you play, to keep the delay short. Dual Path Latency keeps them: the fast part sounds at once, the slow part joins a moment later, in sync, and playback and export use the exact version. Off by default, in Settings. Coming with the next mixing release. Designed by Ilja V. Jakovliev.',1],
-    ['Frequency map','One picture of the whole song. Every pixel is coloured by the track that owns that pitch at that moment, so you can see who fills the low end.',1],
-    ['Why is this clipping?','Click a clip light. It names the tracks that pushed the sound over 0 dB at that moment, and by how much, and offers fixes.',1],
-    ['Masking cables','Tracks that fight over the same frequencies are joined by cables in the mixer, with the band named and a one-click fix.',1],
-    ['Level journey','Follow one channel through every device to its fader: the level going in and out of each step, with the biggest jumps marked.',1],
-    ['Mono-loss map','For each track and each band, how much level disappears when the mix is folded to mono, and which tracks cancel each other.',1],
-    ['Kick and bass lab','Kick and bass on one ruler with the song’s key: the kick’s falling pitch, the note it lands on and the beat between the two.',1],
-    ['Energy arc','A thin curve under the arrangement shows loudness, how many tracks play and brightness. Draw the arc you want and see which bars fall short.',1]]],
    ['How it is built','#4cc9f0',[
-    ['Worklet engine','Each instrument and effect is a small program (an audio worklet) on the audio thread, away from the screen, so drawing never stalls the sound.'],
-    ['Native engine coming','The same devices are being rewritten in C++ for the Mac and Windows apps, for more headroom. Work in progress.'],
-    ['Pooled voices','Every track keeps ready voices and reuses them note after note, as hardware synths do, so nothing is built while you play.','32 voices a track'],
-    ['Sample-exact timing','Physics and particle devices step in 64-sample pieces counted from the song start, so a note sounds the same wherever the audio blocks fall.','Note moved 293 samples: difference 0'],
-    ['Look-ahead clock','Notes are planned a little ahead on a clock in its own thread, which keeps ticking when the window is in the background.','Tick every 20 ms']]],
+    ['Worklet engine','Sound runs apart from the screen'],
+    ['Dual Path Latency','Slow effects stay on while you play (coming soon)',1],
+    ['Native engine coming','A C++ engine, in progress'],
+    ['Pooled voices','Voices are ready before you play',0,'32 voices a track'],
+    ['Sample-exact timing','Notes land on the exact sample',0,'Note moved 293 samples: difference 0'],
+    ['Look-ahead clock','Keeps time in the background',0,'Tick every 20 ms']]],
    ['Sound quality','#3ecf8e',[
-    ['Hi-Fi switch','One switch per device, or for the whole project: oversampling, band-limited oscillators and finer filters for cleaner sound. Off is lighter, for slow computers.'],
-    ['Resample once','Sample-rate conversion uses a windowed-sinc filter and happens once, not again at every step.'],
-    ['Clean pitched samples','With Hi-Fi on, a Sampler note away from the sample’s own pitch plays a windowed-sinc copy, so high notes keep their top end.','+7 semitones: images −22 dB to −123 dB'],
-    ['Safe export','Export can add a safety limiter that watches true peaks (the ones between samples), a short report and dither.'],
-    ['Clean sub bass','Sub builds its wave from exact overtones, so nothing folds back as noise.','Up to 96 overtones, 168.9 dB clean']]],
+    ['Hi-Fi switch','Cleaner sound with one switch'],
+    ['Why is this clipping?','Names the tracks behind a clip',1],
+    ['Resample once','Sample rates are converted only once'],
+    ['Clean pitched samples','High notes keep their top end',0,'+7 semitones: images −22 dB to −123 dB'],
+    ['Mono-loss map','What gets lost in mono',1],
+    ['Safe export','Limiter, report and dither'],
+    ['Clean sub bass','Bass with no added noise',0,'Up to 96 overtones, 168.9 dB clean']]],
    ['Timing and mixing','#f5c84c',[
-    ['Delay compensation','Devices that need time to work delay their track; every track is lined up with the slowest, live and in exports.'],
-    ['Bit-identical renders','Render a song twice and you get the same file, to the last bit. Every release is checked against the one before.','Same checksums each release'],
-    ['Sleeping tracks','Tracks whose sound has died away stop computing and wake at once on a key, a pad or Play.','22 % of a core down to 3 %'],
-    ['Background freeze','Tracks you are not changing play from a recording made in the background and go live the moment you touch them.','59 % to 7 % of the audio thread'],
-    ['Sidechain Ducker','Ducks a track on every hit of another track at audio rate, also in exports.'],
-    ['Broadcast loudness','Meter reads LUFS, loudness range and true peak to ITU-R BS.1770-5 and EBU R128.','All 44 accuracy checks pass']]],
+    ['Frequency map','Which track owns each pitch',1],
+    ['Delay compensation','Every track stays in time'],
+    ['Masking cables','Shows tracks fighting for the same frequencies',1],
+    ['Bit-identical renders','Same song, same file',0,'Same checksums each release'],
+    ['Level journey','A channel’s level, step by step',1],
+    ['Sleeping tracks','Silent tracks stop using power',0,'22 % of a core down to 3 %'],
+    ['Kick and bass lab','Kick and bass against the song’s key',1],
+    ['Background freeze','Untouched tracks play from a recording',0,'59 % to 7 % of the audio thread'],
+    ['Energy arc','The song’s energy, bar by bar',1],
+    ['Sidechain Ducker','Ducks on every hit'],
+    ['Broadcast loudness','Meters to broadcast standards',0,'All 44 accuracy checks pass']]],
    ['On your own computer','#b583ff',[
-    ['Neural stem splitter','Splits a finished song into vocals, drums, bass and other parts on your own machine, with the HTDemucs v4 network by Meta. Works offline after one download.']]]];
-  const ATOM='<svg class="ab2eAt" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.1" aria-hidden="true"><ellipse cx="8" cy="8" rx="7" ry="2.8"/><ellipse cx="8" cy="8" rx="7" ry="2.8" transform="rotate(60 8 8)"/><ellipse cx="8" cy="8" rx="7" ry="2.8" transform="rotate(120 8 8)"/><circle cx="8" cy="8" r="1.3" fill="currentColor" stroke="none"/></svg>';
-  function buildE(P){const lt=light();let tot=0,tag=0;
-    const grp=ENG.map(([g,c,L],gi)=>{const head=gi===0?'<p class="ab2eNt">In our research, no other DAW has these. They carry the tag. “Not found” is what our searches say, not a promise: if you know of one, tell us.</p>':'';
-      return'<section class="ab2eG" style="--c:'+c+'" aria-label="'+esc(g)+'"><h3><span class="ab2eD"></span>'+esc(g)+unit(L.length,'')+'</h3>'+head+'<div class="ab2eC">'+L.map(([n,t,x,y])=>{tot++;const tg=x===1&&gi===0;if(tg)tag++;const num=!tg&&x?x:y;
-        return'<article class="ab2eK"><div class="ab2eN">'+esc(n)+(tg?'<span class="ab2eTag" title="'+esc(TAGTIP)+'">'+ATOM+'AudioLab Pro Technology</span>':'')+'</div><div class="ab2eS">'+esc(t)+'</div>'+(num?'<div class="ab2eV">'+esc(num)+'</div>':'')+'</article>'}).join('')+'</div></section>'}).join('');
-    P.innerHTML='<div class="ab2dTop"><span class="ab2dH">Sound engine</span><span class="ab2dSt">'+unit(tot,'features')+' · '+unit(tag,'AudioLab Pro Technology')+'</span>'
-      +'<span class="ab2dSw" role="group" aria-label="Page colour"><button type="button" id="ab2eDark" aria-pressed="'+!lt+'">Dark</button><button type="button" id="ab2eLight" aria-pressed="'+lt+'">Light</button></span></div>'
-      +'<p class="ab2eIn">AudioLab Pro makes its own sound. Every instrument and effect is a small program that runs on the audio thread, away from the screen, so drawing never stalls the sound. The pages below say, in plain words, what the main parts do and which ones we built ourselves. Numbers are measured in our own tests.</p>'+grp;
-    P.classList.toggle('lt',lt)}
+    ['Neural stem splitter','Splits a song into parts, offline']]]];
+  const WM='<span class="wm"><span class="wmA">Audio</span><span class="wmL">Lab</span><span class="wmP">PRO</span></span>';
+  function buildE(P){const grp=ENG.map(([g,c,L])=>'<section class="ab2eG" style="--c:'+c+'" aria-label="'+esc(g)+'"><h3><span class="ab2eD"></span>'+esc(g)+'</h3><div class="ab2eC">'+L.map(([n,t,own,num])=>
+      '<article class="ab2eK"><div class="ab2eN">'+esc(n)+(own?'<span class="ab2eTag" title="'+esc(TAGTIP)+'" aria-label="AudioLab Pro">'+WM+'</span>':'')+'</div><div class="ab2eS">'+esc(t)+'</div>'+(num?'<div class="ab2eV">'+esc(num)+'</div>':'')+'</article>').join('')+'</div></section>').join('');
+    P.innerHTML='<div class="ab2dTop"><span class="ab2dH">Sound engine</span></div>'+grp}
   /* the tab row: made with the window (three buttons); each page only on its first click */
   function mount(el){if(!el||el.querySelector('.ab2dTabs'))return;const tabs=document.createElement('div');tabs.className='ab2dTabs';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','About pages');
     tabs.innerHTML='<button type="button" role="tab" id="ab2dTabA" aria-selected="true" aria-controls="ab2dP" title="Version, the engine and every feature">About</button><button type="button" role="tab" id="ab2dTabD" aria-selected="false" aria-controls="ab2dP" title="Every app icon, splash and start screen design, round by round, with the picks">Design</button><button type="button" role="tab" id="ab2dTabE" aria-selected="false" aria-controls="ab2eP" title="How the sound engine is built and the main features, in plain words">Sound engine</button>';
@@ -22196,10 +22424,6 @@ const AB2D=(()=>{let D=null,U=null;const n={build:0,tree:0,decode:0};
       if(d&&D){if(!st.ro&&window.ResizeObserver){st.ro=new ResizeObserver(soon);st.ro.observe(P)}soon()}};
     const IDX={ab2dTabA:0,ab2dTabD:1,ab2dTabE:2};tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id in IDX)show(IDX[b.id])});
     tabs.addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();const cur=[...tabs.children].findIndex(b=>b.getAttribute('aria-selected')==='true'),nx=Math.max(0,Math.min(2,cur+(e.key==='ArrowRight'?1:-1)));show(nx);tabs.children[nx].focus()});
-    P.addEventListener('click',e=>{const b=e.target.closest('#ab2dDark,#ab2dLight');if(!b)return;const lt=b.id==='ab2dLight';P.classList.toggle('lt',lt);
-      P.querySelector('#ab2dDark').setAttribute('aria-pressed',String(!lt));P.querySelector('#ab2dLight').setAttribute('aria-pressed',String(lt));try{localStorage.setItem('audiolab-about-design',lt?'light':'dark')}catch(e){}});
-    E.addEventListener('click',e=>{const b=e.target.closest('#ab2eDark,#ab2eLight');if(!b)return;const lt=b.id==='ab2eLight';E.classList.toggle('lt',lt);
-      E.querySelector('#ab2eDark').setAttribute('aria-pressed',String(!lt));E.querySelector('#ab2eLight').setAttribute('aria-pressed',String(lt));try{localStorage.setItem('audiolab-about-design',lt?'light':'dark')}catch(e){}});
     /* closing: the observer goes with the window */
     const mo=new MutationObserver(()=>{if(!el.isConnected){if(st.ro)st.ro.disconnect();if(st.raf)cancelAnimationFrame(st.raf);mo.disconnect();if(S===st)S=null}});mo.observe(document.body,{childList:true});
     S=st}
@@ -22401,13 +22625,13 @@ const AB2=(()=>{const LAST='audiolab-menu-last',TEST='audiolab-menu-test',
       ty:(()=>{const b=el.querySelector('b');return b?b.offsetTop:h*.75})()};
     /* no text in the drawings: the labels that ride on the bodies would be 2 to 3 points high here */
     G.g.fillText=function(){};dirty=false;return true}
-  function paintBg(t,li){const{g,w,h,sc,ax,ay,ty}=G,k=S.k,f=FIT[k],al=f.a*(li?.72:1);g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,G.bg.width,G.bg.height);g.globalAlpha=al;
+  function paintBg(t,li){const{g,w,h,sc,ax,ay,ty}=G,k=S.k,f=FIT[k],al=Math.min(1,f.a*1.25)*(li?.72:1);g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,G.bg.width,G.bg.height);g.globalAlpha=al;
     if(k==='spec'){const bh=Math.max(60,Math.round(SPLBG.BW*h/w));SPLBG.FN.spec(shim(bh),w,h,t,S.P,S.d);if(S.d.b){g.imageSmoothingEnabled=true;g.setTransform(sc,0,0,sc,0,0);g.drawImage(S.d.b,0,0,w,ty*1.02);/* the top rows (the hats) fade into the card, so nothing sits on its edge */g.globalAlpha=1;g.globalCompositeOperation='destination-out';const tg=g.createLinearGradient(0,0,0,ty*.32);tg.addColorStop(0,'rgba(0,0,0,.85)');tg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=tg;g.fillRect(0,0,w,ty*.32);g.globalCompositeOperation='source-over'}}
     else{const s=f.s,vw=w*f.z/s,vh=vw*.74;g.setTransform(sc*s,0,0,sc*s,sc*(ax-s*vw/2),sc*(ay-s*vh*(k==='harm'?.34:.345)));g.lineWidth=1;SPLBG.FN[k](g,vw,vh,t,S.P,S.d)}
     /* the drawing fades out above the name, so the name and the version stay clear */
     g.globalAlpha=1;g.setTransform(sc,0,0,sc,0,0);g.globalCompositeOperation='destination-out';const y0=Math.max(ay,ty-h*.2),lg=g.createLinearGradient(0,y0,0,ty+2);lg.addColorStop(0,'rgba(0,0,0,0)');lg.addColorStop(1,'rgba(0,0,0,1)');g.fillStyle=lg;g.fillRect(0,y0,w,h-y0);
     g.globalCompositeOperation='source-over';n.bg++}
-  function drawAtom2(t){const{at,as}=G;if(!at||as<8)return;FATOM.canvas(at,as,t,{scale:G.sc});n.atom++}
+  function drawAtom2(t){return;/* live fix: the drawing stands where the atom was */const{at,as}=G;if(!at||as<8)return;FATOM.canvas(at,as,t,{scale:G.sc});n.atom++}
   /* one step, called from the Settings frame loop: at most 30 pictures a second.
      Light level: the drawing is one still picture at lower strength, the atom keeps moving (as the logos have since task AO) at 15 pictures a second.
      Reduce motion: both still. A still picture is drawn again only when the size, the drawing or the level changes. */
@@ -24177,7 +24401,7 @@ function lkMake(){return{
      faint quarter lines across each lane (graph paper). All W1 hairlines: one device pixel. kd evens the weight between 1x, 1.75x and 2x. */
   gr:{phrase:.30,bar:.16,beat:.08,six:.04,row:.028},
   /* the piano roll's three levels (bar, beat, sixteenth) and its octave line */
-  pr:{bar:.24,beat:.13,six:.065,oct:.16},
+  pr:{bar:.18,beat:.095,six:.048,oct:.12},
   /* display grids (devices, meters' scales, science drawings): three levels, as INS names them */
   gMaj:'rgba(255,255,255,.13)',gMid:'rgba(255,255,255,.05)',gMin:'rgba(136,136,136,.07)',
   /* line weights in CSS px as INS reads them; a hairline is never thinner than one device pixel (LOOK.hair) */
@@ -24413,13 +24637,13 @@ const ST6={
    the clip opacity setting (0.42: the default 36 % gives the pick page's 15 % body). */
 function dsAC3(){try{return thGet().id==='audiolab'}catch(e){return true}}
 function dsBody(){return dsAC3()?.42:1}
-function dsClipName(g,c,G,col,mu,lx){const ln=shade(col,.45),label=(mu?'muted · ':'')+c.name,by=G.y+12,F1='600 11px Inter,system-ui,sans-serif',F2='500 9px Inter,system-ui,sans-serif';
+function dsClipName(g,c,G,col,mu,lx){const ln=shade(col,.45),label=(mu?'muted · ':'')+c.name,fs=lfTopFont(G.top),by=G.y+G.top/2+fs*.36+.5,F1='600 '+fs.toFixed(1)+'px Inter,system-ui,sans-serif',F2='500 '+Math.max(7,fs*.82).toFixed(1)+'px Inter,system-ui,sans-serif';
   g.font=F1;g.fillStyle=ln;g.fillText(label,lx,by);const tw=g.measureText(label).width,vw=G.x+G.w-lx;
   const meta=c.notes?`${c.notes.length} notes · ${Math.round(c.len/4)} bars`:`${Math.round(c.len/4*10)/10} bars`;g.font=F2;const mw=g.measureText(meta).width,room=vw>tw+mw+30;
   g.globalAlpha=.6;if(room)g.fillText(meta,G.x+G.w-mw-7,by-.5);
-  if(c.notes&&vw>tw+30){const ix=G.x+G.w-(room?mw+20:12);for(let k=0;k<3;k++)g.fillRect(ix+k*3,G.y+5+(k%2)*3,2,5-(k%2)*3)}g.globalAlpha=1}
+  if(c.notes&&vw>tw+30){const ix=G.x+G.w-(room?mw+20:12);for(let k=0;k<3;k++)g.fillRect(ix+k*3,G.y+G.top/2-2+(k%2)*2,2,5-(k%2)*3)}g.globalAlpha=1}
 function dsClipEdge(g,G,col,mu){const d=(window.devicePixelRatio||1)*ZOOM,hp=1/d,e2=Math.max(1,Math.round(2*d))/d;g.fillStyle=col;
-  g.globalAlpha=mu?.3:.5;g.fillRect(G.x,G.y,hp,G.h);g.globalAlpha=mu?.5:1;g.fillRect(G.x,G.y,G.w,e2);g.globalAlpha=1}
+  g.globalAlpha=mu?.3:.5;g.fillRect(G.x,G.y,hp,G.h);const f=lfFar();if(f>0){g.globalAlpha=(mu?.5:1)*f;g.fillRect(G.x,G.y,G.w,e2)}g.globalAlpha=1}
 /* task DS-A4 (lane A, design round 2, AW3): audio clips in three bands, lows, mids and highs (peak of each band per bin).
    dsBands(view) gives the analysis of the buffer behind a clip, or null while it is being worked out (once per buffer, in
    slices of about 6 ms, never inside a drawing); dsWaveDraw draws it into the clip's cached picture. */
@@ -24442,9 +24666,10 @@ function dsBandJob(buf,N,e){const nc=Math.min(2,buf.numberOfChannels),ch=[];for(
     e.ch=out;e.mono=nc===1?out[0]:out[0].map((v,i)=>Math.max(v,out[1][i]));e.ms=performance.now()-e.t0;e.ok=true;try{CLC.clear()}catch(_){}dirty=true};
   setTimeout(run,0)}
 function dsBandCols(g,c,full,A,x,y,w,h,ga,xmax){const N=A.length/3,mid=y+h/2,i0=Math.max(0,Math.floor(-x)),i1=Math.min(Math.ceil(w),Math.ceil(xmax-x));if(i1<=i0)return;
-  for(let b=0;b<3;b++){g.fillStyle=DSW_COL[b];
-    for(let i=i0;i<i1;i++){const t0=(c.off+i/w*c.len)/full*N,t1=(c.off+(i+1)/w*c.len)/full*N;let k=Math.max(0,Math.floor(t0));const ke=Math.min(N,Math.max(k+1,Math.ceil(t1)));if(k>=N)break;
-      let v=0;for(;k<ke;k++){const q=A[3*k+b];if(q>v)v=q}const a=Math.min(1,v*ga);if(a>.002)g.fillRect(x+i,mid-a*h/2,1,Math.max(.5,a*h))}}}
+  for(let b=0;b<3;b++){g.fillStyle=DSW_COL[b];const at=q=>A[3*Math.min(N-1,Math.max(0,q))+b];
+    lfEnv(g,x,i0,i1,(u0,u1)=>{const t0=(c.off+u0/w*c.len)/full*N,t1=(c.off+u1/w*c.len)/full*N;if(t0>=N)return null;let v=0;
+      if(t1-t0<1){const t=(t0+t1)/2-.5,q=Math.floor(t),f=t-q;v=at(q)+(at(q+1)-at(q))*f}else for(let q=Math.max(0,Math.floor(t0)),e=Math.min(N,Math.ceil(t1));q<e;q++){const z=A[3*q+b];if(z>v)v=z}
+      const a=Math.min(1,v*ga);return[mid-a*h/2,mid+a*h/2]})}}
 function dsWaveDraw(g,c,G,w,col){const V0=srcView(c);if(!V0)return false;const D=dsBands(V0);if(!D)return false;
   const st=D.ch.length===2&&G.bh>=30,ga=Math.pow(10,(c.gain||0)/20),d=(window.devicePixelRatio||1)*ZOOM;g.fillStyle='rgba(255,255,255,.14)';
   if(st){const hh=(G.bh-4)/2;g.fillRect(G.x,Math.round((G.by+1+hh/2)*d)/d,G.w,1/d);g.fillRect(G.x,Math.round((G.by+1+hh*1.5)*d)/d,G.w,1/d);
@@ -24788,11 +25013,10 @@ function ineBW(F,D,n,ic,lv){const up=D[ic]>lv;let a=-1,b=-1;
   return a>0&&b>0?{f1:a,f2:b,oct:Math.log2(b/a)}:null}
 /* an amber caliper from x1 to x2 at y with its label above (up) or below */
 function ineCaliper(g,x1,x2,y,s,up,lo,hi){const L=INS.look(),yy=INS.px(g,Math.max(lo,Math.min(hi,y)));
-  /* live fix: a quiet grey line instead of amber, and a readable label on a dark plate */
-  g.strokeStyle='rgba(196,202,214,.6)';g.lineWidth=INS.hair(g,1);g.beginPath();g.moveTo(x1,yy-3);g.lineTo(x1,yy+3);g.moveTo(x2,yy-3);g.lineTo(x2,yy+3);g.moveTo(x1,yy);g.lineTo(x2,yy);g.stroke();
-  g.font='500 9.5px '+L.mono;g.textAlign='center';g.textBaseline='middle';const xm=(x1+x2)/2,tw=g.measureText(s).width;if(tw<Math.max(40,x2-x1+60)){const ty=up?yy-11:yy+11;
-    g.fillStyle='rgba(8,9,12,.88)';g.beginPath();if(g.roundRect)g.roundRect(xm-tw/2-5,ty-7.5,tw+10,15,4);else g.rect(xm-tw/2-5,ty-7.5,tw+10,15);g.fill();g.fillStyle='#d3d7e0';g.fillText(s,xm,ty+.5)}
-  g.textAlign='left';g.textBaseline='alphabetic'}
+  /* live fix: a clear hairline, with the number in a small box of its own */
+  g.save();g.setLineDash([]);g.strokeStyle='rgba(226,230,240,.88)';g.lineWidth=INS.hair(g,1);g.beginPath();g.moveTo(x1,yy-3.5);g.lineTo(x1,yy+3.5);g.moveTo(x2,yy-3.5);g.lineTo(x2,yy+3.5);g.moveTo(x1,yy);g.lineTo(x2,yy);g.stroke();
+  g.font='500 8.5px '+L.mono;g.textAlign='center';g.textBaseline='middle';const xm=(x1+x2)/2,tw=g.measureText(s).width;if(tw<Math.max(40,x2-x1+60)){const bw=tw+9,bh=13,by=up?yy-bh-3:yy+3.5;g.fillStyle='rgba(9,10,14,.94)';rr(g,xm-bw/2,by,bw,bh,3.5);g.fill();g.strokeStyle='rgba(226,230,240,.38)';g.stroke();g.fillStyle='#eef0f5';g.fillText(s,xm,by+bh/2+.5)}
+  g.restore()}
 /* corner marks along the bottom: an amber tick at each frequency, its value above it where there is room */
 function ineCorners(g,list,yb){if(!list.length)return;const L=INS.look();list.sort((a,b)=>a[0]-b[0]);g.strokeStyle=L.unit;g.lineWidth=INS.hair(g,1);g.beginPath();for(const[x] of list){const xx=INS.px(g,x);g.moveTo(xx,yb);g.lineTo(xx,yb-8)}g.stroke();
   g.font='7.5px '+L.mono;g.textBaseline='bottom';g.textAlign='center';g.fillStyle=L.unit;let last=-1e9;for(const[x,s] of list){const tw=g.measureText(s).width;if(x-tw/2<last+4)continue;g.fillText(s,x,yb-10);last=x+tw/2}g.textAlign='left';g.textBaseline='alphabetic'}
@@ -24805,7 +25029,7 @@ function ineAnaScale(g,w,h){const L=INS.look();g.font='7.5px '+L.mono;g.textAlig
 function ineBand(i,b,M2,n,w,dy){if(!b||!b.on)return;const F=FQ,D=INSE.D&&INSE.D.length>=n?INSE.D:(INSE.D=new Float32Array(n));for(let k=0;k<n;k++)D[k]=20*Math.log10(Math.max(1e-9,M2[k]));
   const t=b.t;if(t==='peaking'||t==='bandpass'||t==='notch'){let ic=0,ext=0;for(let k=0;k<n;k++){const v=t==='bandpass'?D[k]:Math.abs(D[k]);if(k===0||v>ext){ext=v;ic=k}}
       const top=D[ic];if(t==='peaking'&&Math.abs(top)<.5)return;const lv=t==='peaking'?top/2:t==='bandpass'?top-3:-3,r=ineBW(F,D,n,ic,lv);if(!r)return;INSE.bw[i]=r.oct;
-      INSE.cal.push([fX(r.f1,w),fX(r.f2,w),dy(top)+(top>0?-14:14),ineOct(r.oct),top>0])}
+      INSE.cal.push([fX(r.f1,w),fX(r.f2,w),dy(top)+(top>0?-14:14),ineOct(r.oct),top>0,i])}
   else if(/shelf|pass|tilt/.test(t))INSE.corner.push([fX(b.f,w),ineHz(b.f)])}
 /* Pro EQ: the fill between the summed curve and 0 dB (before the curve is drawn) */
 function ineFill(g,p,n,dy){const og=Math.pow(10,(p.out||0)/20),y0=dy(0);g.beginPath();g.moveTo(0,y0);for(let k=0;k<n;k++)g.lineTo(k*2,dy(clamp(20*Math.log10(Math.max(1e-9,MT[k]*og)),-30,30)));g.lineTo((n-1)*2,y0);g.closePath();g.fillStyle=INSE.fill;g.fill()}
@@ -25048,24 +25272,25 @@ function mdCalSpan(){if(!mdCalOn()||typeof S!=='object')return null;
   }
   if(typeof RS!=='undefined'&&RS&&RS.moved&&typeof SELR!=='undefined'&&SELR&&SELR.b1>SELR.b0){const[y0,y1]=mdRowsY(SELR.r0,SELR.r1);return{a:SELR.b0,b:SELR.b1,y0,y1,pos:true}}
   return null}
-function mdCalDraw(){const C=mdCalSpan();if(!C)return;if(typeof OVW==='object'&&(OVW.on||OVW.a))return;
+function mdCalDraw(){const C=mdCalSpan();if(!C)return;
+  /* live fix: a quiet grey, still easy to read */const LFG='rgba(170,177,192,.3)',LFN='rgba(190,196,208,.72)',LFU='rgba(150,157,172,.58)';if(typeof OVW==='object'&&(OVW.on||OVW.a))return;
   const d=(window.devicePixelRatio||1)*ZOOM,g=arr.getContext('2d'),w=arr.width/d,L=lkT(),hp=1/Math.max(1,d),px=v=>Math.round(v*d)/d+hp/2;
   const xa=X0+(C.a-V.x)*V.ppb,xb=X0+(C.b-V.x)*V.ppb;if(xb<X0||xa>w)return;
   const yl=C.top?AY+9:Math.max(AY+9,C.y0-8),ya=px(Math.min(Math.max(xa,X0),w)),yb=px(Math.min(xb,w)),y=px(yl);
   g.save();g.setTransform(d,0,0,d,0,0);g.beginPath();g.rect(X0,AY,w-X0,arr.height/d-AY);g.clip();
-  g.strokeStyle=L.meas;g.fillStyle=L.meas;g.lineWidth=hp;g.beginPath();
-  for(const x of[xa,xb])if(x>=X0-1&&x<=w+1){const xx=px(x);g.moveTo(xx,yl-4);g.lineTo(xx,C.top?yl+5:C.y0+5)}
+  g.strokeStyle=LFG;g.fillStyle=LFG;g.lineWidth=hp;g.beginPath();
+  for(const x of[xa,xb])if(x>=X0-1&&x<=w+1){const xx=px(x);g.moveTo(xx,yl-3);g.lineTo(xx,C.top?yl+4:C.y0+3)}
   g.moveTo(ya,y);g.lineTo(yb,y);g.stroke();
   /* arrowheads, where the end is in view */
-  const ah=(x,dir)=>{g.beginPath();g.moveTo(x,y);g.lineTo(x+dir*5,y-2.5);g.lineTo(x+dir*5,y+2.5);g.closePath();g.fill()};if(xb-xa>14){if(xa>=X0)ah(px(xa),1);if(xb<=w)ah(px(xb),-1)}
+  const ah=(x,dir)=>{g.beginPath();g.moveTo(x,y);g.lineTo(x+dir*3.5,y-1.7);g.lineTo(x+dir*3.5,y+1.7);g.closePath();g.fill()};if(xb-xa>14){if(xa>=X0)ah(px(xa),1);if(xb<=w)ah(px(xb),-1)}
   /* a fine tick scale: one tick a beat while beats are 6 px apart or more, longer at the bars */
-  if(V.ppb>=6&&C.b-C.a<=512){g.globalAlpha=.55;g.beginPath();for(let bt=Math.ceil(C.a-1e-6);bt<C.b-1e-6;bt++){const x=X0+(bt-V.x)*V.ppb;if(x<=xa+3||x>=xb-3||x<X0||x>w)continue;const bar=Math.abs(mdBarF(bt)-Math.round(mdBarF(bt)))<1e-6;g.moveTo(px(x),y-(bar?2.5:1.5));g.lineTo(px(x),y+(bar?2.5:1.5))}g.stroke();g.globalAlpha=1}
+  if(V.ppb>=6&&C.b-C.a<=512){g.globalAlpha=.45;g.beginPath();for(let bt=Math.ceil(C.a-1e-6);bt<C.b-1e-6;bt++){const x=X0+(bt-V.x)*V.ppb;if(x<=xa+3||x>=xb-3||x<X0||x>w)continue;const bar=Math.abs(mdBarF(bt)-Math.round(mdBarF(bt)))<1e-6;g.moveTo(px(x),y-(bar?1.8:1));g.lineTo(px(x),y+(bar?1.8:1))}g.stroke();g.globalAlpha=1}
   /* the label: length in bars and seconds, and the position */
   const nb=mdBarF(C.b)-mdBarF(C.a),sec=secOf(C.b)-secOf(C.a),pos=C.pos?barsStr(C.a).replace(/\s+/g,'').replace(/\.0$/,'').split('.').slice(0,3).join('.'):'';
-  const P=[['Δ ',L.meas,0],[nb.toFixed(3),L.ink,0],[' bars',L.unit,1],['   ',L.ink,0],[sec.toFixed(3),L.ink,0],[' s',L.unit,1]];if(pos)P.push(['   @ ',L.meas,0],[pos,L.ink,0]);
-  g.font='500 11px '+L.ui;g.textBaseline='middle';const sc='fontVariantCaps' in g;let tw=0;for(const s of P){if(s[2]&&sc)g.fontVariantCaps='all-small-caps';s[3]=g.measureText(s[0]).width;tw+=s[3];if(sc)g.fontVariantCaps='normal'}
+  const P=[['Δ ',LFU,0],[nb.toFixed(3),LFN,0],[' bars',LFU,1],['   ',LFN,0],[sec.toFixed(3),LFN,0],[' s',LFU,1]];if(pos)P.push(['   @ ',LFU,0],[pos,LFN,0]);
+  g.font='500 8px '+L.ui;g.textBaseline='middle';const sc='fontVariantCaps' in g;let tw=0;for(const s of P){if(s[2]&&sc)g.fontVariantCaps='all-small-caps';s[3]=g.measureText(s[0]).width;tw+=s[3];if(sc)g.fontVariantCaps='normal'}
   let lx=Math.max(X0+4,Math.min(Math.max(xa,X0)+4,w-tw-10)),ly=yl-11;if(ly<AY+6)ly=yl+11;
-  g.fillStyle='rgba(8,10,14,.84)';g.beginPath();if(g.roundRect)g.roundRect(lx-5,ly-8,tw+10,16,4);else g.rect(lx-5,ly-8,tw+10,16);g.fill();
+  g.fillStyle='rgba(8,10,14,.42)';g.beginPath();if(g.roundRect)g.roundRect(lx-3,ly-5.5,tw+6,11,3);else g.rect(lx-3,ly-5.5,tw+6,11);g.fill();
   for(const s of P){g.fillStyle=s[1];if(s[2]&&sc)g.fontVariantCaps='all-small-caps';g.fillText(s[0],lx,ly+.5);if(sc)g.fontVariantCaps='normal';lx+=s[3]}
   g.restore()}
 {const _dmd=drawArr;drawArr=function(ph){const r=_dmd.apply(this,arguments);if(typeof ad!=='undefined'&&ad||typeof RS!=='undefined'&&RS){try{mdCalDraw()}catch(e){}}return r}}
@@ -25078,8 +25303,8 @@ const MD1_HOOKS=window.MD1_HOOKS=Object.assign(window.MD1_HOOKS||{},{orb:mdOrb,o
 mdTrLabels();
 /* task DS-P2 (lane A, design round 2, PN3, PV3, PG1): piano roll notes with a crisp edge, lit top and name inside,
    velocity as bars with their value, other tracks' notes as faint outlines. Drawn with the piano roll (only on change). */
-function dsP2Note(g,n,x,y,nw,col){rr(g,x,y+1,nw,PR.rh-2,2);g.fillStyle=col;g.fill();g.strokeStyle='rgba(0,0,0,.4)';g.lineWidth=1;rr(g,x+.5,y+1.5,nw-1,PR.rh-3,2);g.stroke();
-  if(nw>5&&PR.rh>=6){g.fillStyle='rgba(255,255,255,.38)';g.fillRect(x+2,y+2,nw-4,1)}}
+function dsP2Note(g,n,x,y,nw,col){/* live fix: the edges sit on whole screen pixels, so notes are sharp */const B=lfPx(g,x,y+1,nw,PR.rh-2),p=B.p;rr(g,B.x,B.y,B.w,B.h,2);g.fillStyle=col;g.fill();g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=p;rr(g,B.x+p/2,B.y+p/2,B.w-p,B.h-p,2);g.stroke();
+  if(B.w>5&&PR.rh>=6){g.fillStyle='rgba(255,255,255,.38)';g.fillRect(B.x+2,B.y+p,B.w-4,p)}}
 function dsP2Name(g,n,x,y,nw,col){if(nw<26||PR.rh<11)return;const f=g.font;g.font='600 9px Inter,system-ui,sans-serif';g.fillStyle=n.m?col:'rgba(0,0,0,.72)';g.fillText(dsNN(n.p),x+4,y+PR.rh/2+3.5);g.font=f}
 function dsP2Ghost(g,x,y,nw,col){g.globalAlpha=1;g.strokeStyle=UI.ghostGrey?'rgba(236,236,241,.30)':col;if(!UI.ghostGrey)g.globalAlpha=.5;g.lineWidth=1;rr(g,x+1.5,y+2.5,Math.max(1,nw-3),Math.max(1,PR.rh-5),2);g.stroke()}
 /* a bar per note in the velocity lane, lower velocities drawn last so every bar stays visible */
@@ -29297,7 +29522,9 @@ function ovT3Off(){let P;try{P=OV_T3}catch(e){return}if(!P)return;if(P.vis){P.vi
 function ovT3Tgt(t){let el=null;try{el=tipTarget(t)}catch(e){}const row=t&&t.closest&&t.closest('#set [data-stid]');
   if(row&&(!el||el.contains(row))&&typeof ST_HOOKS==='object'&&ST_HOOKS.helpFor){if(el===row)return el;const h=ST_HOOKS.helpFor(row);if(h&&h.text){OV_T3.rt.set(row,(h.label||'')+'|'+h.text);return row}}
   return el||ovT3Named(t)}
-function ovT3Start(t,kb){const P=OV_T3,el=ovT3Tgt(t);if(!el)return;if(el===P.dis)return;P.dis=null;tipText(el);tipFor=el;P.src=el;P.kb=!!kb;tipT=setTimeout(()=>{if(tipFor===el)tipShow(el)},ovT3Delay())}
+function ovT3Start(t,kb){const P=OV_T3,el=ovT3Tgt(t);if(!el)return;
+  /* live fix: no tags over the arrangement, its clips or the track headers; only the automation buttons keep theirs (they hide more than they show) */
+  if(el.id==='clipTipEl'||el.closest('#hdrcol,#hdrin,#arr')&&!el.closest('.aar,.lnb,#bAut'))return;if(el===P.dis)return;P.dis=null;tipText(el);tipFor=el;P.src=el;P.kb=!!kb;tipT=setTimeout(()=>{if(tipFor===el)tipShow(el)},ovT3Delay())}
 function ovT3Br(e){const b=OV_T3.br;return!!b&&e.clientX>=Math.min(b.x0,b.x1)&&e.clientX<=Math.max(b.x0,b.x1)&&e.clientY>=Math.min(b.y0,b.y1)&&e.clientY<=Math.max(b.y0,b.y1)}
 function ovT3Move(e){const P=OV_T3;if(!P.vis||!P.ptr)return;const t=e.target;
   if(!(tipFor&&tipFor.closest&&tipFor.closest('#ctxm'))){if(tipFor&&(tipFor.contains(t)||tipFor.id==='fbTipEl')&&!ovT3In(t)){LFM.x=e.clientX;LFM.y=e.clientY;lfTipFollow();return}if(!ovT3In(t)){tipHide();if(e.pointerType!=='touch')ovT3Start(t)}return}if(ovT3In(t)||(tipFor&&tipFor.contains(t))||ovT3Br(e))return;tipHide();if(e.pointerType!=='touch')ovT3Start(t)}
@@ -30908,6 +31135,38 @@ UV_HOOKS.ahead=uvAhead;UV_HOOKS.replaying=()=>UVC.rep;
 /* live fix: the arrows between devices are drawn again whenever a device changes width (before, one could stay behind inside a device) */
 {let q=0;const again=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;try{drawChain()}catch(e){}})};try{const ro=new ResizeObserver(again),seen=new WeakSet(),watch=()=>{for(const d of fxin.querySelectorAll(':scope>.dev'))if(!seen.has(d)){seen.add(d);ro.observe(d)}};
   new MutationObserver(()=>{watch();again()}).observe(fxin,{childList:true});setTimeout(watch,0);fxin.addEventListener('transitionend',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('dev'))again()},true)}catch(e){console.error('AudioLab device arrows',e)}}
+/* live fix: the transport bar floats as far from the bottom as from the sides (10 px), the devices float 3 px higher above it, and the
+   device tabs start where the panel's rounded top left corner ends (12 px in) */
+{const st=document.createElement('style');st.textContent='#dockB>#tr:last-child{margin-top:3px!important;margin-bottom:7px!important}body #fx>#fxTitle,body #fx.dsh>#fxTitle{padding-left:20px!important}body #fxTitle .fxsw.fxall button,body #fxTitle .fxmst,body #fxTitle .fxsw.fxall button.fxov{border-radius:8px!important;border-bottom:1px solid rgba(255,255,255,.12)!important;margin-bottom:2px}body #fx>#fxTitle{translate:0 4px}body #fx>#fxTitle .fxmst,body #fx.dsh>#fxTitle .fxmst,body #fx>#fxTitle .fxmst.on,body #fx.dsh>#fxTitle .fxmst.on{height:22px!important;min-height:22px!important;box-sizing:border-box;align-self:flex-end;margin-bottom:2px!important;border-radius:6px!important}body #fx>#fxTitle .fxmst.on,body #fx.dsh>#fxTitle .fxmst.on{background:#2d313c!important;color:#fff!important;opacity:1!important}body #fx>#fxTitle #lfEye{height:21px!important;width:21px!important;margin-left:6px!important;align-self:flex-end;margin-bottom:2.5px!important}body #fx>#fxTitle #lfEye svg{width:12px;height:12px}body #fxTitle .fxsw.fxall .fxsc{overflow-y:hidden!important;align-items:flex-end;padding-top:0!important;padding-bottom:0!important}body #fxTitle .fxsw.fxall .fxsc>button{height:22px!important;min-height:22px!important;box-sizing:border-box;flex:none}body #fxTitle .fxsw.fxall button.on::before,body #fxTitle .fxmst.on::before{display:none!important}body #fxTitle .fxsw.fxall button.on,body #fxTitle .fxmst.on{border:1.5px solid color-mix(in srgb,var(--c,#aab4c8) 85%,#fff)!important;box-shadow:none!important;opacity:1}';document.head.appendChild(st)}
+/* live fix: a sideways swipe over the devices only scrolls them. The direction is read at the start of each swipe and held until it ends
+   (a short pause), so no knob, slider or graph under the pointer changes on the way. A swipe up or down works the controls as before */
+{let t=0,ax=0,ay=0,dir='';addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||!e.target||!e.target.closest||!e.target.closest('#fxin'))return;
+  if(fxin.scrollWidth-fxin.clientWidth<2||fxin.closest('.popped'))return;
+  const now=performance.now(),x=Math.abs(e.deltaX),y=Math.abs(e.deltaY);if(now-t>220){ax=ay=0;dir=''}t=now;
+  if(!dir){ax+=x;ay+=y;if(Math.max(ax,ay)>=3)dir=ax>=ay*.8&&ax>0?'x':'y'}else if(dir==='y'&&x>6&&x>y*2.5)dir='x';
+  if(dir!=='y')e.stopPropagation()},{capture:true,passive:true})}
+/* live fix: the device strip sits in the middle of the devices panel, with the same bit of glass above and below. Its scroll bar is a thin
+   line of our own that floats in the gap under the panel (the browser's own bar is hidden); drag it, or click beside it to move a page */
+{const st=document.createElement('style');st.textContent='body #fx:not(.popped) #fxin{padding-top:5px!important;padding-bottom:3px!important;scrollbar-width:none!important}body #fx:not(.popped) #fxin::-webkit-scrollbar{display:none!important}'+
+  '#lfFxBar{position:fixed;height:7px;z-index:25;cursor:pointer;touch-action:none;opacity:0;pointer-events:none;transition:opacity .35s ease}#lfFxBar.show,#lfFxBar.on{opacity:1;pointer-events:auto;transition-duration:.12s}#lfFxBar i{position:absolute;top:2px;height:3px;border-radius:2px;background:rgba(255,255,255,.5);cursor:grab;min-width:24px}#lfFxBar:hover i,#lfFxBar.on i{background:rgba(255,255,255,.75)}';document.head.appendChild(st);
+ const bar=document.createElement('div');bar.id='lfFxBar';bar.hidden=true;bar.setAttribute('aria-hidden','true');const th=document.createElement('i');bar.appendChild(th);document.body.appendChild(bar);
+ let q=0,key='';const place=()=>{q=0;const fx=document.getElementById('fx'),gl=document.getElementById('fxglass');if(!fx||!fxin)return;
+   const over=fxin.scrollWidth-fxin.clientWidth,r=(gl&&gl.offsetHeight>4?gl:fxin).getBoundingClientRect();
+   const hide=over<2||!fxin.offsetHeight||fx.classList.contains('popped')||fx.classList.contains('collapsed')||document.body.classList.contains('prfull')||document.body.classList.contains('split');
+   if(hide){if(!bar.hidden){bar.hidden=true;key=''}return}
+   const z=ZOOM||1,L=r.left/z+14,W=Math.max(40,r.width/z-28),T=r.bottom/z,tw=Math.max(24,W*fxin.clientWidth/fxin.scrollWidth),tx=(W-tw)*Math.min(1,Math.max(0,fxin.scrollLeft/over)),k=[L,W,T,tw,tx].map(v=>v.toFixed(1)).join();
+   bar.hidden=false;if(k===key)return;key=k;Object.assign(bar.style,{left:L+'px',top:T+'px',width:W+'px'});th.style.width=tw+'px';th.style.left=tx+'px'};
+ const soon=()=>{if(!q)q=requestAnimationFrame(place)};
+ let off=0;const show=()=>{bar.classList.add('show');clearTimeout(off);off=setTimeout(()=>{if(bar.matches(':hover')||bar.classList.contains('on'))show();else bar.classList.remove('show')},900)};
+ fxin.addEventListener('scroll',()=>{show();soon()},{passive:true});addEventListener('resize',soon);
+ try{const ro=new ResizeObserver(soon);for(const id of['fx','fxin','dockB','dockT']){const e=document.getElementById(id);if(e)ro.observe(e)}new MutationObserver(soon).observe(fxin,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']})}catch(e){}
+ setInterval(()=>{if(!document.hidden)place()},400);
+ let d=null;bar.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const b=th.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right){fxin.scrollLeft+=(e.clientX<b.left?-1:1)*fxin.clientWidth*.85;return}
+   d={x:e.clientX,s:fxin.scrollLeft,k:(fxin.scrollWidth-fxin.clientWidth)/Math.max(1,bar.getBoundingClientRect().width-b.width)};bar.setPointerCapture(e.pointerId);bar.classList.add('on')});
+ bar.addEventListener('pointermove',e=>{if(d)fxin.scrollLeft=d.s+(e.clientX-d.x)*d.k});
+ for(const t of['pointerup','pointercancel'])bar.addEventListener(t,()=>{d=null;bar.classList.remove('on')})}
+/* live fix: a thinner project bar (25 points instead of 30), with everything in it scaled to match */
+{const st=document.createElement('style');st.textContent='body #ptabs{height:25px;align-items:center!important}body #ptabs #ptl{align-self:flex-end;height:auto}body #ptabs .ptab{height:21px!important;min-height:21px!important;font-size:11px!important;padding:0 4px 0 9px!important;line-height:18px;gap:4px}body #ptabs .ptab>*{font-size:11px!important;line-height:15px}body #ptabs .ptab i{font-size:10px!important}body #ptabs .ptab.on{box-shadow:inset 0 1.25px 0 var(--blue)!important}body #ptabs .ptab .ud{font-size:9px!important}body #ptabs #pAdd{height:18px!important;min-height:18px!important;width:22px;padding:0!important;font-size:13px!important;line-height:14px;align-self:center;display:flex;align-items:center;justify-content:center;margin:0 0 0 2px}body #ptabs>.cb{height:20px!important;align-self:center;padding-top:0!important;padding-bottom:0!important;border-radius:6px}body #ptabs .cb button{height:18px!important;min-height:18px!important;padding:0!important;display:inline-flex;align-items:center;justify-content:center}body #ptabs .cb button svg{width:13px!important;height:13px!important}body #ptabs #bellgrp #ovNtBell{width:30px}body #ptabs #bellgrp #ovNtBell b{font-size:9.5px}body #ptabs #tutgrp button{width:34px}body #ptabs #tmgrp button{width:24px}body #ptabs>.cb:not(#tutgrp):not(#bellgrp):not(#tmgrp) button{width:30px}body #ptabs>#phFlag{top:3px;height:19px;min-height:19px;font-size:11px}body #ptabs #dsStat{height:25px;font-size:11px!important}body #ptabs #dsStat *{font-size:11px!important}';document.head.appendChild(st);setTimeout(()=>{try{TMRC=null;dsT2Stat();dispatchEvent(new Event('resize'))}catch(e){}},300)}
 function askChoice(title,text,btns,icon){return new Promise(res=>{const m=$('#cdlg');$('#cdT').textContent=title;$('#cdP').textContent=text;$('#cdI').innerHTML=icon||'';$('#cdI').hidden=!icon;$('#cdI').classList.toggle('del',/M4 7h16/.test(icon||''));
   $('#cdB').innerHTML=btns.map((b,i)=>`<button data-i="${i}" class="${b.cls||''}">${esc(b.label)}</button>`).join('');m.hidden=false;
   const done=v=>{m.hidden=true;m.onclick=null;document.removeEventListener('keydown',kd,true);res(v)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null)}};document.addEventListener('keydown',kd,true);
@@ -32265,7 +32524,7 @@ arr.addEventListener('pointerdown',e=>{LK.alt=!!(e.altKey&&e.shiftKey)},true);
 /* the chain mark (drawn into the clip's cached picture, so the cache key knows about it) */
 {const _s=clipSig;clipSig=function(t,c){return _s.apply(this,arguments)+'|'+(c.link?'L':'')}}
 function lkMark(g,c,G){if(!c.link||G.w<26||G.h<12)return;const lx=Math.max(G.x,X0)+5,w=13,h=10;let x=lx,y=G.y+Math.max(1,(G.h-h)/2);
-  if(G.top){g.save();g.font=(dsAC3()?'600':'500')+' 11px Inter,system-ui,sans-serif';x=lx+g.measureText((c.mute?'muted · ':'')+(c.name||'')).width+5;g.restore();y=G.y+3}
+  if(G.top){g.save();g.font=(dsAC3()?'600':'500')+' 11px Inter,system-ui,sans-serif';x=lx+g.measureText((c.mute?'muted · ':'')+(c.name||'')).width*(lfTopFont(G.top)/11)+5;g.restore();y=G.y+Math.max(0,(G.top-h)/2)}
   if(x+w>G.x+G.w-3)return;
   g.save();g.globalAlpha=1;g.fillStyle='rgba(8,9,12,.62)';rr(g,x,y,w,h,3);g.fill();g.translate(x+w/2,y+h/2);g.rotate(-Math.PI/4);g.strokeStyle='rgba(255,255,255,.92)';g.lineWidth=1.2;
   rr(g,-4.6,-1.6,5,3.2,1.6);g.stroke();rr(g,-.4,-1.6,5,3.2,1.6);g.stroke();g.restore()}
@@ -33889,7 +34148,7 @@ PL2.pz_main=(g,w,h,I,tm,act,age,hit)=>{const ty=PZD[I.preset];if(!ty)return;cons
   g.fillStyle='rgba(255,255,255,.05)';g.fillRect(0,H2,w,1);const st=T>.6?.2:T>.25?.1:.05;for(let s=st;s<T;s+=st){const x=s/T*w;g.fillStyle='rgba(255,255,255,.05)';g.fillRect(x,0,1,h);txt(g,Math.round(s*1000)+'ms',x+3,h-4,'rgba(255,255,255,.3)',8)}
   txt(g,PZI[ty].name+'  ·  '+Math.round(T*1000)+' ms',8,12,'rgba(255,255,255,.6)',9);
   const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,col);gr.addColorStop(.5,'#fff');gr.addColorStop(1,col);g.fillStyle=gr;
-  for(let x=0;x<w;x++){const a=Math.floor(x/w*n),b=Math.max(a+1,Math.floor((x+1)/w*n));let mx=-1,mn=1;for(let i=a;i<b&&i<n;i+=Math.max(1,(b-a)>>4)){const v=d[i];if(v>mx)mx=v;if(v<mn)mn=v}if(mx<mn)continue;g.globalAlpha=.9;g.fillRect(x,H2-mx*(H2-16),1,Math.max(1,(mx-mn)*(H2-16)))}
+  g.globalAlpha=.92;g.strokeStyle=gr;lfWave(g,d,0,w,H2,H2-16,n);
   g.globalAlpha=1;if(act&&hit&&age>=0&&age<T){const x=age/T*w;g.fillStyle='rgba(255,255,255,.8)';g.fillRect(x,0,1.5,h)}};
 {const _ev=addEventListener;fxin.addEventListener('pointerdown',e=>{const cv=e.target.closest&&e.target.closest('canvas[data-k=pz_main]');if(!cv)return;const t=curT();if(t&&t.inst&&PZD[t.inst.preset])preview(t,60,.9)});
  fxin.addEventListener('change',e=>{const k=e.target.closest&&e.target.closest('input[data-pzkt]');if(!k)return;const t=curT();if(t&&t.inst){pushUndo();t.inst.kt=k.checked;changed(false)}},true)}
