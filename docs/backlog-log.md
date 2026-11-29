@@ -7796,3 +7796,11 @@ Sub bass, Square bass, Reese bass join the basic instruments dock (closed start 
 5. Press Play. Listen for: the same song, in time, no clicks or crackles, the loop wrapping, Stop stopping at once, a jump (click in the ruler while playing) starting from there. Then View > Play Through ... again: the web engine plays again.
 6. Optional: File > Open Project with Fractals or one of yours. Only the native instruments and the audio clips sound (Phase Plant and the zclap/zsnare/zhat/ztom drums are not native yet, they stay silent).
 7. Tell me what you heard, and anything odd (a message, silence, a different sound, the CPU). Not yet in this build: tempo changes, automation, clip fades, live keys while the song plays (muted), VST3 in the engine.
+
+## 29 November 2026, v0.370: live fix session (evening)
+- Automation: lane button icon with arrow (turns down when open), wider, smaller count; dots 1 px larger zoomed in; curve squares fade out zoomed out and never exceed the dots.
+- Track number strip stays inside the track and drops the number when small; tab bar 2 px taller, icons 15 px.
+- Notifications: bell toggles a drop-down at the top right, cards slide out right in 75 ms, trash-icon Clear, count shows only unseen, seen ones greyed; new cards pop up top right.
+- Mixer: top stays anchored on compact/full switch, dashed threshold line while resizing, Compact mixer switch under Window, blue hairline selection with outward light and reflections on the neighbours, opaque selected strip, deeper and taller instrument slot, finer fader scale, return badge no longer overlaps, quieter stereo field filling its box, thinner cables without arrows (slow direction dots, faster sidechain pulse, smaller labels).
+- Transport: the tick ruler under BAR and T+ scrolls with the playhead, glides on jumps.
+- Lint clean; Electron smoke not run here (Playwright missing on this Mac), app start-up in the preview had no console errors. Heavy items in docs/lanes/heavy-list.md.

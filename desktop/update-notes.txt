@@ -15,3 +15,4 @@ Safe volume (v0.363): a new or returning output fades in over 1.5 s and a new on
 Band listen (v0.364): Alt+drag on any spectrum plays only that band of the master (Alt+click = a third of an octave); Esc or Alt+click inside it ends it.
 Display-first devices, step 6 (v0.366): Sub bass, Square bass and Reese bass get the same closed dock and On the picture as the leads and pads.
 Compressor v2 (v0.367): a new compressor engine with a soft knee, a peak-to-RMS detector, a sidechain high-pass and a dry/wet mix; it listens to a sidechain source directly.
+Live fixes (v0.370): automation button with arrow, clearer notifications drop-down, mixer selection light, compact switch, quieter stereo field, thinner cables, moving clock ticks.
