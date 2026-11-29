@@ -7,16 +7,18 @@ Plan: docs/latency-build.md (status table at the top). Research: docs/research-e
 - LT-2 v0.305 played track outside delay compensation (`LT_HOOKS.pdcLive`, lane K's `pdcMap`/`mxSolve`), recording placement (LT-2 `noteOn` wrapper).
 - LT-3a v0.312, LT-3b v0.315 fast MIDI notes in the desktop app: `desktop/lt-midi.js`, `window.LT_WL` (worklet piece, `al-lt-drum`), `LTF`, `ltFastEval`, `ltCapT`, `ltKitT`, `ltFastWrap`; MIDI time stamps (`LT.miT`); setting `audio.fastMidi` (`UI.ltFast`).
 - LT-4 v0.327 sleep idle tracks by notes: wraps `slpNeed` (SLP v0.137, SLZ), `ltSlpByNotes`, `LTS_OK`, `UI.ltNoteSleep`.
-- LT-5a v0.353 render ahead (off by default, `UI.ltRa`, read at Play, not in a loop): `LTRA`, `ltRaOk` (`LTRA_OK` instruments, `LTRA_FX` devices), `ltRaRender` (32-beat windows, pre-roll on the 128-sample grid, 64 beats for Plant/delays), `ltRaPump`, `ltRaRel`, `ltRaFr`; wraps `schedule` (hides clips of handed-over tracks), `slpNeed`, `slzPeak`, `start`, `stop`, `changed`; `LT_HOOKS.renderAhead(on)`. Test tools/ui-tests/taskLT_5a.py 8/8.
+- LT-5a v0.353 render ahead (off by default, `UI.ltRa`, read at Play): `LTRA`, `ltRaOk` (`LTRA_OK` instruments, `LTRA_FX` devices), `ltRaRender`, `ltRaPump`, `ltRaRel`, `ltRaFr`; wraps `schedule`, `slpNeed`, `slzPeak`, `start`, `stop`, `changed`; `LT_HOOKS.renderAhead(on)`. Test taskLT_5a.py 8/8.
+- LT-5b part 1 v0.361 automated devices: `LTRA_PA` (17 types), `ltRaPa(t)` (ids or null), `ltRaPaPlan` (absolute 256-sample grid), points in `ltRaSig`. Test taskLT_5b.py 8/8. Measured not seamless when automated: crush rate (0 dB), tdelay drive (-5 dB: wow LFO starts at the window, curve swap); conv hung the probe (not measured).
 
 ## Next
-- LT-5b: the loop (windows across the loop end), tracks with device automation (render it with mxPaPlan), longer pre-roll or exact seams for Tape delay (-52 dB now), measure more devices/instruments (psyb, venom, reverb with a fixed seed); edits, tempo, arming, selection already give a track back to live (pump check every 250 ms to 1 s). LT-5c memory budget (256 MB), Settings row "Render ahead", the x4 proof, then say "live playing complete".
+- LT-5b part 2: the loop (now off when S.loop; tick() moves play.t0/b0 at the wrap, windows need a per-pass F and the tail of the last pass mixed into the first window of the next: maybe render loop passes as one piece), measure psyb, venom, reverb with a fixed seed; Tape delay LFO phase from the song time would make delays exact (lane L's device: hook only).
+- LT-5c memory budget (256 MB), Settings row "Render ahead", the x4 proof, then say "live playing complete".
 - L7 steady timing (S15) after LT-5 if the user wants it; L3, L6, L11 wait for the user's go.
 
 ## Rules for this lane
 - Edit scripts in tools/engine-lab/lt/ (lt_<step>.py, asserted anchors; blocks go after `/* ===== end of lane J LT-<prev> ===== */`).
-- Tests: only where audio, saving or a shared hook changes (taskLT_<step>.py with a `# for: task LT-<step> (lane J)` line).
-- Before a push: lint (`node tools/release-gate/lint.js index.html`) and the quick smoke (`xvfb-run -a node tools/release-gate/smoke_electron.js --desktop desktop --secs 20 --scen none,keyboard,push1-loop` after `node desktop/scripts/sync-app.js`).
+- Tests: only where audio, saving or a shared hook changes (taskLT_<step>.py with a `# for: task LT-<step> (lane J)` line). Long probes: run in the background, one device per call (AudioLab.run times out).
+- Before a push: lint (`node tools/release-gate/lint.js index.html`; first `npm install --prefix tools/release-gate/.deps acorn@8.14.0`) and the quick smoke (`xvfb-run -a node tools/release-gate/smoke_electron.js ...` after `node desktop/scripts/sync-app.js`; no Electron binary in the cloud: a 20 s Chromium start-and-play stands in).
 - Exports must not change: `tools/engine-tests/export_same.py` (Fractals Kick -19.05560 dB fb577dd5202b, Bass -35.48685 dB 392ec52590c7 at master -10 dB).
 - Push to the old repo name audio-lab-beta (the proxy refuses Audio-Lab-Pro-Alpha in scheduled runs).
 - Short log entry, short notification; artifact and project doc once a day at most (first release after 20:00 Brussels).

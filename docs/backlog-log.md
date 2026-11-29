@@ -7739,3 +7739,8 @@ Starred card F18, step FT-F18b, with AE3's X15. **Phase Rotate**, a new effect (
 - Native (task NB): the `tp4` style and the export limiter are not ported; port SQTP as written. **sound quality complete** (Q16 shaped dither stays for later).
 ## 29 November 2026: task NB (native engine, run 1 of part 1: the shared toolkit, the instruments in the engine)
 - native/dsp/: the shared DSP toolkit NB2 asked for (filters, ladder, PolyBLEP, halfband 2x, smoothers, envelopes, saturation, delay line); 38 checks green. NB2's al_instruments linked into albus with latency compensation; a five-instrument song renders clean and deterministic (Release and ASan). Both in native-ci. Next: the missing X1 effects (filter, echo delay, ducker, utility).
+
+## 29 November 2026, v0.361: task LT-5b part 1 (lane J, live playing): render ahead keeps tracks with automated effects
+- A track whose own effects are automated is now rendered ahead with its automation (knobs set on the song's 256-sample grid), 17 device types measured (`LTRA_PA`); Bitcrusher rate, Delay, Tape delay and instrument automation still leave the track live. An automation edit gives the track back to live. Off by default (`UI.ltRa`); exports not touched.
+- Tests: taskLT_5b 8/8 (seams -63 dB Kick, -55 dB with a tape delay), taskLT_5a 8/8; lint clean. Electron smoke cannot run here (no Electron binary); a 20 s Chromium start-and-play stood in: no page errors.
+
