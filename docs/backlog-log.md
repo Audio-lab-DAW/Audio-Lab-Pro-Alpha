@@ -7808,3 +7808,10 @@ Sub bass, Square bass, Reese bass join the basic instruments dock (closed start 
 ## 29 November 2026: task NB (native engine, run 4: VST3 in the engine, part 1)
 - No report on native-app-1 yet, so the next step: alengine 0.8 hosts VST3 plug-ins in the project (scene: `"inst":{"preset":"vst3","vst3":{path,uid,name,key,state}}`, effect `{"type":"vst3","p":{...}}`), latency compensated, instances kept across project loads, states in and out as base64, scan in child processes (`plugins`, `plugstate`, `pluglist`; the shell passes them). vst3_engine_check 14/14 (Release, ASan), engine_project_test 13/13, song_check unchanged without the SDK. CI: native-ci job `vst3`; the Mac app's engine is now built with the SDK. Next: the page side (pick a plug-in, save its state) and its window.
 - Mac: native-app.yml run 46314728455 (macos-15, not published) green: the app's engine built with the SDK, vst3_engine_check 14/14 on Apple Silicon through Core Audio; native-ci 70 failed only on engine_null_test's version string, fixed (52/52).
+
+## 30 November 2026, v0.371: live fix
+- Learn no longer pops up at start; it opens from the ? button (Learn in the Tutorial bar, or right-click ?).
+- Notifications list: each notice is its own card with its time.
+- Track header: automation buttons no longer overlap; the lane button is 40 px, centred, and shows the automation count even when closed.
+- Lighter per-frame work: clock ruler loop idles when nothing moves, cable ticks every other frame, neighbour light without :has. Automation drawing lag found (whole drawArr redraw per move) and handed to the tasks manager with the heavy list.
+- Lint clean; Electron smoke not run here (Playwright missing), preview start-up without console errors.
