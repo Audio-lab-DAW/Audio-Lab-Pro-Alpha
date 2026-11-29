@@ -30,7 +30,7 @@ jobs:
       - name: Machine
         run: |
           { echo "arch: $(uname -m)"; sw_vers; clang --version | head -1; cargo --version; cmake --version | head -1; } | tee machine.txt
-      - name: Get Steinberg's VST 3 SDK (MIT licence; task NB, N4: the engine hosts VST3 plug-ins)
+      - name: "Get Steinberg's VST 3 SDK (MIT licence; task NB, N4, the engine hosts VST3 plug-ins)"
         run: git clone --quiet --depth 1 --branch v3.8.1_build_84 --recursive --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git "$RUNNER_TEMP/vst3sdk"
       - name: Build the engine (alengine, with VST3) and its checks
         run: |
