@@ -7401,7 +7401,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.355',BUILD='29 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.356',BUILD='29 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -30262,13 +30262,13 @@ function ovnEl(){if(OVN.el)return OVN.el;const e=document.createElement('div');e
 function ovnPlace(){const b=OVN.bell,tg=document.getElementById('tutgrp');if(b&&tg&&tg.parentElement&&b.previousElementSibling!==tg)tg.after(b)}
 /* N1: every draggable window keeps its grab strip reachable inside the app window; a window stuck outside comes back (checked after each drag, on resize and once a second) */
 const OV_GRAB='.fwin>.fwh,#prHead,.tph,.tmh,.kbh,#capPop>h4,#lmPop>h4';
-function ovReach(){if(document.querySelector('.fwin.mv,#prHead.grab'))return;const vw=innerWidth,vh=innerHeight;
+function ovReach(){const vw=innerWidth,vh=innerHeight;
   for(const h of document.querySelectorAll(OV_GRAB)){const hr=h.getBoundingClientRect();if(!hr.width||!hr.height)continue;
-    let dx=0,dy=0;if(hr.right<64)dx=64-hr.right;else if(hr.left>vw-64)dx=vw-64-hr.left;if(hr.top<0)dy=-hr.top;else if(hr.top>vh-30)dy=vh-30-hr.top;
+    let dx=0,dy=0;const keep=Math.min(hr.width,220);if(hr.right<keep)dx=keep-hr.right;else if(hr.left>vw-keep)dx=vw-keep-hr.left;if(hr.top<0)dy=-hr.top;else if(hr.top>vh-30)dy=vh-30-hr.top;
     if(!dx&&!dy)continue;let w=h.parentElement;while(w&&w!==document.body){const c=getComputedStyle(w).position;if(c==='fixed'||c==='absolute')break;w=w.parentElement}
     if(!w||w===document.body)continue;const r=w.getBoundingClientRect(),sc=w.offsetWidth?(r.width/w.offsetWidth)||1:1;
     w.style.left=(parseFloat(w.style.left)||w.offsetLeft)+dx/sc+'px';w.style.top=(parseFloat(w.style.top)||w.offsetTop)+dy/sc+'px'}}
-addEventListener('pointerup',()=>setTimeout(ovReach,60),true);addEventListener('resize',()=>setTimeout(ovReach,60));setInterval(ovReach,1000);
+addEventListener('pointerup',()=>setTimeout(ovReach,60),true);{let q=0;addEventListener('pointermove',e=>{if(!e.buttons||q)return;q=requestAnimationFrame(()=>{q=0;ovReach()})},true)}addEventListener('resize',()=>setTimeout(ovReach,60));setInterval(ovReach,1000);
 function ovnTime(t){const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 function ovnLog(){const b=OVN.bell,r=b.getBoundingClientRect(),z=ZOOM||1,L=OVN.log.slice(-12).reverse();
   const items=[{head:'Recent notifications'}].concat(L.length?L.map(o=>({label:o.text.slice(0,90),sub:ovnTime(o.t)})):[{label:'Nothing yet',dis:true}]);

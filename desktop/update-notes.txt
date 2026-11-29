@@ -1,3 +1,4 @@
+Windows (v0.356): the part of a window you grab always stays on screen, also for the devices window, while you drag and when the app window gets smaller.
 Windows and notifications (v0.355): a window can no longer be dragged out of reach, and the notifications bell sits in the top bar next to Help.
 Smoother freehand drawing (v0.354): a fast stroke in the piano roll paints every step and draws the curve you made.
 Settings, Audio (v0.345): a Signal path card: a light and one sentence say whether the sound is clean, processed or converted, with boxes from the engine to the device; what the browser cannot see is marked.

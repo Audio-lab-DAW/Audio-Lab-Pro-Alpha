@@ -7712,3 +7712,6 @@ Starred card F18, step FT-F18b, with AE3's X15. **Phase Rotate**, a new effect (
 - N1: `ovReach` keeps every draggable window's grab strip (Fwin heads, piano roll head, Time Machine, keyboard overlay, Capture and lesson pops) inside the app window; checked after each drag, on resize and once a second, so a window stuck outside comes back.
 - N2: the notification bell is in the top bar right after the Help button (fixed chip at the top right until the bar exists); no overlap with Performance at 1254x651 (1.75x) or 620 wide. Edit script `tools/design-lab/ov/ov_n12.py`. lint clean, smoke clean.
 
+
+## 29 November 2026, v0.356: task OV N1b, the devices window grab part stays visible (lane F, overlays)
+- Fired by hand (user, 02:04): v0.355's clamp left only 64 px of the devices window's wide strip, which could be just its buttons. Now the strip (up to 220 px of it) stays inside the app window, also while dragging (next frame) and after release; a stuck window returns within a second. Test by hand: devPop off screen four ways, real mouse drag (ends at 0..208). Edit script `tools/design-lab/ov/ov_n1b.py`. lint clean, smoke clean. N2 was in v0.355.
