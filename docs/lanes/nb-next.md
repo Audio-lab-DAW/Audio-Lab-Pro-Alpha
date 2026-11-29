@@ -19,7 +19,8 @@ bridge, VST3 in the app, export, packaging. Stop with 'native Mac build ready' w
    owners via a hook (desktop/ side is ours), log what the page needs.
 3. VST3 in the app (N4: alhost into alengine), 4. export (albus-style offline render to wav), 5. packaging the
    unsigned ad hoc Mac app (macos-latest).
-- Mac run: once per batch, native-ci workflow_dispatch with mac=true; first one started 29 Nov run 1.
+- Mac run: once per batch, native-ci workflow_dispatch mac=true. Batch 1: run 46249482228 (read its mac job next run).
+- CI: web bit-for-bit steps are continue-on-error now (information only); the toolkit + song step is green on GitHub Linux.
 
 ## Anchors
 - Devices: engine/core/device.h (Processor, WorkletShell, deviceRegistry), devices.cpp. Graph: engine/mix/bus_graph.h.
