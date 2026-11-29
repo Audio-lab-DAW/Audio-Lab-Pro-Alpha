@@ -70,17 +70,58 @@ function pickContent() {
   if (m.version && !m.reverted && fs.existsSync(upIndex()) && cmpV(m.version, app.getVersion()) > 0) { liveIndex = upIndex(); liveVer = m.version; }
   else if (m.version && cmpV(m.version, app.getVersion()) <= 0) { try { fs.rmSync(upDir(), { recursive: true, force: true }); } catch (e) { /* ignore */ } upState = {}; }   // the app itself is newer now
 }
+/* ---------- Load from folder (developer setting, live fix 29 Nov 2026) ----------
+   When on, the app serves every file from a folder on disk (a clone of the repository) instead of its own copy or a downloaded update,
+   and reloads its windows by itself when index.html in that folder changes. Saved in dev-folder.json in the user-data folder;
+   AL_DEV_FOLDER=<path> turns it on for one run without saving. */
+const lfFile = () => path.join(app.getPath('userData'), 'dev-folder.json');
+let lfCfg = { on: false, dir: '' };
+let lfWatch = null, lfTimer = null;
+function lfRead() { try { lfCfg = Object.assign({ on: false, dir: '' }, JSON.parse(fs.readFileSync(lfFile(), 'utf8'))); } catch (e) { lfCfg = { on: false, dir: '' }; } if (process.env.AL_DEV_FOLDER) lfCfg = { on: true, dir: path.resolve(process.env.AL_DEV_FOLDER), env: true }; }
+function lfSave() { try { fs.writeFileSync(lfFile(), JSON.stringify({ on: !!lfCfg.on, dir: lfCfg.dir || '' })); } catch (e) { /* ignore */ } }
+function lfDir() { return lfCfg.on && lfCfg.dir && fs.existsSync(path.join(lfCfg.dir, 'index.html')) ? lfCfg.dir : null; }
+function lfReloadAll() { for (const w of BrowserWindow.getAllWindows()) { try { if (!w.isDestroyed()) w.webContents.reloadIgnoringCache(); } catch (e) { /* ignore */ } } }
+function lfStartWatch() {
+  if (lfWatch) { try { lfWatch.close(); } catch (e) { /* ignore */ } lfWatch = null; }
+  const d = lfDir(); if (!d) return;
+  try {
+    lfWatch = fs.watch(d, (ev, name) => {
+      if (name && name !== 'index.html') return;
+      clearTimeout(lfTimer);
+      lfTimer = setTimeout(() => { if (fs.existsSync(path.join(d, 'index.html'))) lfReloadAll(); }, 300);   // editors write in several steps: wait until it settles
+    });
+  } catch (e) { lfWatch = null; }
+}
+const lfStatus = () => ({ on: !!lfCfg.on, dir: lfCfg.dir || '', active: !!lfDir(), env: !!lfCfg.env });
+ipcMain.handle('al:dev-folder-get', () => lfStatus());
+ipcMain.handle('al:dev-folder-set', async (e, o) => {
+  o = o || {};
+  if (lfCfg.env) return lfStatus();   // set by AL_DEV_FOLDER for this run
+  if (o.choose || (o.on && !lfCfg.dir)) {
+    const w = BrowserWindow.fromWebContents(e.sender);
+    const r = await dialog.showOpenDialog(w, { title: 'Load AudioLab from folder', message: 'Pick the folder that holds index.html', defaultPath: lfCfg.dir || undefined, properties: ['openDirectory'] });
+    if (r.canceled || !r.filePaths[0]) return lfStatus();
+    if (!fs.existsSync(path.join(r.filePaths[0], 'index.html'))) { dialog.showMessageBox(w, { type: 'warning', message: 'No index.html in that folder', detail: r.filePaths[0] }); return lfStatus(); }
+    lfCfg.dir = r.filePaths[0];
+  }
+  if ('on' in o) lfCfg.on = !!o.on;
+  const was = !!lfWatch; lfSave(); lfStartWatch();
+  if (o.reload !== false && (was || lfWatch || 'on' in o || o.choose)) setTimeout(lfReloadAll, 150);   // show the chosen copy at once
+  return lfStatus();
+});
+
 function registerScheme() {
-  const root = path.join(__dirname, 'app');
+  const root0 = path.join(__dirname, 'app');
   protocol.handle(SCHEME, async (req) => {
     try {
       const u = new URL(req.url);
+      const lfD = lfDir(), root = lfD || root0;   // Load from folder: every file from the chosen folder
       let p = decodeURIComponent(u.pathname);
       if (p === '/' || p === '') p = '/index.html';
       let file = path.normalize(path.join(root, p));
       if (p.startsWith('/app-icons/')) { file = path.normalize(path.join(ICON_DIR, p.slice(11))); if (!file.startsWith(ICON_DIR + path.sep)) return new Response('Forbidden', { status: 403 }); }   // the icon picker's pictures (v0.203)
       else if (!file.startsWith(root)) return new Response('Forbidden', { status: 403 });
-      if (p === '/index.html' && liveIndex) file = liveIndex;
+      if (p === '/index.html' && liveIndex && !lfD) file = liveIndex;
       const data = await fs.promises.readFile(file);
       return new Response(data, {
         status: 200,
@@ -300,7 +341,7 @@ function waitForApp(tries = 0) {
   if (!win || win.isDestroyed()) return;
   win.webContents.executeJavaScript("!!(window.audiolabHost&&window.audiolabHost.ready())", true)
     .then((ok) => {
-      if (ok) { appReady = true; if (liveIndex && !upState.ok) { upState.ok = true; writeMeta(upState); } flushPending(); }
+      if (ok) { appReady = true; if (liveIndex && !lfDir() && !upState.ok) { upState.ok = true; writeMeta(upState); } flushPending(); }
       else if (tries < 80) setTimeout(() => waitForApp(tries + 1), 250);
       else revertContent();
     })
@@ -308,7 +349,7 @@ function waitForApp(tries = 0) {
 }
 // A downloaded version that never starts must not lock the user out: go back to the copy inside the app.
 function revertContent() {
-  if (!liveIndex || upState.ok) return;
+  if (!liveIndex || lfDir() || upState.ok) return;   // never blame a download for the folder's copy
   const bad = upState.version;
   upState = { version: bad, reverted: true }; writeMeta(upState); liveIndex = null; liveVer = app.getVersion();
   if (win && !win.isDestroyed()) { win.reload(); dialog.showMessageBox(win, { type: 'warning', message: `Version ${bad} did not start`, detail: `AudioLab went back to version ${app.getVersion()}. Nothing was lost. The update will be offered again when a newer one is published.` }); }
@@ -720,6 +761,7 @@ if (!gotLock) {
 
   app.whenReady().then(async () => {
     pickContent();
+    lfRead(); lfStartWatch();
     registerScheme();
     setupPermissions();
     buildMenu();

@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld('audiolabDesktop', {
   checkForUpdates: () => ipcRenderer.invoke('al:check-updates'),
   applyUpdate: () => ipcRenderer.invoke('al:apply-update'),
   programVersion: () => ipcRenderer.invoke('al:program-version'),
+  // developer setting "Load from folder": run index.html from a folder on disk and reload when it changes
+  devFolder: { get: () => ipcRenderer.invoke('al:dev-folder-get'), set: (o) => ipcRenderer.invoke('al:dev-folder-set', o || {}) },
   // v0.172: the page shows its own update window and asks for plain results (no system dialogs)
   updateCheck: (o) => ipcRenderer.invoke('al:update-check', o || {}),
   updateStatus: () => ipcRenderer.invoke('al:update-status'),

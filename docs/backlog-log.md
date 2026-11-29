@@ -7715,3 +7715,6 @@ Starred card F18, step FT-F18b, with AE3's X15. **Phase Rotate**, a new effect (
 
 ## 29 November 2026, v0.356: task OV N1b, the devices window grab part stays visible (lane F, overlays)
 - Fired by hand (user, 02:04): v0.355's clamp left only 64 px of the devices window's wide strip, which could be just its buttons. Now the strip (up to 220 px of it) stays inside the app window, also while dragging (next frame) and after release; a stuck window returns within a second. Test by hand: devPop off screen four ways, real mouse drag (ends at 0..208). Edit script `tools/design-lab/ov/ov_n1b.py`. lint clean, smoke clean. N2 was in v0.355.
+
+## 29 November 2026, v0.357: live fix, Load from folder (developer setting)
+- Settings, General, Developer (desktop app only): run index.html from a chosen folder; the app reloads when it changes (unsaved work is lost on reload). `AL_DEV_FOLDER=<path>` turns it on for one run. Needs the new shell (main.js, preload.js): installed apps get it with the next app build.
