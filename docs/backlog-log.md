@@ -7707,3 +7707,8 @@ Starred card F18, step FT-F18b, with AE3's X15. **Phase Rotate**, a new effect (
 - `UV_HOOKS.ahead(e)`: the predicted pointer point for drag ghosts; lanes A and F may adopt it for their ghosts (never for committed results).
 - Edit script `tools/design-lab/uv/uv_4.py`, test `taskUV_4.py`, lint clean, quick smoke clean.
 - view engine complete
+
+## 29 November 2026, v0.355: task OV N1 + N2, windows stay reachable and the bell moves (lane F, overlays)
+- N1: `ovReach` keeps every draggable window's grab strip (Fwin heads, piano roll head, Time Machine, keyboard overlay, Capture and lesson pops) inside the app window; checked after each drag, on resize and once a second, so a window stuck outside comes back.
+- N2: the notification bell is in the top bar right after the Help button (fixed chip at the top right until the bar exists); no overlap with Performance at 1254x651 (1.75x) or 620 wide. Edit script `tools/design-lab/ov/ov_n12.py`. lint clean, smoke clean.
+
