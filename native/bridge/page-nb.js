@@ -401,4 +401,16 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   const f=fid==='inst'?null:(t.fx||[]).find(x=>String(x.id)===fid);if(fid!=='inst'&&!f)return;
   if(b.dataset.nbvw!=null){const sp=f?f.p:t.inst&&t.inst.vst3;if(sp)nbVstWin(sp);return}
   try{pushUndo()}catch(e){}if(f)f.on=f.on===false;else t.inst.byp=!t.inst.byp;changed(true);try{renderFx()}catch(e){}},true);
+/* task NB, item 6 (the user's report, 30 Nov 17:45: 'Output device: No output found' while the engine played): with the
+   engine on, the performance report and Settings' read-out strip name the engine's own output device, rate and buffer */
+function nbOutName(){const s=NBE.on&&NBE.st;return s&&s.device?String(s.device):''}
+try{if(typeof ltpOutDev==='function'){const _loNB=ltpOutDev;ltpOutDev=function(){const n=nbOutName();if(!n)return _loNB.apply(this,arguments);const s=NBE.st;
+  return'Output device (native engine): '+n+(s.rate?' at '+(+s.rate/1000)+' kHz':'')+(s.buffer?', buffer '+s.buffer:'')+(s.latencyFrames?', output latency '+s.latencyFrames+' frames ('+Math.round(s.latencyFrames/(+s.rate||48000)*1000)+' ms)':'')}}}catch(e){}
+try{if(typeof ST5==='object'&&ST5.tick){const _tkNB=ST5.tick;ST5.tick=function(){const r=_tkNB.apply(this,arguments);try{const n=nbOutName(),st=document.getElementById('st5Strip');if(n&&st){const s=NBE.st;
+  const put=(k,v,tip)=>{const b=st.querySelector('[data-st5r="'+k+'"] span');if(b&&b.textContent!==v)b.textContent=v;if(tip){const bb=b&&b.parentNode;if(bb)bb.dataset.full=tip}};
+  put('out',n.length>30?n.slice(0,29)+'…':n,n+' (native engine)');if(s.rate)put('rate',(+s.rate/1000)+' kHz · native');if(s.buffer&&s.rate)put('buf',s.buffer+' smp · '+(s.buffer/s.rate*1000).toFixed(1)+' ms')}}catch(e){}return r}}}catch(e){}
+/* task NB, item 6: the report names the engine's slow blocks (over half the buffer's time) and what was going on then */
+try{const _rpSl=window.NB_HOOKS.report;window.NB_HOOKS.report=function(){let r=_rpSl?_rpSl.apply(this,arguments):'';try{const s=NBE.on&&NBE.st;if(s&&Array.isArray(s.slow)){
+  const L=s.slow.slice(-4).map(x=>Math.round(x.us/100)/10+' ms of '+Math.round(x.budgetUs/100)/10+' ms'+(x.why&&x.why.length?' during '+x.why.join(' + '):' (nothing else going on: the plug-ins or the system)')+', '+Math.round(x.agoMs/1000)+' s ago');
+  r+=(r?'; ':'')+'slow blocks in the engine: '+(s.slowBlocks||0)+(L.length?' (last: '+L.join('; ')+')':'')}}catch(e){}return r}}catch(e){}
 /* ===== end of task NB's block ===== */

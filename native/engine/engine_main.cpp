@@ -253,6 +253,9 @@ struct Eng {
     struct ParMsg { int node = -1; int kind = 0; int slot = -1; double v = 0; JValue p; uint64_t gen = 0; uint64_t seq = 0; };
     std::mutex parM; std::vector<ParMsg> parQ; uint64_t gen = 0;
     std::atomic<uint64_t> parDone{0}, parApplied{0}, loads{0};
+    // task NB, item 6: the last slow blocks (over half the device's buffer time) and what was going on then
+    struct Slow { std::atomic<uint32_t> us{0}, budgetUs{0}, why{0}; std::atomic<int64_t> atMs{0}; };
+    Slow slow[8]; std::atomic<uint64_t> slowN{0}; std::atomic<bool> loadBusy{false};
     // task NB, automation in the engine (the 'auto' command): the project's automation lanes, resolved against the playing
     // graph and handed to the device's thread through 'autoNext' (it takes it at its next callback; the one it let go
     // waits in 'autoOld' until the command thread frees it). Evaluated at every quantum (128 frames) from the play
@@ -376,6 +379,38 @@ static std::string queueLive(const Msg& m) {
     E.lvW.store(w + 1, std::memory_order_release); E.liveIn++;
     return "\"ok\":true";
 }
+// task NB, item 6 (the user's report: one 30 ms block in 15 s): a block that took over half the buffer's time is noted with
+// what was going on: knobs applied (1), automation set (2), live notes (4), a plug-in state read or write or a window
+// opening (8), a project load (16). status: "slow":[{"us","budgetUs","why":[...],"agoMs"}]
+static void slowNote(std::chrono::steady_clock::time_point t0, int frames, uint64_t pa0, uint64_t as0, uint64_t lv0) {
+    const auto t1 = std::chrono::steady_clock::now();
+    const double us = std::chrono::duration<double, std::micro>(t1 - t0).count(), budget = frames * 1e6 / std::max(1.0, E.rate.load());
+    if (us <= budget * 0.5) return;
+    uint32_t why = 0;
+    if (E.parApplied.load(std::memory_order_relaxed) != pa0) why |= 1;
+    if (E.autoSets.load(std::memory_order_relaxed) != as0) why |= 2;
+    if (E.liveApplied.load(std::memory_order_relaxed) != lv0) why |= 4;
+#ifdef AL_WITH_VST3
+    if (vst3Busy.load(std::memory_order_relaxed) > 0) why |= 8;
+#endif
+    if (E.loadBusy.load(std::memory_order_relaxed)) why |= 16;
+    const uint64_t n = E.slowN.load(std::memory_order_relaxed); Eng::Slow& x = E.slow[n % 8];
+    x.us = (uint32_t)us; x.budgetUs = (uint32_t)budget; x.why = why;
+    x.atMs = (int64_t)std::chrono::duration_cast<std::chrono::milliseconds>(t1.time_since_epoch()).count();
+    E.slowN.store(n + 1, std::memory_order_release);
+}
+static std::string slowJson() {
+    static const char* names[] = {"knobs", "automation", "live notes", "plug-in state or window", "project load"};
+    const uint64_t n = E.slowN.load(std::memory_order_acquire);
+    const int64_t now = (int64_t)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    std::string s = "\"slowBlocks\":" + std::to_string(n) + ",\"slow\":[";
+    for (uint64_t i = n > 8 ? n - 8 : 0, k = 0; i < n; i++, k++) {
+        const Eng::Slow& x = E.slow[i % 8]; std::string w = "["; bool f = true;
+        for (int b = 0; b < 5; b++) if (x.why.load() & (1u << b)) { w += (f ? "" : ",") + jstr(names[b]); f = false; }
+        s += (k ? "," : "") + std::string("{\"us\":") + std::to_string(x.us.load()) + ",\"budgetUs\":" + std::to_string(x.budgetUs.load()) + ",\"why\":" + w + "],\"agoMs\":" + std::to_string(now - x.atMs.load()) + "}";
+    }
+    return s + "]";
+}
 // task NB, the bridge: the project on the device's thread, quantum by quantum (128 frames) through a small buffer
 static void renderProject(float* L, float* R, int frames) {
     BusGraph* g = E.graph;
@@ -465,7 +500,9 @@ static void render(void*, float** out, int, int frames) {
         E.mismatchFrames += E.ring.drain();
         memset(out[0], 0, sizeof(float) * frames); memset(out[1], 0, sizeof(float) * frames);
     } else if (src == 4) {
+        const auto t0 = std::chrono::steady_clock::now(); const uint64_t pa0 = E.parApplied.load(std::memory_order_relaxed), as0 = E.autoSets.load(std::memory_order_relaxed), lv0 = E.liveApplied.load(std::memory_order_relaxed);
         renderProject(out[0], out[1], frames);
+        slowNote(t0, frames, pa0, as0, lv0);
     } else { memset(out[0], 0, sizeof(float) * frames); memset(out[1], 0, sizeof(float) * frames); }
     // task NB-R4 (review C6): NaN and infinity become silence, anything past full scale is held at full scale. Every legal
     // sample (-1 to 1, and -0) passes untouched, so this costs nothing in bit-perfect terms.
@@ -700,6 +737,7 @@ static std::string setAuto(const std::string& list) {
 // task NB, the bridge: loads a scene at the device's rate (on the command thread), then swaps it in with the device's
 // thread off the graph; the new graph continues at the old one's position. Answers what was loaded and left out.
 static std::string loadProject(const std::string& path) {
+    E.loadBusy = true; struct LB { ~LB() { E.loadBusy = false; } } lbGuard;   // task NB, item 6
     auto t0 = std::chrono::steady_clock::now();
     std::unique_ptr<BusGraph> g(new BusGraph());
     std::vector<std::string> skipped; std::string err; size_t frames = 0;
@@ -1046,7 +1084,7 @@ static std::string statusJson() {
     std::string s = std::string("\"open\":") + tf(E.isOpen.load()) + ",\"device\":" + jstr(d.name) + ",\"uid\":" + jstr(d.uid) + ",\"rate\":" + jnum(d.rate) + ",\"buffer\":" + std::to_string(d.buffer) +
         ",\"exclusive\":" + tf(d.hogPid == (int)getpid()) + ",\"exclusiveOwner\":" + std::to_string(d.hogPid) + ",\"onTheWire\":" + jstr(d.physicalFormat) + ",\"handedToUs\":" + jstr(E.stream.formatText) +
         ",\"deepestIntegerBits\":" + std::to_string(E.deepBits.load()) + ",\"keepsDeepest\":" + tf(E.wantDeepest.load()) +
-        ",\"volume\":" + jnum(vol) + ",\"mute\":" + tf(mute) + ",\"latencyFrames\":" + std::to_string(d.latency + d.safetyOffset + d.streamLatency + d.buffer) +
+        "," + slowJson() + ",\"volume\":" + jnum(vol) + ",\"mute\":" + tf(mute) + ",\"latencyFrames\":" + std::to_string(d.latency + d.safetyOffset + d.streamLatency + d.buffer) +
         // task NB-R4 (review C8): the figure above is the device's part only; sound from the page also waits in the ring
         ",\"deviceLatencyFrames\":" + std::to_string(d.latency + d.safetyOffset + d.streamLatency + d.buffer) +
         ",\"ringLatencyFrames\":" + std::to_string(E.source.load() == 3 && E.ring.frames ? E.ring.fill() : 0) +
@@ -1359,7 +1397,7 @@ static int run() {
             const double to = m.num("timeout", 30);
             std::thread([re, folders, to]() { say(re + "\"ok\":true," + vst3ScanJson(E.selfExe, folders, (int)to) + "}"); }).detach();
         }
-        else if (c == "plugstate") say(re + "\"ok\":true," + vst3StateJson(m.str("key")) + "}");
+        else if (c == "plugstate") say(re + "\"ok\":true," + vst3StateJson(m.str("key"), m.flag("all")) + "}");
         else if (c == "pluglist") say(re + "\"ok\":true,\"loaded\":" + vst3ListJson() + "}");
         else if (c == "editor") {   // task NB, 0.9: the plug-in's own window
             const std::string a = m.has("action") ? m.str("action") : std::string("open");

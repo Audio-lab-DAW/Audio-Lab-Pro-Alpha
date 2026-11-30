@@ -10,12 +10,16 @@
 #include "../../common/json.h"
 #include "../../host/plugin_api.h"
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cstring>
 #include <map>
 #include <mutex>
 #include <set>
 
 namespace al {
+std::atomic<int> vst3Busy{0};            // task NB, item 6: a state read or write, or a window opening, is under way (the slow-block log)
+namespace { struct BusyMark { BusyMark() { vst3Busy++; } ~BusyMark() { vst3Busy--; } }; }
 namespace {
 
 std::string b64enc(const std::vector<uint8_t>& d) {
@@ -44,6 +48,10 @@ struct Entry {
     std::string path, uid, stateApplied;
     double sr = 0;
     bool instrument = false, used = false;
+    // task NB, item 6 (the user's report: one 30 ms block, Phase Plant): the 5 s read-back asks the plug-in for its state
+    // only when it changed (an edit, a gesture or a restart since the last read), its window is open, or a minute passed;
+    // a plug-in serialising a large state can hold its own audio lock meanwhile
+    long long stamp = -1; std::chrono::steady_clock::time_point readAt{};
 };
 std::mutex gM;
 std::map<std::string, Entry> gCache;
@@ -80,7 +88,7 @@ std::shared_ptr<PluginInstance> obtain(const JValue& spec, double sr, bool instr
     if (!st.empty() && st != e.stateApplied) {
         std::vector<uint8_t> bytes;
         bool took = false;
-        if (b64dec(st, bytes) && !bytes.empty()) plugUiSync([&] { took = e.p->setState(bytes); });
+        if (b64dec(st, bytes) && !bytes.empty()) { BusyMark bm; plugUiSync([&] { took = e.p->setState(bytes); }); }
         if (took) e.stateApplied = st;
         else gLog.push_back("state not taken by " + plugLabel(spec));
     }
@@ -151,6 +159,7 @@ private:
 };
 
 }  // namespace
+std::atomic<long long> vst3Skipped{0};   // state reads left out because nothing changed
 
 void vst3Install() {
     plugHooks().makeInst = [](const JValue& spec, double sr, std::string& err) -> std::unique_ptr<inst::Instrument> {
@@ -183,13 +192,20 @@ int vst3Sweep() {
 
 std::string vst3TakeLog() { std::lock_guard<std::mutex> g(gM); std::string s = "["; for (size_t i = 0; i < gLog.size(); i++) s += (i ? "," : "") + jstr(gLog[i]); gLog.clear(); return s + "]"; }
 
-std::string vst3StateJson(const std::string& key) {
+std::string vst3StateJson(const std::string& key, bool all) {
     std::lock_guard<std::mutex> g(gM);
     std::string s = "\"states\":{"; bool first = true;
+    std::vector<std::string> open; plugUiSync([&] { open = plugUiOpenKeys(); });
+    const auto now = std::chrono::steady_clock::now();
     for (auto& kv : gCache) {
         if (!key.empty() && kv.first != key) continue;
+        const EditStats es = kv.second.p->editStats();
+        const long long stamp = (long long)es.performs + es.begins + es.restarts;
+        const bool win = std::find(open.begin(), open.end(), kv.first) != open.end();
+        if (!all && key.empty() && stamp == kv.second.stamp && !win && now - kv.second.readAt < std::chrono::seconds(60)) { vst3Skipped++; continue; }
+        kv.second.stamp = stamp; kv.second.readAt = now;
         std::vector<uint8_t> b; bool got = false; PluginInstance* pi = kv.second.p.get();
-        plugUiSync([&] { got = pi->getState(b); });
+        { BusyMark bm; plugUiSync([&] { got = pi->getState(b); }); }
         if (!got) continue;
         std::string enc = b64enc(b); kv.second.stateApplied = enc;   // the page will send this back: no need to set it again
         s += (first ? "" : ",") + jstr(kv.first) + ":{\"state\":" + jstr(enc) + ",\"latency\":" + std::to_string(kv.second.p->latencySamples()) + "}"; first = false;
@@ -252,7 +268,7 @@ std::string vst3EditorJson(const std::string& key, const std::string& action, st
     if (action != "open") return "\"ok\":false,\"error\":\"action is open, close, list, behind or front\"";
     if (!p) return "\"ok\":false,\"key\":" + jstr(key) + ",\"error\":" + jstr("this plug-in is not loaded in the engine: turn on the native engine first");
     int w = 0, h = 0; std::string err; bool ok = false;
-    plugUiSync([&] { ok = plugUiOpen(key, name.empty() ? std::string("Plug-in") : name, p, [key, onClosed] { if (onClosed) onClosed(key); }, w, h, err); });
+    BusyMark bm; plugUiSync([&] { ok = plugUiOpen(key, name.empty() ? std::string("Plug-in") : name, p, [key, onClosed] { if (onClosed) onClosed(key); }, w, h, err); });
     if (!ok) return "\"ok\":false,\"key\":" + jstr(key) + ",\"error\":" + jstr(err);
     return "\"ok\":true,\"key\":" + jstr(key) + ",\"open\":true,\"width\":" + std::to_string(w) + ",\"height\":" + std::to_string(h);
 }

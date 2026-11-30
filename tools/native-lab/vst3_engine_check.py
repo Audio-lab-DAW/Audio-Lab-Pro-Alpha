@@ -189,6 +189,12 @@ E.cmd(cmd="live", n="jx", t="bend", v=0.5, req=2); E.cmd(cmd="live", n="jx", t="
 ql = E.cmd(cmd="status"); E.cmd(cmd="live", n="jx", t="off", p=48, req=4); E.cmd(cmd="live", n="jx", t="bend", v=0, req=5); time.sleep(0.2)
 check(pl.get("ok") and q0 < 0.001 and ql.get("peak", 0) > 0.01 and not ql.get("playing") and ql.get("protect", {}).get("nonFinite", 1) == 0,
       "live notes: a key on the plug-in's track sounds with the transport standing, bend and mod wheel taken", {"before": q0, "peak": ql.get("peak"), "live": ql.get("live")})
+# task NB, item 6: the 5 s read-back (no key) asks a plug-in for its state only when it changed, its window is open or a
+# minute passed (a plug-in serialising its state can hold its own audio lock); "all" reads every one (before a save)
+E.cmd(cmd="editor", action="close", key="strict:inst"); time.sleep(0.2)
+r1 = E.cmd(cmd="plugstate"); r2 = E.cmd(cmd="plugstate"); r3 = E.cmd(cmd="plugstate", all=True)
+n1, n2, n3 = len(r1.get("states", {})), len(r2.get("states", {})), len(r3.get("states", {}))
+check(r2.get("ok") and n3 >= 1 and n2 < n3, "the periodic state read skips unchanged plug-ins; 'all' reads every one", {"first": n1, "again": n2, "all": n3})
 E.cmd(cmd="close"); t_q = time.time(); E.cmd(cmd="quit"); E.p.wait(10); t_q = time.time() - t_q
 check(E.p.returncode == 0 and t_q < 3, "the engine quits cleanly with plug-ins loaded" + (" and a window open" if MAC else "") + " (%.2f s)" % t_q, E.p.returncode)
 print(json.dumps({"passed": sum(1 for x in results if x[0]), "of": len(results)}))

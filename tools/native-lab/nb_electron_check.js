@@ -107,6 +107,10 @@ const res = []; const check = (ok, what, x) => { res.push(!!ok); console.log((ok
       while (Date.now() - t1 < 3000) { s3 = await st(); if (s3.autoLanes === 0) break; await sleep(5); }
       check(s3.autoLanes === 0, 'removing the lanes clears them in the engine', { autoLanes: s3.autoLanes });
     }
+    // task NB, item 6: the performance report and Settings' strip name the engine's own output device; the report its slow blocks
+    { let o = ''; for (let i = 0; i < 30; i++) { o = await R("(()=>NBE.st&&NBE.st.device?JSON.stringify({out:ltpOutDev(),rep:window.NB_HOOKS.report(),dev:NBE.st.device}):'')()"); if (o) break; await sleep(100); }
+      const x = o ? JSON.parse(o) : {};
+      check(x.dev && x.out.includes(x.dev) && /native engine/.test(x.out) && /slow blocks in the engine: \d+/.test(x.rep), 'the report names the engine\'s output device and its slow blocks', { out: x.out, dev: x.dev, slow: (x.rep || '').match(/slow blocks[^;]*/) }); }
     await R('toggle()'); await sleep(600);
     const st2 = await page.evaluate(() => window.audiolabDesktop.nativeEngine.cmd('status'));
     check(st2 && !st2.playing, 'Stop: the engine stops', st2 && { playing: st2.playing });

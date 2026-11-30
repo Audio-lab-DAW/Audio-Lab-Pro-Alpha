@@ -101,6 +101,9 @@ params([{"n": "pad", "k": "vol", "v": 0.1}]); time.sleep(0.6)
 E.cmd(cmd="stop"); time.sleep(0.2)
 st = E.cmd(cmd="status")
 check(st.get("protect", {}).get("nonFinite", 1) == 0, "no NaN", st.get("protect"))
+# task NB, item 6: status lists the last slow blocks (over half the buffer's time) with what was going on
+ss = E.cmd(cmd="status")
+check(isinstance(ss.get("slow"), list) and isinstance(ss.get("slowBlocks"), int) and all(set(x) >= {"us", "budgetUs", "why", "agoMs"} for x in ss["slow"]), "status names the last slow blocks and their likely cause", {"slowBlocks": ss.get("slowBlocks"), "slow": ss.get("slow", [])[-2:]})
 E.cmd(cmd="close"); E.cmd(cmd="quit"); E.p.wait(5)
 rec = wav_floats(REC) if os.path.exists(REC) else []
 L = rec[0::2]
