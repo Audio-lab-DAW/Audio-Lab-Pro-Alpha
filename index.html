@@ -7695,7 +7695,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.375',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.376',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -31782,6 +31782,15 @@ try{gvInit()}catch(e){console.warn('GV',e)}
 /* task GV H2: the switch, and the floating glass over the overview or the full-screen piano roll takes a new copy after every full drawing (it waited up to 500 ms) */
 GVX_APPLY.h2=on=>{if(GLE.g)GLE.g.setFollow(on);for(const L of GLF.L)if(L&&L.g)L.g.setFollow(on)};
 {const _gvDa=drawArr;drawArr=function(ph){const r=_gvDa.apply(this,arguments);if(!ph&&gvSw('h2')&&GLF.act&&GLF.src!=='scene')for(const L of GLF.L)if(L&&L.vis)try{L.g.markDirty()}catch(e){}return r}}
+/* task GV H7: live clips while zooming. A zoom used to cost a new picture canvas per clip per frame (the kept picture is keyed by the zoom), and the
+   pinch's hold showed the old pictures stretched. Now, from the first frame the zoom changes until 160 ms after the last change (or while the pinch
+   holds), each clip is drawn straight onto the arrangement canvas, only its part in view; then the view is drawn once more with kept pictures. */
+const GVZ={ppb:0,t:-1e9,on:false,tm:0,n:0};
+function gvZoomRest(){GVZ.tm=0;if(performance.now()-GVZ.t<150||(typeof UV==='object'&&UV.hold)){GVZ.tm=setTimeout(gvZoomRest,60);return}if(GVZ.on){GVZ.on=false;dirty=true}}
+{const _gvZa=drawArr;drawArr=function(ph){if(!ph){const n=performance.now();if(V.ppb!==GVZ.ppb){if(GVZ.ppb)GVZ.t=n;GVZ.ppb=V.ppb}
+    GVZ.on=gvSw('h7')&&((typeof UV==='object'&&UV.hold)||n-GVZ.t<160);if(GVZ.on&&!GVZ.tm)GVZ.tm=setTimeout(gvZoomRest,170)}return _gvZa.apply(this,arguments)}}
+{const _gvZc=drawClipC;drawClipC=function(g,t,c,G,w){if(GVZ.on&&!(G.x<X0+.5)){GVZ.n++;drawClip(g,t,c,G,w);return}return _gvZc.apply(this,arguments)}}
+GVX_APPLY.h7=on=>{GVZ.on=false};
 function askChoice(title,text,btns,icon){return new Promise(res=>{ovOpenerSave();const m=$('#cdlg');$('#cdT').textContent=title;$('#cdP').textContent=text;$('#cdI').innerHTML=icon||'';$('#cdI').hidden=!icon;$('#cdI').classList.toggle('del',/M4 7h16/.test(icon||''));
   $('#cdB').innerHTML=btns.map((b,i)=>`<button data-i="${i}" class="${b.cls||''}">${esc(b.label)}</button>`).join('');m.hidden=false;if(!m.querySelector('.ovkh'))$('#cdB').insertAdjacentHTML('afterend','<div class="ovkh cdk"></div>');m.querySelector('.cdk').textContent='Esc cancel · ↵ '+((btns.find(b=>/pri/.test(b.cls||''))||btns[0]).label);
   const done=v=>{m.hidden=true;ovOpenerBack();m.onclick=null;document.removeEventListener('keydown',kd,true);res(v)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null)}};document.addEventListener('keydown',kd,true);
