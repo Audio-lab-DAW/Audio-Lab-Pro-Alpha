@@ -45,7 +45,9 @@ jobs:
           printf '%s\n' "{\"cmd\":\"project\",\"path\":\"$PWD/out/song/song.json\"}" '{"cmd":"status"}' '{"cmd":"quit"}' | build/alengine | tee out/engine-project.txt
           grep -q '"re":"project","ok":true' out/engine-project.txt
           # task NB, N4: plug-ins in the engine (the SDK's examples, on the Mac's null-free path: Core Audio may have no device here)
-          python3 tools/native-lab/vst3_engine_check.py build/alengine build/VST3/Release out/vst3 | tee out/vst3.txt || echo "vst3_engine_check failed (see out/vst3.txt)"
+          # alengine 0.9: also the plug-in's own window (the engine's main thread runs the window loop); a failure stops the build
+          if ! python3 tools/native-lab/vst3_engine_check.py build/alengine build/VST3/Release out/vst3 > out/vst3.txt 2>&1; then cat out/vst3.txt; echo "vst3_engine_check failed"; exit 1; fi
+          cat out/vst3.txt
           mkdir -p desktop/bin && cp build/alengine desktop/bin/alengine && codesign --force --sign - desktop/bin/alengine
       - run: npm ci
         working-directory: desktop

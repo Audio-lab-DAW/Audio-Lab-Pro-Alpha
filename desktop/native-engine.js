@@ -6,7 +6,7 @@
 // What the page gets (through preload.js, window.audiolabDesktop.nativeEngine):
 //   available()            { mac, engine, bridge }: is there an engine to start
 //   start()                starts the helper; events come back through on(cb) as { ev, ... }
-//   cmd(name, options)     devices, formats, open, close, volume, mute, status, clock; plugins, plugstate, pluglist (VST3, task NB N4)
+//   cmd(name, options)     devices, formats, open, close, volume, mute, status, clock; plugins, plugstate, pluglist (VST3, task NB N4), editor (its window, 0.9)
 //   sound(options)         opens the way for sound ({ pageRate, prefillMs, highMs, clock: 'exact' | 'follow' }); pageRate
 //                          must be the device's rate (task NB-R2). A 'rate' event with soundPaused: true means the
 //                          device changed rate: make the AudioContext again at event.value and call sound() again
@@ -57,9 +57,9 @@ function findUtility(given) {
 // the Mac, or any machine when a test asks for it (the engine runs on the null device off the Mac, task NB-R2)
 const osOk = () => process.platform === 'darwin' || process.env.AL_ENGINE_TEST === '1';
 
-const EVENTS = ['volume', 'rate', 'buffer', 'exclusive', 'devices', 'default-output', 'format', 'sound-connected', 'sound-disconnected', 'stopped', 'restarted', 'gave-up'];
-const COMMANDS = new Set(['devices', 'formats', 'open', 'close', 'volume', 'mute', 'status', 'clock', 'play', 'stop', 'loop', 'plugins', 'plugstate', 'pluglist']);   // task NB, N4: VST3 scan, states, loaded instances
-const LONG = { plugins: 300000, plugstate: 20000 };   // the scan opens every bundle in a child process: up to minutes
+const EVENTS = ['volume', 'rate', 'buffer', 'exclusive', 'devices', 'default-output', 'format', 'sound-connected', 'sound-disconnected', 'stopped', 'restarted', 'gave-up', 'editor', 'pluglatency'];   // task NB 0.9: a plug-in window closed, a plug-in's latency changed
+const COMMANDS = new Set(['devices', 'formats', 'open', 'close', 'volume', 'mute', 'status', 'clock', 'play', 'stop', 'loop', 'plugins', 'plugstate', 'pluglist', 'editor']);   // task NB, N4: VST3 scan, states, loaded instances
+const LONG = { plugins: 300000, plugstate: 20000, editor: 20000 };   // editor: a big plug-in's window can take seconds to open   // the scan opens every bundle in a child process: up to minutes
 
 // task NB, the bridge: where the project goes for the engine (one folder per run of the app) and the WAV writer
 const os = require('os');

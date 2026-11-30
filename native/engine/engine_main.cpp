@@ -25,6 +25,11 @@
 //   {"cmd":"plugstate","key":"..."}   the plug-ins' states as base64 for the project file (every instance without key)
 //   {"cmd":"pluglist"}   the loaded instances.  In the scene: "inst":{"preset":"vst3","vst3":{...}}, {"type":"vst3","p":{...}}
 //   (engine/plug/plug_hooks.h). The answer to "project" also carries "plugins" (what was loaded, states not taken).
+// alengine 0.9 (task NB, VST3 part 3): the plug-in's own window. On the Mac the main thread runs the window loop and
+// the commands run on a thread (engine/plug/plug_ui.h); plug-ins are made, set and let go on the main thread.
+//   {"cmd":"editor","key":"...","action":"open"|"close"|"list"}   closed by the user: {"ev":"editor","key":"...","open":false}
+//   A plug-in that says its latency changed: the project is loaded again (same position, the instances kept) so delay
+//   compensation follows, and {"ev":"pluglatency","changed":[{key,latency}],"latencyFrames":n} is said.
 // The source is then "project" (4); "source" with another type leaves it. status says "playing" and "beat".
 // Sound reaches it through a local socket as plain 32-bit float stereo at the device's rate and is handed to
 // the device untouched (see ring.h).
@@ -47,6 +52,7 @@
 #include "mix/scene_load.h"   // task NB: the engine plays the project (the bridge)
 #ifdef AL_WITH_VST3
 #include "plug/vst3_nodes.h"   // task NB, N4
+#include "plug/plug_ui.h"      // task NB, VST3 part 3: the plug-ins' windows
 #endif
 #include <climits>
 #include <cstdlib>
@@ -219,6 +225,8 @@ struct Eng {
     std::vector<float> qL, qR; int qRead = 0, qFill = 0, fade = 0;
     std::atomic<uint64_t> projQuanta{0};
     std::string selfExe;   // task NB, N4: the scanner child is this program
+    std::mutex cmdM;       // task NB, 0.9: one command at a time, and the latency watcher's project reload between them
+    std::atomic<bool> latRun{false}; std::thread latThread;
 };
 static Eng E;
 
@@ -568,7 +576,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.8.1\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.9\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut
@@ -577,9 +585,25 @@ static int run() {
         const pid_t parent = getppid();
         std::thread([parent] { for (;;) { std::this_thread::sleep_for(std::chrono::milliseconds(250)); if (getppid() != parent) _exit(0); } }).detach();
     }
+#ifdef AL_WITH_VST3
+    // task NB, 0.9: a plug-in that changed its latency (its window, a mode switch) gets delay compensation again
+    E.latRun = true;
+    E.latThread = std::thread([] {
+        while (E.latRun.load()) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(250));
+            std::lock_guard<std::mutex> g(E.cmdM);
+            if (!E.latRun.load() || !E.graph || E.projPath.empty()) continue;
+            const std::string ch = vst3TakeLatencyJson();
+            if (ch.empty()) continue;
+            const std::string r = loadProject(E.projPath);
+            say("{\"ev\":\"pluglatency\",\"changed\":" + ch + ",\"latencyFrames\":" + std::to_string(E.graph ? E.graph->sourceDelay() : 0) + ",\"reloaded\":" + tf(r.compare(0, 9, "\"ok\":true") == 0) + "}");
+        }
+    });
+#endif
     std::string line;
     while (std::getline(std::cin, line)) {
         if (line.empty()) continue;
+        std::unique_lock<std::mutex> cmdLock(E.cmdM);   // task NB, 0.9
         Msg m;
         // task NB-R4 (review A10): "req" comes back in the answer, so a caller matches answers by number, not by name
         if (!parseMsg(line, m)) {
@@ -690,6 +714,10 @@ static int run() {
         }
         else if (c == "plugstate") say(re + "\"ok\":true," + vst3StateJson(m.str("key")) + "}");
         else if (c == "pluglist") say(re + "\"ok\":true,\"loaded\":" + vst3ListJson() + "}");
+        else if (c == "editor") {   // task NB, 0.9: the plug-in's own window
+            const std::string a = m.has("action") ? m.str("action") : std::string("open");
+            say(re + vst3EditorJson(m.str("key"), a, [](const std::string& k) { say("{\"ev\":\"editor\",\"key\":" + jstr(k) + ",\"open\":false}"); }) + "}");
+        }
 #endif
 #ifndef __APPLE__
         // the null device only: change a pretend device as another program would ({"change":"rate","value":96000})
@@ -700,6 +728,12 @@ static int run() {
         else say(re + "\"ok\":false,\"error\":\"unknown command\"}");
     }
     std::thread([] { std::this_thread::sleep_for(std::chrono::milliseconds(1500)); _exit(0); }).detach();   // task NB: a shutdown never hangs
+#ifdef AL_WITH_VST3
+    E.latRun = false;
+    { std::lock_guard<std::mutex> g(E.cmdM); }
+    if (E.latThread.joinable()) E.latThread.join();
+    vst3CloseAllWindows();
+#endif
     E.source = 0;
     quiesce(); delete E.graph; E.graph = nullptr;
     stopRamp();
@@ -719,5 +753,9 @@ int main(int argc, char** argv) {
     { char b[PATH_MAX]; E.selfExe = realpath(argv[0], b) ? b : argv[0]; }
 #endif
     if (argc > 1 && std::string(argv[1]) == "selftest") return selftest();
+#ifdef AL_WITH_VST3
+    return plugUiMain([] { return run(); });   // task NB, 0.9: on the Mac the main thread runs the plug-ins' windows
+#else
     return run();
+#endif
 }

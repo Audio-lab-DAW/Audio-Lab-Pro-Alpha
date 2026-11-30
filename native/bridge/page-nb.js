@@ -95,12 +95,27 @@ function nbVstOpen(){let m=document.getElementById('nbVst');if(m){m.remove();ret
     const row=(pl,i,fx)=>'<div style="display:flex;align-items:center;gap:8px;padding:4px 0"><span style="flex:1">'+esc(pl.name)+' <small style="opacity:.6">'+esc(pl.vendor||'')+'</small></span><button data-i="'+i+'" data-fx="'+(fx?1:0)+'">'+(fx?'On '+esc(sel?sel.name:'the track'):'New track')+'</button></div>';
     const hit=L.map((pl,i)=>[pl,i]).filter(([pl])=>!f||(pl.name+' '+(pl.vendor||'')).toLowerCase().includes(f));
     const ins=hit.filter(([pl])=>pl.instrument),fxs=hit.filter(([pl])=>pl.effect||!pl.instrument);
-    list.innerHTML=(ins.length?'<small style="opacity:.6">Instruments</small>'+ins.map(([pl,i])=>row(pl,i,false)).join(''):'')+(fxs.length?'<small style="opacity:.6">Effects</small>'+fxs.map(([pl,i])=>row(pl,i,true)).join(''):'')+(hit.length?'':'<small style="opacity:.6">Nothing to show.</small>')};
+    const inP=nbVstInProject();
+    list.innerHTML=(inP.length?'<small style="opacity:.6">In this project</small>'+inP.map((x,j)=>'<div style="display:flex;align-items:center;gap:8px;padding:4px 0"><span style="flex:1">'+esc(x.sp.name||'Plug-in')+' <small style="opacity:.6">'+esc(x.where)+'</small></span><button data-w="'+j+'">Open its window</button></div>').join(''):'')+(ins.length?'<small style="opacity:.6">Instruments</small>'+ins.map(([pl,i])=>row(pl,i,false)).join(''):'')+(fxs.length?'<small style="opacity:.6">Effects</small>'+fxs.map(([pl,i])=>row(pl,i,true)).join(''):'')+(hit.length?'':'<small style="opacity:.6">Nothing to show.</small>')};
   paint();q.oninput=paint;setTimeout(()=>q.focus(),20);
   m.onclick=async e=>{const b=e.target.closest('button');if(e.target===m||(b&&b.classList.contains('nbvc'))){m.remove();return}if(!b)return;
     if(b.classList.contains('nbvs')){b.disabled=true;await nbVstScan();b.disabled=false;paint();return}
+    if(b.dataset.w!=null){const x=nbVstInProject()[+b.dataset.w];if(x){b.disabled=true;await nbVstWin(x.sp);b.disabled=false}return}
     const pl=((NBV.list&&NBV.list.plugins)||[])[+b.dataset.i];if(pl){nbVstAdd(pl,b.dataset.fx==='1');m.remove()}};
   m.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();m.remove()}}}
+/* the plug-in's own window (alengine 0.9): opened by the engine on the Mac, it floats over AudioLab; the red button closes it */
+function nbVstInProject(){const R=[];for(const t of S.tracks){if(t.inst&&t.inst.preset==='vst3'&&t.inst.vst3)R.push({sp:t.inst.vst3,where:t.name,t});for(const f of t.fx||[])if(f&&f.type==='vst3'&&f.p&&f.p.key)R.push({sp:f.p,where:'on '+t.name,t})}
+  for(const f of S.mfx||[])if(f&&f.type==='vst3'&&f.p&&f.p.key)R.push({sp:f.p,where:'on the master',t:null});return R}
+async function nbVstWin(sp){const A=nbApi();if(!A){toast('VST3 plug-ins play in the Mac desktop app only.');return}
+  if(!NBE.on){toast('Turn on View > Play Through the Native Engine first: the engine opens the plug-in\'s window.');return}
+  if(!NBE.ready){toast('The native engine is still starting.');return}
+  let r=await A.cmd('editor',{key:sp.key,action:'open'});
+  if(r&&!r.ok&&/not loaded/.test(r.error||'')){await nbRun(()=>nbSend(true));r=await A.cmd('editor',{key:sp.key,action:'open'})}
+  if(!r||!r.ok)toast((sp.name||'The plug-in')+': '+((r&&r.error)||'its window did not open')+'.')}
+function nbVstWinSel(){const L=nbVstInProject(),x=L.find(y=>y.t&&y.t.id===selT)||(L.length===1?L[0]:null);
+  if(!x){toast(L.length?'Select the track with the plug-in first (or use View > VST3 Plug-ins…).':'No VST3 plug-in in this project.');return}nbVstWin(x.sp)}
+window.nbVstWin=nbVstWin;window.nbVstWinSel=nbVstWinSel;
+try{if(nbApi()&&typeof SCA!=='undefined'&&typeof SCM!=='undefined'&&!SCM.has('nb.vst3win')){SCA.push({id:'nb.vst3win',g:'help',l:'Open the plug-in\'s window',d:'the VST3 plug-in on the selected track (native engine)',ic:'M4 4h16v16H4zM4 8h16',run:()=>nbVstWinSel()});SCM.set('nb.vst3win',SCA[SCA.length-1])}}catch(e){}
 /* the plug-ins' states back into the project (the engine answers only for instances it plays) */
 async function nbVstStates(){const A=nbApi();if(!A||!NBE.on||!NBE.ready)return 0;let n=0;const specs=[];
   for(const t of S.tracks){if(t.inst&&t.inst.preset==='vst3'&&t.inst.vst3)specs.push(t.inst.vst3);for(const f of t.fx||[])if(f&&f.type==='vst3'&&f.p&&f.p.key)specs.push(f.p)}

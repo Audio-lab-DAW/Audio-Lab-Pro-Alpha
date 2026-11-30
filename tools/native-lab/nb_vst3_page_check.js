@@ -29,6 +29,15 @@ const res = []; const check = (ok, what, x) => { res.push(!!ok); console.log((ok
     await R("(()=>{const t=S.tracks.find(t=>t.id===selT);t.clips.push({id:'c1',start:0,len:4,notes:[{p:60,s:0,l:1,v:.9}]});changed(true)})()");
     const n = JSON.parse(await R('JSON.stringify(nbScene().scene.nodes.find(n=>n.id===String(selT)))'));
     check(n && n.inst.preset === 'vst3' && n.inst.vst3.uid === 'AA' && n.fx[0].type === 'vst3' && n.fx[0].p.uid === 'BB', 'the scene for the engine carries both');
+    // alengine 0.9: the plug-in's own window, from the sheet's "In this project" list (a pretend engine answers)
+    await R('nbVstOpen()'); await sleep(200);
+    const wins = await page.$$eval('#nbVst .nbvl button[data-w]', x => x.map(b => b.closest('div').textContent));
+    check(wins.length === 2 && /Fake Synth/.test(wins.join()) && /Fake Verb/.test(wins.join()), 'the sheet lists the project\'s two plug-ins with "Open its window"', wins);
+    await R("(()=>{window.__nbCalls=[];window.__nbSave={d:window.audiolabDesktop,on:NBE.on,ready:NBE.ready};window.audiolabDesktop={nativeEngine:{cmd:async(n,o)=>{__nbCalls.push([n,o]);return {ok:true,open:true}},on:()=>()=>{}}};NBE.on=true;NBE.ready=true})()");
+    await page.click('#nbVst .nbvl button[data-w="0"]'); await sleep(300);
+    const calls = JSON.parse(await R("JSON.stringify(__nbCalls.filter(c=>c[0]!=='status'))"));
+    check(calls.length === 1 && calls[0][0] === 'editor' && calls[0][1].action === 'open' && calls[0][1].key === t.inst.vst3.key, 'Open its window asks the engine for that instance\'s window', calls);
+    await R("(()=>{const s=__nbSave;window.audiolabDesktop=s.d;NBE.on=s.on;NBE.ready=s.ready;document.getElementById('nbVst')&&document.getElementById('nbVst').remove()})()");
     const rnd = await R("(()=>{S.tracks.forEach(x=>x.mute=x.id!==selT);return renderMix(44100,0,4,0.5,false,null).then(b=>{let m=0;for(let c=0;c<b.numberOfChannels;c++)for(const x of b.getChannelData(c))m=Math.max(m,Math.abs(x));return m},e=>String(e))})()");
     check(rnd === 0, 'the web engine: an offline render of the VST3 track is silent, no error', rnd);
     check(await R("(()=>{try{preview(S.tracks.find(t=>t.id===selT),60,.8);return 1}catch(e){return String(e)}})()") === 1, 'the web engine: a live key on the VST3 track, no error');

@@ -65,8 +65,11 @@ public:
         return AudioEffect::notify(m);
     }
     tresult PLUGIN_API setupProcessing(ProcessSetup& s) override { sr = s.sampleRate; return AudioEffect::setupProcessing(s); }
-    tresult PLUGIN_API getState(IBStream* st) override { IBStreamer s(st, kLittleEndian); s.writeInt32(42); return kResultOk; }
-    tresult PLUGIN_API setState(IBStream* st) override { IBStreamer s(st, kLittleEndian); int32 v; return s.readInt32(v) ? kResultOk : kResultFalse; }
+    // task NB 0.9: the state may carry a latency after the 42 (a test of "the plug-in's latency changed")
+    tresult PLUGIN_API getState(IBStream* st) override { IBStreamer s(st, kLittleEndian); s.writeInt32(42); s.writeInt32(lat); return kResultOk; }
+    tresult PLUGIN_API setState(IBStream* st) override { IBStreamer s(st, kLittleEndian); int32 v; if (!s.readInt32(v)) return kResultFalse; int32 l = 0; if (s.readInt32(l) && l >= 0 && l < 1 << 20) lat = l; return kResultOk; }
+    uint32 PLUGIN_API getLatencySamples() override { return (uint32)lat.load(); }
+    std::atomic<int32> lat{0};
     tresult PLUGIN_API process(ProcessData& d) override {
         if (d.inputParameterChanges) {
             for (int32 i = 0, n = d.inputParameterChanges->getParameterCount(); i < n; i++) {
@@ -153,7 +156,9 @@ public:
         parameters.addParameter(list->getParameter());
         return kResultOk;
     }
-    tresult PLUGIN_API setComponentState(IBStream*) override {
+    tresult PLUGIN_API setComponentState(IBStream* st) override {
+        // task NB 0.9: a new latency in the state is told to the host, as a plug-in does after a mode switch
+        if (st) { IBStreamer s(st, kLittleEndian); int32 v = 0, l = 0; if (s.readInt32(v) && s.readInt32(l) && l != lastLat) { lastLat = l; if (componentHandler) componentHandler->restartComponent(kLatencyChanged); } }
         // prepare the patch on a loader thread, then send it to the processor from that thread
         if (loader.joinable()) loader.join();
         loader = std::thread([this] {
@@ -214,6 +219,7 @@ public:
     void stopDrift() { drifting = false; if (drifter.joinable()) drifter.join(); }
     tresult PLUGIN_API terminate() override { stopDrift(); if (loader.joinable()) loader.join(); return EditControllerEx1::terminate(); }
     std::thread loader, drifter;
+    int32 lastLat = 0;
     std::atomic<bool> drifting{false};
     std::atomic<double> drift{0.25};
 };

@@ -6,6 +6,7 @@
 // The instances live in a cache keyed by the page's key, so loading the project again keeps them (see plug_hooks.h).
 #include "vst3_nodes.h"
 #include "plug_hooks.h"
+#include "plug_ui.h"
 #include "../../common/json.h"
 #include "../../host/plugin_api.h"
 #include <algorithm>
@@ -57,12 +58,20 @@ std::shared_ptr<PluginInstance> obtain(const JValue& spec, double sr, bool instr
     const std::string st = spec["state"].str();
     std::lock_guard<std::mutex> g(gM);
     auto it = gCache.find(key);
-    if (it != gCache.end() && (it->second.path != path || it->second.uid != uid || it->second.sr != sr)) { gCache.erase(it); it = gCache.end(); }
+    if (it != gCache.end() && (it->second.path != path || it->second.uid != uid || it->second.sr != sr)) {
+        std::shared_ptr<PluginInstance> old = it->second.p; gCache.erase(it); it = gCache.end();
+        plugUiSync([&] { plugUiClose(key); old.reset(); });   // its window closes, and it is let go on the main thread
+    }
     if (it == gCache.end()) {
         PluginInfo info; info.format = "vst3"; info.path = path; info.uid = uid; info.name = spec["name"].str();
-        std::unique_ptr<PluginInstance> p = vst3Format()->create(info, err);
-        if (!p) { if (err.empty()) err = "could not load " + plugLabel(spec); return nullptr; }
-        if (!p->prepare(sr, kMaxBlockPlug, false, err)) { if (err.empty()) err = "could not start " + plugLabel(spec); return nullptr; }
+        std::unique_ptr<PluginInstance> p; bool started = false;
+        // 0.9: made and started on the main thread (the plug-in's UI thread), as VST3 plug-ins expect
+        plugUiSync([&] {
+            p = vst3Format()->create(info, err);
+            if (p) started = p->prepare(sr, kMaxBlockPlug, false, err);
+            if (p && !started) p.reset();
+        });
+        if (!p) { if (err.empty()) err = (started ? "could not start " : "could not load ") + plugLabel(spec); return nullptr; }
         Entry e; e.p = std::shared_ptr<PluginInstance>(p.release()); e.path = path; e.uid = uid; e.sr = sr; e.instrument = instrument;
         it = gCache.emplace(key, e).first;
         gLog.push_back("loaded " + plugLabel(spec) + " (" + key + ")");
@@ -70,7 +79,9 @@ std::shared_ptr<PluginInstance> obtain(const JValue& spec, double sr, bool instr
     Entry& e = it->second;
     if (!st.empty() && st != e.stateApplied) {
         std::vector<uint8_t> bytes;
-        if (b64dec(st, bytes) && !bytes.empty() && e.p->setState(bytes)) e.stateApplied = st;
+        bool took = false;
+        if (b64dec(st, bytes) && !bytes.empty()) plugUiSync([&] { took = e.p->setState(bytes); });
+        if (took) e.stateApplied = st;
         else gLog.push_back("state not taken by " + plugLabel(spec));
     }
     e.used = true;
@@ -151,9 +162,15 @@ void vst3Install() {
 void vst3BeginLoad() { std::lock_guard<std::mutex> g(gM); for (auto& kv : gCache) kv.second.used = false; }
 
 // after the new graph is in and the old one deleted: instances no project node uses any more are let go
+// (0.9: their windows are closed and they are let go on the main thread)
 int vst3Sweep() {
-    std::lock_guard<std::mutex> g(gM); int n = 0;
-    for (auto it = gCache.begin(); it != gCache.end();) { if (!it->second.used) { it = gCache.erase(it); n++; } else ++it; }
+    std::vector<std::pair<std::string, std::shared_ptr<PluginInstance>>> gone;
+    {
+        std::lock_guard<std::mutex> g(gM);
+        for (auto it = gCache.begin(); it != gCache.end();) { if (!it->second.used) { gone.emplace_back(it->first, it->second.p); it = gCache.erase(it); } else ++it; }
+    }
+    const int n = (int)gone.size();
+    if (n) plugUiSync([&] { for (auto& kv : gone) plugUiClose(kv.first); gone.clear(); });
     return n;
 }
 
@@ -164,7 +181,9 @@ std::string vst3StateJson(const std::string& key) {
     std::string s = "\"states\":{"; bool first = true;
     for (auto& kv : gCache) {
         if (!key.empty() && kv.first != key) continue;
-        std::vector<uint8_t> b; if (!kv.second.p->getState(b)) continue;
+        std::vector<uint8_t> b; bool got = false; PluginInstance* pi = kv.second.p.get();
+        plugUiSync([&] { got = pi->getState(b); });
+        if (!got) continue;
         std::string enc = b64enc(b); kv.second.stateApplied = enc;   // the page will send this back: no need to set it again
         s += (first ? "" : ",") + jstr(kv.first) + ":{\"state\":" + jstr(enc) + ",\"latency\":" + std::to_string(kv.second.p->latencySamples()) + "}"; first = false;
     }
@@ -199,6 +218,46 @@ std::string vst3ScanJson(const std::string& selfExe, const std::vector<std::stri
         plugs += r.ok ? (int)r.plugins.size() : 0;
     }
     return js + "],\"plugins\":" + std::to_string(plugs);
+}
+
+// 0.9: the plug-in's own window. action "open" (brings it to the front when open), "close", "list" (what is open).
+std::string vst3EditorJson(const std::string& key, const std::string& action, std::function<void(const std::string&)> onClosed) {
+    if (action == "list") {
+        std::vector<std::string> k; plugUiSync([&] { k = plugUiOpenKeys(); });
+        std::string s = "\"ok\":true,\"windows\":" + std::string(plugUiWindows() ? "true" : "false") + ",\"open\":[";
+        for (size_t i = 0; i < k.size(); i++) s += (i ? "," : "") + jstr(k[i]);
+        return s + "]";
+    }
+    std::shared_ptr<PluginInstance> p; std::string name;
+    {
+        std::lock_guard<std::mutex> g(gM);
+        auto it = gCache.find(key);
+        if (it != gCache.end()) { p = it->second.p; name = p->info().name; }
+    }
+    if (action == "close") {
+        bool was = false; plugUiSync([&] { was = plugUiClose(key); });
+        return "\"ok\":true,\"key\":" + jstr(key) + ",\"open\":false,\"wasOpen\":" + (was ? "true" : "false");
+    }
+    if (action != "open") return "\"ok\":false,\"error\":\"action is open, close or list\"";
+    if (!p) return "\"ok\":false,\"key\":" + jstr(key) + ",\"error\":" + jstr("this plug-in is not loaded in the engine: turn on the native engine first");
+    int w = 0, h = 0; std::string err; bool ok = false;
+    plugUiSync([&] { ok = plugUiOpen(key, name.empty() ? std::string("Plug-in") : name, p, [key, onClosed] { if (onClosed) onClosed(key); }, w, h, err); });
+    if (!ok) return "\"ok\":false,\"key\":" + jstr(key) + ",\"error\":" + jstr(err);
+    return "\"ok\":true,\"key\":" + jstr(key) + ",\"open\":true,\"width\":" + std::to_string(w) + ",\"height\":" + std::to_string(h);
+}
+
+void vst3CloseAllWindows() { plugUiSync([] { plugUiCloseAll(); }); }
+
+// 0.9: the plug-ins whose latency changed since the last call (they said so, kLatencyChanged): "" when none, else a
+// JSON array of {key, latency}; the engine then loads the project again so delay compensation takes the new value
+std::string vst3TakeLatencyJson() {
+    std::lock_guard<std::mutex> g(gM);
+    std::string s; int n = 0;
+    for (auto& kv : gCache) {
+        if (!kv.second.p->takeLatencyChanged()) continue;
+        s += (n++ ? "," : "") + std::string("{\"key\":") + jstr(kv.first) + ",\"latency\":" + std::to_string(kv.second.p->latencySamples()) + "}";
+    }
+    return n ? "[" + s + "]" : std::string();
 }
 
 bool vst3ScannerChild(int argc, char** argv, int& code) { return scannerChildMain(argc, argv, code); }

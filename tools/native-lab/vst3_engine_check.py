@@ -8,8 +8,12 @@ plug-in effect (ADelay) and a native Kick plays with sound, no NaN, nothing past
 back as base64 and is taken again; a project sent again keeps the instances (nothing reloaded); a plug-in taken out is
 let go; a plug-in that is not there is left out and named while the rest plays; the strict test synth (which sounds
 only when the host sets it up as Phase Plant and Pigments need) sounds in the engine.
+alengine 0.9 (VST3 part 3): the plug-in's own window (command 'editor': opens, comes to the front, closes, is closed
+when the plug-in is let go and when the engine quits; on Linux it answers that windows open on the Mac); a plug-in that
+says its latency changed (the strict synth, through its state) makes the engine load the project again, so delay
+compensation follows, and it says so ({"ev":"pluglatency"}), while the song keeps playing.
 """
-import json, os, subprocess, sys, tempfile, threading, time
+import base64, json, os, struct, subprocess, sys, tempfile, threading, time
 
 exe, folder = sys.argv[1], os.path.abspath(sys.argv[2])
 out = sys.argv[3] if len(sys.argv) > 3 else tempfile.mkdtemp()
@@ -19,14 +23,16 @@ os.makedirs(out, exist_ok=True)
 class Engine:
     def __init__(self):
         self.p = subprocess.Popen([exe], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
-        self.answers = []; self.cv = threading.Condition()
+        self.answers = []; self.events = []; self.cv = threading.Condition()
         threading.Thread(target=self._read, daemon=True).start()
 
     def _read(self):
         for line in self.p.stdout:
             try: m = json.loads(line)
             except Exception: continue
-            if "ev" in m: continue
+            if "ev" in m:
+                with self.cv: self.events.append(m); self.cv.notify_all()
+                continue
             with self.cv: self.answers.append(m); self.cv.notify_all()
 
     def cmd(self, timeout=30, **o):
@@ -118,7 +124,62 @@ for n in s6["nodes"]:
 p6 = load(s6, "s6.json")
 st6 = play_peak(1.5)
 check(st6.get("peak", 0) > 0.01, "the strict test synth sounds in the engine", {"peak": st6.get("peak"), "load": p6})
-E.cmd(cmd="close"); E.cmd(cmd="quit"); E.p.wait(10)
-check(E.p.returncode == 0, "the engine quits cleanly with plug-ins loaded", E.p.returncode)
+
+# ---- alengine 0.9: the plug-in's own window ----
+MAC = sys.platform == "darwin" and os.environ.get("AL_ENGINE_NO_UI", "") in ("", "0")
+ls = E.cmd(cmd="editor", action="list")
+check(ls.get("ok") and ls.get("windows") is MAC and ls.get("open") == [], "the engine says whether plug-in windows can open here (" + ("the Mac" if MAC else "no windows") + ")", ls)
+ed = E.cmd(cmd="editor", key="strict:inst", action="open", timeout=15)
+if MAC:
+    check(ed.get("ok") and ed.get("width") == 420 and ed.get("height") == 160, "the strict synth's window opens (420 x 160)", ed)
+    ed2 = E.cmd(cmd="editor", key="strict:inst", action="open")
+    ls2 = E.cmd(cmd="editor", action="list")
+    check(ed2.get("ok") and ls2.get("open") == ["strict:inst"], "opened again it comes to the front (still one window)", [ed2, ls2])
+    cl = E.cmd(cmd="editor", key="strict:inst", action="close")
+    check(cl.get("ok") and cl.get("wasOpen") is True and E.cmd(cmd="editor", action="list").get("open") == [], "it closes", cl)
+    E.cmd(cmd="editor", key="strict:inst", action="open")
+else:
+    check(ed.get("ok") is False and "Mac" in ed.get("error", ""), "asked for a window, it answers that windows open in the Mac app", ed)
+nk = E.cmd(cmd="editor", key="nobody", action="open")
+check(nk.get("ok") is False and "not loaded" in nk.get("error", ""), "a window for a plug-in that is not loaded: refused, with the reason", nk)
+
+# ---- alengine 0.9: a plug-in's latency changes while the song plays ----
+sj = E.cmd(cmd="plugstate", key="strict:inst")
+raw = base64.b64decode(sj.get("states", {}).get("strict:inst", {}).get("state", "") or b"")
+ok_fmt = raw[:4] == b"ALV3"
+if ok_fmt:
+    la = struct.unpack_from("<I", raw, 4)[0]; comp = raw[8:8 + la]; rest = raw[8 + la:]
+    comp2 = struct.pack("<ii", 42, 512)
+    st_new = base64.b64encode(b"ALV3" + struct.pack("<I", len(comp2)) + comp2 + rest).decode()
+check(ok_fmt, "the strict synth's state comes back (as ALV3)", {"head": raw[:4].hex()})
+lat0 = p6.get("latencyFrames", 0)
+with E.cv: E.events.clear()
+E.cmd(cmd="reset"); E.cmd(cmd="play", beat=0); time.sleep(0.4)
+s7 = scene(jx_state=state, with_delay=False, strict=True)
+for n in s7["nodes"]:
+    if n["id"] == "strict": n["inst"]["vst3"]["state"] = st_new if ok_fmt else ""
+    else: n["vol"] = 0
+p7 = load(s7, "s7.json")
+ev = None; t_end = time.time() + 3
+with E.cv:
+    while time.time() < t_end and ev is None:
+        ev = next((e for e in E.events if e.get("ev") == "pluglatency"), None)
+        if ev is None: E.cv.wait(0.1)
+ch = (ev or {}).get("changed", [])
+check(p7.get("ok") and ev and ev.get("reloaded") and any(c.get("key") == "strict:inst" and c.get("latency") == 512 for c in ch), "the plug-in says its latency changed: the engine loads the project again and says so", {"ev": ev, "p7": p7})
+check(ev and ev.get("latencyFrames", 0) >= lat0 + 512, "delay compensation takes the new latency (" + str(lat0) + " -> " + str((ev or {}).get("latencyFrames")) + " frames)", ev)
+time.sleep(0.8)
+st7 = E.cmd(cmd="status"); E.cmd(cmd="stop")
+check(st7.get("playing") and st7.get("peak", 0) > 0.01 and st7.get("protect", {}).get("nonFinite", 1) == 0, "the song kept playing through it, with sound", {"playing": st7.get("playing"), "peak": st7.get("peak")})
+if MAC:
+    p8 = load(scene(jx_state=state, with_delay=False), "s8.json")
+    E.cmd(cmd="editor", key="strict:inst", action="open")
+    l8 = E.cmd(cmd="editor", action="list")
+    check(p8.get("pluginsFreed", 0) >= 1 and l8.get("open") == [], "a plug-in taken out of the project: its window closes", [p8, l8])
+    p9 = load(scene(jx_state=state, with_delay=False, strict=True), "s9.json")
+    E.cmd(cmd="editor", key="strict:inst", action="open")
+
+E.cmd(cmd="close"); t_q = time.time(); E.cmd(cmd="quit"); E.p.wait(10); t_q = time.time() - t_q
+check(E.p.returncode == 0 and t_q < 3, "the engine quits cleanly with plug-ins loaded" + (" and a window open" if MAC else "") + " (%.2f s)" % t_q, E.p.returncode)
 print(json.dumps({"passed": sum(1 for x in results if x[0]), "of": len(results)}))
 sys.exit(0 if all(x[0] for x in results) else 1)
