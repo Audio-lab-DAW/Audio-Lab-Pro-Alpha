@@ -7895,3 +7895,6 @@ Landed by lane A on 30 November as v0.374 (measurement), v0.375 (H2), v0.376 (H7
 1. Press the bell in the top bar (or make a notification first, e.g. save the project): the list opens under it.
 2. Look at the list's edge and what shows through it: it should look like the other glass menus (frosted, the picture behind bends a little at the rim), no separate softer blur.
 3. Open the Mixer and drag it under the list; the same frosted look should hold. Press the small bin to clear the list; it should still work.
+
+## 30 November 2026, v0.382: task OV4 part b (sheets: Tab trap and focus return)
+- Stem split, import, Audio to MIDI, update, instrument browser, new project, metronome and VST3 sheets (every `.modal` except the two ask dialogs, which had it) keep Tab inside the sheet and give the focus back to what opened it when it closes. Block `OV4B`, `ov4Sync` before `askChoice`; ov4b.py. Key hints not added (Escape differs per dialog). Checked in Chromium (40 Tabs stay inside, focus returns), lint clean, start-up smoke 0 errors.

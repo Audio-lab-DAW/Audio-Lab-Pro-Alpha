@@ -6,13 +6,15 @@ OV1 v0.256, OV2a/b v0.278/286, OV8 v0.300, OV6a/b v0.316/319, S16 v0.347 (motion
 N1 window reach and N2 bell in the top bar: v0.355 (ov_n12.py).
 ## Done later
 OV4 part a v0.365: Tab trap, focus return, key hints on askChoice/askText (ov4.py).
+## Done later (30 Nov)
+H12 mixer view picker v0.380 and H13 bell list on real glass v0.381 (heavy list, both released; ov_h12.py). OV4 part b v0.382: Tab trap and focus return for every other .modal sheet (ov4b.py; no key hints, Esc is per dialog).
 ## Next (one per daily run; two if small)
-- OV4 part b: stem, Export, Bounce, Audio to MIDI dialogs the same way; read-outs; "Keep working" sends a job to notify.
+- OV4 rest: "Keep working" sends a job to notify; read-outs.
 - OV5 part b: move `updCard`, `liteNotice`, job progress, `SG_HOOKS.card` (as `node`) and lane B's `#st11Note` onto `notify` (part a v0.348 done: `notify`, stack, bell, `toast` routed).
 - (old text) OV5: `notify({kind,text,action,keep})` replaces `toast`, `updCard`, `liteNotice`, job progress; stack of 3 (`LOOK.ov.cards`), drain 6 s paused on hover, log behind a bell, "Do not show again". Put `SG_HOOKS.card(job)` strips in the card; `#st11Note` (lane B) moves there.
 - OV7: drop targets and caliper (X1) on arrangement, mixer reference slot, device racks, keyboard alternative.
 - S18 progress line (a visible start within 100 ms). E20 switch "ignore system motion" needs a lane B settings hook.
-- LM1 to LM3 wait for next week (lane M). Then log 'overlays complete' and stop.
+- LM1 to LM3 wait for next week (lane M). Then log 'overlays complete' and stop (H12 and H13 are released).
 ## Notes
 - Gate tools: `npm install --prefix tools/release-gate/.deps acorn@8.14.0`, `npm ci` in desktop/; lint `node tools/release-gate/lint.js` from repo root; smoke `xvfb-run -a python3 tools/release-gate/gate.py --quick --here --only c --scen none`.
 - Clone lands on detached HEAD: `git checkout main`.
