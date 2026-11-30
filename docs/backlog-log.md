@@ -8052,3 +8052,13 @@ Test:
 - Settings > Recording and metronome: Count-in and metronome now has the switches (metronome, count-in, its bars, click while playing, recording, counting); Capture has its five options as rows (silence gap, look back, quantize, placement, sound buffer). The Capture panel has the same rows under More; one setting, two doors. Right-click on the metronome or count-in button opens the Metronome setup. Edit script `tools/edits/taskST_S15.py`, block `ST15`. Lint clean, start-up smoke clean; checked in Chromium (switches, rows, panel, right-click).
 - Note for the gate: taskST_S9.py failed in the nightly of v0.379; not looked at this run (S15 only). Next: S16 quick routes.
 
+
+## 30 November 2026, v0.398: task IN H11, mixer selection as light (lane E)
+- The live-fix CSS of the selected channel is replaced by a designed one (rules and numbers in docs/lanes/in-next.md). Static CSS only, nothing drawn per frame; the meters are untouched. Checked in all eight themes (Light ones included: the mixer stays dark glass there) at 2194x1139, 1.75x.
+- Test:
+  1. Update to v0.398 (dev channel), open the mixer and click a channel's name or empty space.
+  2. The selected channel should look slightly raised: a touch lighter face, a thin rim in your selection colour that is brightest at the middle of the sides, a faint bright hairline under the colour bar, a soft glow, and a shadow below.
+  3. The channel on each side should show a 1 px reflection of that colour on the edge facing the selection, strongest at the middle and gone at the top and bottom.
+  4. Pick another selection colour in Settings > Appearance and another theme: the light follows both.
+  5. Tell us if the glow or the reflection is too strong or too weak, or if it pulls your eye away from the meters.
+- mixer selection light complete (task IN H11).

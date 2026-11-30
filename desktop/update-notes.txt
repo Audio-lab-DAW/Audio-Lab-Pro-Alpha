@@ -12,3 +12,4 @@ Native engine (test): File > Export renders through the native engine when it is
 v0.395: the device tabs float free only against the arrangement; with the transport, map or another panel between they get their own bar (task DS H3)
 v0.396: MIDI notes stay visible when zoomed out: a crisp tick at each note's start, never one solid bar (task DS H10)
 v0.397: Recording and metronome page: metronome, count-in and click switches, capture options as rows (also in the Capture panel under More), right-click on the metronome or count-in opens the Metronome setup (task ST-S15)
+v0.398: the selected mixer channel is a slightly raised card with a rim light and a soft glow; its neighbours reflect it on the facing edge (task IN H11)
