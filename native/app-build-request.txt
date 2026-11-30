@@ -1,1 +1,1 @@
-v0.413: VST3 in the browsers and the VST3 device panel, plus alengine 0.15's record fix; task NB 30 Nov run 13
+v0.414: VST3 browsers and panel, record fix, slow-block log; task NB 30 Nov run 13 (log written)
