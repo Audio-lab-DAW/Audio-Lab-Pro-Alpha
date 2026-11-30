@@ -10,9 +10,14 @@ Plan: docs/view-build.md (status table at the top). Research: docs/research-ux-s
 
 - UV-3b v0.354: S11 coalesced points in the piano roll's freehand kinds (paint, erase, mute, vel, cc) through a capture listener on `prc` (`UVC`, `uvCoal`); `uvAhead`. Hooks `UV_HOOKS.ahead(e)` (predicted point for drag ghosts, lanes A and F), `UV_HOOKS.replaying()`. Test taskUV_4.py 9/9.
 
-## Next
-- Nothing: **view engine complete** (logged 29 Nov). If the task fires again, check main for anything of lane O not released and stop.
-- Open for other lanes: lane A or F may place drag ghosts with `UV_HOOKS.ahead(e)`.
+## Heavy items H8 then H16 (switched on again 30 Nov; the stored prompt has the user's words)
+- Gate: task GV released on main (v0.374 to v0.377): passed.
+- H8.1 v0.387: lanes scale with track height (`uvLaneH` in `layoutRows`; `lfAutoLine`, `lfAutoDot` grow past 240 px).
+- H8.2 v0.388: snap to the drawn grid (`uvGridStep`, `uvSnapB`, `uvHeld` 3 px, `uvSnapD` for groups), free key Cmd/Ctrl. KEYS table `UV_AKEYS` (one place for every automation key; Shift = copy). Hooks `UV_HOOKS.akeys()`, `UV_HOOKS.snapB`.
+- Next run: H8.3 (Ctrl box-select = range select `SELR`, right-drag with Ctrl/Alt, `RS.alt`: take S.pauto points and clip envelopes along on cut/copy/move; plain right-drag box on a lane picks several points to copy/paste) and H8.4 (drawing near the playhead: the `onPh` check in arr pointerdown runs before the clip-envelope lane check `laneAt`; the parameter lanes' capture handler `paHit` already wins).
+- Then H8.5 (smooth at high rate: measure with gvMeasure plus an automation-drawing part; coalesced points like UV-3b), log 'automation editing complete', mark H8 done in heavy-list.md; then H16.1 to H16.3 on the same `PSEL` selection (no second system).
+- Automation code: parameter lanes `paHit`, `PD`, `PSEL` (~line 6560); clip lanes `ad.k==='lpt'`/`'lcv'` and clip envelope `envpt` in arr pointer handlers (~8300); box select `RS` (~8297), range `SELR`, `rangeLift`.
+- Do not touch drawClipC (lane A builds H9, H10, H17 to H19 there). Each part its own version; Test: list in backlog-log under 'task UV H8'.
 
 ## Rules for this lane
 - Edit scripts tools/design-lab/uv/uv_<n>.py (asserted anchors, block before `function askChoice(title,text,btns,icon){`); release docs release_<n>.py; `bash tools/design-lab/uv/release.sh <n>` on a fresh main (applies, bumps VERSION, syncs the dev manifest, writes docs, lints).
@@ -20,4 +25,5 @@ Plan: docs/view-build.md (status table at the top). Research: docs/research-ux-s
 - Lint: `node tools/release-gate/lint.js index.html` (needs `npm install --prefix tools/release-gate/.deps acorn@8.14.0`). Quick smoke: `node desktop/scripts/sync-app.js` then `xvfb-run -a node tools/release-gate/smoke_electron.js --desktop desktop --secs 20 --scen none,keyboard,push1-loop` (about 3 min; `npm ci` in desktop/ first).
 - Push to the old name: `git remote set-url origin https://github.com/Audio-lab-DAW/audio-lab-beta` (the proxy refuses the new name in scheduled runs).
 - Tests only where audio, saving or a shared hook changes; each with a `# for: task UV-<n>` line.
-- Never fire this or any other scheduled task (the user's pace rule); the task starts twice a day by itself.
+- Never fire this or any other scheduled task (the user's pace rule); the task starts twice a day by itself. Stop when H8 and H16 are released.
+- Check scripts: run a drag in Chromium (Linux: the free key is Ctrl, not Meta).
