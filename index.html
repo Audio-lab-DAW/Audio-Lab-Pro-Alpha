@@ -5941,8 +5941,8 @@ for(const ty of['gesturestart','gesturechange','gestureend'])document.addEventLi
  'body.lfpr1 #fx .fxbtns{top:-35px!important;right:16px!important;bottom:auto!important;background:none!important}body.lfpr1 #fx.collapsed .fxbtns{top:-34px!important}'
 ].join('');document.head.appendChild(st)}
 function lfFar(){return clamp((V.ppb-12)/4,0,1)}
-function lfAutoLine(){return 1/((window.devicePixelRatio||1)*ZOOM)+.5*clamp((V.th-60)/90,0,1)}
-function lfAutoDot(){const a=Math.min(clamp((V.th-42)/10,0,1),clamp((V.ppb-4)/4,0,1));return{r:clamp(1.5+(V.th-52)*.015,1.5,3)+(V.ppb>=32?1:0),a}}
+function lfAutoLine(){return 1/((window.devicePixelRatio||1)*ZOOM)+.5*clamp((V.th-60)/90,0,1)+.5*clamp((V.th-240)/300,0,1)/* UV H8.1: a little more on very tall tracks */}
+function lfAutoDot(){const a=Math.min(clamp((V.th-42)/10,0,1),clamp((V.ppb-4)/4,0,1));return{r:clamp(1.5+(V.th-52)*.015,1.5,4.5)+(V.ppb>=32?1:0),a}}
 function clipGeom(i,c){const y=AY+(TRY[i]??i*V.th)-V.y,top=lfClipTop(V.th),st=PREVMAP&&(!PREVT||(S.tracks[i]&&PREVT.has(S.tracks[i].id)))?PREVMAP(c.start):c.start,x=X0+(st-V.x)*V.ppb;return{x,y:y+2,w:c.len*V.ppb,h:V.th-5,top,by:y+2+top,bh:V.th-5-top}}
 const envY=(G,v)=>G.by+3+(1-v)*(G.bh-6);
 const gainY=(G,gn)=>G.by+4+(6-gn)/30*(G.bh-8);
@@ -6584,7 +6584,7 @@ setTimeout(paSyncBtn,0);
 
 /* ---------- automation lanes + envelope editor ---------- */
 var TRY=[],TOTH=0,LH=34,HIDT=new WeakSet(),TSEL=new Set();const ENVK=['vol','pan','cut','res'];
-function layoutRows(){LH=clamp(Math.round(V.th*.6*(UI.laneZ||1)),14,180);let y=0;HIDT=new WeakSet();for(const t of S.tracks)if(grpAnc(t).some(g=>g.fold))HIDT.add(t);TRY=S.tracks.map(t=>{const r=y;if(!HIDT.has(t))y+=V.th+((t.lanes&&t.lanes.length)||0)*LH;return r});TOTH=y}
+function layoutRows(){LH=uvLaneH();let y=0;HIDT=new WeakSet();for(const t of S.tracks)if(grpAnc(t).some(g=>g.fold))HIDT.add(t);TRY=S.tracks.map(t=>{const r=y;if(!HIDT.has(t))y+=V.th+((t.lanes&&t.lanes.length)||0)*LH;return r});TOTH=y}
 function trackAt(yy){if(!TRY.length||TRY.length!==S.tracks.length)layoutRows();if(yy<0)return Math.floor(yy/V.th);for(let i=S.tracks.length-1;i>=0;i--)if(yy>=TRY[i]&&!HIDT.has(S.tracks[i]))return i;return 0}
 function laneAt(x,y){const yy=y-AY+V.y,i=trackAt(yy),t=S.tracks[i];if(!t||!t.lanes||!t.lanes.length)return null;const ly=yy-TRY[i]-V.th;if(ly<0)return null;const j=Math.floor(ly/LH);if(j>=t.lanes.length)return null;return{t,i,k:t.lanes[j],top:AY+TRY[i]+V.th+j*LH-V.y}}
 function laneClip(t,b){return[...t.clips].reverse().find(c=>b>=c.start&&b<c.start+c.len)}
@@ -7726,7 +7726,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.386',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.387',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -31924,6 +31924,12 @@ DVTXT.gate={skip:[],clear:(w,h)=>[[4,0,130,18],[w-70,0,70,18]]};
 DVANC.limit={ceil:0,gain:1,rel:2};DVANC.clip={thr:0,ceil:1,bias:2};DVANC.ott={lo:0,mid:1,hi:2};DVANC.gate={thr:0,hyst:1,att:2,hold:3,rel:4};
 for(const ty of['sampler','emit','vgrain'])DVIRULE[ty]={open:true};
 DVIRULE.sfx={open:false};
+/* ---------- task UV H8 part 1 (lane O; heavy list H8): automation lanes scale with track height, also very tall tracks ----------
+   A lane is 0.6 x the track height (times the lane size handle, UI.laneZ) as before, but no longer stops at 180 px: on a very tall
+   track the lanes keep growing, up to the height of the arrangement (never smaller than 14 px, never capped below 180 px).
+   The lane headers follow through --lh; lines and dots grow a little more past 240 px track height. */
+function uvLaneH(){const want=Math.round(V.th*.6*(UI.laneZ||1)),cap=Math.max(180,Math.round(laneH>0?laneH:0));return clamp(want,14,cap)}
+/* ===== end of lane O UV H8 part 1 ===== */
 function askChoice(title,text,btns,icon){return new Promise(res=>{ovOpenerSave();const m=$('#cdlg');$('#cdT').textContent=title;$('#cdP').textContent=text;$('#cdI').innerHTML=icon||'';$('#cdI').hidden=!icon;$('#cdI').classList.toggle('del',/M4 7h16/.test(icon||''));
   $('#cdB').innerHTML=btns.map((b,i)=>`<button data-i="${i}" class="${b.cls||''}">${esc(b.label)}</button>`).join('');m.hidden=false;if(!m.querySelector('.ovkh'))$('#cdB').insertAdjacentHTML('afterend','<div class="ovkh cdk"></div>');m.querySelector('.cdk').textContent='Esc cancel · ↵ '+((btns.find(b=>/pri/.test(b.cls||''))||btns[0]).label);
   const done=v=>{m.hidden=true;ovOpenerBack();m.onclick=null;document.removeEventListener('keydown',kd,true);res(v)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null)}};document.addEventListener('keydown',kd,true);

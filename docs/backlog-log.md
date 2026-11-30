@@ -7940,3 +7940,11 @@ Test:
 3. Turn Sub up from 0, then Noise up from 0: you hear the sub and the hiss start while the note is still held.
 4. Turn Tone (cutoff) and Reso: the filter follows at once. Turn Space up and down: the reverb level follows at once.
 5. Try the same on the Psy bass and on Acid: Tone, Reso, Level answer immediately.
+
+## 30 November 2026, v0.387: task UV H8 part 1 (lane O): automation lanes scale with track height
+- A lane is still 0.6 x the track height (times the lane size handle) but no longer stops at 180 px: on very tall tracks it keeps growing, up to the arrangement's height; lines and dots grow a little more past 240 px. `uvLaneH` (in `layoutRows`), `lfAutoLine`, `lfAutoDot`. tools/design-lab/uv/uv_h8a.py. Lint clean, start-up smoke clean.
+- Measured in the cloud, not on the Mac (layout only, no drawing cost changed): GV measurement with all lanes open, Fractals, before: scrolling median 160.7 ms, time zoom 167.2 ms, pinch 174.9 ms (software renderer, about 6 fps).
+### Test: task UV H8
+1. Open a song, press the automation button in the Tracks header (the little line with dots) to open the lanes.
+2. Make the tracks very tall: drag a track's bottom edge down, or pinch / Cmd+scroll vertically until one track fills most of the screen.
+3. The automation lanes under each track should keep growing with the track (before, they stopped at a fixed height); the lane names on the left grow with them.
