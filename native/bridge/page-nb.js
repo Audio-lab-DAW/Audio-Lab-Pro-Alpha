@@ -5,7 +5,7 @@
    Play, Stop, a jump (a new Play) and the loop go to the engine, which plays the song on the Mac's output itself. While
    the transport runs the web engine's output is muted (MON.out); live playing from the keys outside playback stays on
    the web engine (pick L14). An edit sends the scene again (about once a second while it differs).
-   Not yet: tempo changes (the engine plays at S.bpm), automation, clip fades and envelopes, pre-fader sends, devices
+   Not yet: tempo changes (the engine plays at S.bpm), clip fades and envelopes, VST3 parameter lanes, pre-fader sends, devices
    and instruments without a native version (left out; the toast names them). Mac desktop app only. ===== */
 const NBE={failed:false,on:false,busy:false,ready:false,sent:'',keys:new WeakMap(),k:0,sentKeys:new Set(),last:{on:false,pass:-1},loop:'',timer:null,q:Promise.resolve(),off:null,info:null};
 function nbApi(){return window.audiolabDesktop&&window.audiolabDesktop.nativeEngine||null}
@@ -54,14 +54,43 @@ async function nbParams(P){const A=nbApi();const L=nbDiff(P);if(!L.length)return
 function nbKnobs(){if(!NBE.on||!NBE.ready||!NBP.skLite)return;if(NBP.busy){NBP.again=true;return}NBP.again=false;let sc;try{sc=nbScene(true).scene}catch(e){return}
   if(nbSkel(sc)!==NBP.skLite)return;const P=nbVals(sc);let any=false;for(const k in P)if(NBP.vals[k]!==P[k]){any=true;break}if(!any)return;
   NBP.busy=true;nbRun(()=>nbParams(P).then(ok=>{if(!ok)NBE.sent=''})).finally(()=>{NBP.busy=false;if(NBP.again)nbKnobs()})}
+/* task NB, automation in the engine (alengine 0.10): the project's parameter lanes (S.pauto: volume, pan, the master,
+   effects' knobs, instruments' knobs) go to the engine as its 'auto' list, once when they change; the engine reads them at
+   every quantum (2.7 ms) from its own play position. Before, the page moved the knob every 33 ms (paApply) and sent it
+   as a 'params' command: up to 33 ms late plus the trip, in 33 ms steps. paApply still moves the knobs on screen; what it
+   sends lands on an automated value only until the next quantum. Each lane: its points (0..1 as drawn, curves as crvF)
+   and the knob's own scale sampled at 65 points (spec.v), so the engine needs no table of scales. Not in the engine
+   yet: VST3 parameters, macros, the Drum kit's pads, clip envelopes (the page keeps those as before). */
+const NBA={pre:'',sent:'',t:0,busy:false,n:0};
+const NBA_INST=new Set(['ac','i','pl','pc','sf','k','pz','wt','grw']);   /* instruments' knobs whose last name part is the instrument's own key */
+function nbAutoList(){const L=[],solo=S.tracks.some(t=>t.solo),pa=S.pauto||{},M=65;
+  const map=f=>{const r=[];for(let j=0;j<M;j++){let v=+f(j/(M-1));if(!isFinite(v))v=0;r.push(Math.round(v*1e6)/1e6)}return r};
+  const pts=P=>{const r=[];for(const q of P)r.push(+q.b||0,clamp(+q.v||0,0,1),+q.c||0);return r};
+  for(const id in pa){const P=pa[id];if(!P||!P.length)continue;const sp=id.split(':'),e=PAREG.get(id);let o=null;
+    if(id==='m:master')o={n:'@master',k:'gain',map:map(n=>{const m=SPEC_MASTER.v(n);return m<=-60?0:(UI.bitPerfect?1:Math.pow(10,(UI.headroom??-6)/20))*Math.pow(10,m/20)})};
+    else{const t=S.tracks.find(x=>String(x.id)===sp[1]);if(!t)continue;const bus=t.kind==='group'||t.kind==='return';
+      if(sp[0]==='t'&&sp[2]==='vol'){if(!trkAudible(t,solo))continue;o={n:String(t.id),k:'vol',map:map(SPEC_VOL.v)}}
+      else if(sp[0]==='t'&&sp[2]==='pan')o={n:String(t.id),k:'pan',map:map(SPEC_PAN.v)};
+      else if(sp[0]==='f'){const fl=(t.fx||[]).filter(f=>f&&f.on!==false&&f.type),i=fl.findIndex(f=>String(f.id)===sp[2]),k=sp.slice(3).join(':'),m=fl[i];
+        if(i<0||m.type==='vst3'||!FXDEF[m.type]||!FXDEF[m.type].p||!FXDEF[m.type].p[k])continue;o={n:String(t.id),k:'fx',i,key:k,map:map(specD(FXDEF[m.type].p[k]).v)}}
+      else if((sp[0]==='i'||(sp[0]==='c'&&sp.length===4&&NBA_INST.has(sp[2])))&&!bus&&t.inst&&t.inst.preset!=='vst3'&&e&&e.spec&&/^\w+$/.test(sp[sp.length-1]))
+        o={n:String(t.id),k:'inst',key:sp[sp.length-1],map:map(e.spec.v)}}
+    if(o){o.pts=pts(P);L.push(o)}}
+  return L}
+/* sends the lanes when they (or the structure they point into, or mute and solo) changed; at most every 150 ms */
+function nbAutoSync(force){if(!NBE.on||!NBE.ready||NBA.busy)return;const now=performance.now();if(!force&&now-NBA.t<150)return;NBA.t=now;let pre;
+  try{const solo=S.tracks.some(t=>t.solo);pre=JSON.stringify(S.pauto||{})+'|'+NBP.skLite+'|'+S.tracks.map(t=>trkAudible(t,solo)?1:0).join('')+'|'+UI.headroom+'|'+!!UI.bitPerfect+'|'+PAREG.size}catch(e){return}
+  if(!force&&pre===NBA.pre)return;let js;try{js=JSON.stringify(nbAutoList())}catch(e){console.warn('AudioLab native automation',e);return}NBA.pre=pre;
+  if(!force&&js===NBA.sent)return;const A=nbApi();if(!A)return;NBA.busy=true;
+  nbRun(()=>A.cmd('auto',{list:js}).then(r=>{if(r&&r.ok){NBA.sent=js;NBA.n=r.lanes|0;NBA.miss=r.missing||[]}else NBA.pre=''})).finally(()=>{NBA.busy=false})}
 /* a change() (a knob let go, a typed value, an undo) goes at once; the 25 ms check catches values set while dragging */
-try{const _chN=changed;changed=function(){const r=_chN.apply(this,arguments);try{if(NBE.on&&NBE.ready)queueMicrotask(nbKnobs)}catch(e){}return r}}catch(e){}
+try{const _chN=changed;changed=function(){const r=_chN.apply(this,arguments);try{if(NBE.on&&NBE.ready){queueMicrotask(nbKnobs);queueMicrotask(()=>nbAutoSync(false))}}catch(e){}return r}}catch(e){}
 function nbSend(force){const A=nbApi();if(!A||!NBE.ready)return Promise.resolve();let sc;try{sc=nbScene()}catch(e){console.warn('AudioLab native scene',e);return Promise.resolve()}
   const sk=nbSkel(sc.scene),P=nbVals(sc.scene);
   if(!force&&NBE.sent&&sk===NBP.sk&&!sc.bufs.length)return nbParams(P).then(ok=>{if(!ok){NBE.sent='';return nbSend(true)}});
   const js=JSON.stringify(sc.scene);if(!force&&js===NBE.sent&&!sc.bufs.length)return Promise.resolve();NBE.sent=js;
   const lite=(()=>{try{return nbSkel(nbScene(true).scene)}catch(e){return''}})();
-  return A.project(sc.scene,sc.bufs).then(r=>{if(r&&r.ok){for(const b of sc.bufs)NBE.sentKeys.add(b.key);NBP.sk=sk;NBP.skLite=lite;NBP.vals=P;NBE.loads=(NBE.loads||0)+1;const first=!NBE.info;NBE.info=r;
+  return A.project(sc.scene,sc.bufs).then(r=>{if(r&&r.ok){for(const b of sc.bufs)NBE.sentKeys.add(b.key);NBP.sk=sk;NBP.skLite=lite;NBP.vals=P;NBE.loads=(NBE.loads||0)+1;NBA.pre='';queueMicrotask(()=>nbAutoSync(true));const first=!NBE.info;NBE.info=r;
     if(first){const sk=(r.skipped||[]).map(s=>s.replace(/^device /,'').replace(/^instrument /,'').replace(/ \(track [^)]*\)$/,'')),u=[...new Set(sk)];toast('The native engine plays this song'+(u.length?' (not yet native, left out: '+u.slice(0,6).join(', ')+(u.length>6?' and '+(u.length-6)+' more':'')+')':'')+'.')}}
     else{NBE.sent='';toast('The native engine could not take this song: '+((r&&r.error)||'no answer'))}})}
 function nbMute(m){try{if(MON&&MON.out&&ctx)MON.out.gain.setTargetAtTime(m?0:1,ctx.currentTime,.005)}catch(e){}}
@@ -77,10 +106,10 @@ async function nbSet(want){const A=nbApi();if(NBE.busy)return;
   NBE.busy=true;try{
   if(want&&!NBE.on){NBE.failed=false;ensureCtx();const r=await A.start();if(!r||!r.ok){NBE.failed=true;toast('The native engine did not start: '+((r&&r.error)||'no answer'));return}
     const o=await A.cmd('open',{rate:ctx.sampleRate});if(!o||!o.ok){toast('The native engine could not open the output: '+((o&&o.error)||'no answer'));NBE.failed=true;await A.stop();return}
-    if(!NBE.off)NBE.off=A.on(e=>{if(!e)return;if(e.ev==='gave-up'){toast('The native engine stopped; the web engine plays again.');nbSet(false)}else if(e.ev==='restarted'||e.ev==='rate'){NBE.sent='';NBE.last={on:false,pass:-1}}});
+    if(!NBE.off)NBE.off=A.on(e=>{if(!e)return;if(e.ev==='gave-up'){toast('The native engine stopped; the web engine plays again.');nbSet(false)}else if(e.ev==='restarted'||e.ev==='rate'){NBE.sent='';NBA.pre=NBA.sent='';NBE.last={on:false,pass:-1}}});
     NBE.on=NBE.ready=true;NBE.sent='';NBE.info=null;NBE.loop='\u0000';NBE.last={on:false,pass:play.pass};await nbSend(true);
-    NBE.timer=setInterval(nbTick,30);NBE.knobT=setInterval(nbKnobs,25);NBE.idle=setInterval(()=>{if(NBE.on&&NBE.ready)nbRun(()=>nbSend(false))},1000);UI.nbNative=true;try{saveUI()}catch(e){}}
-  else if(!want&&NBE.on){NBE.on=NBE.ready=false;clearInterval(NBE.timer);clearInterval(NBE.knobT);NBP.sk=NBP.skLite='';NBP.vals={};clearInterval(NBE.idle);try{await A.cmd('stop')}catch(e){}try{await A.stop()}catch(e){}nbMute(false);NBE.sentKeys.clear();UI.nbNative=false;try{saveUI()}catch(e){}toast('The web engine plays again.')}
+    NBE.timer=setInterval(nbTick,30);NBE.knobT=setInterval(nbKnobs,25);NBE.idle=setInterval(()=>{if(NBE.on&&NBE.ready){nbRun(()=>nbSend(false));nbAutoSync(false)}},1000);UI.nbNative=true;try{saveUI()}catch(e){}}
+  else if(!want&&NBE.on){NBE.on=NBE.ready=false;clearInterval(NBE.timer);clearInterval(NBE.knobT);NBP.sk=NBP.skLite='';NBP.vals={};NBA.pre=NBA.sent='';clearInterval(NBE.idle);try{await A.cmd('stop')}catch(e){}try{await A.stop()}catch(e){}nbMute(false);NBE.sentKeys.clear();UI.nbNative=false;try{saveUI()}catch(e){}toast('The web engine plays again.')}
   }finally{NBE.busy=false}}
 function nbToggle(){return nbSet(!NBE.on)}
 window.nbToggle=nbToggle;
@@ -162,7 +191,7 @@ try{if(nbApi()&&typeof SCA!=='undefined'&&typeof SCM!=='undefined'&&!SCM.has('nb
 /* the performance report (task LT H14's hook): the engine's own numbers, read every 2 s while it is on */
 NBE.st=null;setInterval(()=>{const A=nbApi();if(NBE.on&&NBE.ready&&A)A.cmd('status').then(r=>{if(r&&r.ok!==false)NBE.st=r}).catch(()=>{});else NBE.st=null},2000);
 try{window.NB_HOOKS=window.NB_HOOKS||{};window.NB_HOOKS.report=()=>{if(!NBE.on)return 'off (the web engine plays)';const s=NBE.st;if(!s)return 'on, no numbers yet';const r=+s.rate||0,b=+s.buffer||0,blk=r&&b?b/r*1e6:0,f=x=>Math.round(x*10)/10;
-  return['on'+(s.playing?', playing':', stopped'),'output '+(s.device||'?')+(s.exclusive?' (exclusive)':''),r+' Hz, buffer '+b+' frames ('+f(blk/1000)+' ms)','render '+f(+s.renderAvgMicroseconds||0)+' µs a block avg, worst '+f(+s.renderWorstMicroseconds||0)+' µs'+(blk?' (load '+f(100*(+s.renderAvgMicroseconds||0)/blk)+' %, worst '+f(100*(+s.renderWorstMicroseconds||0)/blk)+' %)':''),'underruns/overloads '+(+s.overloads||0),'latency '+(+s.latencyFrames||0)+' frames','callbacks '+(+s.callbacks||0)]}}catch(e){}
+  return['on'+(s.playing?', playing':', stopped'),'output '+(s.device||'?')+(s.exclusive?' (exclusive)':''),r+' Hz, buffer '+b+' frames ('+f(blk/1000)+' ms)','render '+f(+s.renderAvgMicroseconds||0)+' µs a block avg, worst '+f(+s.renderWorstMicroseconds||0)+' µs'+(blk?' (load '+f(100*(+s.renderAvgMicroseconds||0)/blk)+' %, worst '+f(100*(+s.renderWorstMicroseconds||0)/blk)+' %)':''),'underruns/overloads '+(+s.overloads||0),'latency '+(+s.latencyFrames||0)+' frames','callbacks '+(+s.callbacks||0),'automation lanes in the engine '+(+s.autoLanes||0)]}}catch(e){}
 /* the app's name and number (the user, 30 Nov 07:36): "AudioLab Pro Developer Release 0.387" (the Electron app) and "AudioLab Pro
    Native Test 0.387" (the native test app; "Test" stays until the user confirms VST3 on his Mac). The shell says which app it is
    (audiolabDesktop.appName, desktop/main.js); the window title, Settings' version line, the About window and the update window

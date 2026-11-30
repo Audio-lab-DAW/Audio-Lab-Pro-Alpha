@@ -69,7 +69,7 @@ function findUtility(given) {
 const osOk = () => process.platform === 'darwin' || process.env.AL_ENGINE_TEST === '1';
 
 const EVENTS = ['volume', 'rate', 'buffer', 'exclusive', 'devices', 'default-output', 'format', 'sound-connected', 'sound-disconnected', 'stopped', 'restarted', 'gave-up', 'editor', 'pluglatency'];   // task NB 0.9: a plug-in window closed, a plug-in's latency changed
-const COMMANDS = new Set(['devices', 'formats', 'open', 'close', 'volume', 'mute', 'status', 'clock', 'play', 'stop', 'loop', 'plugins', 'plugstate', 'pluglist', 'editor', 'params']);   // params: live knobs into the playing project (task NB, 30 Nov)
+const COMMANDS = new Set(['devices', 'formats', 'open', 'close', 'volume', 'mute', 'status', 'clock', 'play', 'stop', 'loop', 'plugins', 'plugstate', 'pluglist', 'editor', 'params', 'auto']);   // auto: the project's automation lanes (task NB, 30 Nov)   // params: live knobs into the playing project (task NB, 30 Nov)
 // task NB, N4: VST3 scan, states, loaded instances
 const LONG = { plugins: 300000, plugstate: 20000, editor: 20000 };   // editor: a big plug-in's window can take seconds to open   // the scan opens every bundle in a child process: up to minutes
 

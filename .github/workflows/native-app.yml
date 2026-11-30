@@ -38,6 +38,8 @@ jobs:
           mkdir -p desktop/bin && cp build/alengine desktop/bin/alengine
           # task NB, live knobs: values reach the playing project in one callback, without a reload, with no click
           python3 tools/native-lab/nb_params_check.py build/alengine build/albus out-params
+          # task NB, automation in the engine: lanes read every quantum, a step within half a quantum, no click
+          python3 tools/native-lab/nb_auto_check.py build/alengine build/albus out-auto
       - run: npm ci
         working-directory: desktop
       - name: Package the test app for Linux (the same files as the Mac app)

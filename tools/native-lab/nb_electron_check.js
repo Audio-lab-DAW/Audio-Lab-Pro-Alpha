@@ -80,6 +80,21 @@ const res = []; const check = (ok, what, x) => { res.push(!!ok); console.log((ok
       const pt0 = await R('window.__nbT'), sent = lp.at ? Math.round((lp.at - pt0) * 10) / 10 : null, ipc = lp.ms ? Math.round(lp.ms * 10) / 10 : null;
       check(did && s1.paramsDone > s0.paramsDone && s1.projectLoads === s0.projectLoads && ms < 120, 'a knob reaches the engine without a reload: ' + what, { ms, pageToSendMs: sent, sendToQueuedMs: ipc, paramsDone: s1.paramsDone, loads: [s0.projectLoads, s1.projectLoads] });
     }
+    // task NB, automation in the engine: lanes drawn in the page (a track's volume, an effect's knob) reach the engine
+    // as its 'auto' list, once, without a reload; the engine reads them every quantum while it plays
+    {
+      const st = () => page.evaluate(() => window.audiolabDesktop.nativeEngine.cmd('status'));
+      const s0 = await st(), t0 = Date.now();
+      const made = await R("(()=>{const solo=S.tracks.some(t=>t.solo),t=S.tracks.find(t=>trkAudible(t,solo)&&t.kind!=='group'&&t.kind!=='return');if(!t)return 0;S.pauto=S.pauto||{};S.pauto['t:'+t.id+':vol']=[{b:0,v:.6},{b:8,v:.4,c:.5},{b:16,v:.7}];let n=1;"
+        + "for(const u of S.tracks){const f=(u.fx||[]).find(f=>f&&f.on!==false&&f.type&&f.type!=='vst3'&&FXDEF[f.type]&&FXDEF[f.type].p&&Object.keys(FXDEF[f.type].p).some(k=>typeof f.p[k]==='number'));if(f){const k=Object.keys(FXDEF[f.type].p).find(k=>typeof f.p[k]==='number');S.pauto['f:'+u.id+':'+f.id+':'+k]=[{b:0,v:.3},{b:32,v:.8}];n++;break}}"
+        + "try{changed(false)}catch(e){}return n})()");
+      let s1 = s0; while (Date.now() - t0 < 3000) { s1 = await st(); if (s1.autoLanes >= made) break; await sleep(5); }
+      const ms = Date.now() - t0; await sleep(300); const s2 = await st();
+      check(made >= 2 && s1.autoLanes === made && s1.projectLoads === s0.projectLoads && s2.autoQuanta > s1.autoQuanta, 'automation lanes from the page play in the engine (no reload)', { made, autoLanes: s1.autoLanes, ms, quanta: [s1.autoQuanta, s2.autoQuanta], loads: [s0.projectLoads, s1.projectLoads] });
+      await R("(()=>{S.pauto={};changed(false);return 1})()"); let s3 = s2; const t1 = Date.now();
+      while (Date.now() - t1 < 3000) { s3 = await st(); if (s3.autoLanes === 0) break; await sleep(5); }
+      check(s3.autoLanes === 0, 'removing the lanes clears them in the engine', { autoLanes: s3.autoLanes });
+    }
     await R('toggle()'); await sleep(600);
     const st2 = await page.evaluate(() => window.audiolabDesktop.nativeEngine.cmd('status'));
     check(st2 && !st2.playing, 'Stop: the engine stops', st2 && { playing: st2.playing });

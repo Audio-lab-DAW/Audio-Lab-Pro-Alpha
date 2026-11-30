@@ -30,6 +30,8 @@
 //   {"cmd":"editor","key":"...","action":"open"|"close"|"list"}   closed by the user: {"ev":"editor","key":"...","open":false}
 //   A plug-in that says its latency changed: the project is loaded again (same position, the instances kept) so delay
 //   compensation follows, and {"ev":"pluglatency","changed":[{key,latency}],"latencyFrames":n} is said.
+// alengine 0.10 (task NB, automation in the engine): {"cmd":"auto","list":"[...]"} the project's automation lanes (see setAuto),
+//   evaluated by the device's thread at every quantum while playing; a reloaded project keeps them.
 // The source is then "project" (4); "source" with another type leaves it. status says "playing" and "beat".
 // Sound reaches it through a local socket as plain 32-bit float stereo at the device's rate and is handed to
 // the device untouched (see ring.h).
@@ -230,6 +232,13 @@ struct Eng {
     struct ParMsg { int node = -1; int kind = 0; int slot = -1; double v = 0; JValue p; uint64_t gen = 0; uint64_t seq = 0; };
     std::mutex parM; std::vector<ParMsg> parQ; uint64_t gen = 0;
     std::atomic<uint64_t> parDone{0}, parApplied{0}, loads{0};
+    // task NB, automation in the engine (the 'auto' command): the project's automation lanes, resolved against the playing
+    // graph and handed to the device's thread through 'autoNext' (it takes it at its next callback; the one it let go
+    // waits in 'autoOld' until the command thread frees it). Evaluated at every quantum (128 frames) from the play
+    // position, so a lane reaches the sound to the quantum, not at the page's 33 ms tick. autoText: the last list, so a
+    // reloaded project resolves it again.
+    struct AutoSet; std::atomic<AutoSet*> autoNext{nullptr}, autoOld{nullptr}; AutoSet* autoCur = nullptr; std::string autoText;
+    std::atomic<bool> autoDirty{false}; std::atomic<uint64_t> autoQuanta{0}, autoSets{0}; std::atomic<int> autoLanes{0};
     std::string selfExe;   // task NB, N4: the scanner child is this program
     std::mutex cmdM;       // task NB, 0.9: one command at a time, and the latency watcher's project reload between them
     std::atomic<bool> latRun{false}; std::thread latThread;
@@ -260,8 +269,10 @@ static void applyParams(BusGraph* g) {
     }
     E.parQ.clear();
     E.parApplied += n; if (last) E.parDone = last;
+    if (n) E.autoDirty = true;   // task NB, automation: an automated value the page set gets the lane's value back at the next quantum
 }
 
+static void applyAuto(BusGraph* g, long long frame);   // task NB, automation in the engine (below)
 // task NB, the bridge: the project on the device's thread, quantum by quantum (128 frames) through a small buffer
 static void renderProject(float* L, float* R, int frames) {
     BusGraph* g = E.graph;
@@ -279,6 +290,7 @@ static void renderProject(float* L, float* R, int frames) {
             long long pf = E.playFrame.load(std::memory_order_relaxed);
             const long long la = E.loopA.load(std::memory_order_relaxed), lb = E.loopB.load(std::memory_order_relaxed);
             if (la >= 0 && lb > la && pf >= lb) { g->seek((size_t)la); pf = la; }
+            applyAuto(g, pf);   // task NB, automation in the engine
             g->renderQuantum((size_t)pf, E.qL.data(), E.qR.data());
             E.qRead = 0; E.qFill = g->quantum;
             if (la >= 0 && lb > la && pf < lb && pf + g->quantum > lb) E.qFill = (int)(lb - pf);   // the loop's end, to the frame
@@ -362,6 +374,109 @@ static std::string queueParams(const std::string& list, uint64_t seq) {
     return "\"ok\":true,\"seq\":" + std::to_string(seq) + ",\"queued\":" + std::to_string(n) + ",\"missing\":[" + miss + "]";
 }
 
+// task NB, automation in the engine: {"cmd":"auto","list":"[...]"} replaces every lane. A lane:
+// {"n":"<node id>"|"@master","k":"vol"|"pan"|"gain"|"fx"|"inst","i":<the scene's fx index>,"key":"<knob>",
+//  "pts":[beat,value,curve, ...] (values 0..1 as the page draws them, curve as the page's crvF), "map":[raw at 0, ..., raw at 1]
+// (the knob's own scale sampled evenly: the page's spec.v, so the engine needs no table of scales)}.
+struct Eng::AutoSet {
+    struct Lane { int node = -1, kind = 0, slot = -1; std::string key; std::vector<double> b, v, c, map; JValue obj; double last = NAN; };
+    const BusGraph* g = nullptr; std::vector<Lane> lanes;
+};
+static double autoCurve(double t, double c) { if (c == 0) return t; const double pw = 1 + std::fabs(c) * 4; return c > 0 ? std::pow(t, pw) : 1 - std::pow(1 - t, pw); }
+static double autoValue(const Eng::AutoSet::Lane& L, double beat) {
+    const size_t n = L.b.size(); double v;
+    if (beat <= L.b[0]) v = L.v[0];
+    else if (beat >= L.b[n - 1]) v = L.v[n - 1];
+    else {   // the segment that holds the beat (binary search: long recorded lanes)
+        size_t lo = 0, hi = n - 1;
+        while (hi - lo > 1) { const size_t m = (lo + hi) / 2; if (L.b[m] < beat) lo = m; else hi = m; }
+        const double t = (beat - L.b[lo]) / std::max(1e-9, L.b[hi] - L.b[lo]);
+        v = L.v[lo] + (L.v[hi] - L.v[lo]) * autoCurve(t, L.c[lo]);
+    }
+    v = std::max(0.0, std::min(1.0, v));
+    const size_t m = L.map.size();
+    if (m < 2) return m ? L.map[0] : v;
+    const double x = v * (double)(m - 1); const size_t i = std::min(m - 2, (size_t)x);
+    return L.map[i] + (L.map[i + 1] - L.map[i]) * (x - (double)i);
+}
+// the lanes against a graph (command thread, or loadProject before its swap); what does not resolve is named
+static Eng::AutoSet* resolveAuto(const std::string& list, const BusGraph* g, std::string& miss, std::string& err) {
+    JValue a;
+    if (list.empty()) return new Eng::AutoSet();
+    if (!parseJson(list, a, err) || a.t != JValue::Array) { if (err.empty()) err = "not a list"; return nullptr; }
+    std::unique_ptr<Eng::AutoSet> S(new Eng::AutoSet()); S->g = g;
+    auto bad = [&](const std::string& w) { miss += (miss.empty() ? "" : ",") + jstr(w); };
+    for (auto& e : a.a) {
+        Eng::AutoSet::Lane L; const std::string id = e["n"].str(), k = e["k"].str(); const bool mst = id == "@master";
+        if (!g) { bad(id); continue; }
+        if (!mst) { L.node = g->find(id); if (L.node < 0) { bad(id); continue; } } else L.node = -2;
+        const JValue& P = e["pts"]; const JValue& M = e["map"];
+        if (P.t != JValue::Array || P.a.size() < 3 || P.a.size() % 3) { bad(id + " " + k + " points"); continue; }
+        for (size_t i = 0; i + 2 < P.a.size(); i += 3) { L.b.push_back(P.a[i].num(0)); L.v.push_back(P.a[i + 1].num(0)); L.c.push_back(P.a[i + 2].num(0)); }
+        bool sorted = true; for (size_t i = 1; i < L.b.size(); i++) if (!(L.b[i] >= L.b[i - 1])) sorted = false;
+        if (!sorted) { bad(id + " " + k + " points out of order"); continue; }
+        if (M.t == JValue::Array) for (auto& x : M.a) L.map.push_back(x.num(0));
+        bool fin = true; for (double x : L.map) if (!std::isfinite(x)) fin = false;
+        if (!fin || L.map.size() == 1) { bad(id + " " + k + " map"); continue; }
+        L.key = e["key"].str();
+        if (k == "vol" && !mst) L.kind = PK_VOL;
+        else if (k == "pan" && !mst) L.kind = PK_PAN;
+        else if (k == "gain" && mst) L.kind = PK_MASTER;
+        else if (k == "fx" && !L.key.empty()) {
+            const std::vector<int>& mp = mst ? g->masterFxMap : g->nodes[L.node].fxMap; const int i = (int)e["i"].num(-1);
+            if (i < 0 || i >= (int)mp.size() || mp[i] < 0) { bad(id + " fx " + std::to_string(i)); continue; }
+            L.kind = PK_FX; L.slot = mp[i];
+            L.obj.t = JValue::Object; JValue num; num.t = JValue::Number; num.n = 0; L.obj.o.push_back({L.key, num});   // made here: the device's thread only changes the number
+        }
+        else if (k == "inst" && !mst && !L.key.empty() && g->nodes[L.node].inst) L.kind = PK_INST;
+        else { bad(id + " " + k); continue; }
+        S->lanes.push_back(std::move(L));
+    }
+    return S.release();
+}
+// the device's thread, before each quantum while playing: every lane at the quantum's first beat
+static void applyAuto(BusGraph* g, long long frame) {
+    Eng::AutoSet* nx = E.autoNext.exchange(nullptr);
+    if (nx) { Eng::AutoSet* old = E.autoCur; E.autoCur = nx; Eng::AutoSet* o2 = E.autoOld.exchange(old); (void)o2; }   // o2 is almost always empty (the command thread frees before it hands over); if not, it is left, never freed on this thread
+    Eng::AutoSet* S = E.autoCur;
+    if (!S || !g || S->g != g || S->lanes.empty()) return;
+    const bool force = E.autoDirty.exchange(false);   // a knob from the page landed on an automated value: put the lane's back
+    // volume, pan and the master glide over the quantum (BusNode::volNow): their target is the lane at the quantum's end, so
+    // the glide draws the lane's own line; effects and instruments take the value at the quantum's middle (a step is then
+    // heard at most half a quantum, 1.3 ms, from its beat)
+    const double bpf = (g->ctx.bpm > 1 ? g->ctx.bpm : 120) / (60.0 * g->sr), bEnd = (double)(frame + g->quantum) * bpf, bMid = ((double)frame + 0.5 * g->quantum) * bpf;
+    for (auto& L : S->lanes) {
+        const double v = autoValue(L, L.kind == PK_FX || L.kind == PK_INST ? bMid : bEnd);
+        if (!force && std::fabs(v - L.last) <= 1e-9 * std::max(1.0, std::fabs(v))) continue;
+        L.last = v;
+        if (L.kind == PK_MASTER) { g->master = (float)v; continue; }
+        if (L.kind == PK_FX && L.node == -2) { Chain* c = g->masterChain.get(); if (c && L.slot < (int)c->size()) { L.obj.o[0].second.n = v; c->slot(L.slot).dev->proc().set(L.obj); } continue; }
+        if (L.node < 0 || L.node >= (int)g->nodes.size()) continue;
+        BusNode& nd = g->nodes[L.node];
+        if (L.kind == PK_VOL) nd.vol = (float)v;
+        else if (L.kind == PK_PAN) nd.pan = (float)std::max(-1.0, std::min(1.0, v));
+        else if (L.kind == PK_FX) { Chain* c = nd.chain.get(); if (c && L.slot < (int)c->size()) { L.obj.o[0].second.n = v; c->slot(L.slot).dev->proc().set(L.obj); } }
+        else if (L.kind == PK_INST && nd.inst) nd.inst->set(L.key, v);
+    }
+    E.autoQuanta++;
+}
+// hands a set to the device's thread (command thread; frees what it let go of before)
+static void publishAuto(Eng::AutoSet* S) {
+    delete E.autoOld.exchange(nullptr);
+    Eng::AutoSet* prev = E.autoNext.exchange(S);
+    delete prev;   // never seen by the device's thread
+    E.autoLanes = S ? (int)S->lanes.size() : 0; E.autoSets++;
+}
+static std::string setAuto(const std::string& list) {
+    std::string miss, err;
+    Eng::AutoSet* S = resolveAuto(list, E.graph, miss, err);
+    if (!S) return "\"ok\":false,\"error\":" + jstr("auto: " + err);
+    E.autoText = list; const size_t n = S->lanes.size();
+    if (E.source.load() != 4) { delete E.autoCur; E.autoCur = S; delete E.autoNext.exchange(nullptr); E.autoLanes = (int)n; E.autoSets++; }   // the device's thread is not on the project
+    else publishAuto(S);
+    return "\"ok\":true,\"lanes\":" + std::to_string(n) + ",\"missing\":[" + miss + "]";
+}
+
 // task NB, the bridge: loads a scene at the device's rate (on the command thread), then swaps it in with the device's
 // thread off the graph; the new graph continues at the old one's position. Answers what was loaded and left out.
 static std::string loadProject(const std::string& path) {
@@ -377,6 +492,7 @@ static std::string loadProject(const std::string& path) {
     size_t devs = g->masterChain ? g->masterChain->size() : 0, insts = 0, aclips = 0;
     for (auto& n : g->nodes) { devs += n.chain ? n.chain->size() : 0; insts += n.inst ? 1 : 0; aclips += n.aclips.size(); }
     const int lat = g->sourceDelay(); const double sr = g->sr; const size_t nodes = g->nodes.size();
+    std::string amiss, aerr; Eng::AutoSet* AS = resolveAuto(E.autoText, g.get(), amiss, aerr);   // task NB, automation: the lanes against the new graph
     const int was = E.source.load();
     quiesce();
     BusGraph* old = E.graph;
@@ -385,6 +501,7 @@ static std::string loadProject(const std::string& path) {
     E.qL.assign(g->quantum, 0.f); E.qR.assign(g->quantum, 0.f); E.qRead = E.qFill = 0;
     E.graph = g.release(); E.projPath = path; E.loads++;
     { std::lock_guard<std::mutex> pl(E.parM); E.gen++; for (auto& m : E.parQ) if (m.seq > E.parDone) E.parDone = m.seq; E.parQ.clear(); }   // the new project has every value already
+    delete E.autoNext.exchange(nullptr); delete E.autoOld.exchange(nullptr); delete E.autoCur; E.autoCur = AS; E.autoLanes = AS ? (int)AS->lanes.size() : 0;   // the device's thread is off (quiesce)
     E.source = 4;
     (void)was;
     delete old;
@@ -488,7 +605,7 @@ static std::string statusJson() {
         ",\"output\":{\"waiting\":" + std::to_string(out::waiting.load()) + ",\"waitingMax\":" + std::to_string(out::waitingMax.load()) + ",\"eventsDropped\":" + std::to_string(out::dropped.load()) + "}" + ",\"volumeCeiling\":" + jnum(ceilingOf(E.dev)) + ",\"ramping\":" + tf(E.ramping.load()) +
         ",\"callbacks\":" + std::to_string(cb) + ",\"framesPerCallbackMin\":" + std::to_string(cb ? E.stream.minFrames.load() : 0) + ",\"framesPerCallbackMax\":" + std::to_string(E.stream.maxFrames.load()) +
         ",\"overloads\":" + std::to_string(E.stream.overloads.load()) + ",\"renderAvgMicroseconds\":" + jnum(cb ? E.stream.sumNs.load() / 1000.0 / cb : 0) + ",\"renderWorstMicroseconds\":" + jnum(E.stream.worstNs.load() / 1000.0) +
-        ",\"source\":" + std::to_string(E.source.load()) + ",\"playing\":" + tf(E.playing.load()) + ",\"beat\":" + jnum((double)E.playFrame.load() / framesPerBeat()) + ",\"projectQuanta\":" + std::to_string(E.projQuanta.load()) + ",\"paramsDone\":" + std::to_string(E.parDone.load()) + ",\"paramsApplied\":" + std::to_string(E.parApplied.load()) + ",\"projectLoads\":" + std::to_string(E.loads.load()) + ",\"peak\":" + jnum(E.peak.load()) +
+        ",\"source\":" + std::to_string(E.source.load()) + ",\"playing\":" + tf(E.playing.load()) + ",\"beat\":" + jnum((double)E.playFrame.load() / framesPerBeat()) + ",\"projectQuanta\":" + std::to_string(E.projQuanta.load()) + ",\"paramsDone\":" + std::to_string(E.parDone.load()) + ",\"paramsApplied\":" + std::to_string(E.parApplied.load()) + ",\"autoLanes\":" + std::to_string(E.autoLanes.load()) + ",\"autoQuanta\":" + std::to_string(E.autoQuanta.load()) + ",\"autoSets\":" + std::to_string(E.autoSets.load()) + ",\"projectLoads\":" + std::to_string(E.loads.load()) + ",\"peak\":" + jnum(E.peak.load()) +
         ",\"pageRate\":" + jnum(E.pageRate.load()) + ",\"rateOk\":" + tf(E.source.load() != 3 || E.rateOk.load()) + ",\"framesAtWrongRate\":" + std::to_string(E.mismatchFrames.load()) +
         ",\"ring\":{\"fill\":" + std::to_string(E.ring.frames ? E.ring.fill() : 0) + ",\"received\":" + std::to_string(E.sockFrames.load()) + ",\"ranEmpty\":" + std::to_string(E.ring.underruns.load()) +
         ",\"fillMinMs\":" + (E.ring.fillMin.load() == UINT64_MAX || E.ring.fillMinResetReq.load() ? std::string("null") : jnum(std::round(E.ring.fillMin.load() * 10000.0 / E.rate.load()) / 10)) +   // task NB-R5
@@ -754,6 +871,7 @@ static int run() {
         }
         // task NB, the bridge: the project and its transport
         else if (c == "project") say(re + loadProject(m.str("path")) + "}");
+        else if (c == "auto") say(re + setAuto(m.str("list")) + "}");   // task NB, automation in the engine
         else if (c == "params") say(re + queueParams(m.str("list"), (uint64_t)std::max(0.0, m.num("seq", 0))) + "}");   // task NB, live knobs
         else if (c == "play") {
             double beat = 0, inMs = 0; std::string e;
