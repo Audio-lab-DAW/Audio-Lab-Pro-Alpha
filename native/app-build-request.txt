@@ -1,1 +1,1 @@
-v0.409: meters from the native engine; Mac job shows an error line per failing check; task NB 30 Nov run 12
+alengine 0.15: takes wait for the play's seek (build #21's record check); request after the fix; task NB 30 Nov run 13

@@ -47,6 +47,8 @@
 // alengine 0.13 (task NB, live notes): {"cmd":"live","n":"<track id>","t":"on"|"off"|"cc"|"bend"|"press"|"panic","p":60,"v":0.8}
 //   a key or controller played live, applied at the device's next callback (no reload); while stopped the engine renders
 //   for live keys only. No answer unless the command carries "req". status: "live":{in,applied,waitMaxUs,...}.
+// alengine 0.15 (task NB, build #21's red line): a take starts only after the device has taken the play's seek; an
+//   export that stopped a playing song left a stale published frame and the next take landed 30 beats late.
 // alengine 0.14 (task NB, meters): {"ev":"meters",...} about 60 times a second while the project plays (see meterLoop);
 //   {"cmd":"meters","on":false} stops them. status: "meters":{lines,usAvg,usMax,handOverNsAvg}.
 // The source is then "project" (4); "source" with another type leaves it. status says "playing" and "beat".
@@ -775,7 +777,7 @@ static std::string bounceStart(const Msg& m, const std::string& re) {
     // then the device's thread is taken off the project and put back on it stopped (silence, the graph not touched)
     if (E.playing.load()) { E.stopReq = true; for (int i = 0; i < 100 && E.playing.load(); i++) std::this_thread::sleep_for(std::chrono::milliseconds(1)); std::this_thread::sleep_for(std::chrono::milliseconds(12)); }
     E.bouncing = true; E.bounceCancel = false;
-    { const int was = E.source.load(); quiesce(); E.playing = false; E.stopReq = false; E.fade = 0; E.source = was; }
+    { const int was = E.source.load(); quiesce(); E.playing = false; E.stopReq = false; E.fade = 0; E.source = was; E.outPub = -1; }
     if (E.bounceThread.joinable()) E.bounceThread.join();
     std::string sk = "["; for (size_t i = 0; i < skipped.size(); i++) sk += (i ? "," : "") + jstr(skipped[i]); sk += "]";
     BusGraph* G = g.release();
@@ -904,7 +906,9 @@ static void onInput(void*, const float* const* in, int ch, int frames) {
     for (int c = 0; c < ch && c < 8; c++) for (int i = 0; i < frames; i++) { const float a = std::fabs(in[c][i]); if (a > pk) pk = a; }
     E.inPeak.store(pk, std::memory_order_relaxed);
     const long long pub = E.outPub.load();
-    const bool want = E.recArmed.load() && E.playing.load() && E.source.load() == 4 && pub >= 0 && !E.bouncing.load() && E.inCap > 0;
+    // alengine 0.15: a take starts only once the device has taken the play's seek (seekReq consumed, outPub fresh); a
+    // stale outPub from an earlier play (stopped by an export or a reload, not by the callback) placed takes 30 beats late
+    const bool want = E.recArmed.load() && E.playing.load() && E.source.load() == 4 && pub >= 0 && E.seekReq.load() < 0 && !E.bouncing.load() && E.inCap > 0;
     if (!want) { if (E.recOn.load()) { recPushEv(2, E.inW.load(std::memory_order_relaxed), 0); E.recOn = false; } return; }
     if (!E.recOn.load()) {
         // the graph frame the device takes now, less the way out (output latency) and the way in (input latency, this
@@ -1210,7 +1214,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.14\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.15\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut
@@ -1332,7 +1336,7 @@ static int run() {
             if ((m.has("beat") && !numArg(m, "beat", 0, 1e7, false, beat, e)) || (m.has("inMs") && !numArg(m, "inMs", 0, 2000, false, inMs, e))) { say(re + "\"ok\":false,\"error\":" + jstr(e) + "}"); continue; }
             if (!E.graph) { say(re + "\"ok\":false,\"error\":\"no project loaded\"}"); continue; }
             if (E.bouncing.load()) { say(re + "\"ok\":false,\"exporting\":true,\"error\":\"exporting\"}"); continue; }   // task NB, export
-            E.stopReq = false; E.seekReq = (long long)std::llround(beat * framesPerBeat()); E.waitFrames = (long long)std::llround(inMs * E.rate.load() / 1000.0);
+            E.outPub = -1; E.stopReq = false; E.seekReq = (long long)std::llround(beat * framesPerBeat()); E.waitFrames = (long long)std::llround(inMs * E.rate.load() / 1000.0);
             E.playing = true;
             if (E.source.load() != 4) { stopSocket(); quiesce(); E.source = 4; }
             say(re + "\"ok\":true,\"beat\":" + jnum(beat) + "}");

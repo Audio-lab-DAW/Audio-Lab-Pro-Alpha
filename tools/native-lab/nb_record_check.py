@@ -116,6 +116,16 @@ for t in tk:
 beats = sorted(set(round(t.get("beat", 0), 2) for t in tk))
 check(len(beats) == 2 and abs(beats[0] - 2) < 0.2 and abs(beats[1] - 5) < 0.2, "each play's takes start where the play started", beats)
 check(E.cmd(cmd="input", on=False).get("ok"), "the input closes after record off")
+# alengine 0.15 (run #21's red line): an export that stops a playing song left the device's published frame stale; the next
+# take then started at the old play's beat plus the seconds since (36 instead of 8). Play, export while playing, then record.
+E.cmd(cmd="play", beat=12); time.sleep(0.6)
+rp = os.path.join(out, "mid.wav"); E.cmd(timeout=120, cmd="bounce", out=rp, **{"from": 0}, to=2, tail=0)
+time.sleep(1.0)
+E.cmd(cmd="input", on=True); E.cmd(cmd="record", dir=takes, tracks=json.dumps([{"id": "after-export", "ch": [0, 1]}]))
+E.cmd(cmd="play", beat=3); time.sleep(1.2); E.cmd(cmd="stop"); time.sleep(0.15)
+o = E.cmd(timeout=10, cmd="record", off=True); tk = o.get("takes", [])
+check(len(tk) == 1 and abs(tk[0].get("beat", -1) - 3) < 0.2, "after an export stopped a play, the next take starts at its own play's beat", [t.get("beat") for t in tk])
+E.cmd(cmd="input", on=False)
 E.cmd(cmd="quit")
 bad = [w for ok, w in results if not ok]
 print(json.dumps({"checks": len(results), "failed": bad}))

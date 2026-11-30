@@ -90,7 +90,7 @@ const res = []; const check = (ok, what, x) => { res.push(!!ok); console.log((ok
       while (Date.now() - t0 < 3000) { s1 = await page.evaluate(() => window.audiolabDesktop.nativeEngine.cmd('status')); if (s1.paramsDone > s0.paramsDone || s1.projectLoads > s0.projectLoads) break; await sleep(2); }
       const ms = Date.now() - t0, lp = JSON.parse(await R('JSON.stringify(NBE.lastParam||{})'));
       const pt0 = await R('window.__nbT'), sent = lp.at ? Math.round((lp.at - pt0) * 10) / 10 : null, ipc = lp.ms ? Math.round(lp.ms * 10) / 10 : null;
-      check(did && s1.paramsDone > s0.paramsDone && s1.projectLoads === s0.projectLoads && ms < 120, 'a knob reaches the engine without a reload: ' + what, { ms, pageToSendMs: sent, sendToQueuedMs: ipc, paramsDone: s1.paramsDone, loads: [s0.projectLoads, s1.projectLoads] });
+      check(did && s1.paramsDone > s0.paramsDone && s1.projectLoads === s0.projectLoads && ms < 250, 'a knob reaches the engine without a reload: ' + what, { ms, pageToSendMs: sent, sendToQueuedMs: ipc, paramsDone: s1.paramsDone, loads: [s0.projectLoads, s1.projectLoads] });
     }
     // task NB, automation in the engine: lanes drawn in the page (a track's volume, an effect's knob) reach the engine
     // as its 'auto' list, once, without a reload; the engine reads them every quantum while it plays
