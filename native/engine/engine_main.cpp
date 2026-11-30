@@ -44,6 +44,9 @@
 //   32-bit float stereo WAV in dir, one take per play (a stop ends it); a take starts at the beat that was heard when its
 //   first sample came in (output and input latency and the delay compensation's lead taken off). {"cmd":"record",
 //   "off":true} ends recording and answers the takes: [{"id","path","beat","frames","rate"}]. {"cmd":"input","on":false}.
+// alengine 0.13 (task NB, live notes): {"cmd":"live","n":"<track id>","t":"on"|"off"|"cc"|"bend"|"press"|"panic","p":60,"v":0.8}
+//   a key or controller played live, applied at the device's next callback (no reload); while stopped the engine renders
+//   for live keys only. No answer unless the command carries "req". status: "live":{in,applied,waitMaxUs,...}.
 // The source is then "project" (4); "source" with another type leaves it. status says "playing" and "beat".
 // Sound reaches it through a local socket as plain 32-bit float stereo at the device's rate and is handed to
 // the device untouched (see ring.h).
@@ -270,6 +273,16 @@ struct Eng {
     std::atomic<float> inPeak{0}; std::atomic<uint64_t> recFrames{0}, takesDone{0};
     struct RecTrack { std::string id; int c0 = 0, c1 = 0; };
     std::mutex recM; std::vector<RecTrack> recTracks; std::string recDir; std::string takesJson; int takeN = 0;
+    // task NB, live notes (alengine 0.13, the 'live' command): keys, pitch bend and controllers played on the keyboard,
+    // a MIDI keyboard, Pads or Push, for one track. The command thread writes them into liveQ (one writer: commands run
+    // one at a time) and the device's thread applies them at the start of its next callback (lock-free, no allocation).
+    // While the transport stands still the graph keeps rendering for live playing for liveIdle frames after the last key
+    // (longer while keys are held), so a key sounds without Play.
+    struct LiveEv { char id[48]; int kind = 0, a = 0; float v = 0; int64_t ns = 0; };
+    static constexpr size_t LIVEN = 1024;
+    LiveEv liveQ[LIVEN]; std::atomic<uint64_t> lvW{0}, lvR{0};
+    std::atomic<uint64_t> liveIn{0}, liveApplied{0}, liveDropped{0}, liveUnknown{0}, liveWaitMaxUs{0}, liveWaitSumUs{0};
+    long long liveIdle = 0; int liveHeldN = 0; bool wasLiveOnly = false, liveStopped = true;
 };
 static Eng E;
 
@@ -301,14 +314,82 @@ static void applyParams(BusGraph* g) {
 }
 
 static void applyAuto(BusGraph* g, long long frame);   // task NB, automation in the engine (below)
+
+// task NB, live notes: the queued keys and controllers into the playing (or standing) project, on the device's thread
+enum { LV_ON, LV_OFF, LV_CC, LV_BEND, LV_PRESS, LV_PANIC };
+static void applyLive(BusGraph* g) {
+    uint64_t r = E.lvR.load(std::memory_order_relaxed); const uint64_t w = E.lvW.load(std::memory_order_acquire);
+    if (r == w) return;
+    const int64_t now = (int64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    for (; r < w; r++) {
+        const Eng::LiveEv& e = E.liveQ[r % Eng::LIVEN];
+        const uint64_t us = (uint64_t)std::max<int64_t>(0, (now - e.ns) / 1000);
+        E.liveWaitSumUs += us; if (us > E.liveWaitMaxUs.load(std::memory_order_relaxed)) E.liveWaitMaxUs.store(us, std::memory_order_relaxed);
+        int ni = -1;
+        if (g) for (size_t i = 0; i < g->nodes.size(); i++) if (std::strcmp(g->nodes[i].id.c_str(), e.id) == 0) { ni = (int)i; break; }
+        if (ni < 0 || !g->nodes[ni].inst) { E.liveUnknown++; continue; }
+        BusNode& nd = g->nodes[ni]; inst::Instrument& I = *nd.inst;
+        const int p = std::max(0, std::min(127, e.a));
+        switch (e.kind) {
+            case LV_ON: if (nd.liveHeld[p]) I.noteOff(0, p); else E.liveHeldN++; nd.liveHeld[p] = 1; I.noteOn(0, p, std::max(0.01f, std::min(1.f, e.v)), -1); break;
+            case LV_OFF: if (nd.liveHeld[p]) { nd.liveHeld[p] = 0; E.liveHeldN--; } I.noteOff(0, p); break;
+            case LV_CC: I.control(1, p, std::max(0.f, std::min(1.f, e.v))); break;
+            case LV_BEND: I.control(2, 0, std::max(-1.f, std::min(1.f, e.v))); break;
+            case LV_PRESS: I.control(3, 0, std::max(0.f, std::min(1.f, e.v))); break;
+            default: for (int k = 0; k < 128; k++) if (nd.liveHeld[k]) { nd.liveHeld[k] = 0; E.liveHeldN--; } I.allNotesOff(0); break;
+        }
+        E.liveApplied++;
+    }
+    E.lvR.store(r, std::memory_order_release);
+    if (E.liveHeldN < 0) E.liveHeldN = 0;
+    E.liveIdle = (long long)(E.rate.load() * 10);   // ten seconds of tail after the last key
+}
+// task NB, live notes: the command thread's side ({"cmd":"live","n":"<track id>","t":"on"|"off"|"cc"|"bend"|"press"|"panic",
+// "p":pitch or controller number,"v":velocity or value}); answered only when it carries "req" (the page sends without)
+static std::string queueLive(const Msg& m) {
+    static const char* kinds[] = {"on", "off", "cc", "bend", "press", "panic"};
+    const std::string t = m.str("t"), id = m.str("n");
+    int k = -1; for (int i = 0; i < 6; i++) if (t == kinds[i]) k = i;
+    if (k < 0) return "\"ok\":false,\"error\":\"t must be on, off, cc, bend, press or panic\"";
+    if (id.empty() || id.size() >= sizeof(Eng::LiveEv::id)) return "\"ok\":false,\"error\":\"n must name a track\"";
+    const uint64_t w = E.lvW.load(std::memory_order_relaxed);
+    if (w - E.lvR.load(std::memory_order_acquire) >= Eng::LIVEN) { E.liveDropped++; return "\"ok\":false,\"error\":\"too many live events\""; }
+    Eng::LiveEv& e = E.liveQ[w % Eng::LIVEN];
+    std::memcpy(e.id, id.c_str(), id.size() + 1); e.kind = k; e.a = (int)m.num("p", 60); e.v = (float)m.num("v", k == LV_ON ? 0.8 : 0);
+    e.ns = (int64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    E.lvW.store(w + 1, std::memory_order_release); E.liveIn++;
+    return "\"ok\":true";
+}
 // task NB, the bridge: the project on the device's thread, quantum by quantum (128 frames) through a small buffer
 static void renderProject(float* L, float* R, int frames) {
     BusGraph* g = E.graph;
     applyParams(g);
+    applyLive(g);   // task NB, live notes
     const bool on = E.playing.load();
+    if (g && !on && E.fade == 0) {   // task NB, live notes: the transport stands; render for live keys only
+        if (!E.liveStopped) {        // just stopped: the clips' notes end; keys still held sound on
+            E.liveStopped = true; E.qRead = E.qFill = 0;
+            for (auto& n : g->nodes) if (n.inst) { n.inst->allNotesOff(0); for (int k = 0; k < 128; k++) if (n.liveHeld[k]) n.inst->noteOn(0, k, 0.8, -1); }
+        }
+        if (E.liveIdle > 0 || E.liveHeldN > 0) {
+            g->liveOnly = true; E.wasLiveOnly = true;
+            const long long pf = E.playFrame.load(std::memory_order_relaxed);
+            for (int i = 0; i < frames; i++) {
+                if (E.qRead >= E.qFill) { g->renderQuantum((size_t)std::max(0LL, pf), E.qL.data(), E.qR.data()); E.qRead = 0; E.qFill = g->quantum; }
+                L[i] = E.qL[E.qRead]; R[i] = E.qR[E.qRead]; E.qRead++;
+            }
+            if (E.liveHeldN == 0) E.liveIdle -= frames;
+            return;
+        }
+    }
     if (!g || (!on && E.fade == 0)) { memset(L, 0, sizeof(float) * frames); memset(R, 0, sizeof(float) * frames); return; }
     const long long sk = E.seekReq.exchange(-1);
-    if (sk >= 0) { g->seek((size_t)sk); E.playFrame = sk; E.qRead = E.qFill = 0; E.fade = 0; }
+    if (sk >= 0) {
+        if (E.wasLiveOnly) { g->liveOnly = false; E.wasLiveOnly = false; g->clearDelays(); }   // task NB, live notes
+        E.liveStopped = false;
+        g->seek((size_t)sk); E.playFrame = sk; E.qRead = E.qFill = 0; E.fade = 0;
+        for (auto& n : g->nodes) if (n.inst) for (int k = 0; k < 128; k++) if (n.liveHeld[k]) n.inst->noteOn(0, k, 0.8, -1);   // a held key goes on sounding
+    }
     // task NB, recording: the graph frame of the next sample handed to the device, and now
     if (on) { E.outPub.store(E.playFrame.load(std::memory_order_relaxed) - (E.qFill - E.qRead) - E.waitFrames.load(std::memory_order_relaxed)); E.outFpb.store(g->sr * 60.0 / (g->ctx.bpm > 1 ? g->ctx.bpm : 120));
               E.outPubNs.store((int64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count()); }
@@ -867,7 +948,7 @@ static std::string statusJson() {
         ",\"output\":{\"waiting\":" + std::to_string(out::waiting.load()) + ",\"waitingMax\":" + std::to_string(out::waitingMax.load()) + ",\"eventsDropped\":" + std::to_string(out::dropped.load()) + "}" + ",\"volumeCeiling\":" + jnum(ceilingOf(E.dev)) + ",\"ramping\":" + tf(E.ramping.load()) +
         ",\"callbacks\":" + std::to_string(cb) + ",\"framesPerCallbackMin\":" + std::to_string(cb ? E.stream.minFrames.load() : 0) + ",\"framesPerCallbackMax\":" + std::to_string(E.stream.maxFrames.load()) +
         ",\"overloads\":" + std::to_string(E.stream.overloads.load()) + ",\"renderAvgMicroseconds\":" + jnum(cb ? E.stream.sumNs.load() / 1000.0 / cb : 0) + ",\"renderWorstMicroseconds\":" + jnum(E.stream.worstNs.load() / 1000.0) +
-        ",\"source\":" + std::to_string(E.source.load()) + ",\"playing\":" + tf(E.playing.load()) + ",\"beat\":" + jnum((double)E.playFrame.load() / framesPerBeat()) + ",\"projectQuanta\":" + std::to_string(E.projQuanta.load()) + ",\"paramsDone\":" + std::to_string(E.parDone.load()) + ",\"paramsApplied\":" + std::to_string(E.parApplied.load()) + ",\"autoLanes\":" + std::to_string(E.autoLanes.load()) + ",\"autoQuanta\":" + std::to_string(E.autoQuanta.load()) + ",\"autoSets\":" + std::to_string(E.autoSets.load()) + ",\"projectLoads\":" + std::to_string(E.loads.load()) + ",\"inputOn\":" + tf(E.inOn.load()) + ",\"recording\":" + tf(E.recOn.load()) + ",\"recArmed\":" + tf(E.recArmed.load()) + ",\"recFrames\":" + std::to_string(E.recFrames.load()) + ",\"inPeak\":" + jnum(E.inPeak.exchange(0)) + ",\"takes\":" + std::to_string(E.takesDone.load()) + ",\"exporting\":" + tf(E.bouncing.load()) + ",\"exports\":" + std::to_string(E.bounces.load()) + ",\"peak\":" + jnum(E.peak.load()) +
+        ",\"source\":" + std::to_string(E.source.load()) + ",\"playing\":" + tf(E.playing.load()) + ",\"beat\":" + jnum((double)E.playFrame.load() / framesPerBeat()) + ",\"projectQuanta\":" + std::to_string(E.projQuanta.load()) + ",\"paramsDone\":" + std::to_string(E.parDone.load()) + ",\"paramsApplied\":" + std::to_string(E.parApplied.load()) + ",\"autoLanes\":" + std::to_string(E.autoLanes.load()) + ",\"autoQuanta\":" + std::to_string(E.autoQuanta.load()) + ",\"autoSets\":" + std::to_string(E.autoSets.load()) + ",\"projectLoads\":" + std::to_string(E.loads.load()) + ",\"inputOn\":" + tf(E.inOn.load()) + ",\"recording\":" + tf(E.recOn.load()) + ",\"recArmed\":" + tf(E.recArmed.load()) + ",\"recFrames\":" + std::to_string(E.recFrames.load()) + ",\"inPeak\":" + jnum(E.inPeak.exchange(0)) + ",\"takes\":" + std::to_string(E.takesDone.load()) + ",\"live\":{\"in\":" + std::to_string(E.liveIn.load()) + ",\"applied\":" + std::to_string(E.liveApplied.load()) + ",\"unknown\":" + std::to_string(E.liveUnknown.load()) + ",\"dropped\":" + std::to_string(E.liveDropped.load()) + ",\"waitMaxUs\":" + std::to_string(E.liveWaitMaxUs.load()) + ",\"waitAvgUs\":" + std::to_string(E.liveApplied.load() ? E.liveWaitSumUs.load() / E.liveApplied.load() : 0) + "}" + ",\"exporting\":" + tf(E.bouncing.load()) + ",\"exports\":" + std::to_string(E.bounces.load()) + ",\"peak\":" + jnum(E.peak.load()) +
         ",\"pageRate\":" + jnum(E.pageRate.load()) + ",\"rateOk\":" + tf(E.source.load() != 3 || E.rateOk.load()) + ",\"framesAtWrongRate\":" + std::to_string(E.mismatchFrames.load()) +
         ",\"ring\":{\"fill\":" + std::to_string(E.ring.frames ? E.ring.fill() : 0) + ",\"received\":" + std::to_string(E.sockFrames.load()) + ",\"ranEmpty\":" + std::to_string(E.ring.underruns.load()) +
         ",\"fillMinMs\":" + (E.ring.fillMin.load() == UINT64_MAX || E.ring.fillMinResetReq.load() ? std::string("null") : jnum(std::round(E.ring.fillMin.load() * 10000.0 / E.rate.load()) / 10)) +   // task NB-R5
@@ -1024,7 +1105,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.12\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.13\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut
@@ -1139,6 +1220,7 @@ static int run() {
         else if (c == "auto") say(re + setAuto(m.str("list")) + "}");
         else if (c == "input") say(re + inputCmd(m) + "}");   // task NB, recording
         else if (c == "record") say(re + recordCmd(m) + "}");   // task NB, automation in the engine
+        else if (c == "live") { const std::string r = queueLive(m); if (!rq.empty() || r.compare(0, 9, "\"ok\":true") != 0) say(re + r + "}"); }   // task NB, live notes
         else if (c == "params") say(re + queueParams(m.str("list"), (uint64_t)std::max(0.0, m.num("seq", 0))) + "}");   // task NB, live knobs
         else if (c == "play") {
             double beat = 0, inMs = 0; std::string e;

@@ -79,6 +79,10 @@ public:
         for (; k < ev_.size(); k++) fire(ev_[k]);   // events past the block: at its end
         ev_.clear();
     }
+    // task NB, live notes: a controller for the next process() call (audio thread). kind 1 a MIDI controller (num 1 the
+    // mod wheel, 64 sustain; v 0..1), 2 pitch bend (v -1..1), 3 channel pressure (v 0..1). True when the instrument takes
+    // it itself (a VST3 plug-in that maps it); false: the engine holds notes for sustain, the rest is not used yet.
+    virtual bool control(int kind, int num, double v) { (void)kind; (void)num; (void)v; return false; }
     double sampleRate() const { return sr_; }
     // frames the output comes late (oversampled instruments): the engine's delay compensation adds it
     virtual int latency() const { return 0; }

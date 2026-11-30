@@ -20,6 +20,7 @@
 #include "../core/graph.h"
 #include "../../instruments/instrument.h"   // task NB2's instruments, linked as the object library al_instruments
 #include <algorithm>
+#include <cstdint>
 #include <functional>
 #include <map>
 #include <memory>
@@ -57,6 +58,7 @@ struct BusNode {
     std::vector<std::pair<size_t, std::string>> keyNames; std::vector<std::pair<size_t, int>> keys;
     std::vector<AClip> aclips;               // audio clips (task NB, the bridge); the track's source when it has no instrument
     bool isSource() const { return inst || hasSrc || !aclips.empty(); }
+    uint8_t liveHeld[128] = {};              // task NB, live notes: keys held now (played live, not from clips)
     int userDelay = -1;                      // the delay the scene asked for; prepare() adds the instruments' alignment
     // this quantum's output (after the pan): always stereo
     std::vector<float> oL, oR;
@@ -124,6 +126,8 @@ struct BusGraph {
     // task NB, the bridge: jump to a frame while the engine plays. Notes before it are skipped, every instrument is
     // silenced; devices keep their state (their tails ring on, as after a jump in the app). No allocation: safe on the
     // device's thread.
+    // task NB, live notes: the delay lines are skipped while only live notes play; what they held is old, so it goes
+    void clearDelays() { for (auto& n : nodes) { std::fill(n.dlL.begin(), n.dlL.end(), 0.f); std::fill(n.dlR.begin(), n.dlR.end(), 0.f); n.dlPos = 0; } }
     void seek(size_t frame) {
         for (auto& n : nodes) {
             if (!n.inst) continue;
@@ -158,6 +162,9 @@ struct BusGraph {
     // scratch for one quantum, sized in prepare() so the live engine never allocates on the device's thread
     std::vector<float> wL, wR, wtL, wtR, wvL, wvR, wsL, wsR;
     bool fresh = true;                       // the first quantum since prepare(): pans are set, not glided
+    // task NB, live notes: while the transport stands still the engine renders the graph for live playing only: no clip
+    // notes, no audio clips, no delay compensation (nothing to line up with), so a key is heard as soon as possible
+    bool liveOnly = false;
 
     // one quantum (quantum frames) at the absolute frame pos, into outL/outR (task NB: the live engine calls this
     // at any position; render() below calls it from 0, giving exactly the same bits as before)
@@ -171,12 +178,15 @@ struct BusGraph {
             BusNode& nd = nodes[ni];
             bool mono;
             if (nd.inst) {                   // an instrument: this quantum's notes at their frames, then its block
-                while (nd.notePos < nd.notes.size() && nd.notes[nd.notePos].frame < (long)(pos + Q)) {
+                while (!liveOnly && nd.notePos < nd.notes.size() && nd.notes[nd.notePos].frame < (long)(pos + Q)) {
                     const NoteEv& e = nd.notes[nd.notePos++];
                     const int off = (int)std::max(0L, e.frame - (long)pos);
                     if (e.on) nd.inst->noteOn(off, e.pitch, e.vel, e.len); else nd.inst->noteOff(off, e.pitch);
                 }
                 nd.inst->process(L, R, Q);
+                mono = false;
+            } else if (liveOnly && (nd.hasSrc || !nd.aclips.empty())) {   // task NB, live notes: sources stand still
+                for (int i = 0; i < Q; i++) L[i] = R[i] = 0.f;
                 mono = false;
             } else if (nd.hasSrc) {                 // a buffer straight into the track's input: one connection, passed on as it is
                 for (int i = 0; i < Q; i++) { size_t k = pos + i; L[i] = k < nd.srcL.size() ? nd.srcL[k] : 0.f; R[i] = nd.srcMono ? L[i] : (k < nd.srcR.size() ? nd.srcR[k] : 0.f); }
@@ -201,7 +211,7 @@ struct BusGraph {
                 bool anyOn = false; for (size_t k = 0; k < nd.chain->size(); k++) anyOn |= nd.chain->slot(k).on;
                 if (anyOn) nd.chain->process(L, R, Q, &mono);   // a worklet device gives two channels, the Pro EQ keeps one
             }
-            if (nd.delay > 0) {              // an exact whole-sample delay (DelayNode at d/sr, measured)
+            if (nd.delay > 0 && !liveOnly) {              // an exact whole-sample delay (DelayNode at d/sr, measured)
                 const size_t D = (size_t)nd.delay;
                 for (int i = 0; i < Q; i++) {
                     float xl = L[i], xr = R[i];

@@ -59,6 +59,8 @@ jobs:
           chk nb_export_check tools/native-lab/nb_export_check.py build/alengine build/albus "$PWD/out-export"
           # recording: takes through the null device's loop-back input, placed to within 1 ms, no stop at the loop end
           chk nb_record_check tools/native-lab/nb_record_check.py build/alengine build/albus "$PWD/out-record"
+          # live notes (alengine 0.13): keys sound with the transport standing and while playing, no reload, no answer flood
+          chk nb_live_check tools/native-lab/nb_live_check.py build/alengine build/albus "$PWD/out-live"
           exit $bad
       - run: npm ci
         working-directory: desktop

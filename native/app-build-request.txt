@@ -1,1 +1,1 @@
-native build fix (absolute out dirs, sceneRel), newest build on top; task NB 30 Nov run 11
+v0.404: live notes (alengine 0.13) on top of the build fix; task NB 30 Nov run 11

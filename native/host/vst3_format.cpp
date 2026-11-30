@@ -8,6 +8,7 @@
 #include "pluginterfaces/vst/ivstcomponent.h"
 #include "pluginterfaces/vst/ivsteditcontroller.h"
 #include "pluginterfaces/vst/ivstevents.h"
+#include "pluginterfaces/vst/ivstmidicontrollers.h"   // task NB, live notes: pitch bend, mod wheel, sustain, pressure
 #include "pluginterfaces/vst/ivstprocesscontext.h"
 #include "pluginterfaces/vst/vstspeaker.h"
 #include "public.sdk/source/common/memorystream.h"
@@ -160,6 +161,10 @@ public:
     HostProcessData data;
     EventList events{512};
     ParameterChanges inChanges{64}, outChanges{64};
+    // task NB, live notes: the plug-in's parameters for MIDI controllers on channel 1 (IMidiMapping), read at prepare
+    // (not on the audio thread): index 0..127 the controllers, 128 channel pressure, 129 pitch bend; kNoParamId: none
+    ParamID midiMap[130];
+    bool midiMapped = false;
     ParameterChangeTransfer transfer{512};
     std::mutex transferLock;
     Vst::ProcessContext pctx{};
@@ -244,9 +249,16 @@ public:
         return b;
     }
 
+    bool mapsController(int c) const override { return c >= 0 && c < 130 && midiMap[c] != kNoParamId; }
     bool prepare(double sr, int block, bool offline, std::string& err) override {
         std::vector<std::string>& L = prepareLines; L.clear();
         char b[600];
+        for (auto& x : midiMap) x = kNoParamId;
+        midiMapped = false;
+        if (controller) {   // task NB, live notes
+            FUnknownPtr<IMidiMapping> mm(controller);
+            if (mm) for (int16 c = 0; c < 130; c++) { ParamID id = kNoParamId; if (mm->getMidiControllerAssignment(0, 0, (CtrlNumber)c, id) == kResultTrue) { midiMap[c] = id; midiMapped = true; } }
+        }
         if (active) { processor->setProcessing(false); component->setActive(false); active = false; }
         int nIn = component->getBusCount(kAudio, kInput), nOut = component->getBusCount(kAudio, kOutput);
         int nEvIn = component->getBusCount(kEvent, kInput), nEvOut = component->getBusCount(kEvent, kOutput);
@@ -339,6 +351,15 @@ public:
             Event e{};
             int ch = notes[i].channel & 15, pitch = notes[i].pitch & 127;
             e.busIndex = 0; e.sampleOffset = std::max(0, std::min(frames - 1, notes[i].offset)); e.flags = Event::kIsLive;
+            if (notes[i].kind) {   // task NB, live notes: a controller, as the plug-in's mapped parameter
+                const int k = notes[i].kind == 1 ? (notes[i].pitch & 127) : notes[i].kind == 3 ? (int)kAfterTouch : (int)kPitchBend;
+                const ParamID pid = midiMap[k];
+                if (pid == kNoParamId) { dRej++; continue; }
+                double v = notes[i].kind == 2 ? (notes[i].velocity + 1.0) * 0.5 : notes[i].velocity;
+                v = std::max(0.0, std::min(1.0, v));
+                int32 qi = 0; if (IParamValueQueue* q = inChanges.addParameterData(pid, qi)) { int32 pi = 0; q->addPoint(e.sampleOffset, v, pi); }
+                continue;
+            }
             if (notes[i].on) {
                 int32 id = -1;
                 if (opt.uniqueNoteIds) { id = nextNoteId++; if (nextNoteId > 0x3fffffff) nextNoteId = 1; liveIds[ch][pitch] = id; }

@@ -94,6 +94,13 @@ public:
     const std::vector<inst::ParamInfo>& params() const override { static const std::vector<inst::ParamInfo> none; return none; }
     void setJson(const JValue&) override {}
     int latency() const override { return p_->latencySamples(); }
+    // task NB, live notes: controllers go to the plug-in (its IMidiMapping); sustain too, when the plug-in maps it
+    bool control(int kind, int num, double v) override {
+        if (kind < 1 || kind > 3 || notes_.size() >= kMaxEvents) return false;
+        if (kind == 1 && num == 64 && !p_->mapsController(64)) return false;
+        NoteEvent e; e.offset = 0; e.kind = kind; e.pitch = num & 127; e.velocity = (float)v; notes_.push_back(e);
+        return true;
+    }
 protected:
     void onNoteOn(int pitch, double vel) override { note(true, pitch, vel); }
     void onNoteOff(int pitch) override { note(false, pitch, 0); }

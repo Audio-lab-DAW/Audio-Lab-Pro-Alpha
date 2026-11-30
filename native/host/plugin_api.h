@@ -28,7 +28,9 @@ struct ParamInfo {
     bool automatable = true, readOnly = false, isBypass = false, hidden = false;
 };
 
-struct NoteEvent { int offset = 0; bool on = true; int channel = 0, pitch = 60; float velocity = 0.8f; };
+// task NB, live notes: kind 0 a note (on/off, pitch, velocity); 1 a MIDI controller (pitch = its number, velocity =
+// its value 0..1: 1 the mod wheel, 64 sustain, ...); 2 pitch bend (velocity -1..1); 3 channel pressure (velocity 0..1)
+struct NoteEvent { int offset = 0; bool on = true; int channel = 0, pitch = 60; float velocity = 0.8f; int kind = 0; };
 
 struct ProcessContext {
     double sampleRate = 48000, tempo = 120;
@@ -91,7 +93,8 @@ public:
     // Audio thread. in / out are planar; a plug-in with fewer channels gets what it has.
     virtual bool process(const float* const* in, int inChannels, float** out, int outChannels, int frames,
                          const NoteEvent* notes, int noteCount, const ProcessContext& ctx) = 0;
-    virtual int latencySamples() const = 0;                          // for delay compensation
+    virtual int latencySamples() const = 0;
+    virtual bool mapsController(int) const { return false; }           // task NB, live notes: 0..127, 128 pressure, 129 bend                          // for delay compensation
     virtual int64_t tailSamples() const = 0;                         // -1 = endless
     virtual bool getState(std::vector<uint8_t>& out) const = 0;      // goes into the project file as is
     virtual bool setState(const std::vector<uint8_t>& in) = 0;

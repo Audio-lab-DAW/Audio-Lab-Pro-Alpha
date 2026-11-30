@@ -73,6 +73,8 @@ class EngineBridge extends EventEmitter {
       this.proc.stdin.write(JSON.stringify(Object.assign({}, obj, { req })) + '\n');
     });
   }
+  // task NB, live notes: a command written at once, no answer awaited (the engine answers 'live' only when asked with req)
+  post(obj) { if (!this.proc) return false; try { this.proc.stdin.write(JSON.stringify(obj) + '\n'); return true; } catch (e) { return false; } }
   devices() { return this.send({ cmd: 'devices' }); }
   formats(o = {}) { return this.send(Object.assign({ cmd: 'formats' }, o)); }
   open(o = {}) { return this.send(Object.assign({ cmd: 'open' }, o)); }

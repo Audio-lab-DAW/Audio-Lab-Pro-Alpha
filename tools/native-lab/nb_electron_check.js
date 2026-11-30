@@ -99,6 +99,17 @@ const res = []; const check = (ok, what, x) => { res.push(!!ok); console.log((ok
     const st2 = await page.evaluate(() => window.audiolabDesktop.nativeEngine.cmd('status'));
     check(st2 && !st2.playing, 'Stop: the engine stops', st2 && { playing: st2.playing });
     check(await R('MON.out.gain.value>0.99?1:0'), 'the web output is back when stopped');
+    // live notes (alengine 0.13): with the transport standing, a key on an armed instrument track plays in the engine
+    {
+      const n0 = await page.evaluate(() => window.audiolabDesktop.nativeEngine.cmd('status'));
+      const tid = await R("(()=>{const t=S.tracks.find(t=>t.kind==='inst'&&t.inst);if(!t)return'';for(const x of S.tracks)x.arm=false;t.arm=true;noteOn(36,0.9,'nbk');return String(t.id)})()");
+      await sleep(400);
+      const n1 = await page.evaluate(() => window.audiolabDesktop.nativeEngine.cmd('status'));
+      await R("noteOff('nbk');for(const x of S.tracks)x.arm=false"); await sleep(200);
+      const n2 = await page.evaluate(() => window.audiolabDesktop.nativeEngine.cmd('status'));
+      const a0 = (n0.live || {}).applied || 0, a2 = (n2.live || {}).applied || 0;
+      check(tid && !n1.playing && a2 - a0 >= 2 && n1.peak > 0.001 && n2.projectLoads === n0.projectLoads, 'live notes: a key on an armed instrument track sounds in the engine with the transport standing (no reload)', { track: tid, applied: a2 - a0, peak: n1.peak, live: n2.live });
+    }
     // export through the engine (alengine 0.11 'bounce'): the Export dialog's render step, at 48 kHz and at 44.1 kHz
     for (const sr of [48000, 44100]) {
       const ex = await R("(async()=>{EXR={};const t0=performance.now();try{const b=await renderMixChunked(" + sr + ",0,8,0.5,false,null,null,false);let pk=0,nan=0;for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++){const v=d[i];if(v!==v)nan++;else pk=Math.max(pk,Math.abs(v))}}return JSON.stringify({len:b.length,sr:b.sampleRate,pk,nan,ms:Math.round(performance.now()-t0),last:NBX.last,want:Math.ceil((secSpan(0,8)+.5)*" + sr + ")})}finally{EXR=null}})()");

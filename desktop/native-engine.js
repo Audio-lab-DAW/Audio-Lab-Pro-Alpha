@@ -274,6 +274,12 @@ function setup({ ipcMain, app, utilityProcess, dialog }) {
     setTimeout(() => { try { app.exit(0); } catch (e) { process.exit(0); } }, 200);
   }
   ipcMain.handle('al:native-start', async e => { const r = await start(e.sender); if (r.ok) { wanted = true; startDog(); } return r; });
+  // task NB, live notes: keys, bend and controllers straight to the engine's input, fire and forget (lowest delay)
+  ipcMain.on('al:native-live', (e, o) => {
+    if (!eng || typeof eng.post !== 'function' || !o || typeof o !== 'object') return;
+    const t = String(o.t || ''); if (!/^(on|off|cc|bend|press|panic)$/.test(t)) return;
+    eng.post({ cmd: 'live', n: String(o.n || '').slice(0, 47), t, p: +o.p || 0, v: Number.isFinite(+o.v) ? +o.v : 0 });
+  });
   ipcMain.handle('al:native-cmd', async (e, name, o) => {
     if (!COMMANDS.has(name)) return { ok: false, error: 'unknown command' };
     if (!eng) return { ok: false, error: 'the engine is not running' };

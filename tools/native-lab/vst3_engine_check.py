@@ -179,6 +179,16 @@ if MAC:
     p9 = load(scene(jx_state=state, with_delay=False, strict=True), "s9.json")
     E.cmd(cmd="editor", key="strict:inst", action="open")
 
+# task NB, live notes (alengine 0.13): a key on the plug-in's track sounds with the transport standing; bend and the mod
+# wheel go through the plug-in's MIDI mapping without breaking anything
+E.cmd(cmd="stop"); time.sleep(0.2)
+pl = load(scene(jx_state=state, with_delay=False), "s10.json"); time.sleep(1.5); E.cmd(cmd="reset"); time.sleep(0.3)
+q0 = E.cmd(cmd="status").get("peak", 1)
+E.cmd(cmd="live", n="jx", t="on", p=48, v=0.9, req=1); time.sleep(0.4)
+E.cmd(cmd="live", n="jx", t="bend", v=0.5, req=2); E.cmd(cmd="live", n="jx", t="cc", p=1, v=0.7, req=3); time.sleep(0.3)
+ql = E.cmd(cmd="status"); E.cmd(cmd="live", n="jx", t="off", p=48, req=4); E.cmd(cmd="live", n="jx", t="bend", v=0, req=5); time.sleep(0.2)
+check(pl.get("ok") and q0 < 0.001 and ql.get("peak", 0) > 0.01 and not ql.get("playing") and ql.get("protect", {}).get("nonFinite", 1) == 0,
+      "live notes: a key on the plug-in's track sounds with the transport standing, bend and mod wheel taken", {"before": q0, "peak": ql.get("peak"), "live": ql.get("live")})
 E.cmd(cmd="close"); t_q = time.time(); E.cmd(cmd="quit"); E.p.wait(10); t_q = time.time() - t_q
 check(E.p.returncode == 0 and t_q < 3, "the engine quits cleanly with plug-ins loaded" + (" and a window open" if MAC else "") + " (%.2f s)" % t_q, E.p.returncode)
 print(json.dumps({"passed": sum(1 for x in results if x[0]), "of": len(results)}))

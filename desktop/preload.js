@@ -75,6 +75,7 @@ contextBridge.exposeInMainWorld('audiolabDesktop', {
     start: () => ipcRenderer.invoke('al:native-start'),
     stop: () => ipcRenderer.invoke('al:native-stop'),
     cmd: (name, o) => ipcRenderer.invoke('al:native-cmd', String(name), o || {}),
+    live: (o) => ipcRenderer.send('al:native-live', o || {}),   // task NB, live notes (fire and forget)
     sound: (o) => ipcRenderer.invoke('al:native-sound', o || {}),
     silence: () => ipcRenderer.invoke('al:native-silence'),
     project: (scene, bufs) => ipcRenderer.invoke('al:native-project', scene, bufs || []),   // task NB, the bridge: the engine plays the project
