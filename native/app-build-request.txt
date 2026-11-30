@@ -1,1 +1,2 @@
 v0.414: VST3 browsers and panel, record fix, slow-block log; task NB 30 Nov run 13 (log written)
+v0.416: native recording part 1 (H22 R1 R6 R7 R8, alengine 0.16); task NB 1 Dec run 14

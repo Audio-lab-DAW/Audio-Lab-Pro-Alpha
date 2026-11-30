@@ -8238,3 +8238,19 @@ Test on your Mac:
 - `TM_ORDER`: Rutherford scattering first.
 - Appearance: two picture buttons under Theme (`lfGoArtPh`, `lfGoArtFd`, #lfPhCard in ST5.build).
 - Heavy list: old entries cleared; H23 added (every glass element shows what is behind it).
+## 1 December 2026, run 14: task NB: native recording part 1 (v0.416, H22 picks R1 R6 R7 R8)
+- No native-app-N above 11 yet (runs #15 to #23: the Mac job got no machine, GitHub capacity). native-app.yml: the Mac job has timeout-minutes 120 and the Linux job writes a line in the run's summary: a "not acquired" Mac job is GitHub capacity, click "Re-run failed jobs" later (02:00 to 08:00 Brussels). Build requested again for v0.416.
+- v0.416 (alengine 0.16), recording through the native engine, matching lane J's web design: the take shows at once and its waveform grows (the engine sends peak blocks about 25 times a second, drawn in lane J's red take box); R1 every take is a 32-bit float WAV at the project's rate, valid on disk while it records (sizes written every second) with a small sidecar, in <settings folder>/Recordings/<date time>/, kept 7 days; after a crash the next start shows "A recorded take from a session that ended unexpectedly was found" with Put back (to its track, else a new "Recovered: <name>" track); R7 dropouts, a slow disk, no input for a second (the gap becomes silence so the rest stays in time) and a lost input add to lane J's red count on the Record button and are named at Stop, never stopping the take; R6 recording goes on past the song end; R8 32-bit float at the project rate. With the loop on the take keeps every pass and the clip plays the last full pass (as lane J's, take lanes are R2). Fixed: engine tracks no longer showed a false "has no input" count; the "Nothing was recorded" message no longer shows next to the engine's takes.
+- Checks: nb_record_check 40/40 (was 33), nb_electron_check 33/33 (repo layout; new: live waveform, nothing open after Stop, a crashed take put back), lint clean, start-up smoke.
+- Next for recording: R3 monitoring Auto/In/Off through the engine, R4 pre-roll and count-in, R2 take lanes (with lane J's design when it lands).
+
+### Test on your Mac (task NB: the next native test build, 0.416 or later; replaces the earlier lists)
+1. Releases page: download the top pre-release "AudioLab Pro Native Test <version> (build N)", unzip, drag to Applications, right-click > Open > Open. (If no new one appears: GitHub > Actions > "Native Mac app (test build)": if the mac job says "not acquired", click "Re-run failed jobs" in the morning.)
+2. View > VST3 Plug-ins… > Scan again once (if not done). Instrument Browser: group "VST3 plug-ins" lists your instruments (Phase Plant…); double-click Phase Plant: a new track. Effects Browser: VST3 effects; double-click one: it goes into the chain.
+3. Turn on View > Play Through the Native Engine. Select the Phase Plant track: name, maker, Open window, Bypass and Level. Open window works; Bypass silences it.
+4. Play the QWERTY keys or a MIDI keyboard on the armed Phase Plant track: it sounds. Play a song with it for a minute.
+5. Help > performance report: "Output device (native engine)" names your output; paste me any "slow blocks in the engine" line.
+6. Audio track, arm, press Record: the red take box appears at once and the waveform grows while you play or sing. Record past the end of the song: it goes on. Stop: one clip where you started, in time. No red number on the Record button unless something went wrong (then Stop names it).
+7. Loop on (e.g. bars 1 to 5), record 3 passes, Stop: one clip on the loop playing your last full pass.
+8. Crash test (optional): record for 10 s, then force-quit the app (Cmd+Option+Esc). Start it again: after a few seconds a message offers "Put back"; click it: the take is back on its track.
+9. Tell me what worked and what did not.

@@ -77,10 +77,15 @@ jobs:
           node tools/native-lab/selfcheck_verify.js selfcheck.json
           mkdir -p /tmp/pw && npm i --prefix /tmp/pw --no-save playwright@1.56.1 > /dev/null
           NODE_PATH=/tmp/pw/node_modules xvfb-run -a node tools/native-lab/nb_electron_check.js desktop/dist/linux-unpacked/audiolab-native-test - --packaged
+      - name: A note for the run's summary (the Mac job's machine)
+        if: success()
+        run: |
+          echo "Linux checks passed. If the **mac** job then fails after about 15 to 18 minutes with *The job was not acquired by Runner* or *Internal server error*, GitHub had no Mac machine free (capacity, not the code): click **Re-run failed jobs** later, best between 02:00 and 08:00 Brussels." >> "$GITHUB_STEP_SUMMARY"
 
   mac:
     needs: linux-packaged
     runs-on: macos-15
+    timeout-minutes: 120   # task NB, 1 Dec: a hung build ends; the wait for a machine does not count
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

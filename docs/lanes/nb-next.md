@@ -8,29 +8,24 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
 - Before 30 Nov: 17 effects bit for bit, mixer/buses, toolkit, NB2's instruments, all 10 X1 effects, bridge N2c (v0.369),
   VST3 parts 1-3 (alengine 0.8/0.9: plug/vst3_nodes.cpp, page sheet nbVstOpen v0.378, windows plug_ui*, v0.383), quit fix.
   NB_HOOKS.report filled. Insert script: tools/native-lab/edits/nb_page_insert.py [VERSION].
-- 30 Nov runs 7-9: bridge packaged (sync-app.js copies it to desktop/app/; native-app.yml linux-packaged job + Mac selfcheck);
-  names "AudioLab Pro Native Test <VER>" (drop "Test" only on 'VST3 confirmed by the user') / "AudioLab Pro Developer Release
-  <VER>", settings folder '<appData>/AudioLab Studio'; live knobs 'params' (v0.390, 2.5 ms); automation 'auto' (v0.391);
-  export 'bounce' (v0.394). Checks: nb_params 13/13, nb_auto 14/14, nb_export 19/19.
-- 30 Nov run 10 (v0.400): recording: alengine 0.12 'input' + 'record' (common InputStream; null input = loop-back with a real
-  round trip), shell al:native-record, page wraps recStart/recStop. nb_record_check 32/32, nb_electron_check 24/24.
-  native-app.yml also runs on a push to main changing native/app-build-request.txt (write one line there to build).
-- 30 Nov run 11: build fixed (relative out dir doubled clip paths: checks use abspath, engine sceneRel rule; ::error:: per
-  failing check); native releases are pre-releases never "Latest", titled "<name> <ver> (build N)", old drafts/Latest tidied.
-  v0.404 live notes (alengine 0.13 'live', shell al:native-live fire and forget, page wraps voiceOn/ccLive; nb_live_check
-  17/17). v0.405 Settings on top (NBZ lowers floating panels, editor behind/front hides plug-in windows).
+- 30 Nov runs 7-11: bridge packaged (sync-app.js -> desktop/app/; native-app.yml linux-packaged + Mac selfcheck; a line in
+  native/app-build-request.txt requests a build); names "AudioLab Pro Native Test <VER>" (drop "Test" only on 'VST3
+  confirmed by the user'), settings '<appData>/AudioLab Studio'; params v0.390, auto v0.391, bounce v0.394, record v0.400
+  (alengine 0.12, null input = loop-back), live notes v0.404 (0.13), Settings on top v0.405; releases are pre-releases.
 - Run 12: no native-app-15/16 after v0.405 (all checks pass here: Mac job now ::error:: per check). v0.409 meters
   (alengine 0.14 'meters' ev; page analysers answer with engine data: NBM, nbMUse; nb_meters_check 19/19). Build requested.
 - Run 13: build #21's red line = engine race (stale published frame after an export; alengine 0.15 waits for the seek).
   v0.413 VST3 in both browsers (keys 'nbv<hash>', nbVbSync/nbVbFix in changed(), chooseIB wrapper), VST3 device panel
   (instDevHtml/fxDevHtml wrappers, inst.byp in the engine). v0.414 state read-back only on change, slow-block log
   (status slow[], report), engine OUT name in ltpOutDev and ST5 strip. Build requested.
+- Run 14 (v0.416, alengine 0.16): recording R1 R6 R7 R8: sidecars + valid WAV every second in <userData>/Recordings,
+  shell recList/recLoad/recForget (put back after a crash, nbRecRecover), ev 'rec' peak blocks -> NBR.k tiles via a
+  ltRecDraw wrapper, counts -> ltErrAdd; rectest holdMs (AL_REC_TEST=1). nb_record 40/40, nb_electron 33/33.
 ## Next (one or two per run; the user's VST3 test list, 30 Nov)
 0. Check a native-app-N >= 15 came out (git ls-remote --tags origin 'native-app-*'); none: log what to click.
-4. Recording (item 7, picks R1 R2 R3 R4 R6 R7 R8): match lane J's 'task LT H22' (live clip at once + growing peaks,
-   takes on disk = R1 already, take lanes per loop pass, monitoring Auto/In/Off, pre-roll/count-in, past song end,
-   dropouts via LT_HOOKS.recErr). Page hides t._mic for engine takes: J's live clip does not appear yet.
-5. Then monitoring, loop recording, H20 glides per native instrument; native instruments take bend/mod (live notes).
+4. Recording left (item 7): R3 monitoring Auto/In/Off through the engine (input -> track's chain), R4 pre-roll/count-in,
+   R2 take lanes per pass (lane J's design when it lands; ltPass already on clips).
+5. Then H20 glides per native instrument; native instruments take bend/mod (live notes).
 - Bridge gaps: tempo map, VST3 param lanes, clip fades, pre-fader sends. 'native app complete' only when all is done; keep "Test".
 
 ## Anchors
