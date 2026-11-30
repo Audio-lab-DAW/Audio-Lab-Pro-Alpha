@@ -3,12 +3,31 @@
 // its null device (AL_ENGINE_TEST=1), the Fractals song. The switch on, Play: the engine plays the song (status says
 // playing, sound reaches its device), the web output is muted; Stop stops the engine; the switch off brings the web
 // output back and stops the engine. 'Does it work' checks only.
+// Quitting (the user's report of 30 Nov: the test app did not quit): while the engine plays, Quit ends the app and the
+// engine within 2 s; with unsaved changes the save question comes and a second Quit quits; a hung engine (SIGSTOP) is
+// killed; a page that does not answer is not waited for; closing the last window ends both too.
 //   xvfb-run -a node tools/native-lab/nb_electron_check.js <electron> <alengine> [desktop dir]
 const { _electron } = require('playwright');
 const path = require('path'), os = require('os'), fs = require('fs');
 const [exe, eng, dirArg] = process.argv.slice(2);
 const ROOT = path.join(__dirname, '..', '..'), DIR = path.resolve(dirArg || path.join(ROOT, 'desktop'));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const { execSync } = require('child_process');
+const alive = pid => { if (!pid) return false; try { process.kill(pid, 0); } catch (e) { return false; } try { return !/^Z/.test(execSync('ps -o stat= -p ' + pid).toString().trim()); } catch (e) { return false; } };
+const engPids = () => { try { return execSync('pgrep -x alengine').toString().trim().split(/\s+/).map(Number).filter(Boolean); } catch (e) { return []; } };
+async function bothGone(mainPid, pids, ms) { const t0 = Date.now(); while (Date.now() - t0 < ms && (alive(mainPid) || pids.some(alive))) await sleep(50); return { ms: Date.now() - t0, main: alive(mainPid), engine: pids.filter(alive) }; }
+// starts the app with Fractals, the native engine on and playing; returns { app, page, R, mainPid, pids }
+async function startPlaying(ud) {
+  const app = await _electron.launch({ executablePath: exe, args: ['--no-sandbox', DIR], env: { ...process.env, XDG_CONFIG_HOME: ud, HOME: ud, AL_ENGINE_TEST: '1', AL_ENGINE: path.resolve(eng) } });
+  const page = await app.firstWindow();
+  await page.waitForFunction(() => window.AudioLab && window.audiolabHost && window.audiolabHost.ready && window.audiolabHost.ready(), null, { timeout: 120000 });
+  const R = c => page.evaluate(c => AudioLab.run(c), c);
+  await R('ensureCtx()'); await page.evaluate(() => window.nbToggle());
+  for (let i = 0; i < 60 && !(await R('NBE.on&&NBE.info?1:0')); i++) await sleep(250);
+  await R('pos=0;toggle()'); await sleep(1500);
+  const st = await page.evaluate(() => window.audiolabDesktop.nativeEngine.cmd('status'));
+  return { app, page, R, mainPid: app.process().pid, pids: engPids(), playing: !!(st && st.playing) };
+}
 const res = []; const check = (ok, what, x) => { res.push(!!ok); console.log((ok ? 'ok   ' : 'FAIL ') + what + (x === undefined ? '' : '  ' + JSON.stringify(x).slice(0, 500))); };
 (async () => {
   fs.mkdirSync(path.join(DIR, 'app'), { recursive: true });
@@ -42,7 +61,30 @@ const res = []; const check = (ok, what, x) => { res.push(!!ok); console.log((ok
     check(!(await R('NBE.on?1:0')) && !(await R('UI.nbNative?1:0')), 'the switch off: the web engine plays again');
     check(!errs.length, 'no page errors', errs.slice(0, 3));
   } catch (e) { check(false, 'harness: ' + String(e).slice(0, 300)); }
-  finally { await app.close().catch(() => {}); }
+  finally { const pid = app.process().pid; await Promise.race([app.close().catch(() => {}), sleep(3000)]); try { process.kill(pid, 'SIGKILL'); } catch (e) { /* gone */ } for (const p of engPids()) try { process.kill(p, 'SIGKILL'); } catch (e) { /* gone */ } }
+  // ---- quitting ----
+  for (const how of ['quit', 'dirty', 'hung', 'page', 'close']) {
+    const ud = fs.mkdtempSync(path.join(os.tmpdir(), 'alnbq-')); let S = null;
+    try {
+      S = await startPlaying(ud);
+      if (how === 'dirty') await S.R('PJ.list.forEach(p=>p.dirty=true)');
+      if (how === 'page') await S.page.evaluate(() => { setTimeout(() => { const t = Date.now(); while (Date.now() - t < 60000); }, 50); });   // the page stops answering
+      if (how === 'hung') for (const p of S.pids) process.kill(p, 'SIGSTOP');
+      const ask = () => S.app.evaluate(({ app }) => { app.quit(); }).catch(() => {});
+      if (how === 'close') S.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().forEach(w => w.close())).catch(() => {});
+      else ask();
+      if (how === 'dirty') {
+        await sleep(1200);
+        const q = await S.page.evaluate(() => !document.getElementById('cdlg').hidden && /before quitting/.test(document.getElementById('cdT').textContent)).catch(() => false);
+        check(q, 'quit with unsaved changes: the save question is shown');
+        ask();   // Quit again: quits now
+      }
+      const g = await bothGone(S.mainPid, S.pids, 4000);
+      check(S.playing && S.pids.length && !g.main && !g.engine.length && g.ms < (how === 'hung' ? 2500 : how === 'page' ? 5000 : 2000),
+        { quit: 'Quit while the engine plays: the app and the engine end', dirty: 'Quit again while the save question is open: both end', hung: 'Quit with a hung engine: the engine is killed, both end', page: 'Quit with a page that does not answer: both end', close: 'closing the last window: the app and the engine end' }[how], { playing: S.playing, engines: S.pids.length, ...g });
+    } catch (e) { check(false, 'quit harness (' + how + '): ' + String(e).slice(0, 300)); }
+    finally { if (S) { try { process.kill(S.mainPid, 'SIGKILL'); } catch (e) { /* gone */ } for (const p of S.pids) try { process.kill(p, 'SIGCONT'); process.kill(p, 'SIGKILL'); } catch (e) { /* gone */ } } }
+  }
   console.log(JSON.stringify({ passed: res.filter(Boolean).length, of: res.length }));
   process.exit(res.every(Boolean) ? 0 : 1);
 })();

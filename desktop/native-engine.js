@@ -305,7 +305,23 @@ function setup({ ipcMain, app, utilityProcess, dialog }) {
     port.on('close', () => { port = null; });
     port.start();
   });
-  app.on('will-quit', () => { wanted = false; stopDog(); closePort(); killFeeder(); if (eng) { const e = eng; eng = null; e.stop().catch(() => {}); } });
+  // Quitting (task NB, the user's report of 30 Nov: the test app did not quit): the engine is told to quit and the
+  // shell waits for it at most 800 ms, then kills it (also a hung or crashed engine); the timers of EngineBridge.stop
+  // would never run once this process has exited, so the waiting happens here, before it exits.
+  let quitDone = false;
+  app.on('will-quit', ev => {
+    wanted = false; stopDog(); closePort(); killFeeder();
+    const e = eng; eng = null;
+    const p = e && e.proc;
+    if (quitDone || !p) return;
+    ev.preventDefault(); quitDone = true;
+    let gone = false; p.once('exit', () => { gone = true; });
+    let fin = false; const finish = () => { if (fin) return; fin = true; if (!gone) { try { p.kill('SIGKILL'); } catch (x) { /* gone */ } } setImmediate(() => app.quit()); };
+    const t = setTimeout(finish, 800);
+    try { e.stopSound(); p.stdin.write(JSON.stringify({ cmd: 'quit', req: 0 }) + '\n'); p.stdin.end(); } catch (x) { /* pipe gone */ }
+    p.once('exit', () => { clearTimeout(t); finish(); });
+  });
+  return { enginePid: () => (eng && eng.proc ? eng.proc.pid : 0) };
 }
 
 module.exports = { setup, enginePath, writeProject, PROJ_DIR };   // writeProject, PROJ_DIR: task NB (tools/native-lab/nb_scene_check.py)

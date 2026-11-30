@@ -568,7 +568,15 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.8\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.8.1\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
+    // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
+    // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut
+    // short after 1.5 s.
+    {
+        const pid_t parent = getppid();
+        std::thread([parent] { for (;;) { std::this_thread::sleep_for(std::chrono::milliseconds(250)); if (getppid() != parent) _exit(0); } }).detach();
+    }
     std::string line;
     while (std::getline(std::cin, line)) {
         if (line.empty()) continue;
@@ -691,6 +699,7 @@ static int run() {
         else if (c == "quit") { say(re + "\"ok\":true}"); break; }
         else say(re + "\"ok\":false,\"error\":\"unknown command\"}");
     }
+    std::thread([] { std::this_thread::sleep_for(std::chrono::milliseconds(1500)); _exit(0); }).detach();   // task NB: a shutdown never hangs
     E.source = 0;
     quiesce(); delete E.graph; E.graph = nullptr;
     stopRamp();

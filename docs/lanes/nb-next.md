@@ -14,8 +14,11 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
   Processor non-worklet, cache by key, base64 state, scan via --al-scan-one child). Commands plugins (folders "a|b",
   own thread), plugstate {key}, pluglist; shell COMMANDS allow them (LONG timeouts). vst3_engine_check.py 14/14.
 
+- 30 Nov run 5: the quit bug (shell waited for ever on the page; engine killed on quit; alengine 0.8.1 exits when the
+  app is gone). nb_electron_check 14/14 incl. 5 quit cases.
+
 ## Next (one or two per run)
-1. If the user reported on native-app-1 (docs/native-mac-picks.md, backlog-log): fix that first; re-run native-app.yml.
+1. If the user reported on native-app-N (docs/native-mac-picks.md, backlog-log): fix that first; re-run native-app.yml.
 2. VST3 part 2, the page (my marked block only): Plug-ins entry in the palette/View menu: scan once (cache list in
    localStorage), add a plug-in instrument track or an effect on the selected track (t.inst={preset:'vst3',vst3:{..}}
    / fx {type:'vst3',p:{..}}, key = track id + slot), nbScene passes them; before save, plugstate -> spec.state.

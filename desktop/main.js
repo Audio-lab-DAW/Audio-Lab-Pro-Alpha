@@ -741,17 +741,32 @@ async function dockAll() {   // before quitting: every torn-off project comes ho
 }
 
 /* ---------- quit: ask the app to save first ---------- */
-let quitOK = false, quitting = false, asking = false;
+let quitOK = false, quitting = false, asking = false, askedAt = 0, askGo = null;
+// task NB (the user's report of 30 Nov: the app did not quit, only Force Quit ended it): the page could keep the quit
+// waiting for ever (a page too busy to answer, or a save question that was covered or replaced by another one), and
+// while it waited every further Quit was ignored. Now: a page that does not answer within 1.5 s is not waited for,
+// and Quit asked again while the save question is open quits at once (the projects are already in AudioLab's own
+// storage: quitCheck stores them first). Once quitting is decided, the app ends within 3 s whatever holds it.
+const pageAnswers = (ms) => new Promise((res) => {
+  const t = setTimeout(() => res(false), ms);
+  win.webContents.executeJavaScript('1', true).then(() => { clearTimeout(t); res(true); }, () => { clearTimeout(t); res(false); });
+});
+function hardExitSoon() { const t = setTimeout(() => { try { app.exit(0); } catch (e) { process.exit(0); } }, 3000); if (t.unref) t.unref(); }
 function askQuit(go) {
-  if (asking || !win || win.isDestroyed()) return;
-  asking = true;
+  if (asking) { if (Date.now() - askedAt > 800 && askGo) { const g = askGo; askGo = null; asking = false; g(); } return; }   // Quit again: quit now
+  if (!win || win.isDestroyed()) { go(); return; }
+  asking = true; askedAt = Date.now(); let fired = false;
+  const once = (fn) => (...a) => { if (fired) return; fired = true; askGo = null; asking = false; fn(...a); };
+  const goOnce = once(go), noOnce = once(() => { quitting = false; });
+  askGo = goOnce;
   win.show(); win.focus();
-  dockAll().then(() => win.webContents.executeJavaScript('window.audiolabHost&&window.audiolabHost.quitCheck?window.audiolabHost.quitCheck():true', true))
-    .then((ok) => { asking = false; if (ok) go(); else quitting = false; })
-    .catch(() => { asking = false; go(); });
+  dockAll().then(() => pageAnswers(1500)).then((alive) => {
+    if (!alive) { try { win.destroy(); } catch (e) { /* gone */ } return true; }   // the page does not answer: do not wait for it (nor for its unload)
+    return win.webContents.executeJavaScript('window.audiolabHost&&window.audiolabHost.quitCheck?window.audiolabHost.quitCheck():true', true);
+  }).then((ok) => { if (ok) goOnce(); else noOnce(); }).catch(() => goOnce());
 }
 app.on('before-quit', (e) => {
-  if (quitOK || !win || win.isDestroyed() || !appReady) return;
+  if (quitOK || !win || win.isDestroyed() || !appReady) { quitOK = true; hardExitSoon(); return; }
   e.preventDefault(); quitting = true;
   askQuit(() => { quitOK = true; app.quit(); });
 });
@@ -789,5 +804,7 @@ if (!gotLock) {
     app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
   });
 
-  app.on('window-all-closed', () => { if (!isMac) app.quit(); });
+  // task NB: the native test app ends when its last window closes, on the Mac too (the engine must not stay behind)
+  const isNativeTest = /native test/i.test(app.getName() || '');
+  app.on('window-all-closed', () => { if (!isMac || isNativeTest) app.quit(); });
 }
