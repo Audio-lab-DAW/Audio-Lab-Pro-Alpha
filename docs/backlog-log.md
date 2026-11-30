@@ -8230,3 +8230,11 @@ Test on your Mac:
 5. Help > performance report: it names your output (e.g. Bose Mini II) as "Output device (native engine)" and lists "slow blocks in the engine" with what was going on. Paste that line to me if there are any. Settings: the Out read-out at the top shows the same device.
 6. Audio track, arm, Record a few bars, Stop: one clip appears where you started, and plays in time. Then File > Export once, then record again: still in the right place.
 7. Tell me what worked and what did not.
+
+## 1 December 2026, v0.415: live fix
+- Text on accent-filled items uses the theme's onAccent on dark themes (`lfOnBlf*`, --onblf, before the Theme block in Settings, lane S area).
+- Glass transparency full range: `tmGlass` overridden to no theme floor; lower minimum tint on .fwin, .sheet, .uyww, #vizp, #mixWin>.fwh (same block). The theme glass floors are no longer applied (task RG / lane S: themes gate).
+- Track headers see-through, black tint; selected row black at 30% (CSS "live fix: the track headers are see-through", before `#hdrcol .cap`). Part of H19 turned out to be drawn already: only the 90% pane hid it.
+- `TM_ORDER`: Rutherford scattering first.
+- Appearance: two picture buttons under Theme (`lfGoArtPh`, `lfGoArtFd`, #lfPhCard in ST5.build).
+- Heavy list: old entries cleared; H23 added (every glass element shows what is behind it).
