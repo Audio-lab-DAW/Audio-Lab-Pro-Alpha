@@ -16,3 +16,4 @@ Glass follows (v0.375): the glass under the docked panels and floating windows t
 Live zoom (v0.376): while zooming, clips are drawn live at their new size (no stretched pictures in a pinch, no new picture per clip per frame in a time zoom); Settings > General > Developer switch H7.
 Glass look (v0.377): smoother blur without rings, a clearly stronger bend at the glass edges with a slight colour split, the edge lens at Light too; Settings > General > Developer switch H4.
 v0.385: live fix: gradient mixer cables, glass track headers with new rows and stereo pan dial, selection colour setting, device panels aligned and bounce-safe, device strip glide, Settings fixed width, calmer tooltips.
+v0.386: Plant, Acid, Wavetable and the basic synths follow a knob at once (Morph, Sub, Noise, Tone, Level and more, held notes too)

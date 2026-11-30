@@ -7928,3 +7928,15 @@ Limiter, Soft Clipper, OTT start closed with the dock and On-the-picture anchors
 
 ## 30 November 2026: task SND: v0.385 start-up check
 Lint clean (3001 functions) and a Chromium start-up smoke of v0.385 (Fractals plays 15 s, Settings opens): 0 errors. Nothing to fix.
+
+## 30 November 2026, v0.386: task SND H20 (Morph, Sub, Noise heard late)
+Cause: the pooled voice engine (worklet `al-poly`: Plant, Acid, Wavetable, Saw to Keys) got each note's settings once, at the moment the note was scheduled. A held note and every note already waiting never saw a later knob turn; Sub, Noise and FM were not even built when they were 0; Tone followed with the filter's 30 to 400 ms time constant; the Space send changed only on the next note.
+Fix (web engine): `sndLvAll` runs after every `changed()`, sends the new parameter set to the engine (`{live,ids}`), which replaces it for waiting notes and glides every sounding voice (4 ms, no click): oscillator levels (Morph, Stereo, Voices, wave change = crossfade), Detune, Sub, Noise, Level, Tone, Reso, Motion and LFO rate, FM and ratio, Sustain, Decay and Release times (and Wavetable position, Acid drive). Space follows in 4 ms. Bloom, Attack and a changed envelope shape reach the next note. Unchanged playback is bit-identical (render hash equal before and after). Effects were checked: they set values directly or smooth in 20 ms, nothing slow found.
+Measured (offline render, held note, knob turned at 0.5 s): before, the held note never changed (only the next note, up to 150 ms look-ahead later); after, output changes after 2.1 ms (Morph, Sub, Noise, Tone, Reso, Level, Stereo, FM), 2.7 ms (Detune), 4.7 ms (Motion), no click (biggest step within 1.6x the unchanged note). Test: tools/ui-tests/taskSND_H20.py.
+Not yet: other instruments (H21 in the heavy list). Native engine (task NB, NB2): every knob must reach sounding voices within one audio block, with 4 to 10 ms one-pole smoothing on levels, cutoff, resonance, detune and sub/noise (zero-valued Sub, Noise, FM and the second Morph group must be able to start while a note is held: keep their voices alive at level 0 or add them on the fly); not only new notes.
+Test:
+1. Open the Fractals song or add a Plant track with the "Lush pad" preset, press Play with a held chord (or hold a key on the piano).
+2. Turn Morph slowly from left to right while the notes sound: the tone moves between the two waves at once, no wait for the next note, no click.
+3. Turn Sub up from 0, then Noise up from 0: you hear the sub and the hiss start while the note is still held.
+4. Turn Tone (cutoff) and Reso: the filter follows at once. Turn Space up and down: the reverb level follows at once.
+5. Try the same on the Psy bass and on Acid: Tone, Reso, Level answer immediately.
