@@ -7,7 +7,7 @@ Handed to the tasks manager chat on 30 Nov and removed here, so nothing is plann
 - H18 track header rows (was H9; lane A, hczBuild; user, 30 Nov): pan dial when zoomed further in: the header rows, the half dial with the stereo field and the small slider on small tracks are in v0.385; left: at a much larger track height, pan grows into a full dial showing the stereo field.
 - H19 clips behind the glass track headers (was H10; lane A, drawArr; user, 30 Nov): draw the clips (and grid) under the header column too, so the clear glass headers show them; the ruler and section titles start at the grid edge, never under the headers.
 
-- H21 the other built-in instruments follow knobs live too (lane L, after H20): Sampler grain, Emit, Vector Grain, FM, Orbit, Kick designer, Drums, Percussion, Grid, SFX and the per-note fallback path of Plant (pitch-bend notes, UI.poly off) still pick a change up on the next note.
+- H21 the other built-in instruments follow knobs live (lane L, after H20): DONE for Sampler grain (v0.402), Kick, Drums, Percussion, Grid, SFX, Plant per-note path and held keys (v0.403); Emit, Vector Grain, FM and Orbit follow Level at once already (measured 3 to 6 ms). Still open: a knob-by-knob check of those four engines (a grain already sounding keeps its own window), then move H21 to Done.
 
 ## New items
 (empty)
