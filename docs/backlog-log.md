@@ -8150,3 +8150,17 @@ Native (NB, NB2): every device must take a changed knob into its sounding voices
 2. Click on the automation lane exactly on the playhead line: a point appears and you can drag it; the playhead does not move.
 3. If a clip shows its envelope on the clip itself, click its line on the playhead: the point wins there too.
 4. Click on the playhead over the clip itself or in the ruler: you still grab and move the playhead.
+
+## 30 November 2026, v0.408: task LT H22 (lane J): audio recording done right, part 2 (the bugs)
+- Cause of "stops by itself after about 2 bars": any engine restart ended the take (`restartAudio` stops the song, which ends the recording, then plays on). Restarts happen by themselves while playing: the Auto buffer after 3 dropouts in 8 s (`DBUF`), the watchdog on a frozen engine. With the input open on the Mac this fits the 2 to 3 s takes; not reproduced on the Mac (cloud only), so every restart path is covered.
+- Fix: audio takes are recorded in the audio thread (worklet `al-lt-rec`, replaces MediaRecorder): each sample has its audio-clock frame, the take sits at the heard beat (output + input latency + delay compensation, or Settings' recording offset). Automatic restarts wait for Stop (dropouts still counted: the buffer goes up after Stop); a frozen engine or a setting changed by hand restarts and the take goes on as one take. Loop: one take with every pass, the clip on the loop plays the last full pass (take lanes are pick R2).
+- Live: the take appears at once and its waveform grows (columns appended into 1024-px tiles); while recording the arrangement repaints only when the take grew a pixel (before: every frame). The "Drop audio files here" hint hides under a recording take.
+- Measured in the cloud, not on the Mac: tools/ui-tests/taskLT_H22.py 11/11 (145 BPM, loop bars 1 to 5: 14 s through simulated dropouts, an automatic restart and a frozen-engine restart: one take, 2 pieces, clip plays pass 2; no loop: one 5.9 s take from bar 1; 398 of 771 frames repainted at a far zoom). Lint clean, Chromium start-and-play 20 s clean, exports unchanged. Edit script tools/engine-lab/lt/lt_h22.py (block lt_h22.js).
+- task LT H22 pick page: research docs/research-recording.md, pick page 'AudioLab audio recording' https://claude.ai/artifact/G58ykSQZc8AcxUvZs7qibW (R1 to R8; paste line `H22 picks: R1 R2 R3 R4 R6 R7 R8 (32-bit)`).
+- For task NB: the native engine's loop recording should keep every pass too (one take, or lanes per R2).
+Test on your Mac:
+1. Open "Project 3" (145 BPM), loop on bars 1 to 5, arm "Audio 2", press Record and play or sing for 4 or more loop passes.
+2. The red take box appears at once and the waveform grows inside it while you play; it never stops by itself.
+3. Press Stop: one clip on bars 1 to 5, playing your last full pass, in time with the song. The message says how many passes are in the take, and if the engine wanted to restart, that it waited.
+4. Turn the loop off, record 8 bars from bar 1: one clip as long as the recording, starting on bar 1.
+5. If anything still stops, tell me the message shown at Stop.

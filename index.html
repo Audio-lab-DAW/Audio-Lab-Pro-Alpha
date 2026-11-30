@@ -5252,7 +5252,7 @@ const ABUF=[256,512,1024,2048];
 const DBUF={ev:[],lastDrop:0,lastLate:0,busy:false};
 setInterval(()=>{if(!ctx||!play.on||UI.buf!==-1||ltIsPlay())return;const now=performance.now();let add=0;if(urNow()<0){if(CPU.dropT&&CPU.dropT!==DBUF.lastDrop){DBUF.lastDrop=CPU.dropT;add++}}/* late notes come from a busy app, not from a small buffer: they lengthen the look-ahead (laLate) and no longer raise the buffer */
   if(add){URS.n+=add;URS.total+=add;for(let i=0;i<add;i++)DBUF.ev.push(now)}DBUF.ev=DBUF.ev.filter(t=>now-t<8000);
-  const i=ABUF.indexOf(UI.abuf||512);if(DBUF.ev.length>=3&&i>=0&&i<ABUF.length-1&&!DBUF.busy){DBUF.busy=true;DBUF.ev=[];URS.n=0;UI.abuf=ABUF[i+1];try{saveUI()}catch(e){}restartAudio(true);setTimeout(()=>{DBUF.busy=false},3000);toast(`Dropouts heard, so the buffer went up to ${UI.abuf} samples (${(UI.abuf/(ctx?ctx.sampleRate:48000)*1000).toFixed(1)} ms) while playing. Settings → Audio → Buffer lets you set it yourself or turn Auto off.`)}},500);
+  const i=ABUF.indexOf(UI.abuf||512);if(DBUF.ev.length>=3&&i>=0&&i<ABUF.length-1&&!DBUF.busy&&!REC.on){DBUF.busy=true;DBUF.ev=[];URS.n=0;UI.abuf=ABUF[i+1];try{saveUI()}catch(e){}restartAudio(true);setTimeout(()=>{DBUF.busy=false},3000);toast(`Dropouts heard, so the buffer went up to ${UI.abuf} samples (${(UI.abuf/(ctx?ctx.sampleRate:48000)*1000).toFixed(1)} ms) while playing. Settings → Audio → Buffer lets you set it yourself or turn Auto off.`)}},500);
 function autoBufCheck(){if(UI.buf!==-1||URS.n<2)return;if(ltIsPlay()){URS.n=0;return}const i=ABUF.indexOf(UI.abuf||256);if(i<0||i>=ABUF.length-1)return;const n=URS.n;URS.n=0;UI.abuf=ABUF[i+1];try{saveUI()}catch(e){}setTimeout(()=>{if(play.on)return;restartAudio(true);toast(`AudioLab heard ${n} dropouts, so it raised the buffer to ${UI.abuf} samples (${(UI.abuf/(ctx?ctx.sampleRate:48000)*1000).toFixed(1)} ms). Settings → Audio lets you pick it yourself.`)},250)}
 /* Look-ahead: how far ahead of the sound the notes are handed to the audio engine. Short = note edits and tempo changes are heard sooner. It has to cover the longest pause of the app's main thread, so it starts short (0.15 s) and grows by itself when a pause or a late note is seen, then returns after a quiet minute. Sound quality is not affected: notes are placed sample-exact either way. */
 const LA={t:0,hold:0,ht:0,max:0};
@@ -6035,7 +6035,7 @@ function arrPH(g,w,h){
   if(FB)fbDraw(g,FB,P)
 }
 function drawArr(phOnly){DPX=(window.devicePixelRatio||1)*ZOOM;
-  if(phOnly&&ARRC&&ARRWH===arr.width+'x'+arr.height&&!REC.on){const g=arr.getContext('2d'),d=window.devicePixelRatio||1,z=ZOOM;g.setTransform(1,0,0,1,0,0);g.drawImage(ARRC,0,0);g.setTransform(d*z,0,0,d*z,0,0);const ww=arr.width/(d*z);arrPH(g,ww,arr.height/(d*z));tmFlag(X0+(curDisp()-V.x)*V.ppb+phCfg().w/2,ww);return}
+  if(phOnly&&ARRC&&ARRWH===arr.width+'x'+arr.height&&!(REC.on&&ltRecFull())){const g=arr.getContext('2d'),d=window.devicePixelRatio||1,z=ZOOM;g.setTransform(1,0,0,1,0,0);g.drawImage(ARRC,0,0);g.setTransform(d*z,0,0,d*z,0,0);const ww=arr.width/(d*z);arrPH(g,ww,arr.height/(d*z));tmFlag(X0+(curDisp()-V.x)*V.ppb+phCfg().w/2,ww);return}
   const{g,w,h}=fit(arr);X0=UI.tracksRight?0:HDRW;TY=$('#dockT').offsetHeight;BY=$('#dockB').offsetHeight;AY=TY+RUL+SECH+TMPH();arrW=Math.max(10,w-HDRW);laneH=Math.max(40,h-AY-BY);
   if(!initFit&&w>HDRW+10){V.ppb=arrW/(loopEnd()+8);initFit=true}
   clampV();
@@ -6049,9 +6049,9 @@ function drawArr(phOnly){DPX=(window.devicePixelRatio||1)*ZOOM;
   const ey=AY+TOTH-V.y;if(ey<h){g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,Math.max(AY,ey),w,h)}/* header column above the ruler line matches the empty arrangement below, so no grey strip */
   g.save();g.beginPath();g.rect(0,AY,w,h-AY);g.clip();g.font='12px Inter,system-ui,sans-serif';
   drawLanes(g,w,h);drawGroupLanes(g,w,h);S.tracks.forEach((t,i)=>{const y=AY+TRY[i]-V.y;if(y>h||y+V.th<AY||HIDT.has(t))return;
-    if(!t.clips.length&&V.th>=30){g.fillStyle=TH.hint||'#55555f';g.fillText(t.kind==='return'?'Return track: other tracks send to it with their Send knobs (mixer)':t.kind==='group'?'Group: its tracks play through this bus':t.kind==='audio'?'Drop audio files here, or double-click to import':'Double-click to add a MIDI clip',X0+12,y+V.th/2+4)}
+    if(!t.clips.length&&V.th>=30&&!(REC.on&&t.arm)){g.fillStyle=TH.hint||'#55555f';g.fillText(t.kind==='return'?'Return track: other tracks send to it with their Send knobs (mixer)':t.kind==='group'?'Group: its tracks play through this bus':t.kind==='audio'?'Drop audio files here, or double-click to import':'Double-click to add a MIDI clip',X0+12,y+V.th/2+4)}
     for(const c of t.clips){if(BOOTF!=null&&hashU(c.id)>=BOOTF)continue;const G=clipGeom(i,c);if(G.x>w||G.x+G.w<0)continue;drawClipC(g,t,c,G,w)}
-    if(REC.on&&t.arm&&play.on&&!play.counting){const b=curDisp(),a=REC.b0<=b?REC.b0:loopA(),x0=X0+(a-V.x)*V.ppb;g.fillStyle='rgba(255,60,60,.18)';g.fillRect(x0,y+2,(b-a)*V.ppb,V.th-5);g.fillStyle='#ff4d4d';g.fillRect(x0,y+2,(b-a)*V.ppb,2);const ns=REC.notes.get(t.id)||[];g.fillStyle='rgba(255,200,200,.9)';for(const n of ns)g.fillRect(X0+(n.s-V.x)*V.ppb,y+V.th-8-((n.p%24)/24)*(V.th-14),Math.max(2,n.l*V.ppb),2)}});
+    if(REC.on&&t.arm&&play.on&&!play.counting){const b=curDisp(),a=REC.b0<=b?REC.b0:loopA(),x0=X0+(a-V.x)*V.ppb;g.fillStyle='rgba(255,60,60,.18)';g.fillRect(x0,y+2,(b-a)*V.ppb,V.th-5);g.fillStyle='#ff4d4d';g.fillRect(x0,y+2,(b-a)*V.ppb,2);const ns=REC.notes.get(t.id)||[];g.fillStyle='rgba(255,200,200,.9)';for(const n of ns)g.fillRect(X0+(n.s-V.x)*V.ppb,y+V.th-8-((n.p%24)/24)*(V.th-14),Math.max(2,n.l*V.ppb),2);if(t.kind==='audio')ltRecDraw(g,t,y)}});
   drawMasterLane(g,w,h);
   drawXfades(g,w,h);g.restore();drawLoopLines(g,w,h);drawCapGhost(g,w,h);drawGhostTrack(g,w,h);ajDraw(g,w,h);akDraw(g,w,h);
   const RCL=0;g.fillStyle=TH.ruler;g.fillRect(RCL,TY,Math.max(0,w-RCL),RUL);g.fillStyle=TH.secBg||TH.sep;g.fillRect(RCL,TY+RUL,Math.max(0,w-RCL),SECH);/* nothing at all is painted left of the song start */
@@ -6970,14 +6970,15 @@ async function armTrack(t){pushUndo();t.arm=!t.arm;changed(true);initMidi();
   if(!t.arm&&t._mic){t._mic.getTracks().forEach(x=>x.stop());t._mic=null}}
 function recStart(){const armed=S.tracks.filter(t=>t.arm);if(!armed.length){toast('Arm a track first: click the round ● button on a track.');return}
   REC.on=true;REC.notes=new Map();REC.b0=pos;REC.loop=S.loop;$('#bRec').classList.add('on');
-  REC.audio=[];for(const t of armed)if(t.kind==='audio'&&t._mic&&window.MediaRecorder){const mr=new MediaRecorder(t._mic),ch=[];mr.ondataavailable=e=>ch.push(e.data);REC.audio.push({t,mr,ch,b0:null});}
-  if(!play.on)start();const wait=()=>{if(!REC.on)return;if(play.counting){setTimeout(wait,20);return}for(const a of REC.audio){a.b0=curDisp();a.mr.start()}};wait()}
+  REC.audio=[];if(!ltRecPrep(armed))for(const t of armed)if(t.kind==='audio'&&t._mic&&window.MediaRecorder){const mr=new MediaRecorder(t._mic),ch=[];mr.ondataavailable=e=>ch.push(e.data);REC.audio.push({t,mr,ch,b0:null});}
+  const _ltFs=!play.on;if(!play.on)start();ltRecGo(_ltFs);const wait=()=>{if(!REC.on)return;if(play.counting){setTimeout(wait,20);return}for(const a of REC.audio){a.b0=curDisp();a.mr.start()}};wait()}
 async function recStop(){if(!REC.on)return;REC.on=false;$('#bRec').classList.remove('on');for(const k of[...LIVE.keys()])noteOff(k);let made=0;pushUndo();
   for(const[id,ns]of REC.notes){const t=S.tracks.find(x=>x.id===id);if(!t||!ns.length)continue;const a=Math.floor(Math.min(...ns.map(n=>n.s))/4)*4,b=Math.ceil(Math.max(...ns.map(n=>n.s+n.l))/4)*4||a+4;
     const c=mkClip({start:a,len:Math.max(4,b-a),name:t.name+' take',notes:ns.map(n=>({id:rid(),p:n.p,s:Math.max(0,n.s-a-((UI.recOff||0)/1000+ltRecSec(t))*S.bpm/60),l:n.l,v:n.v}))});t.clips.push(c);if(REC.cc&&REC.cc.length){c.cc=c.cc||{};for(const q of REC.cc){const bb=q.b-a;if(bb<0||bb>c.len)continue;(c.cc[q.k]=c.cc[q.k]||[]).push({b:bb,v:q.v})}}made++}
   REC.cc=null;
+  made+=await ltRecEnd();
   for(const r of REC.audio){if(r.mr.state==='inactive')continue;await new Promise(res=>{r.mr.onstop=res;r.mr.stop()});try{const buf=await ctx.decodeAudioData(await new Blob(r.ch).arrayBuffer()),id=addBuf(buf);r.t.clips.push(mkClip({start:r.b0||0,len:buf.duration*S.bpm/60,name:r.t.name+' take',buf:id,dur:buf.duration,gain:0,fi:0,fo:0}));made++}catch(e){}}
-  REC.audio=null;changed(true);toast(made?`Recorded ${made} clip${made>1?'s':''}.`:'Nothing was recorded.')}
+  REC.audio=null;changed(true);toast((made?`Recorded ${made} clip${made>1?'s':''}.`:'Nothing was recorded.')+ltRecNote())}
 const PRICO={"draw": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 13l1-3.5L11 2.5l2.5 2.5L6.5 12z\"/><path d=\"M9.5 4l2.5 2.5\"/></svg>", "paint": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10.5 2.5l3 3-5 5-3-3z\"/><path d=\"M5.5 7.5C3 8 2.5 10 2.5 13.5 5.5 13.5 8 12.5 8.5 10.5\"/></svg>", "delete": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9.5 2.5l4 4L7 13H4l-1.5-1.5z\"/><path d=\"M6 6l4 4M7 13h7\"/></svg>", "mute": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2\" y=\"6\" width=\"9\" height=\"4\" rx=\"1\"/><path d=\"M3 13L13 3\"/></svg>", "slice": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 13L13 3\"/><path d=\"M9.5 3.5l3 3\"/><rect x=\"1.5\" y=\"9\" width=\"5\" height=\"3\" rx=\".8\" fill=\"currentColor\" stroke=\"none\" opacity=\".5\"/></svg>", "select": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2\" y=\"2\" width=\"9\" height=\"9\" rx=\"1\" stroke-dasharray=\"2 1.6\"/><path d=\"M8 8l6 2.2-2.6 1.1L10.3 14z\" fill=\"currentColor\"/></svg>", "zoom": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"4.5\"/><path d=\"M10.5 10.5L14 14M5 7h4M7 5v4\"/></svg>", "scrub": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2.5 6v4h2.5l3.5 3V3L5 6z\"/><path d=\"M11 5.5a3.5 3.5 0 0 1 0 5M13 3.5a6.5 6.5 0 0 1 0 9\"/></svg>", "move": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5.5 8V3.8a1 1 0 0 1 2 0V7.5M7.5 7V2.8a1 1 0 0 1 2 0V7.5M9.5 7.2V3.8a1 1 0 0 1 2 0V9c0 3-1.5 5-4.5 5S3 12.5 3 10.5V8a1 1 0 0 1 2 0\"/></svg>", "timing": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 13h12M4 13V9M8 13V5M12 13V8\"/><path d=\"M2.5 3h11\" stroke-dasharray=\"1.5 2\"/></svg>", "length": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2\" y=\"6\" width=\"5\" height=\"4\" rx=\"1\"/><rect x=\"9\" y=\"6\" width=\"5\" height=\"4\" rx=\"1\"/><path d=\"M7 8h2\"/></svg>", "shape": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 4h4M3 8h7M3 12h10\"/><path d=\"M13 3v4l-1.5-1.5M13 3l1.5 1.5\"/></svg>", "full": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10\"/></svg>", "unfull": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5\"/></svg>", "float": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2\" y=\"4.5\" width=\"9\" height=\"8\" rx=\"1.2\"/><path d=\"M6 2.5h7.5v7\"/></svg>", "dock": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2\" y=\"2.5\" width=\"12\" height=\"11\" rx=\"1.2\"/><path d=\"M2 9.5h12\"/></svg>", "dev": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2\" y=\"9\" width=\"3.5\" height=\"4.5\" rx=\".8\"/><rect x=\"6.3\" y=\"9\" width=\"3.5\" height=\"4.5\" rx=\".8\"/><rect x=\"10.6\" y=\"9\" width=\"3.5\" height=\"4.5\" rx=\".8\"/><rect x=\"2\" y=\"2.5\" width=\"12\" height=\"5\" rx=\".8\" opacity=\".5\"/></svg>", "close": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 4l8 8M12 4l-8 8\"/></svg>", "snap": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 3v10M8 3v10M13 3v10\" opacity=\".45\"/><rect x=\"5\" y=\"6.5\" width=\"6\" height=\"3\" rx=\".8\" fill=\"currentColor\" stroke=\"none\"/></svg>", "scale": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 12h2v-2h2V8h2V6h2V4h2v-2\" /><circle cx=\"14\" cy=\"2.5\" r=\".8\" fill=\"currentColor\"/></svg>", "chord": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"10\" height=\"2.4\" rx=\".8\"/><rect x=\"3\" y=\"6.8\" width=\"10\" height=\"2.4\" rx=\".8\"/><rect x=\"3\" y=\"10.6\" width=\"10\" height=\"2.4\" rx=\".8\"/></svg>", "ghost": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 14V7a4.5 4.5 0 0 1 9 0v7l-1.5-1.2L9.5 14 8 12.8 6.5 14 5 12.8z\"/><circle cx=\"6.3\" cy=\"7\" r=\".7\" fill=\"currentColor\"/><circle cx=\"9.7\" cy=\"7\" r=\".7\" fill=\"currentColor\"/></svg>"};
 /* piano-roll preview: one held voice set at a time, like FL Studio */
 const PRV={hs:[],key:''};
@@ -7737,7 +7738,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.407',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.408',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -22295,7 +22296,7 @@ function phlMake(){if(PHL.w&&PHL.w.isConnected)return;const w=document.createEle
 {const _oe=ovwEnter;ovwEnter=function(){if(!OVW.on&&PHL.on)try{ARRC=snapTo(arr,ARRC);ARRWH=arr.width+'x'+arr.height}catch(e){}return _oe.apply(this,arguments)}}
 {const _ol=ovwLeave;ovwLeave=function(){PHL.keep=1;try{return _ol.apply(this,arguments)}finally{PHL.keep=0}}}
 {const _d=drawArr;drawArr=function(ph){
-  if(ph&&PHL.on&&PHL.wh===arr.width+'x'+arr.height&&!REC.on&&!OVW.on&&!OVW.a){/* only the playhead moved: its layer and one uniform for the glass, nothing else */
+  if(ph&&PHL.on&&PHL.wh===arr.width+'x'+arr.height&&!(REC.on&&ltRecFull())&&!OVW.on&&!OVW.a){/* only the playhead moved: its layer and one uniform for the glass, nothing else */
     DPX=(window.devicePixelRatio||1)*ZOOM;const ww=arr.width/DPX;arrPH(null,ww,arr.height/DPX);tmFlag(X0+(curDisp()-V.x)*V.ppb+phCfg().w/2,ww);glePh();PHL.n.fast++;return}
   const g=GLE.g,ov=OVW.on||!!OVW.a,f0=OVW.full,r=_d.apply(this,arguments);
   try{if(OVW.on||OVW.a||ov){/* the overview is another picture than the track rows: the glass takes a small (quarter-size) copy of it, only when it was painted again */
@@ -27430,6 +27431,96 @@ function ltCbAdd(t0){if(LTCB.f!==FRN){LTCB.f=FRN;LTCB.ms=0;LTCB.k=0}LTCB.ms+=per
   if(m&&a&&u&&a!==u&&a.nodeType===3&&a.nextSibling===u&&u.nodeType===1&&u.className==='lku'){const t=m[1]+m[2];if(a.data!==t)a.data=t;if(u.textContent!==m[3])u.textContent=m[3];return}
   return _lk.apply(this,arguments)}}
 /* ===== end of lane J H15a ===== */
+/* ===== lane J, task LT H22 part 2: audio recording done right (the user, 30 Nov 2026 17:56) =====
+   Audio takes are recorded in the audio thread (worklet al-lt-rec) instead of MediaRecorder: every sample carries its audio-clock
+   frame, so a take is placed at the beat that was heard (output and input latency and delay compensation taken off, or Settings'
+   recording latency offset), it goes on until Stop (loop passes included: one take, the clip plays the last full pass and keeps the
+   others in its audio), and it survives an engine restart (a new piece on the new engine, joined into the same take).
+   The take is drawn while it records: its waveform is appended column by column into small tiles (no redraw of what is drawn), and
+   the arrangement repaints only when the take grew a pixel. An automatic engine restart while recording waits until Stop. */
+const LTR_WL="registerProcessor('al-lt-rec',class extends AudioWorkletProcessor{constructor(){super();this.on=false;this.N=2048;this.mk();this.k=0;this.f=0;this.nx=-1;"+
+ "this.port.onmessage=e=>{const m=e.data;if(m==='go')this.on=true;else if(m==='end'){this.flush();this.on=false;this.port.postMessage({end:1})}}}"+
+ "mk(){this.a=[new Float32Array(this.N),new Float32Array(this.N)]}"+
+ "flush(){if(!this.k)return;const d=[this.a[0].slice(0,this.k),this.a[1].slice(0,this.k)];this.port.postMessage({f:this.f,d},[d[0].buffer,d[1].buffer]);this.k=0}"+
+ "process(I){if(!this.on)return true;const x=I[0];if(!x||!x.length)return true;const A=x[0],B=x[1]||x[0],L=A.length;if(this.k&&currentFrame!==this.nx)this.flush();"+
+ "for(let i=0;i<L;i++){if(!this.k)this.f=currentFrame+i;this.a[0][this.k]=A[i];this.a[1][this.k]=B[i];if(++this.k===this.N){const d=this.a;this.port.postMessage({f:this.f,d},[d[0].buffer,d[1].buffer]);this.mk();this.k=0}}"+
+ "this.nx=currentFrame+L;return true}})";
+const LTR={on:false,takes:[],k:null,kNow:null,cur:0,bins:0,wd:0,defer:0,log:[],full:0,frames:0,url:null,msg:''};
+function ltRecMod(c){if(!c||!c.audioWorklet)return null;if(!LTR.url)LTR.url=URL.createObjectURL(new Blob([LTR_WL],{type:'application/javascript'}));if(!c._ltr)c._ltr=c.audioWorklet.addModule(LTR.url);return c._ltr}
+/* the time from a beat leaving the engine to the player's sound arriving back in the engine */
+function ltRecLat(t){let s=0;if(UI.recOff)s=UI.recOff/1000;else{try{s=(ctx.outputLatency||0)+(ctx.baseLatency||0)}catch(e){}
+  try{const tr=t._mic&&t._mic.getAudioTracks()[0],st=tr&&tr.getSettings?tr.getSettings():null;if(st&&st.latency>0&&st.latency<.5)s+=st.latency}catch(e){}}
+ try{if(UI.pdc!==false)s+=CPU.pdc||0}catch(e){}return s}
+function ltRecWrap(s){if(!LTR.lp||s<LTR.sB)return s;return LTR.sA+((s-LTR.sA)%LTR.L)}
+/* recStart: the armed audio tracks that have an input get a take; false = no worklet here (the old recorder is used) */
+function ltRecPrep(armed){LTR.takes=[];LTR.on=false;LTR.log=[];LTR.defer=0;LTR.msg='';LTR.bins=0;LTR.lastB=0;LTR.cur=0;LTR.k=null;LTR.full=0;LTR.frames=0;
+ const A=armed.filter(t=>t.kind==='audio'&&t._mic);if(!A.length)return true;try{ensureCtx()}catch(e){}if(!ctx||!ctx.audioWorklet||typeof AudioWorkletNode==='undefined')return false;
+ ltRecMod(ctx);LTR.takes=A.map(t=>({t,segs:[],passes:new Map(),sr:ctx.sampleRate}));return true}
+/* called right after Play started (or at once when it was playing): the take starts where the song was or is heard */
+function ltRecGo(fromStop){if(!LTR.takes.length)return;const Bs=fromStop?play.b0:curDisp();LTR.on=true;LTR.Bs=Bs;LTR.sBs=secOf(Bs);REC.b0=Bs;
+ LTR.sA=secOf(loopA());LTR.sB=secOf(loopB());LTR.L=LTR.sB-LTR.sA;LTR.lp=!!(S.loop&&!play.past&&LTR.L>0.05&&Bs<loopB()-1e-6);
+ for(const k of LTR.takes)ltRecSeg(k,false)}
+async function ltRecSeg(k,cont){const c=ctx,t=k.t;if(!c||!t._mic)return;let off=0,sMin=LTR.sBs;
+ if(cont){const p=k.segs[k.segs.length-1];if(p){const P=p.S0+(p.endT-p.T0);off=P-ltRecWrap(P)}sMin=secOf(play.b0)+off}
+ const seg={c,sr:c.sampleRate,T0:play.t0,S0:secOf(play.b0)+off,sMin,lat:ltRecLat(t),ch:[],n:0,live:true,endT:null};k.segs.push(seg);
+ try{await ltRecMod(c);if(!seg.live||c!==ctx||c.state==='closed')return;
+  const src=c.createMediaStreamSource(t._mic),nd=new AudioWorkletNode(c,'al-lt-rec',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:2,channelCountMode:'explicit',channelInterpretation:'speakers'}),z=c.createGain();
+  z.gain.value=0;src.connect(nd);nd.connect(z);z.connect(c.destination);seg.src=src;seg.nd=nd;seg.z=z;
+  nd.port.onmessage=e=>ltRecIn(k,seg,e.data);nd.port.postMessage('go')}
+ catch(e){seg.err=String(e&&e.message||e);LTR.log.push('the input could not be recorded ('+seg.err+')')}}
+/* a piece of audio from the audio thread: kept, and its waveform appended to the live take */
+function ltRecIn(k,seg,m){if(m.end){if(seg.done)seg.done();return}const d=m.d,n=d[0].length;seg.ch.push({f:m.f,d});seg.n+=n;
+ const sr=seg.sr,B=256;let p0=-1;
+ for(let i=0;i<n;i+=B){const e=Math.min(n,i+B);let pk=0;for(let j=i;j<e;j++){const a=Math.abs(d[0][j]),b=Math.abs(d[1][j]);if(a>pk)pk=a;if(b>pk)pk=b}
+  const s=seg.S0+((m.f+i)/sr-seg.T0)-seg.lat;if(s<seg.sMin)continue;let p=0,rel=s-LTR.sBs;if(LTR.lp&&s>=LTR.sB){p=1+Math.floor((s-LTR.sB)/LTR.L);rel=s-LTR.sB-(p-1)*LTR.L}
+  let P=k.passes.get(p);if(!P){P={org:p?loopA():LTR.Bs,tiles:[]};k.passes.set(p,P)}
+  const col=Math.floor(rel*k.sr/B),ti=col>>10,x=col&1023;let T=P.tiles[ti];if(!T){T=document.createElement('canvas');T.width=1024;T.height=40;T._g=T.getContext('2d');T._g.fillStyle='rgba(255,236,236,.92)';P.tiles[ti]=T}
+  const a=Math.min(1,pk),h=Math.max(1,a*38);T._g.fillRect(x,20-h/2,1,h);p0=p;LTR.bins++;LTR.lastB=P.org+(col+1)*B/k.sr*S.bpm/60}
+ if(p0>=0)LTR.cur=Math.max(LTR.cur,p0)}
+/* drawn inside the red recording box of an armed audio track (lane A's arrangement, one call) */
+function ltRecDraw(g,t,y){const k=LTR.takes.find(q=>q.t===t);if(!k)return;const P=k.passes.get(LTR.cur);if(!P||!P.tiles.length)return;
+ const pxc=256/k.sr*S.bpm/60*V.ppb,x0=X0+(P.org-V.x)*V.ppb,b=curDisp(),a=LTR.cur?loopA():LTR.Bs;
+ g.save();g.beginPath();g.rect(X0+(a-V.x)*V.ppb,y+2,Math.max(0,(b-a)*V.ppb),V.th-5);g.clip();g.imageSmoothingEnabled=true;
+ for(let i=0;i<P.tiles.length;i++){const T=P.tiles[i];if(!T)continue;const x=x0+i*1024*pxc,w=1024*pxc;if(x>X0+arrW||x+w<X0)continue;g.drawImage(T,x,y+5,w,V.th-11)}g.restore()}
+function ltRecKey(){let n=0;try{for(const a of REC.notes.values())n+=a.length}catch(e){}const d=V.ppb*(DPX||1);return Math.round(curDisp()*d)+'|'+Math.round((LTR.lastB||0)*d)+'|'+n+'|'+LTR.cur}
+/* lane A's and lane O's playhead-only paths ask this instead of skipping every frame while recording */
+function ltRecFull(){return!!REC.on&&LTR.kNow!==LTR.k}
+{const _d=drawArr;drawArr=function(ph){const on=!!REC.on;const k=on?(play.on&&!play.counting?ltRecKey():'c'):null;LTR.kNow=k;const full=!ph||(on&&k!==LTR.k);if(on)LTR.frames++;
+  const r=_d.apply(this,arguments);if(on&&full){LTR.k=k;LTR.full++}return r}}
+function ltRecPause(){for(const k of LTR.takes){const s=k.segs[k.segs.length-1];if(!s||!s.live)continue;s.live=false;try{s.endT=s.c.currentTime}catch(e){s.endT=s.T0}
+  try{if(s.nd)s.nd.port.postMessage('end')}catch(e){}try{if(s.src)s.src.disconnect()}catch(e){}}}
+/* recStop: the takes become clips; returns how many */
+async function ltRecEnd(){if(!LTR.takes.length)return 0;LTR.on=false;
+ await Promise.all(LTR.takes.map(k=>{const s=k.segs[k.segs.length-1];if(!s||!s.live||!s.nd)return null;s.live=false;try{s.endT=s.c.currentTime}catch(e){}
+  return new Promise(res=>{s.done=res;try{s.nd.port.postMessage('end')}catch(e){res()}setTimeout(res,400)})}));
+ let made=0,passes=1;for(const k of LTR.takes){for(const s of k.segs){try{s.src&&s.src.disconnect();s.nd&&s.nd.disconnect();s.z&&s.z.disconnect()}catch(e){}}
+  try{const r=ltRecBuild(k);if(!r)continue;const id=addBuf(r.buf);k.t.clips.push(mkClip({start:r.start,len:r.len,off:r.off,name:k.t.name+' take',buf:id,dur:r.buf.duration,gain:0,fi:0,fo:0,ltPass:r.pass}));made++;passes=Math.max(passes,r.passes)}
+  catch(e){LTR.log.push('a take could not be kept ('+(e&&e.message||e)+')')}}
+ LTR.msg=(passes>1?` ${passes} loop passes are in one take: the clip plays the last full pass, the earlier ones are kept in its audio.`:'')+(LTR.defer?' An automatic engine restart waited for Stop.':'')+(LTR.log.length?' '+LTR.log[LTR.log.length-1]+'.':'');
+ for(const k of LTR.takes)k.passes.clear();LTR.takes=[];return made}
+function ltRecNote(){const m=LTR.msg;LTR.msg='';return m}
+/* one take from its pieces, placed by song time: the first sample sits at the beat that was heard */
+function ltRecBuild(k){const segs=k.segs.filter(s=>s.ch.length);if(!segs.length)return null;const sr=segs[0].sr,s0=LTR.sBs;let e=s0;
+ for(const s of segs){const q=s.ch[s.ch.length-1],sl=s.S0+((q.f+q.d[0].length)/s.sr-s.T0)-s.lat;if(sl>e)e=sl}
+ const N=Math.floor((e-s0)*sr);if(N<sr*.05)return null;const L=new Float32Array(N),R=new Float32Array(N);
+ for(const s of segs){for(const q of s.ch){const sl=s.S0+(q.f/s.sr-s.T0)-s.lat,n=q.d[0].length,A=q.d[0],B=q.d[1];
+   if(s.sr===sr){const i0=Math.round((sl-s0)*sr),iMin=Math.max(0,Math.ceil((s.sMin-sl)*sr));for(let i=iMin;i<n;i++){const j=i0+i;if(j<0)continue;if(j>=N)break;L[j]=A[i];R[j]=B[i]}}
+   else{const j0=Math.max(0,Math.ceil((Math.max(sl,s.sMin)-s0)*sr)),j1=Math.min(N,Math.floor((sl+n/s.sr-s0)*sr));for(let j=j0;j<j1;j++){const x=((j/sr+s0)-sl)*s.sr,i=Math.floor(x),f=x-i;if(i<0||i+1>=n)continue;L[j]=A[i]+(A[i+1]-A[i])*f;R[j]=B[i]+(B[i+1]-B[i])*f}}}}
+ let mono=true;for(let i=0;i<N;i++)if(L[i]!==R[i]){mono=false;break}
+ const buf=ctx.createBuffer(mono?1:2,N,sr);buf.copyToChannel(L,0);if(!mono)buf.copyToChannel(R,1);
+ const bpm=S.bpm,eL=s0+N/sr;let start=LTR.Bs,len=beatOf(eL)-LTR.Bs,off=0,pass=0,passes=1;
+ if(LTR.lp&&eL>LTR.sB+.01){passes=1+Math.ceil((eL-LTR.sB)/LTR.L-1e-9);const K=Math.floor((eL-LTR.sB)/LTR.L+1e-6);
+  if(K>=1){start=loopA();len=loopB()-loopA();off=(LTR.sB+(K-1)*LTR.L-s0)*bpm/60;pass=K}else len=loopB()-LTR.Bs}
+ return{buf,start,len:Math.max(1/16,len),off,pass,passes}}
+/* an engine restart while recording: automatic ones wait for Stop; a frozen engine or a change by hand restarts and the take goes on */
+function ltRecWho(){try{const l=String(new Error().stack).split('\n').slice(3,6).map(x=>(x.match(/at (\S+)/)||[])[1]).filter(Boolean);return l.join(' < ')||'?'}catch(e){return'?'}}
+{const _r=restartAudio;restartAudio=function(quiet){if(!(REC.on&&LTR.on&&play.on))return _r.apply(this,arguments);
+  if(quiet&&!LTR.wd){LTR.defer++;LTR.log.push('an automatic engine restart waited for Stop ('+ltRecWho()+')');return}
+  LTR.log.push('the audio engine restarted during the take ('+(LTR.wd?'it had frozen':'a setting changed')+'); the take went on');
+  ltRecPause();REC.on=false;let r;try{r=_r.apply(this,arguments)}finally{REC.on=true}if(play.on)for(const k of LTR.takes)ltRecSeg(k,true);return r}}
+{const _w=wdRecover;wdRecover=function(){LTR.wd++;try{return _w.apply(this,arguments)}finally{LTR.wd--}}}
+{const _a=armTrack;armTrack=async function(t){const r=await _a.apply(this,arguments);try{if(t&&t.arm&&t.kind==='audio'){ensureCtx();ltRecMod(ctx)}}catch(e){}return r}}
+/* ===== end of lane J H22 ===== */
 /* ===== lane E (task IN-V): the Visualizer, the user's pick V1 (one frequency axis) with the viridis colour map =====
    - The spectrogram and the spectrum share one frequency axis: the spectrum lies sideways beside the spectrogram, on the same log rows from
      20 Hz (bottom) to 20 kHz (top), with the axis between them (long marks at decades, mid at 2 and 5, numbers where they fit, HZ in amber), so
