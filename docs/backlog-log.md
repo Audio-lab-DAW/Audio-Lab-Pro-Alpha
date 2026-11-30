@@ -7999,3 +7999,17 @@ Test:
 4. Record automation on an effect knob (the track's automation write button, move the Filter's frequency while playing), then play it back: the filter sweeps exactly as you moved it.
 5. Draw a sudden jump (two points close together): you hear it right on the beat, with no click.
 6. Tell me what worked and what did not.
+
+## 30 November 2026, v0.392: task LT H15 (performance round 1, step 1: findings C and B, part 1)
+- Where the time goes (tools/engine-lab/lt/lt_h15_bench.py: task GV's measurement at 3840x2160 at 1x with a Chromium trace): besides the scripts, every frame ran 2 to 4 style and layout passes instead of one, because texts and styles written early in the frame loop (position and time read-outs, locators, CPU and peak values, the Play glow) were followed by reads that force a layout (offsetParent in the small loudness meter, the loudness graph and the device glass; a canvas font set in the Compressor view; GV's own measurement read the arrangement's place every frame). On the Mac that sits on top of 2.8 ms of scripts in a 4.17 ms frame.
+- Zoom stall: when a zoom ends, every clip in view rebuilt its kept picture (a new canvas size each) in one frame (the 70 to 92 ms frames).
+- Changed: clip pictures are rebuilt for at most 3 ms a frame (at least one), the others are drawn live, as during a zoom, until the next frame; read-outs, the locators, values with units and the Play glow are written only when they change, into their own text node; the visibility checks are read at most 4 times a second (`ltOP`); GV's measurement reads the arrangement's place once. The performance report shows GV's last measurement in full. The look is unchanged. Switch for the budget: `UI.ltH15={cb:false}`.
+- Measured in the cloud, not on the Mac (software graphics, Fractals test song 31 tracks, playing): style recalculations 691 -> 490 in the same run, forced layouts from the meters and Compressor view almost gone; app work median scrolling 13.8 -> 10.2 ms, time zoom 14.6 -> 9.8 ms at 1920x1080 (the cloud draws 10 times slower than the Mac: the shape, not the numbers). 'Glass behind the arrangement' is 0 by construction: the docked glass draws the arrangement from its own rectangle list with the view as a uniform in the same render, so H2 old and new cannot differ there.
+- Not done yet (next runs): the full-size canvas copies per scroll frame (UV-2 keeps a copy of the whole 8-megapixel canvas after every moved frame), the mixer (A), meters by transform (B part 2), the #ovLead loop (D), the report's GPU numbers and Setup line (E, F).
+
+### Test on your Mac (task LT H15, v0.392)
+1. Update to v0.392 (dev channel), open Fractals v7, close the mixer, the piano roll and Settings' other pages.
+2. Settings > General > Developer > Measure scrolling and zooming (switches H2, H7, H4 ticked). Copy the result.
+3. Zoom in and out on the arrangement a few times with the trackpad, then click a clip: the short freeze after letting go should be gone.
+4. Press Play, open the Performance panel (click the CPU graph) > Record 15 seconds while scrolling and zooming. Copy the report.
+5. Paste both in the scheduling chat.

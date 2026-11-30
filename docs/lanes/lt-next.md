@@ -13,7 +13,10 @@ Plan: docs/latency-build.md (status table at the top). Research: docs/research-e
 
 - LT-5c part 1 v0.373: memory budget `LTRA_MEM` 256 MB (`ltRaMem`, no new track over it), Settings row "Render ahead" (`#ltRaChk`, `renderAhead` in LT_ROWS). Block after H14's.
 
+- H15 step 1 v0.392 (performance round 1, C and B part 1): `ltTx`, `ltOP`, `LTCB`/`ltCbSkip`/`ltCbAdd` (clip picture budget in lane A's drawClipC), lkOut wrapper; block `/* ===== end of lane J H15a ===== */` from lt_h15a.py. Bench: tools/engine-lab/lt/lt_h15_bench.py (GV's measure + trace: who dirties style, who forces layout).
+
 ## Next
+- H15 FIRST until done: C part 2 (full-canvas copies per scroll frame: uvKeep + shift copy + glass downsample; no canvas resize in zoom), A mixer (1.08 ms, open 208 ms), B part 2 (track meters height -> transform, inmHeaders veil boxShadow, #tr --lfx), D #ovLead closes 3x a second, E split 'other', F GPU process numbers + Setup switches/windows + PLAYING for the whole window. Then log 'performance round 1 complete'.
 - LT-5b part 2: the loop (now off when S.loop; tick() moves play.t0/b0 at the wrap, windows need a per-pass F and the tail of the last pass mixed into the first window of the next: maybe render loop passes as one piece), measure psyb, venom, reverb with a fixed seed; Tape delay LFO phase from the song time would make delays exact (lane L's device: hook only).
 - LT-5c part 2: the x4 proof (render ahead on a heavy song: engine load with and without), then say "live playing complete" (after LT-5b part 2).
 - L7 steady timing (S15) after LT-5 if the user wants it; L3, L6, L11 wait for the user's go.

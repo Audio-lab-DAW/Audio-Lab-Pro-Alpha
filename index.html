@@ -5957,8 +5957,8 @@ function clipSig(t,c){let h=0;if(c.notes)for(const n of c.notes)h=(h*31+n.s*977+
 function drawClipC(g,t,c,G,w){const d=(window.devicePixelRatio||1)*ZOOM,P=4,W=Math.ceil(G.w),H=Math.ceil(G.h);
   if(G.x<X0+.5||(W+2*P)*d>4096||W<3){drawClip(g,t,c,G,w);return}
   const key=clipSig(t,c)+'|'+W+'|'+H+'|'+G.top+'|'+(c.id===selC||SELCS.has(c.id))+'|'+(c.id===hovC)+'|'+d+'|'+!!UI.lite+'|'+V.ppb;let e=CLC.get(c.id);
-  if(!e||e.key!==key){if(!e){e={cv:document.createElement('canvas')};CLC.set(c.id,e)}e.key=key;const cv=e.cv;cv.width=Math.ceil((W+2*P)*d);cv.height=Math.ceil((H+2*P)*d);const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W+2*P,H+2*P);
-    const ox=X0;X0=0;try{drawClip(x,t,c,{...G,x:P,y:P,by:G.by-G.y+P},W+2*P)}finally{X0=ox}}
+  if(!e||e.key!==key){if(typeof ltCbSkip==='function'&&ltCbSkip()){if(e)CLC.delete(c.id);drawClip(g,t,c,G,w);return}const _lt0=performance.now();if(!e){e={cv:document.createElement('canvas')};CLC.set(c.id,e)}e.key=key;const cv=e.cv;cv.width=Math.ceil((W+2*P)*d);cv.height=Math.ceil((H+2*P)*d);const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W+2*P,H+2*P);
+    const ox=X0;X0=0;try{drawClip(x,t,c,{...G,x:P,y:P,by:G.by-G.y+P},W+2*P)}finally{X0=ox}if(typeof ltCbAdd==='function')ltCbAdd(_lt0)}
   e.u=FRN;g.drawImage(e.cv,Math.round((G.x-P)*d)/d,Math.round((G.y-P)*d)/d,e.cv.width/d,e.cv.height/d)}
 function clipCacheSweep(){if(CLC.size<60)return;for(const[k,e] of CLC)if(FRN-(e.u||0)>240)CLC.delete(k)}
 const fadeK=v=>Math.pow(4,-(v||0));
@@ -7726,7 +7726,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.391',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.392',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -9857,12 +9857,12 @@ function lmOut(e){if(LMP&&!LMP.contains(e.target)&&!e.target.closest('#lufsB'))l
 function lmClose(){if(LMP){LMP.remove();LMP=null}document.removeEventListener('pointerdown',lmOut,true)}
 const lf=v=>v>-69?v.toFixed(1):'–';
 /* a small stereo level meter beside the loudness readout (peak, with a short hold) */
-const MMH={l:-90,r:-90,hl:-90,hr:-90,t:0};function miniMeter(){const cv=document.querySelector('#lufsB .lfmt');if(!cv||!cv.offsetParent)return;const now=performance.now(),dt=Math.min(.1,(now-(MMH.t||now))/1000);MMH.t=now;
+const MMH={l:-90,r:-90,hl:-90,hr:-90,t:0};function miniMeter(){const cv=document.querySelector('#lufsB .lfmt');if(!cv||!(typeof ltOP==='function'?ltOP(cv):cv.offsetParent))return;const now=performance.now(),dt=Math.min(.1,(now-(MMH.t||now))/1000);MMH.t=now;
   const live=ctx&&typeof anL!=='undefined'&&anL&&(play.on||LIVE.size>0||ctx.currentTime-LHIT<3);const db=v=>v>1e-6?20*Math.log10(v):-90;const L=live?db(peakOf(anL)):-90,R=live?db(peakOf(anR)):-90;
   MMH.l=L;MMH.r=R;{const hd=mtrHold();if(L>=MMH.hl||now-(MMH.tl||0)>hd){MMH.hl=L;MMH.tl=now}if(R>=MMH.hr||now-(MMH.tr||0)>hd){MMH.hr=R;MMH.tr=now}}{/* silent and already drawn empty: don't repaint (it sits inside the glass top bar) */const idle=MMH.l<=-89&&MMH.r<=-89&&MMH.hl<=-89&&MMH.hr<=-89;if(idle&&MMH.z)return;MMH.z=idle}const{g,w,h}=fit(cv);g.clearRect(0,0,w,h);const bw=(w-1)/2;
   for(const[k,v,hv] of[[0,MMH.l,MMH.hl],[1,MMH.r,MMH.hr]]){const x=k*(bw+1),f=clamp((v+48)/48,0,1),fh=clamp((hv+48)/48,0,1);g.fillStyle='#1b1e26';g.fillRect(x,0,bw,h);g.fillStyle=mcolAt(v);g.fillRect(x,h-f*h,bw,f*h);if(hv>-47){g.fillStyle=hv>=-.1?'#ff1d6e':'rgba(240,244,250,.85)';g.fillRect(x,h-fh*h,bw,1)}}}
 function lmPaint(){const T=lmTarget(),b=$('#lufsB');{const e=document.getElementById('mxLu');if(e){const s=LM.S;e.textContent=s>-69?s.toFixed(1):'–'}}if(b){const s=LM.S,d=s-T[2];b.querySelector('span').textContent=(s>-69?s.toFixed(1):'–')+' LUFS';b.classList.toggle('ok',s>-69&&Math.abs(d)<=1);b.classList.toggle('hot',s>-69&&d>1&&d<=3);b.classList.toggle('over',s>-69&&d>3);
-    {const cv=b.querySelector('.lfgr');if(cv&&cv.offsetParent)inlTop(cv)}/* IN-L: L2 */
+    {const cv=b.querySelector('.lfgr');if(cv&&(typeof ltOP==='function'?ltOP(cv):cv.offsetParent))inlTop(cv)}/* IN-L: L2 */
     const pos=v=>clamp((v+40)/40,0,1)*100;b.querySelector('.lfbar i').style.width=pos(s)+'%';b.querySelector('.lfbar b').style.left='calc('+pos(T[2])+'% - 1px)';b.title=`Master loudness: ${lf(s)} LUFS short-term, ${lf(LM.I)} integrated. Target ${T[2]} LUFS (${T[1]}). Click for details.`}
   if(!LMP)return;$('#lmS').textContent=lf(LM.S);$('#lmI').textContent=lf(LM.I);$('#lmP').textContent=LM.tpMax>-89?LM.tpMax.toFixed(1):'–';$('#lmP').style.color=LM.tpMax>T[3]?'#ff8a8a':'';
   const di=LM.I>-69?LM.I-T[2]:null;$('#lmMsg').innerHTML=di==null?'Play the song to measure. Integrated loudness is the number streaming services compare with their target.':Math.abs(di)<=1?`<b>On target.</b> The whole song so far measures ${LM.I.toFixed(1)} LUFS, within 1 dB of ${T[2]}.`:di>0?`<b>${di.toFixed(1)} dB louder</b> than ${T[2]} LUFS. ${T[1]} will turn it down by about that much, so extra limiting buys nothing there.`:`<b>${(-di).toFixed(1)} dB quieter</b> than ${T[2]} LUFS. Raise the level before the limiter, or accept that it plays quieter.`;
@@ -25639,7 +25639,7 @@ function dvgSync(fi,now){const g=DVG.g,c=DVG.cv;DVG.n.sync++;
       if(!cv._dvgS)cv._dvgS='c'+(++DVG.n.faces);const fk=cv._dvgS,fr=dvgR(q,o),sig=fr.join(',')+'|'+cv.width+'x'+cv.height;fseen.add(fk);if(!R._dvgKind)DVG.fr.add(fk);if(DVG.flats.get(fk)!==sig){DVG.flats.set(fk,sig);g.setFlat(fk,{rect:fr,radius:2,source:cv});DVG.n.flatSet++}}}
   for(const id of[...DVG.faces.keys()])if(!seen.has(id)){DVG.faces.delete(id);g.removePanel(id)}
   for(const k of[...DVG.flats.keys()])if(!fseen.has(k)){DVG.flats.delete(k);g.removeFlat(k)}}
-function dvgTick(now){const fi=document.getElementById('fxin'),on=GLE.on&&!!GLE.g&&!!fi&&!!fi.offsetParent&&fi.offsetParent===fi.parentElement&&!!fi.querySelector('.dev.dvf');
+function dvgTick(now){const fi=document.getElementById('fxin'),fo=fi&&(typeof ltOP==='function'?ltOP(fi):fi.offsetParent),on=GLE.on&&!!GLE.g&&!!fi&&!!fo&&fo===fi.parentElement&&!!fi.querySelector('.dev.dvf');
   if(!on){if(DVG.g||DVG.cv)dvgKill();return}
   if(!DVG.g&&!dvgMake(fi))return;
   if(DVG.lv!==GLE.lv){DVG.lv=GLE.lv;DVG.g.setLevel(GLE.lv==='light'?'light':'glass');dvgDirty()}
@@ -27307,7 +27307,7 @@ function ltpMore(mt){const L=[];try{const m=performance.memory;if(m)L.push('Memo
  if(mt&&mt.procs&&mt.procs.length)L.push('Processes (desktop app, CPU % of one core): '+mt.procs.map(p=>(p.type==='GPU'?'GPU':p.type==='Tab'||p.type==='Renderer'?'page':p.type)+(p.name&&p.type!=='GPU'?' ('+String(p.name).slice(0,24)+')':'')+' '+Math.round(p.cpu)+'%').join(' · ')+(mt.power?' · kept awake while playing':''));
  try{L.push('Watchdog: '+(WD.log.length?WD.log.slice(-8).map(l=>new Date(l.t).toLocaleTimeString()+' '+l.msg).join(' | '):'nothing repaired'))}catch(e){}
  try{const NH=typeof NB_HOOKS!=='undefined'?NB_HOOKS:window.NB_HOOKS,H=NH&&NH.report;if(typeof H==='function'){const r=H();if(r)L.push('Native engine: '+(Array.isArray(r)?r.join(' · '):typeof r==='string'?r:JSON.stringify(r).slice(0,600)))}else L.push('Native engine numbers: none yet (NB_HOOKS.report, task NB)')}catch(e){L.push('Native engine numbers: error '+e.message)}
- L.push('Scrolling and zooming measure (task GV, gvMeasure): '+(typeof gvMeasure==='function'&&window.GV_LAST?'last result: '+JSON.stringify(window.GV_LAST).slice(0,400):'not on main yet; join it here when it lands'));
+ L.push('Scrolling and zooming measure (task GV, Settings > General > Developer): '+(typeof GVX==='object'&&GVX.txt?'last result:\n  '+GVX.txt.split('\n').join('\n  '):'not run since the app started'));
  const c=ltpCost(),pf=LTP.n?ltpAvg(ltpFrames(performance.now()-10000,performance.now()).map(k=>LTP.Q[k])):0;
  L.push('Cost of this report\'s timers: about '+Math.round(pf)+' timer calls a frame x '+ltpF(c.pn*1000,0)+' ns = '+ltpF(pf*c.pn,1)+' µs a frame (the 240 Hz budget is 4167 µs); audio thread: 2 clock reads per processor per block x '+ltpF(c.dn*1000,0)+' ns. Timed functions: '+LTP.wrapped.length+'.');
  return L}
@@ -27362,6 +27362,24 @@ function ltRaMem(){let n=0;for(const st of LTRA.T.values())for(const q of st.q){
    l.innerHTML='<input type="checkbox" id="ltRaChk"> Render ahead (tracks nobody plays are rendered a few bars ahead: lighter on the processor; not in a loop yet)';(document.getElementById('ltFmChk')?.closest('label')||row).after(l);const c=l.querySelector('input');c.checked=UI.ltRa===true;
    c.onchange=()=>{UI.ltRa=c.checked;try{saveUI()}catch(e){}try{toast(c.checked?'Render ahead on: it starts the next time you press Play.':'Render ahead off: it stops the next time you press Play.')}catch(e){}}}}}
 /* ===== end of lane J LT-5c ===== */
+/* ===== lane J, task LT H15a (lane J): performance round 1, step 1 (findings C and B, part 1). docs/backlog-log.md 'task LT H15' =====
+   ltTx(el,s): a text written only when it changed, into its one text node (no node removed and inserted, so no new layout box).
+   ltOP(el): el.offsetParent read at most every 250 ms (each read is a forced layout when anything was written earlier in the frame).
+   ltCbSkip / ltCbAdd: lane A's clip pictures are rebuilt for at most LTCB.ms a frame (at least one); the others are drawn live and the
+   next frame continues (dirty). LTCB.n counts the pictures put off since start. Switch: UI.ltH15 = {cb:false} turns the budget off. */
+function ltTx(el,s){if(!el)return;s=String(s);if(el.textContent===s)return;const f=el.firstChild;if(f&&f.nodeType===3&&!f.nextSibling)f.data=s;else el.textContent=s}
+const LTOP=new WeakMap();
+function ltOP(el){const n=performance.now();let c=LTOP.get(el);if(!c||n-c.t>250||n<c.t){c={t:n,v:el.offsetParent};LTOP.set(el,c)}return c.v}
+const LTCB={f:-1,ms:0,k:0,n:0,max:3};
+function ltCbOn(){const o=UI.ltH15;return!(o&&o.cb===false)}
+function ltCbSkip(){if(!ltCbOn()||REC.on||(typeof EXPORTING!=='undefined'&&EXPORTING))return false;if(LTCB.f!==FRN){LTCB.f=FRN;LTCB.ms=0;LTCB.k=0}
+  if(LTCB.k>=1&&LTCB.ms>=LTCB.max){LTCB.n++;dirty=true;return true}return false}
+function ltCbAdd(t0){if(LTCB.f!==FRN){LTCB.f=FRN;LTCB.ms=0;LTCB.k=0}LTCB.ms+=performance.now()-t0;LTCB.k++}
+/* lkOut (LK tokens): a value with a unit keeps its text node and unit span; only what changed is written */
+{const _lk=lkOut;lkOut=function(o,s){if(!o)return;s=String(s);const m=LKU.exec(s),a=o.firstChild,u=o.lastChild;
+  if(m&&a&&u&&a!==u&&a.nodeType===3&&a.nextSibling===u&&u.nodeType===1&&u.className==='lku'){const t=m[1]+m[2];if(a.data!==t)a.data=t;if(u.textContent!==m[3])u.textContent=m[3];return}
+  return _lk.apply(this,arguments)}}
+/* ===== end of lane J H15a ===== */
 /* ===== lane E (task IN-V): the Visualizer, the user's pick V1 (one frequency axis) with the viridis colour map =====
    - The spectrogram and the spectrum share one frequency axis: the spectrum lies sideways beside the spectrogram, on the same log rows from
      20 Hz (bottom) to 20 kHz (top), with the axis between them (long marks at decades, mid at 2 and 5, numbers where they fit, HZ in amber), so
@@ -31840,7 +31858,7 @@ function gvQ(a,p){if(!a.length)return 0;const s=Float64Array.from(a).sort();retu
 function gvSame(a,b){if(!a||!b)return false;const z=a[2]||1;return Math.abs(a[0]-b[0])*z<.5&&Math.abs(a[1]-b[1])<.5&&Math.abs(a[2]-b[2])/z*Math.max(1,arrW)<.5}
 function gvPhase(M,now){const P=M.plan[M.pi];if(!P)return null;if(M.t0==null)M.t0=now;if(now-M.t0>=P.ms){M.pi++;M.t0=now;M.lastT=now;const Q=M.plan[M.pi];if(Q&&Q.start)Q.start();return M.plan[M.pi]||null}return P}
 function gvStep(M,now){const P=gvPhase(M,now);if(!P)return;const dt=Math.min(.05,Math.max(0,(now-(M.lastT??now))/1000));M.lastT=now;const k=(now-M.t0)/1000,dir=Math.floor(k)%2?-1:1;
-  const r=arr.getBoundingClientRect(),cx=r.left+r.width*.55,cy=r.top+r.height*.45;
+  const r=M.rc||(M.rc=arr.getBoundingClientRect()),cx=r.left+r.width*.55,cy=r.top+r.height*.45;
   if(P.k==='scroll'){const px=dir*1500*dt;if(px)arr.dispatchEvent(new WheelEvent('wheel',{deltaX:px,deltaY:0,clientX:cx,clientY:cy,bubbles:true,cancelable:true}))}
   else if(P.k==='zoom'){/* time only, anchored at the middle of the view: in by 2.5x in a second, then out again */const f=Math.exp(dir*.916*dt),bt=V.x+arrW*.5/V.ppb;if(f!==1)zoomAround(f,1,bt,0)}
   else if(P.k==='pinch'){/* the same speed through the pinch path (a ctrl wheel event, as a trackpad sends it) */const d=-dir*107.8*dt;if(d)arr.dispatchEvent(new WheelEvent('wheel',{deltaY:d,ctrlKey:true,clientX:cx,clientY:cy,bubbles:true,cancelable:true}))}}
@@ -32242,7 +32260,7 @@ function playGlow(){const b=$('#bPlay');if(!play.on){if(b.style.boxShadow){b.sty
   if(play.counting){dt=(((ctx.currentTime-(play.t0-1e9))*S.bpm/60)%1)*spb}
   else{const bd=curDisp(),beatDt=(((bd%1)+1)%1)*spb;acc=Math.floor(bd)%4===0?1:.7;
     if(src!=='beat'){kickDetect();const kd=ctx.currentTime-KLAST;dt=(src==='kick'||kd<spb*2.2)?kd:beatDt}else dt=beatDt}
-  const i=Math.exp(-dt/.045)*acc,j=i.toFixed(3);
+  const i=Math.exp(-dt/.045)*acc,j=i.toFixed(2);if(b._ltG===j&&b.style.boxShadow)return;b._ltG=j;
   b.style.boxShadow=`0 0 0 1px rgba(190,255,225,${(.25+.75*i).toFixed(2)}),0 0 3px 0 rgba(170,255,215,${(.9*i).toFixed(2)}),0 0 9px 0 rgba(62,207,142,${(.55*i).toFixed(2)}),inset 0 1px 0 rgba(255,255,255,${(.35+.5*i).toFixed(2)}),inset 0 0 6px rgba(255,255,255,${(.45*i).toFixed(2)})`;
   b.style.filter=`brightness(${(1+.55*i).toFixed(2)}) saturate(${(1+.3*i).toFixed(2)})`}
 let sdrag=null;
@@ -33765,7 +33783,7 @@ function frame0(now){if(EXFZ){cpuFrame(0);return}fpsTrack(now);{const cap=+UI.fp
   if(SUBPX!==SUBAP){SUBAP=SUBPX;arr.style.transform=SUBPX?`translate3d(${(-SUBPX).toFixed(3)}px,0,0)`:''}
   const g30=now-LG30>=33;if(g30)LG30=now;/* things inside glass panels (time display, meters, device pictures) update 30 times a second: every update makes the whole panel's glass recalculate. The playhead in the open arrangement keeps the full screen rate. */
   if(dirty||phd){const full=dirty;dirty=false;drawArr(!full);if(full||g30)drawMap(!full);drawPR();if(full||g30){const b=curDisp(),bar=Math.floor(b/4)+1,bt=Math.floor(b%4)+1,six=Math.floor((b%1)*4)+1,tk=Math.floor(((b*4)%1)*120),sec=secOf(b);
-    $('#posBars').textContent=barsStr(b);$('#locL').textContent=barsStr(loopA());$('#locR').textContent=barsStr(loopB());locSecs();$('#posTime').textContent=`${Math.floor(sec/3600)}:${String(Math.floor(sec/60)%60).padStart(2,'0')}:${(Math.floor(sec%60*1000)/1000).toFixed(3).padStart(6,'0')}`}}
+    ltTx($('#posBars'),barsStr(b));ltTx($('#locL'),barsStr(loopA()));ltTx($('#locR'),barsStr(loopB()));locSecs();ltTx($('#posTime'),`${Math.floor(sec/3600)}:${String(Math.floor(sec/60)%60).padStart(2,'0')}:${(Math.floor(sec%60*1000)/1000).toFixed(3).padStart(6,'0')}`)}}
   const busy=play.on||LIVE.size>0||now-LINT<2500||(ctx&&ctx.currentTime-LHIT<3),calm=!busy&&now-LINT>3000,vz=now-LVZ>=(calm?500:UI.lite?33:busy?15:31);if(vz)LVZ=now;/* calm = nothing plays and the mouse has rested for 6 s: the visualisers and the logo stop repainting, so the glass above and around them is not recalculated 30 times a second for a picture that does not change *//* visualisers by time (~60 fps), not by frame, so a 240 Hz screen doesn't do 4× the analyser work; the playhead, dragging and meters run at the full screen rate */if(vz){drawViz();drawKick();drawPads();drawIV()}drawMixer();if(typeof vnWinDraw==='function')vnWinDraw();if(now-LATM>=33){LATM=now;if(!calm)drawAtom(performance.now());hxTick()}if(0&&vz&&!$('#set').hidden&&!(UI.lite&&document.getElementById('navAtomC')?.dataset.done)){/* the Settings logo has its own steady loop now (setLoop) */if(UI.lite)document.getElementById('navAtomC')&&(document.getElementById('navAtomC').dataset.done=1);const nc=document.getElementById('navAtomC');if(nc)paintAtom(nc,132,Math.min(2.5,devicePixelRatio||1)*ZOOM,AT.big,AT.reduce?2:performance.now()/1000)}if(now-LM30>=7.5){/* level meters: up to 120 times a second, showing the level of this instant (no smoothing), with a peak line that holds for a second */const d3=Math.min(.1,(now-LM30)/1000);LM30=now;meters(d3);trackMeters(d3);miniMeter()}if(g30){patNow();playGlow()}if(vz){drawIBLive();if(GRIDT)drawGridBig();drawGridLink()}
   {const wk=performance.now()-_w0;FPS.js=FPS.js==null?wk:FPS.js*.95+wk*.05;cpuFrame(wk)}
 }
