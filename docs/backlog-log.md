@@ -7880,3 +7880,11 @@ Landed by lane A on 30 November as v0.374 (measurement), v0.375 (H2), v0.376 (H7
 ## 30 November 2026, v0.379: settings step S14, Mixer and meters (task ST-S14)
 - Level meters now live once: the mixer's gear popover has one link row ("Level meters: speed, reading, colours…") to Settings > Mixer and meters (block flashes); the page has a "Mixer settings button" next to "Show the mixer" that opens the popover (the channel and master lists were already drawn by one function, `mxsHtml`). "More mixer settings…" now names the right page. Right-click a level meter: not done, lane A's fader-design menu (`.fwrap`, line ~17461) owns that click; S16 adds a link item there through a hook.
 - Edit script `tools/edits/taskST_S14.py`; S1 test line updated (popover has 0 meter selects). Lint clean, smoke clean. Next: S15.
+
+## 30 November 2026, v0.380: task OV H12 (mixer view picker)
+- Right-click a strip's picture: big square picture tiles (3 x 2, live previews) with the name on the tile; clearer pan icons (Auto, Slider, Half, Full) and icon buttons "All channels" / "Like mixer"; fewer words; the menu is a glass face with the same tint as other menus (the engine's frosting and bend, no CSS blur). The Fun tile has a small arrow: it opens an illustrated sub-menu (Fireflies, Liquid, Kaleido, Balls, Fountain) in the same glass; picking one sets the view and the animation. Hovering a strip's picture shows an illustrated tip "Right-click to change the view". Block `w9Menu`, `W9FUN`, `W9ICO`; tools/design-lab/ov/ov_h12.py. Lint clean, start-up smoke (Chromium) 0 errors, picked and sub-menu click checked.
+### Test: task OV H12
+1. Open the Mixer (Window > Mixer), rest the pointer on a strip's big picture for a second: a small card says "Right-click to change the view" with a little drawing.
+2. Right-click that picture: a glass menu with six big square picture tiles opens; the current view has a blue frame. Click another tile: that strip changes.
+3. On the Fun tile (corner) press the small arrow: the tiles are replaced by Fireflies, Liquid, Kaleido, Balls, Fountain drawings; click one: the strip shows that animation. The back arrow at the top returns.
+4. Look at the Pan row (Auto, Slider, Half, Full) and the button under it (All channels): the icons should say what they are. Does the glass look right, with edges that bend the mixer behind it?
