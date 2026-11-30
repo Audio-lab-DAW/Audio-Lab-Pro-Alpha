@@ -59,7 +59,7 @@ with sync_playwright() as p:
         R(pg,'openMixer()');pg.wait_for_timeout(600)
         R(pg,"(()=>{const p=document.getElementById('mxsPop');if(!p||p.hidden)mxsPop();return 1})()");pg.wait_for_timeout(300)
         pp=pg.evaluate("()=>{const p=document.getElementById('mxsPop');return p?[p.querySelectorAll('[data-mxm]').length,p.querySelector('[data-mxm=spd]')&&p.querySelector('[data-mxm=spd]').value]:null}")
-        ck(f'{L}: the gear popover keeps its four Level meters selects, in sync',pp and pp[0]==4 and pp[1]=='smooth',pp)
+        ck(f'{L}: the gear popover has no second Level meters list (S14 links to Settings)',pp and pp[0]==0,pp)
         R(pg,"(()=>{const p=document.getElementById('mxsPop');if(p)p.hidden=true;return 1})()")
         # 2. hidden DAC select gone, profile kept
         R(pg,"openSettings('dac')");pg.wait_for_timeout(800)

@@ -7876,3 +7876,7 @@ Landed by lane A on 30 November as v0.374 (measurement), v0.375 (H2), v0.376 (H7
 2. Quit test: turn on View > Play Through the Native Engine, press Play, then choose AudioLab Native Test > Quit (or Cmd+Q). If a "Save before quitting?" question comes, answer it (or press Cmd+Q once more to quit anyway). The app should be gone within a second or two. Then open it again, play, and close the window with the red button: the app should quit too. In Activity Monitor, search "alengine": nothing should be left.
 3. Tell me if it still hangs, and what you saw on screen when it did.
 4. VST3: View > VST3 Plug-ins… > Scan again, wait for the count, then New track on an instrument you own; write a few notes, turn on the native engine and press Play. Try an effect too ("On <track>"). Its window does not open yet.
+
+## 30 November 2026, v0.379: settings step S14, Mixer and meters (task ST-S14)
+- Level meters now live once: the mixer's gear popover has one link row ("Level meters: speed, reading, colours…") to Settings > Mixer and meters (block flashes); the page has a "Mixer settings button" next to "Show the mixer" that opens the popover (the channel and master lists were already drawn by one function, `mxsHtml`). "More mixer settings…" now names the right page. Right-click a level meter: not done, lane A's fader-design menu (`.fwrap`, line ~17461) owns that click; S16 adds a link item there through a hook.
+- Edit script `tools/edits/taskST_S14.py`; S1 test line updated (popover has 0 meter selects). Lint clean, smoke clean. Next: S15.

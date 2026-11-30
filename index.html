@@ -7695,7 +7695,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.378',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.379',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -11153,9 +11153,9 @@ function mxsHtml(adv){const tg=(k,l,tip)=>`<label class="mxst" title="${esc(tip)
 ${rg('w','Strip width',64,170,2,'How wide each channel is. Make the mixer window narrow and the channels turn compact by themselves. Double-click to reset.')}${adv?rg('mw','Master strip width',110,240,2,'How wide the master channel is. Double-click to reset.')+rg('fh','Fader height',76,320,4,'How tall the faders are. All the way left is automatic: the faders use the room the window gives them. Double-click to reset.'):''}
 <h5>Each channel shows</h5><div class="mxsg">${tg('fx','Effect slots','The list of the instrument and effects on each channel')}${tg('snd','Sends','The send amounts to return channels')}${tg('view','Picture','The waveform, spectrum, meters or stereo picture above the fader')}${tg('pan','Pan','The pan control under the fader')}${tg('btn','Mute, solo, record','The buttons at the bottom of each channel')}${tg('sc','dB scale','The numbers beside the fader')}${tg('val','Volume number','The fader setting in dB under the fader')}${adv?tg('pkr','Highest peak','The loudest peak each channel has reached, under the fader. Click a number to reset it, Shift and click to reset all.')+tg('gband','Group colour band','A second colour band on channels that belong to a group, in the colour of the group'):''}</div>
 <h5>Master shows</h5><div class="mxsg">${tg('mLu','Loudness and peak','Short-term loudness in LUFS and the highest sample peak')}${tg('mTp','True peak','The highest true peak, which is what streaming services check')}${tg('mTgt','Loudness target','How far the mix is from the loudness target you chose')}${tg('mCorr','Stereo correlation','How alike left and right are: +1 is mono, 0 is very wide, below 0 can vanish in mono')}</div>
-${adv?'':`<h5>Level meters</h5><div class="mxsm">${Object.entries(MXSM).map(([k,[l,os]])=>`<label class="mxsr" title="The same setting as Settings, Layout, Level meters. It applies to every meter in AudioLab."><span>${l}</span><select data-mxm="${k}">${os.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label>`).join('')}</div>`}
+${adv?'':`<h5>Level meters</h5><button type="button" class="mxsmore" data-mxsmtr="1" title="Level meters are set once, in Settings, Mixer and meters: speed, reading, peak hold and colours for every meter in AudioLab">Level meters: speed, reading, colours…</button>`}
 <h5>Fader and meter design</h5><div class="fdg">${FDS.map((d,i)=>`<button type="button" class="fdt" data-fd="${i+1}" title="${esc(d.n)}: click to use this fader and meter design in the mixer">${fdPrev(i+1)}<span><b>${i+1}</b>${esc(d.n)}</span></button>`).join('')}</div>`+
-  (adv?`<p class="hint">These are the same settings as the settings button at the top right of the mixer. Change them in either place.</p>`:`<button type="button" class="mxsmore" data-mxsmore="1" title="Open Settings, Layout, where the mixer has more settings">More mixer settings…</button>`)}
+  (adv?`<p class="hint">These are the same settings as the settings button at the top right of the mixer. Change them in either place.</p>`:`<button type="button" class="mxsmore" data-mxsmore="1" title="Open Settings, Mixer and meters, where the mixer has more settings">More mixer settings…</button>`)}
 function mxsSync(){const o=mxsO(),m=mtrO();for(const el of document.querySelectorAll('[data-mxs]')){const k=el.dataset.mxs;if(el.type==='checkbox')el.checked=k==='compact'?!!UI.mxCompact:!!o[k];else{const v=k==='fh'?(o.fh||76):o[k];if(document.activeElement!==el||+el.value!==v)el.value=v;const out=el.parentElement.querySelector('output');if(out)out.textContent=k==='fh'&&!o.fh?'Auto':v+' px'}}
   for(const el of document.querySelectorAll('[data-mxm]'))el.value=String(m[el.dataset.mxm]);
   for(const el of document.querySelectorAll('[data-fd]'))el.classList.toggle('on',+el.dataset.fd===o.fd);
@@ -11185,6 +11185,7 @@ document.addEventListener('input',e=>{const el=e.target;if(!el||!el.dataset||!el
 document.addEventListener('dblclick',e=>{const el=e.target;if(el&&el.dataset&&el.dataset.mxs&&el.type==='range')mxsSet(el.dataset.mxs,MXSD[el.dataset.mxs])});
 document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;const f=t.closest('[data-fd]');if(f){mxsSet('fd',+f.dataset.fd);return}
   if(t.closest('#mxSetB')){mxsPop();return}if(t.closest('[data-mxsx]')){mxsPop();return}
+  if(t.closest('[data-mxsmtr]')){mxsPop();openSettings('mixer');setTimeout(()=>{try{ST5.go('mixer','#mtrSet')}catch(e){}},80);return}
   if(t.closest('[data-mxsmore]')){mxsPop();openSettings('mixer');setTimeout(()=>{const s=document.getElementById('mxsSet');if(s)s.scrollIntoView({block:'start'})},60);return}
   if(t.closest('#mxCmp')){setTimeout(()=>{mxsApply();mxsSync()},0);return}
   const pk=t.closest('.mxpkr');if(pk){if(e.shiftKey)for(const h of MXH.values())h.pkm=0;else{const h=MXH.get(pk.dataset.pk);if(h)h.pkm=0}return}
@@ -24594,7 +24595,7 @@ const ST5={done:false,cur:'general',tmr:0,
    ed.appendChild(ST5.card('st5Pr','Piano roll','<p class="hint">Snap, chords, ghost notes and the scale lock are in the piano roll’s own header, where you use them. AudioLab remembers them; the scale and root are kept in the project.</p>'))}
   /* Mixer and meters: the mixer and level meter blocks from Interface, with a way to the mixer itself */
   const mx=mk('mixer',ed);
-  {mx.appendChild(ST5.card('st5Mx','The mixer','<p class="hint">Cables, Mono, Dim and the loudness target are on the mixer itself. Compact channels come on by themselves when you make the mixer small.</p><div class="st5btns"><button type="button" id="st5ShowMix" title="Close Settings and show the mixer">Show the mixer</button></div>','st5w st5slim'));
+  {mx.appendChild(ST5.card('st5Mx','The mixer','<p class="hint">Cables, Mono, Dim and the loudness target are on the mixer itself. Compact channels come on by themselves when you make the mixer small.</p><div class="st5btns"><button type="button" id="st5ShowMix" title="Close Settings and show the mixer">Show the mixer</button><button type="button" id="st5MixGear" title="Close Settings and open the settings button of the mixer: the same channel and master options as the list below">Mixer settings button</button></div>','st5w st5slim'));
    const a=boxOf('#mxsSet'),b=boxOf('#mtrSet');if(a){a.classList.add('st5w');mx.appendChild(a)}if(b){b.classList.add('st5w');mx.appendChild(b)}}
   /* DAC and audio interface: the protection block (the safety limiter) joins the hardware page */
   {const d=S0('dac'),li=boxOf(SETT.ctl&&SETT.ctl('limiter'));const ifd=document.getElementById('ifd');if(ifd)ifd.classList.add('st5w');if(d&&li){const h=li.querySelector('h4');if(h&&h.textContent.trim()==='Safety and monitoring')h.textContent='Protection';d.appendChild(li)}}
@@ -24628,6 +24629,7 @@ const ST5={done:false,cur:'general',tmr:0,
   nav.onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;ST5.show(b.dataset.tab)};
   document.getElementById('set').addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('[data-tab5]');if(r){ST5.go(r.dataset.tab5);return}
    if(e.target.closest&&e.target.closest('#st5ShowMix')){ST5.close();try{if(!document.getElementById('mixWin')||document.getElementById('mixWin').hidden)openMixer()}catch(err){}return}
+   if(e.target.closest&&e.target.closest('#st5MixGear')){ST5.close();try{openMixer()}catch(err){}setTimeout(()=>{try{const p=document.getElementById('mxsPop');if(!p||p.hidden)mxsPop()}catch(err){}},350);return}
    if(e.target.closest&&e.target.closest('#st5Mset')){const m=document.getElementById('mpat');if(m)m.click();return}
    if(e.target.closest&&e.target.closest('#st5CtlB')){ST5.close();setTimeout(()=>{try{ctlPage()}catch(err){}},60);return}
    if(e.target.closest&&e.target.closest('#st5CapB')){ST5.close();setTimeout(()=>{try{if(typeof CAPP==='undefined'||!CAPP)capOpen()}catch(err){}},60)}});
