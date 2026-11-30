@@ -14,9 +14,10 @@ Plan: docs/view-build.md (status table at the top). Research: docs/research-ux-s
 - Gate: task GV released on main (v0.374 to v0.377): passed.
 - H8.1 v0.387: lanes scale with track height (`uvLaneH` in `layoutRows`; `lfAutoLine`, `lfAutoDot` grow past 240 px).
 - H8.2 v0.388: snap to the drawn grid (`uvGridStep`, `uvSnapB`, `uvHeld` 3 px, `uvSnapD` for groups), free key Cmd/Ctrl. KEYS table `UV_AKEYS` (one place for every automation key; Shift = copy). Hooks `UV_HOOKS.akeys()`, `UV_HOOKS.snapB`.
-- Next run: H8.3 (Ctrl box-select = range select `SELR`, right-drag with Ctrl/Alt, `RS.alt`: take S.pauto points and clip envelopes along on cut/copy/move; plain right-drag box on a lane picks several points to copy/paste) and H8.4 (drawing near the playhead: the `onPh` check in arr pointerdown runs before the clip-envelope lane check `laneAt`; the parameter lanes' capture handler `paHit` already wins).
-- Then H8.5 (smooth at high rate: measure with gvMeasure plus an automation-drawing part; coalesced points like UV-3b), log 'automation editing complete', mark H8 done in heavy-list.md; then H16.1 to H16.3 on the same `PSEL` selection (no second system).
-- Automation code: parameter lanes `paHit`, `PD`, `PSEL` (~line 6560); clip lanes `ad.k==='lpt'`/`'lcv'` and clip envelope `envpt` in arr pointer handlers (~8300); box select `RS` (~8297), range `SELR`, `rangeLift`.
+- H8.5 v0.406: drawing lag: a move marks its lane (`uvATouch`, `uvATake`, `uvALanes` in `uvPrep`), value preview `uvAPrev`/`uvAEnd` (only its controls, changed() on release); repainted boxes clear first with a see-through TH.bg. Settings > Developer "Measure automation drawing" (`uvAMeasure`). Hooks `UV_HOOKS.laneTouch`, `UV_HOOKS.measureAuto`. Bench tools/design-lab/uv/uv_h8e_bench.py (cloud: 73.8 -> 23.0 ms frame, 12.7 -> 38.8 points/s).
+- H8.4 v0.407: near the playhead automation wins (`uvOnAuto` in the arr pointerdown `onPh` and the hover `onph`).
+- Next run: H8.3 (Ctrl box-select = range select `SELR`, right-drag with Ctrl/Alt, `RS.alt`: take S.pauto points and clip envelopes along on cut/copy/move; plain right-drag box on a lane picks several points to copy/paste); then log 'automation editing complete', mark H8 done in heavy-list.md; then H16.1 to H16.3 on the same `PSEL` selection (no second system).
+- Automation code: parameter lanes `paHit`, `PD`, `PSEL` (~line 6560); clip lanes `ad.k==='lpt'`/`'lcv'` and clip envelope `envpt` in arr pointer handlers (~8340); box select `RS` (~8315), range `SELR`, `rangeLift`. New moves must call `uvATouch(k,t)` instead of a bare dirty=true.
 - Do not touch drawClipC (lane A builds H9, H10, H17 to H19 there). Each part its own version; Test: list in backlog-log under 'task UV H8'.
 
 ## Rules for this lane
