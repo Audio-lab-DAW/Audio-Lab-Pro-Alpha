@@ -19,18 +19,14 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
   failing check); native releases are pre-releases never "Latest", titled "<name> <ver> (build N)", old drafts/Latest tidied.
   v0.404 live notes (alengine 0.13 'live', shell al:native-live fire and forget, page wraps voiceOn/ccLive; nb_live_check
   17/17). v0.405 Settings on top (NBZ lowers floating panels, editor behind/front hides plug-in windows).
-
 - Run 12: no native-app-15/16 after v0.405 (all checks pass here: Mac job now ::error:: per check). v0.409 meters
   (alengine 0.14 'meters' ev; page analysers answer with engine data: NBM, nbMUse; nb_meters_check 19/19). Build requested.
-
 - Run 13: build #21's red line = engine race (stale published frame after an export; alengine 0.15 waits for the seek).
   v0.413 VST3 in both browsers (keys 'nbv<hash>', nbVbSync/nbVbFix in changed(), chooseIB wrapper), VST3 device panel
   (instDevHtml/fxDevHtml wrappers, inst.byp in the engine). v0.414 state read-back only on change, slow-block log
   (status slow[], report), engine OUT name in ltpOutDev and ST5 strip. Build requested.
-
 ## Next (one or two per run; the user's VST3 test list, 30 Nov)
 0. Check a native-app-N >= 15 came out (git ls-remote --tags origin 'native-app-*'); none: log what to click.
-2. Items 4-6 done (v0.413/0.414); read the user's slow-block lines when he sends them.
 4. Recording (item 7, picks R1 R2 R3 R4 R6 R7 R8): match lane J's 'task LT H22' (live clip at once + growing peaks,
    takes on disk = R1 already, take lanes per loop pass, monitoring Auto/In/Off, pre-roll/count-in, past song end,
    dropouts via LT_HOOKS.recErr). Page hides t._mic for engine takes: J's live clip does not appear yet.
@@ -41,5 +37,4 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
 - Engine: engine/engine_main.cpp (renderProject, loadProject), mix/scene_load.h, mix/bus_graph.h, core/device.h.
 - Host: host/plugin_api.h (PluginInstance), host/vst3_format.cpp, host/scan.cpp. SDK tag v3.8.1_build_84.
 - Push: origin https://github.com/Audio-lab-DAW/audio-lab-beta (the new name's push is refused in these runs).
-- Lint needs: npm install --prefix tools/release-gate/.deps acorn@8.14.0. Smoke: electron@45 in a scratch folder,
-  ELECTRON=... gate.py --rev $(git rev-parse HEAD) --quick --only a,c --scen none,keyboard.
+- Lint: npm i --prefix tools/release-gate/.deps acorn@8.14.0. Smoke: unzip ~/.cache/electron zip, ELECTRON=... gate.py --rev $(git rev-parse HEAD) --quick --only a,c --scen none,keyboard.
