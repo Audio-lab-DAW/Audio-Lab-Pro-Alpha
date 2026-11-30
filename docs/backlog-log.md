@@ -7985,3 +7985,17 @@ Test:
 6. VST3: View > VST3 Plug-ins… > Scan again, then New track on an instrument you own, write a few notes, press Play: it plays through the native engine. Select the track, View > Open the Plug-in's Window, turn a knob in it while playing: you hear it at once.
 7. Quit with Cmd+Q while it plays: the app should be gone within a second or two.
 8. Tell me what worked, what did not (and the message), and whether VST3 plug-ins load and play (that confirmation lets the name drop "Test").
+
+## 30 November 2026, v0.391: task NB: automation in the native engine
+- Before: the engine had no automation. The page moved each automated knob itself every 33 ms (paApply) and sent it as a 'params' command: 0 to 33 ms late plus the trip to the engine (2.8 to 24 ms), heard in 33 ms steps.
+- Now (alengine 0.10, command `auto`): the page sends the project's parameter lanes once when they change (volume, pan, the master, effects' knobs, instruments' knobs; each lane's points and the knob's own scale sampled at 65 points). The engine reads them at every quantum (128 frames, 2.7 ms) from its own play position; volume, pan and the master glide along the line inside the quantum, effects and instruments take the quantum's middle. A reloaded project keeps the lanes; a knob the page sends onto an automated value is put back at the next quantum. Not in the engine yet: VST3 parameters, macros, the Drum kit's pads, clip envelopes (the page keeps moving those as before), tempo changes.
+- Measured in the cloud, not on the Mac (`nb_auto_check.py` 14/14): a volume step is heard 19 frames (0.4 ms) after its beat (at most half a quantum, 1.3 ms); a ramp follows the line exactly (worst 0.0000); no click (largest gain step 0.0055 a frame for a 1 -> 0.3 jump). Through the real Electron page (Fractals): lanes drawn in the page are in the engine 94 to 281 ms later, no reload; removing them clears them. nb_params_check 13/13, engine_project_test 13/13, lint clean, start-up smoke (none, keyboard) clean. nb_electron_check 20/21: the track-volume knob case took 143 to 159 ms against its 120 ms limit on this loaded 2-core cloud machine (the same page passed it once at 75 ms; effect and instrument knobs 52 to 88 ms).
+- No new native app this run: the scheduled run has no GitHub API access to this repository (workflow_dispatch refused) and a pushed tag was refused too. native-app.yml can now also be started by a pushed tag `native-build-*`. To get the build: GitHub > Actions > "Native Mac app (test build)" > Run workflow, or give the NB task access to the repository again.
+
+### Test on your Mac (task NB: automation in the engine, AudioLab Pro Native Test 0.391, once its build is out)
+1. Download the newest pre-release "AudioLab Pro Native Test 0.391" from github.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha/releases, unzip, drag it to Applications, open with right-click > Open > Open.
+2. View > Play Through the Native Engine.
+3. Open a song with Acid or an Analog pad. Open a track's automation lanes (the button with the little line and dots), add a Volume lane and draw a few points: loud, quiet, loud. Press Play: the volume follows the line smoothly, with no steps or clicks.
+4. Record automation on an effect knob (the track's automation write button, move the Filter's frequency while playing), then play it back: the filter sweeps exactly as you moved it.
+5. Draw a sudden jump (two points close together): you hear it right on the beat, with no click.
+6. Tell me what worked and what did not.
