@@ -20,17 +20,17 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
   v0.404 live notes (alengine 0.13 'live', shell al:native-live fire and forget, page wraps voiceOn/ccLive; nb_live_check
   17/17). v0.405 Settings on top (NBZ lowers floating panels, editor behind/front hides plug-in windows).
 
+- Run 12: no native-app-15/16 after v0.405 (all checks pass here: Mac job now ::error:: per check). v0.409 meters
+  (alengine 0.14 'meters' ev; page analysers answer with engine data: NBM, nbMUse; nb_meters_check 19/19). Build requested.
+
 ## Next (one or two per run; the user's VST3 test list, 30 Nov)
-0. Check a native-app-N newer than 11 came out (git ls-remote --tags origin 'native-app-*'); none: log what to click.
-1. Meters from the engine (item 2): per track/bus/master peak+RMS+hold, master true peak + LUFS M/S, correlation,
-   balance, width, M/S points, spectrum (FFT off the audio thread); ~60 msgs/s; page feeds the same drawing (source switch).
+0. Check a native-app-N >= 15 came out (git ls-remote --tags origin 'native-app-*'); none: log what to click.
 2. VST3 in the instrument and effects browsers (item 4), then the device panel (item 5: name, maker, Open window, bypass,
    gain; never synth0's knobs).
 3. Performance (item 6): find the 30 ms block (window open? reload? plugstate every 5 s?); OUT name in report and Settings bar.
 4. Recording (item 7) after lane J's picks ('task LT H22'): one take until Stop, live peaks, write while recording.
 5. Then monitoring, loop recording, H20 glides per native instrument; native instruments take bend/mod (live notes).
-- Bridge gaps: tempo map, VST3 parameter lanes, clip fades/envelopes, pre-fader sends.
-- 'native app complete' only when all of the above is done; never drop "Test" from the name on my own.
+- Bridge gaps: tempo map, VST3 param lanes, clip fades, pre-fader sends. 'native app complete' only when all is done; keep "Test".
 
 ## Anchors
 - Engine: engine/engine_main.cpp (renderProject, loadProject), mix/scene_load.h, mix/bus_graph.h, core/device.h.

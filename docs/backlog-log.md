@@ -8164,3 +8164,20 @@ Test on your Mac:
 3. Press Stop: one clip on bars 1 to 5, playing your last full pass, in time with the song. The message says how many passes are in the take, and if the engine wanted to restart, that it waited.
 4. Turn the loop off, record 8 bars from bar 1: one clip as long as the recording, starting on bar 1.
 5. If anything still stops, tell me the message shown at Stop.
+
+## 30 November 2026, run 12: task NB: native build check, Mac errors readable, meters from the engine (v0.409)
+- Build: no native-app-15 or 16 appeared in the 1.5 h after the v0.405 request (a run's number names its tag: the next good build is native-app-15 or higher, never 12 to 14, which were the failed runs). Everything the build runs passes here on the current main: the Linux job (export 19/19, record 32/32, params 13/13, auto 14/14, live 17/17, the packaged app's self-check and nb_electron_check 25/25) and the Mac job's checks on a VST3 build (song, fx, vst3_engine_check 22/22). So if it failed, it was on the Mac runner; that job now prints a red ::error:: line per failing check too (song, fx, engine project, VST3, the packaged app's self-check). Build requested again (twice: the workflow change, then v0.409).
+- **What to click if no new pre-release shows within about an hour:** GitHub > Actions > "Native Mac app (test build)" > Run workflow (branch main, Publish ticked). If it fails, the red lines on the run's summary page name the check: paste them to me.
+- **How to find the newest build:** github.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha/releases: the top entry, marked Pre-release, "AudioLab Pro Native Test <version> (build N)"; the highest N is the newest.
+- v0.409, item 2 of the VST3 test: meters from the native engine (alengine 0.14). The engine measures every track (after fader and pan), bus and the master (peak, RMS, correlation; master true peak, LUFS momentary and short-term, its samples) and sends one small line about 60 times a second. The page's analysers then answer with the engine's data, so the track and master meters, peak/RMS/crest, LUFS, true peak, the mixer's stereo fields, phase and balance, Spectrum and Stereo field views all draw with their own code. Engine off: unchanged. Cost: the audio thread hands over sums in under 1 µs a block; the meter thread about 120 µs a line (Linux); render time with lines on vs off within noise. Not yet: displays inside devices and one track's own spectrum. nb_meters_check 19/19, nb_electron_check 26/26 (a track's analysers read exactly its engine peak; the master's read the engine's samples and spectrum), lint clean, start-up smoke clean.
+
+### Test on your Mac (task NB: the next native test build, everything since native-app-11; replaces the earlier lists)
+1. Releases page: download the top pre-release "AudioLab Pro Native Test <version> (build N)" (0.409 or later), unzip, drag to Applications, right-click > Open > Open.
+2. View > Play Through the Native Engine. Open a song with built-in instruments and Phase Plant: it plays; turn a knob while it plays: the sound follows at once; draw a volume automation line: it follows.
+3. Live notes: arm the Phase Plant track. Play the QWERTY keyboard: Phase Plant sounds. Then a MIDI keyboard with the pitch and mod wheels. Then start the song and play along. Tell me if a key feels late and which output you use (Bluetooth adds about 200 ms).
+4. Meters: while the song plays, the track meters, the master meter, LUFS in the transport, the mixer's stereo fields and the Spectrum and Stereo field views all move. A track whose instrument is not native yet stays empty (it is silent in the engine too).
+5. Settings on top: open a VST3 window and the floating mixer, then open Settings: both are behind or hidden; close Settings: they are back.
+6. File > Export, WAV: "Rendered by the native engine"; the file starts on the first beat and sounds like playback. Start one and Cancel: nothing is saved, Play works after.
+7. Audio track, arm, Record a few bars (loop off), Stop: one clip appears and plays in time. Once with the loop on: tell me if it stops by itself.
+8. Tell me what worked and what did not (and any message).
+
