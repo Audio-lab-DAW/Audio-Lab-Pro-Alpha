@@ -15,18 +15,22 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
 - 30 Nov run 10 (v0.400): recording: alengine 0.12 'input' + 'record' (common InputStream; null input = loop-back with a real
   round trip), shell al:native-record, page wraps recStart/recStop. nb_record_check 32/32, nb_electron_check 24/24.
   native-app.yml also runs on a push to main changing native/app-build-request.txt (write one line there to build).
+- 30 Nov run 11: build fixed (relative out dir doubled clip paths: checks use abspath, engine sceneRel rule; ::error:: per
+  failing check); native releases are pre-releases never "Latest", titled "<name> <ver> (build N)", old drafts/Latest tidied.
+  v0.404 live notes (alengine 0.13 'live', shell al:native-live fire and forget, page wraps voiceOn/ccLive; nb_live_check
+  17/17). v0.405 Settings on top (NBZ lowers floating panels, editor behind/front hides plug-in windows).
 
-## Next (one or two per run)
-0. Check that native-app-12/13 came out (git ls-remote --tags origin 'native-app-*'); none: the Mac build failed (Core Audio input code
-   only builds there) or the path trigger did not start: look for the cause, push a fix, bump native/app-build-request.txt.
-   When a build of v0.400 is out: log 'native app complete' (everything asked is in) and stop.
-1. If the user reported on native-app-N (newest: native-app-11, v0.390) (docs/native-mac-picks.md, backlog-log): fix that first; re-run native-app.yml.
-2. Check H20 glides per native instrument (Acid, Psy Bass, Analog: knobs on sounding voices, 4-10 ms smoothing); clip envelopes.
-3. Export: done (v0.394). Later: stems through the engine (one scene per track), tempo map.
-4. Recording: done (v0.400). Later: input monitoring through the engine, loop recording (takes per pass).
-- Bridge gaps: tempo map, VST3 parameter lanes, clip fades/envelopes, pre-fader sends, live keys muted during playback.
-
-- Performance report (task LT H14, v0.372): fill `NB_HOOKS.report = () => ['line', ...]` (string or object also ok) in your block with the engine's own numbers (load, xruns, block time, buffer, device); the report prints it under Memory, processes, repairs.
+## Next (one or two per run; the user's VST3 test list, 30 Nov)
+0. Check a native-app-N newer than 11 came out (git ls-remote --tags origin 'native-app-*'); none: log what to click.
+1. Meters from the engine (item 2): per track/bus/master peak+RMS+hold, master true peak + LUFS M/S, correlation,
+   balance, width, M/S points, spectrum (FFT off the audio thread); ~60 msgs/s; page feeds the same drawing (source switch).
+2. VST3 in the instrument and effects browsers (item 4), then the device panel (item 5: name, maker, Open window, bypass,
+   gain; never synth0's knobs).
+3. Performance (item 6): find the 30 ms block (window open? reload? plugstate every 5 s?); OUT name in report and Settings bar.
+4. Recording (item 7) after lane J's picks ('task LT H22'): one take until Stop, live peaks, write while recording.
+5. Then monitoring, loop recording, H20 glides per native instrument; native instruments take bend/mod (live notes).
+- Bridge gaps: tempo map, VST3 parameter lanes, clip fades/envelopes, pre-fader sends.
+- 'native app complete' only when all of the above is done; never drop "Test" from the name on my own.
 
 ## Anchors
 - Engine: engine/engine_main.cpp (renderProject, loadProject), mix/scene_load.h, mix/bus_graph.h, core/device.h.
