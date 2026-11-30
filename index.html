@@ -3823,18 +3823,39 @@ html body #ptabs{height:27px!important}html body #ptabs .ptab{height:23px!import
 #ctxm.ovnLogM .mh{display:flex;align-items:center;justify-content:space-between;gap:8px}#ctxm.ovnLogM .lfClr{width:20px;height:20px;min-height:20px;padding:0;margin:0;display:grid;place-items:center;border:0;background:none;border-radius:4px;color:inherit;opacity:.7;cursor:pointer}#ctxm.ovnLogM .lfClr:hover{opacity:1;background:rgba(255,255,255,.1)}#ctxm.ovnLogM .lfClr svg{width:13px;height:13px}
 #ctxm.ovnLogM .lfSeen{opacity:.5}#ctxm.ovnLogM .lfSeen:hover{opacity:.8}
 #mixWin .lfThr{position:absolute;inset:0;pointer-events:none;z-index:50;overflow:hidden}#mixWin .lfThr i{position:absolute;display:block}#mixWin .lfThr i.v{top:0;bottom:0;width:0;border-left:1px dashed rgba(255,224,138,.85)}#mixWin .lfThr i.h{left:0;right:0;height:0;border-top:1px dashed rgba(255,224,138,.85)}#mixWin .lfThr b{position:absolute;font:var(--fw6) var(--fs1) var(--ffu);color:#ffe08a;background:rgba(0,0,0,.6);padding:2px 6px;border-radius:4px;white-space:nowrap}
-html body #mixWin .mx.sel{background:linear-gradient(#0e1016,#0b0d12)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-left-color:transparent!important;border-right-color:transparent!important;border-bottom-color:transparent!important;border-top-color:var(--c)!important;box-shadow:none!important;position:relative}html body #mixWin .mx.sel::after{content:'';position:absolute;left:-1px;right:-1px;top:0;bottom:-1px;pointer-events:none;z-index:2;border-radius:inherit;box-shadow:0 0 0 .5px rgba(110,182,255,.9),0 0 4px rgba(90,170,255,.22);clip-path:inset(0 -10px -10px -10px)}
+html body #mixWin .mx.sel{background:linear-gradient(#0e1016,#0b0d12)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-left-color:transparent!important;border-right-color:transparent!important;border-bottom-color:transparent!important;border-top-color:var(--c)!important;box-shadow:none!important;position:relative}html body #mixWin .mx.sel::after{content:'';position:absolute;left:-1px;right:-1px;top:0;bottom:-1px;pointer-events:none;z-index:2;border-radius:inherit;box-shadow:0 0 0 1px rgba(var(--lfsel3),.9),0 0 4px rgba(var(--lfsel3),.22);clip-path:inset(0 -10px -10px -10px)}
 html body #mixWin .mxi .slot.inst{height:25px!important;min-height:25px!important;background:color-mix(in srgb,var(--c) 55%,#05060a)!important;color:#fff!important;font-weight:var(--fw6)}
 html body #mixWin .mxf .fsc span{font-size:7.5px!important;color:#6f727d!important;letter-spacing:-.1px}html body #mixWin .mxf .fsc span.lfTk::after{width:2px!important;opacity:.7}
 html body #mixWin .w9rb{min-width:0}html body #mixWin .w9rb svg{flex:none}html body #mixWin .w9rb span{display:none}html body #mixWin .w9rb em{flex:none;padding-left:4px}
-html body #mixWin .mx.sel::before{content:'';position:absolute;left:-1px;right:-1px;top:0;bottom:-1px;pointer-events:none;z-index:1;box-shadow:0 0 6px 1px rgba(110,182,255,.55),0 0 16px 2px rgba(76,160,255,.28);-webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.55) 0%,#000 35%,#000 50%,rgba(0,0,0,.25) 85%,transparent 100%);mask-image:linear-gradient(to bottom,rgba(0,0,0,.55) 0%,#000 35%,#000 50%,rgba(0,0,0,.25) 85%,transparent 100%);clip-path:inset(0 -24px 0 -24px)}
-html body #mixWin .mx.sel+.mx{background-image:linear-gradient(to right,rgba(90,170,255,.13),rgba(90,170,255,.04) 30%,transparent 65%)!important}html body #mixWin .mx.lfPrev{background-image:linear-gradient(to left,rgba(90,170,255,.13),rgba(90,170,255,.04) 30%,transparent 65%)!important}
-html body #mixWin .mx.sel+.mx,html body #mixWin .mx.lfPrev{position:relative}html body #mixWin .mx.sel+.mx::after,html body #mixWin .mx.lfPrev::after{content:'';position:absolute;top:6%;bottom:6%;width:1px;pointer-events:none;z-index:2;background:linear-gradient(to bottom,transparent,rgba(120,190,255,.25) 25%,rgba(150,205,255,.85) 50%,rgba(120,190,255,.25) 75%,transparent);-webkit-mask-image:linear-gradient(to right,#000,#000);transform-origin:center}html body #mixWin .mx.sel+.mx::after{left:0}html body #mixWin .mx.lfPrev::after{right:0}
+html body #mixWin .mx.sel::before{content:'';position:absolute;left:-1px;right:-1px;top:0;bottom:-1px;pointer-events:none;z-index:1;box-shadow:0 0 6px 1px rgba(var(--lfsel3),.55),0 0 16px 2px rgba(var(--lfsel3),.28);-webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.55) 0%,#000 35%,#000 50%,rgba(0,0,0,.25) 85%,transparent 100%);mask-image:linear-gradient(to bottom,rgba(0,0,0,.55) 0%,#000 35%,#000 50%,rgba(0,0,0,.25) 85%,transparent 100%);clip-path:inset(0 -24px 0 -24px)}
+html body #mixWin .mx.sel+.mx{background-image:linear-gradient(to right,rgba(var(--lfsel3),.07),rgba(var(--lfsel3),.02) 30%,transparent 65%)!important}html body #mixWin .mx.lfPrev{background-image:linear-gradient(to left,rgba(var(--lfsel3),.07),rgba(var(--lfsel3),.02) 30%,transparent 65%)!important}
+html body #mixWin .mx.sel+.mx,html body #mixWin .mx.lfPrev{position:relative}html body #mixWin .mx.sel+.mx::after,html body #mixWin .mx.lfPrev::after{content:'';position:absolute;top:6%;bottom:6%;width:1px;pointer-events:none;z-index:2;background:linear-gradient(to bottom,transparent,rgba(var(--lfsel3),.25) 25%,rgba(var(--lfsel3),.5) 50%,rgba(var(--lfsel3),.25) 75%,transparent);-webkit-mask-image:linear-gradient(to right,#000,#000);transform-origin:center}html body #mixWin .mx.sel+.mx::after{left:0}html body #mixWin .mx.lfPrev::after{right:0}
 html body #mixWin svg.cabs .carr{display:none!important}html body #mixWin svg.cabs .clab{font-size:7.5px!important;stroke-width:2.4px}html body #mixWin .cablg em{display:none}#mixWin svg.cabs .cdir{fill:none;stroke-width:1px;stroke-dasharray:1.5 11;opacity:.55;stroke-linecap:round;pointer-events:none;animation:lfCdir 2.4s linear infinite}#mixWin svg.cabs.cstill .cdir{animation:none}#mixWin svg.cabs.hov .cdir{opacity:.1}@keyframes lfCdir{to{stroke-dashoffset:-12.5}}
 html body #tr .lcd.mdtk::after{opacity:.63;background:linear-gradient(90deg,rgba(255,255,255,.34) 0 1px,transparent 1px) var(--lfx,0px) 0/40px 3px repeat-x,linear-gradient(90deg,rgba(255,255,255,.18) 0 1px,transparent 1px) var(--lfx,0px) 100%/10px 1.5px repeat-x!important}
 html body #ctxm.ovnLogM>button[data-i]{display:block;margin:3px 4px;padding:6px 8px!important;border-radius:6px;background:rgba(255,255,255,.045)!important;border:1px solid rgba(255,255,255,.07)!important;height:auto!important;min-height:0!important;white-space:normal}html body #ctxm.ovnLogM>button[data-i] .mlab{display:block;white-space:normal;line-height:1.35}html body #ctxm.ovnLogM>button[data-i] .msub{display:block!important;margin-top:2px;opacity:.6;font-size:var(--fs1)}html body #ctxm.ovnLogM>button[data-i]>i{display:none}#ctxm.ovnLogM{max-width:320px}
 html body #hdrin .hdr .autb .lnb{width:40px!important;min-width:40px!important;max-width:40px!important;justify-content:center!important;padding:0 2px!important}html body #hdrin .hdr .lnb b{display:inline!important}html body #hdrin .hdr .autb .aar{right:60px!important}
 html body #ctxm.ovnLogM{background:rgba(var(--gtr),var(--ga))!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)!important}
+/* live fix: a selected track looks like a selected mixer channel (thin blue edge, soft glow) and the tracks above and below catch a little of its light (simple for now; the full light study goes on the heavy list) */
+html body #mixWin .mxp .kn svg{width:36px!important;height:36px!important}html body #mixWin.mxpn .mxp .kn svg{width:30px!important;height:30px!important}html body #mixWin .mxp.pbok output{color:#3ecf8e!important}
+/* live fix (above): pan is a half dial by default, the full dial is larger, the C turns green when the sound sits in the centre */
+html body #hdrcol .cap{background:#0f1116!important;border-bottom:1px solid rgba(255,255,255,.06)}
+/* live fix (above): the ruler and the section titles no longer run under the Tracks heading, Controls and Compact */
+html body #hdrin#hdrin .hdr.hdr .zm{display:flex!important;flex-direction:column!important;justify-content:center;gap:2px;min-width:0;flex:1 1 auto;padding:1px 4px 1px 0;justify-content:flex-start!important;overflow:visible!important}html body #hdrin#hdrin:not(.small) .hdr.hdr .zw>.lfps,html body #hdrin#hdrin.small .hdr.hdr .zw>.hpd,html body #hdrin#hdrin.small .hdr.hdr .zw>.kn,html body #hdrin#hdrin.small .hdr.hdr .zw>button{display:none!important}html body #hdrin#hdrin.small .hdr.hdr .zw>.lfps{flex:0 0 54px!important;width:54px!important;height:10px!important;min-height:10px!important;align-self:center}html body #hdrin#hdrin.small .hdr.hdr .zw>.lfps output,html body #hdrin#hdrin.small .hdr.hdr .zw>.lfps span{display:none!important}
+html body #hdrin#hdrin .hdr.hdr .zr1{display:flex!important;align-items:center;gap:4px;min-width:0;height:20px!important}html body #hdrin#hdrin .hdr.hdr .zr1 .nm{flex:1 1 auto;min-width:0;width:auto!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:auto!important;text-align:left!important;margin:0!important}
+html body #hdrin#hdrin .hdr.hdr .zr1 button[data-a]{flex:none;width:26px!important;height:20px!important;min-height:20px!important;padding:0!important}
+html body #hdrin#hdrin .hdr.hdr .zw{display:flex!important;flex-wrap:wrap!important;align-items:center;gap:2px 4px;height:auto!important;max-height:none!important;overflow:visible!important;min-width:0}html body #hdrin#hdrin .hdr.hdr .zw>.hb:not(.pan){flex:1 1 calc(100% - 58px)!important;min-width:60px;width:auto!important;max-width:none!important}
+html body #hdrin#hdrin .hdr.hdr .zw>.hpd,html body #hdrin#hdrin .hdr.hdr .zw>.kn{flex:none;width:50px!important}html body #hdrin#hdrin .hdr.hdr .zw>button{flex:1 1 16px;max-width:28px;min-width:0!important;position:static!important;transform:none!important;width:auto!important;height:18px!important;min-height:18px!important}html body #hdrin#hdrin .hdr.hdr .zw>button.lnb{flex:1 1 22px;max-width:38px;width:auto!important}
+/* live fix (above): track header rows: name with M and S, then volume and pan, then the record, edit, read, write and lanes buttons */
+html body #hdrin .lfpw{flex:none;display:flex;position:relative}html body #hdrin .lfpw .hpd{position:relative}html body #hdrin .lfpw .w9pf{position:absolute;left:0;top:0;pointer-events:none;z-index:0}html body #hdrin .lfpw svg{position:relative;z-index:1;overflow:visible}html body #hdrin .lfpw svg .pbm{fill:#f5c84c;stroke:#07080b;stroke-width:.8}html body #hdrin .lfpw svg .pbz{stroke:rgba(255,255,255,.55);stroke-width:1.3;stroke-linecap:round}html body #hdrin .lfpw.pbok svg .pbm,html body #hdrin .lfpw.pbok svg .pbz{fill:#3ecf8e;stroke:#3ecf8e}html body #hdrin .lfpw.pbs svg .pbm{fill:#6d7383}html body #hdrin#hdrin.small .hdr.hdr .zw>.lfpw{display:none!important}
+/* live fix (above): the track pan dial shows the live stereo field and where the sound sits, as in the mixer */
+html body #set .sheet{width:min(760px,96vw)!important;min-width:0!important;max-width:none!important}html body #setBody>section.st5g:not([hidden]){grid-template-columns:minmax(0,1fr)!important}
+/* live fix (above): Settings keeps one fixed, readable width and one column; only its height changes */
+html body.lfbounce .dvgCv{visibility:hidden}html body.lfbounce.dvg #fxin#fxin:not(.pinb) .dev.dvf>.devb>.dvrail{background:rgba(30,32,40,.92)}html body.lfbounce.dvg #fxin#fxin:not(.pinb) .dev.dvf.dvpic>.devb>.dvface{background:rgba(28,30,38,.94)}
+/* live fix (above): while the device strip bounces at an end, the glass layer (which cannot bounce) steps aside and each panel's own background, part of its device, takes its place */
+:root{--lfsel3:245,200,76}#lfSelCard [data-lfs].on{outline:1.5px solid rgb(var(--lfsel3));outline-offset:1px}
+html body #hdrin .hdr{background:transparent!important;backdrop-filter:blur(12px) saturate(1.5);-webkit-backdrop-filter:blur(12px) saturate(1.5)}html body #hdrin .hdr.sel{background:rgba(21,23,29,.5)!important;backdrop-filter:blur(16px) saturate(1.7) contrast(1.05);-webkit-backdrop-filter:blur(16px) saturate(1.7) contrast(1.05);box-shadow:inset 0 0 0 1px rgba(var(--lfsel3),.95),inset 0 1px 0 rgba(255,255,255,.08)!important;border-radius:8px!important;position:relative;z-index:1}
+html body #hdrin .hdr.sel+.hdr{background-image:linear-gradient(to bottom,rgba(90,170,255,.13),rgba(90,170,255,.04) 30%,transparent 65%)!important}
+html body #hdrin .hdr:has(+.hdr.sel){background-image:linear-gradient(to top,rgba(90,170,255,.13),rgba(90,170,255,.04) 30%,transparent 65%)!important}
 #hdrin .hdr .lnb .lfChev{display:block!important;width:8px!important;height:8px!important;flex:none;transition:transform .12s;transform:rotate(-90deg)}#hdrin .hdr .lnb.on .lfChev{transform:none}
 #hdrin .hdr .r3 .autb{display:flex;gap:2px;flex:0 0 auto;margin-left:3px}#hdrin .hdr .r3 .autb button{width:20px!important;height:18px!important;min-height:18px!important;padding:0!important;display:grid;place-items:center}#hdrin .hdr .r3 .autb .lnb i{display:none}#hdrin .hdr .r3 .autb svg{width:11px;height:11px}
 /* mute / solo glow (the buttons now live in the second row, outside .ms) */
@@ -5808,6 +5829,9 @@ function lfFoldApply(o){lfFoldPaint();dirty=true;try{drawChain()}catch(e){}try{d
 function lfKnFit(){const G=new Map();for(const k of fxin.querySelectorAll('.dev .dfs .kn')){const sp=k.querySelector(':scope>span');if(!sp||!k.offsetWidth)continue;const g=k.parentElement;G.set(g,Math.max(G.get(g)||0,sp.scrollWidth))}
   for(const[g,need] of G){const w=Math.ceil(need)+7,now=parseFloat(g.style.getPropertyValue('--dukw'))||54;if(w>now&&getComputedStyle(g).display==='grid'&&/var\(--dukw/.test(g.style.gridTemplateColumns)){g.style.setProperty('--dukw',w+'px');
       const S=g.closest('.dfs');if(S){const over=g.scrollWidth-g.clientWidth;if(S.scrollWidth>S.clientWidth+1||over>1)S.style.minWidth=(S.offsetWidth+Math.max(over,S.scrollWidth-S.clientWidth))+'px';const B=S.parentElement;if(B&&B.style.minWidth)B.style.minWidth=''}dirty=true}}}
+/* live fix: the glass panel behind a device's controls follows them whenever the layout changes (it was measured once, before the layout had settled, and sat offset and too narrow) */
+{let q=0;const all=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;let moved=false;for(const D of fxin.querySelectorAll(':scope>.dev.dvf')){const R=D.querySelector(':scope>.devb>.dvrail');if(!R)continue;const k=R._k;try{dvRail(D)}catch(e){}if(R._k!==k)moved=true}if(moved)try{dvgDirty()}catch(e){}})};
+ setTimeout(()=>{try{const ro=new ResizeObserver(all),watch=()=>{ro.disconnect();for(const e of fxin.querySelectorAll(':scope>.dev>.devb,:scope>.dev>.devb>:is(.dfs,.eqside,.dug)'))ro.observe(e);all()};new MutationObserver(watch).observe(fxin,{childList:true,subtree:true});fxin.addEventListener('transitionend',all,true);watch()}catch(e){console.error('AudioLab rail follow',e)}},0)}
 /* the buttons come once the devices have their finished layout, which is made after the first drawing */
 {let q=0;const again=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;try{lfFoldPaint();lfKnFit()}catch(e){}})};setTimeout(()=>{try{new MutationObserver(again).observe(fxin,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});again()}catch(e){}},0)}
 /* live fix: the devices slide down when they are hidden and up when they come back, in 75 ms. The slide is only a picture of the move
@@ -7702,7 +7726,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.384',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.385',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -7930,7 +7954,14 @@ const vizHelp={side:'Drag up/down for depth, left/right for how long the duck la
 let fxPan=null;
 fxin.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('[data-c],input,select,button,canvas,label,.eqc,.eqov2,.eqbh'))return;fxPan={x0:e.clientX,s0:fxin.scrollLeft};fxin.setPointerCapture(e.pointerId);fxin.style.cursor='grabbing'});
 fxin.addEventListener('pointermove',e=>{if(fxPan)fxin.scrollLeft=fxPan.s0-(e.clientX-fxPan.x0)});
-const fxPanEnd=()=>{if(fxPan){fxPan=null;fxin.style.cursor=''}};fxin.addEventListener('pointerup',fxPanEnd);fxin.addEventListener('pointercancel',fxPanEnd);
+const fxPanEnd=e=>{if(fxPan){fxPan=null;fxin.style.cursor='';if(e&&e.type==='pointerup')lfFxFling(e.timeStamp)}lfFxPts.length=0};fxin.addEventListener('pointerup',fxPanEnd);fxin.addEventListener('pointercancel',fxPanEnd);
+/* live fix: let go of the device strip while moving and it glides on, like the arrangement (same slowing, UVF); any click, wheel or key stops it */
+let lfFxPts=[],lfFxRaf=0;
+function lfFxStop(){cancelAnimationFrame(lfFxRaf);lfFxRaf=0}
+function lfFxFling(t){const q=lfFxPts;if(q.length<2||uvStill())return;const a=q[0],b=q[q.length-1];if(t-b[0]>UVF.still||b[0]-a[0]<8)return;let v=-(b[1]-a[1])/(b[0]-a[0])/(ZOOM||1);if(Math.abs(v)<UVF.start)return;
+  let at=fxin.scrollLeft,last=performance.now();const L=Math.log(UVF.k),step=now=>{const dt=Math.min(50,Math.max(0,now-last));last=now;const k=Math.exp(L*dt),max=fxin.scrollWidth-fxin.clientWidth;at=clamp(at+v*(1-k)/-L,0,max);fxin.scrollLeft=at;v*=k;lfFxRaf=Math.abs(v)<UVF.min||(v<0?at<=0:at>=max)?0:requestAnimationFrame(step)};lfFxRaf=requestAnimationFrame(step)}
+fxin.addEventListener('pointermove',e=>{if(!fxPan)return;const t=e.timeStamp;lfFxPts.push([t,e.clientX]);while(lfFxPts.length>2&&t-lfFxPts[0][0]>UVF.win)lfFxPts.shift()});
+for(const ev of['pointerdown','wheel','keydown'])addEventListener(ev,()=>lfFxStop(),{capture:true,passive:true});
 fxin.addEventListener('change',e=>{
   const el=e.target,t=curT();if(!t)return;
   if(el.dataset.x==='pre'||el.dataset.x==='cp'){pushUndo();const f=t.fx.find(f=>f.id===el.closest('.dev').dataset.id);if(el.dataset.x==='pre'){Object.assign(f.p,JSON.parse(JSON.stringify(FXPRE[f.type][el.value][1])));f.p.pre=el.value}else if(CHPRE[el.value]){f.p.notes=CHPRE[el.value][1].slice();f.p.cp=el.value;preview(t,60,.85)}changed(true);return}
@@ -11114,7 +11145,7 @@ setTimeout(()=>{try{fxGlassSync();new ResizeObserver(fxGlassSync).observe(docume
 /* ---------- mixer settings, master strip extras, fader designs (v0.159) ----------
    One settings object (UI.mxs, defaults in MXSD) edited from two places that stay in sync: the settings button in the mixer's tab (#mxSetB opens #mxsPop)
    and Settings > Layout > Mixer (#mxsSet). Every control carries data-mxs (a UI.mxs key), data-mxm (a UI.mtr key) or data-fd (a fader design number). */
-const MXSD={w:96,mw:136,fh:0,fx:1,snd:1,view:1,pan:1,btn:1,num:1,sc:1,val:1,pkr:0,gband:0,fd:7,panst:'auto',pin:1,mLu:1,mTp:1,mTgt:1,mCorr:1};
+const MXSD={w:96,mw:136,fh:0,fx:1,snd:1,view:1,pan:1,btn:1,num:1,sc:1,val:1,pkr:0,gband:0,fd:7,panst:'half',pin:1,mLu:1,mTp:1,mTgt:1,mCorr:1};
 const mxsO=()=>Object.assign({},MXSD,UI.mxs||{});
 const fdLn=(h,c)=>`linear-gradient(transparent ${h/2-1}px,${c} ${h/2-1}px,${c} ${h/2+1}px,transparent ${h/2+1}px)`;
 const fdCap=(w,h,r,bg,sh,fw)=>`§ .fv i::after{left:${((fw||34)-w)/2}px!important;right:${((fw||34)-w)/2}px!important;top:${-h/2}px!important;height:${h}px!important;border-radius:${r}!important;background:${bg}!important;box-shadow:${sh}!important}§ .fv:hover i::after,§ .fv.act i::after{filter:brightness(1.15)}`;
@@ -11816,14 +11847,14 @@ const HCZI={
  out:{l:'Output',d:'Choose the master or a group',opt:1,ic:HCZS+'<path d="M2 8h8M7 4.5 10.5 8 7 11.5M13.5 3v10"/></svg>'},
  sends:{l:'Sends',d:'Send the track to a return, such as a shared reverb',opt:1,ic:HCZS+'<path d="M13 3v4.5a3 3 0 0 1-3 3H3M6 7.5l-3 3 3 3"/></svg>'},
  color:{l:'Track colour',d:'Pick another colour',opt:1,ic:'<i style="display:block;width:9px;height:9px;border-radius:50%;background:#f5c84c"></i>'}};
-const HCZD={order:['vol','mute','solo','arm','edit','read','pan','write','lanes'],icon:'normal',pan:'slider',ms:'normal',meter:1};
+/* live fix: Mute and Solo on the name row, then volume and pan (a half dial), then the buttons with the automation ones; this is now the default layout */const HCZD={order:['mute','solo','vol','pan','arm','edit','read','write','lanes'],icon:'normal',pan:'half',ms:'normal',meter:1};
 const HCZP={min:{n:'Minimal',s:'name, M, S, volume',c:{order:['mute','solo','vol'],icon:'hidden',pan:'slider',ms:'normal',meter:1}},
  std:{n:'Standard',s:'the usual set',c:HCZD},
  mix:{n:'Mixing',s:'volume, round pan dial, large M and S, sends, output',c:{order:['vol','pan','mute','solo','sends','out'],icon:'normal',pan:'round',ms:'large',meter:1}},
  all:{n:'Everything',s:'every control',c:{order:['vol','mute','solo','arm','edit','read','pan','write','lanes','freeze','byp','out','sends','color'],icon:'normal',pan:'slider',ms:'normal',meter:1}}};
 const HCZ={ctx:0,drag:null};
 function hczGet(){const u=UI.hcz||{},pick=(v,a,d)=>a.includes(v)?v:d;
-  return{order:Array.isArray(u.order)?u.order.filter((k,i,a)=>HCZI[k]&&a.indexOf(k)===i):HCZD.order.slice(),icon:pick(u.icon,['normal','big','hidden'],'normal'),pan:pick(u.pan,['slider','half','round'],'slider'),ms:pick(u.ms,['normal','large'],'normal'),meter:u.meter===0?0:1}}
+  return{order:Array.isArray(u.order)?u.order.filter((k,i,a)=>HCZI[k]&&a.indexOf(k)===i):HCZD.order.slice(),icon:pick(u.icon,['normal','big','hidden'],'normal'),pan:pick(u.pan,['slider','half','round'],'half'),ms:pick(u.ms,['normal','large'],'normal'),meter:u.meter===0?0:1}}
 const hczSame=(a,b)=>a.icon===b.icon&&a.pan===b.pan&&a.ms===b.ms&&(!a.meter)===(!b.meter)&&a.order.join()===b.order.join();
 function hczSet(patch,quiet){const c=Object.assign(hczGet(),patch);if(hczSame(c,HCZD))delete UI.hcz;else UI.hcz=c;saveUI();try{renderHeaders()}catch(e){console.error(e)}dirty=true;if(!quiet)hczEdSync();else hczCardSync()}
 function hczZb(z,cls,tip,inner,on){const b=document.createElement('button');b.type='button';b.className='zb '+cls+(on?' on':'');b.dataset.z=z;b.title=tip;b.setAttribute('aria-label',HCZI[z].l);b.setAttribute('aria-pressed',on?'true':'false');b.innerHTML=inner;return b}
@@ -11837,7 +11868,7 @@ function hczMake(k,t){const bus=t.kind==='group'||t.kind==='return';
 /* a greyed, switched-off button where a control has no use on this kind of track, so every track keeps the same controls in the same places */
 function hczNa(k,t){const w=t.kind==='return'?'A return track':t.kind==='group'?'A group track':'This track',why=k==='arm'?' has nothing to record':k==='freeze'?' cannot be frozen':k==='out'?' always plays into the master':k==='sends'?' cannot send to other returns':' does not use this';
   const b=hczZb(k,(k==='arm'?'arm':k==='freeze'?'zfrz':k==='out'?'zout':k==='sends'?'zsnd':'')+' zna',HCZI[k].l+'. '+w+why+', so this button is switched off here.',k==='arm'?'●':HCZI[k].ic,false);b.disabled=true;b.removeAttribute('aria-pressed');return b}
-function hczBuild(){const c=hczGet(),on=!hczSame(c,HCZD),L=hdrin.classList;
+function hczBuild(){const c=hczGet(),on=true,L=hdrin.classList;
   L.toggle('hcz',on);L.toggle('zmsL',on&&c.ms==='large');L.toggle('zicB',on&&c.icon==='big');L.toggle('zicH',on&&c.icon==='hidden');L.toggle('znom',on&&!c.meter);
   if(!on)return;{const lg=c.ms==='large'&&(c.order.includes('mute')||c.order.includes('solo'));hdrin.style.setProperty('--zp',lg?'25px':'21px');hdrin.style.setProperty('--zp1',lg?'25px':'18px')}
   for(const h of hdrin.querySelectorAll('.hdr')){const t=trkById(h.dataset.id),hm=h.querySelector('.hm'),ms=h.querySelector('.ms');if(!t||!hm||!ms)continue;
@@ -11845,9 +11876,9 @@ function hczBuild(){const c=hczGet(),on=!hczSame(c,HCZD),L=hdrin.classList;
     const pic=q('.pic'),nm=q('.nm'),frz=q('.frzb'),zm=document.createElement('div'),r1=document.createElement('div'),zw=document.createElement('div');zm.className='zm';r1.className='zr1';zw.className='zw';
     if(frz)r1.appendChild(frz);if(nm)r1.appendChild(nm);
     for(const k of c.order){let e=el[k];
-      if(k==='pan'&&e&&c.pan!=='slider'){const C=CT.get('hp:'+t.id);if(C){const d=document.createElement('div');d.innerHTML=ctl(c.pan==='half'?'hp':'kn','hp:'+t.id,'Pan',C.spec,C.get,C.set,C.after);e=d.firstElementChild;e.title=c.pan==='half'?'Pan: drag sideways, shift for fine, double-click to centre':'Pan: drag up or down, shift for fine, double-click to centre';paintCtl(e)}}
+      if(k==='pan'&&e&&c.pan!=='slider'){const C=CT.get('hp:'+t.id);if(C){const d=document.createElement('div');d.innerHTML=ctl(c.pan==='half'?'hp':'kn','hp:'+t.id,'Pan',C.spec,C.get,C.set,C.after);e=d.firstElementChild;e.title=c.pan==='half'?'Pan: drag sideways, shift for fine, double-click to centre':'Pan: drag up or down, shift for fine, double-click to centre';paintCtl(e);if(c.pan==='half'){const sv=e.querySelector('svg');if(sv)sv.insertAdjacentHTML('beforeend',S1PZ+'<circle class="pbm" r="2.1" cx="24" cy="0.7"/>');const wr=document.createElement('div');wr.className='lfpw';wr.dataset.k='hp';wr.dataset.id=t.id;wr.appendChild(e);const cv=document.createElement('canvas');cv.className='w9pf';cv.setAttribute('aria-hidden','true');e.prepend(cv);wr._w9c=cv;e=wr}/* live fix: the slider stays too, shown when the tracks are small */const sl=el.pan;if(sl){sl.classList.add('lfps');zw.appendChild(sl)}}}
       else if(!e&&(HCZI[k].opt||k==='arm'))e=hczMake(k,t)||hczNa(k,t);
-      if(e)zw.appendChild(e)}
+      if(e)((k==='mute'||k==='solo')&&c.order.indexOf(k)<2?r1:zw).appendChild(e)}
     zm.append(r1,zw);hm.replaceWith(zm);ms.textContent='';if(pic)ms.appendChild(pic)}}
 /* header and device strip moves also repaint the mixer strip (the mixer already repainted the other two) */
 function hczLink(id,mx){const C=CT.get(id);if(!C||C._zl)return;C._zl=1;const s0=C.set;C.set=v=>{s0(v);paintSel(mx)}}
@@ -16380,7 +16411,7 @@ function phDraw(g,px,top,H,c,s,wd){const cx=px+wd/2;g.fillStyle=c;
 /* live fix: the Follow button is a small arrow, no word */
 function FBW(){return 15}
 function fbDraw(g,F,P){const on=!!UI.follow;rr(g,F.x,F.y,F.w,F.h,3);g.fillStyle=on?P.c:'rgba(30,32,40,.96)';g.fill();g.strokeStyle=on?P.c:'#5a5c66';g.lineWidth=1;g.stroke();
-  const cx=F.x+F.w/2,cy=F.y+F.h/2;g.fillStyle=on?'#06140d':'#c9ccd4';g.beginPath();g.moveTo(cx-2.5,cy-3.5);g.lineTo(cx+3.5,cy);g.lineTo(cx-2.5,cy+3.5);g.closePath();g.fill()}
+  const cx=F.x+F.w/2,cy=F.y+F.h/2;/* live fix: a playhead line with an arrow riding along it (follow), not a play triangle */g.strokeStyle=on?'#06140d':'#c9ccd4';g.lineWidth=1.4;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(cx-3.5,cy-4);g.lineTo(cx-3.5,cy+4);g.moveTo(cx-1,cy);g.lineTo(cx+4,cy);g.moveTo(cx+1.8,cy-2.2);g.lineTo(cx+4,cy);g.lineTo(cx+1.8,cy+2.2);g.stroke()}
 /* the time over the playhead is hidden where it passes behind a project tab, the plus button or the buttons on the right of the tab bar */
 let TMRC=null;function tmRects(){if(TMRC)return TMRC;const bar=$('#ptabs');if(!bar)return[];const b=bar.getBoundingClientRect(),z=ZOOM,L=[];
   for(const e of[...document.querySelectorAll('#ptl>*'),...bar.children]){if(e.id==='phFlag'||e.id==='ptl'||!e.offsetWidth)continue;const r=e.getBoundingClientRect();L.push([(r.left-b.left)/z,(r.right-b.left)/z])}
@@ -16504,7 +16535,7 @@ const S1BL=new Float32Array(512),S1BR=new Float32Array(512);
 /* left and right energy of the newest 512 samples of two analysers; returns null when silent (below about -70 dB) */
 function s1Bal(aL,aR){if(!aL||!aR||!ctx)return null;aL.getFloatTimeDomainData(S1BL);aR.getFloatTimeDomainData(S1BR);let sl=0,sr=0;for(let i=0;i<512;i++){const l=S1BL[i],r=S1BR[i];sl+=l*l;sr+=r*r}
   if(sl+sr<512*1e-7)return null;const b=(sr-sl)/(sr+sl);return Math.asin(clamp(b,-1,1))*2/Math.PI}
-function s1PanKind(){const o=mxsO(),sw=UI.mxCompact?46:o.w,st=o.panst||'auto';return st==='half'?'hp':st==='full'?'kn':st==='slider'?'cs':(sw<80?'hp':'cs')}
+function s1PanKind(){const o=mxsO(),sw=UI.mxCompact?46:o.w,st=o.panst||'half';return st==='half'?'hp':st==='full'?'kn':st==='slider'?'cs':(sw<80?'hp':'cs')}
 const S1PZ='<line class="pbz" x1="24" y1="3.6" x2="24" y2="9.4"/>';
 /* builds the pan control of every mixer channel in the chosen style (same control id, so it stays linked with the header and the device strip) */
 function s1PanBuild(w){w=w||document.getElementById('mixWin');if(!w)return;const kind=s1PanKind(),o=mxsO(),narrow=(UI.mxCompact?46:o.w)<80;
@@ -17323,11 +17354,13 @@ cabDraw=function(){const w0=document.getElementById('mixWin');if(w0){w0.classLis
   if(!sv){sv=document.createElementNS(CABSVG,'svg');sv.setAttribute('class','cabs');ms.appendChild(sv);cabWireSvg(sv);CS2.still=-1}
   const SW=Math.ceil(G.right+12);sv.setAttribute('width',SW);sv.setAttribute('height',Math.max(10,Math.floor(G.H)));
   const over=Math.max(0,cs2T()-(CAB.h||cabH()));const sy=G.sy-over;G.sy2=sy;G.over=over;
-  const L=cabList();CAB.list=L;CAB.G=G;const TI=new Map(S.tracks.map((t,i)=>[t.id,i]));let pan='',back='',front='',hit='',ends='',over2='',lab='',flow='';const FL=[];
+  const L=cabList();CAB.list=L;CAB.G=G;const TI=new Map(S.tracks.map((t,i)=>[t.id,i]));let pan='',back='',front='',hit='',ends='',over2='',lab='',flow='',gdef='';const FL=[];
+  /* live fix: every cable is one smooth gradient from the colour of its source to the colour of its target, the same in Tidy and Curved */
+  const cgr=(i,x1,x2,c1,c2)=>{if(Math.abs(x2-x1)<1)x2=x1+1;gdef+=`<linearGradient id="cgr${i}" gradientUnits="userSpaceOnUse" x1="${x1.toFixed(1)}" y1="0" x2="${x2.toFixed(1)}" y2="0"><stop offset="0" stop-color="${c1}"/><stop offset=".45" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>`;return`url(#cgr${i})`};
   if(over>0)pan=`<rect class="cpan" x="0" y="${(sy-13).toFixed(1)}" width="${SW}" height="${(G.H-sy+13).toFixed(1)}"/><path class="cpanl" d="M0 ${(sy-13).toFixed(1)}H${SW}"/>`;
   const outN=new Map(),outI=new Map();L.forEach(c=>{if(cabVis(c))outN.set(c.a.id,(outN.get(c.a.id)||0)+1)});
   const tip=(c,i,d)=>`<path class="chit" data-i="${i}" d="${d}"><title>${esc(c.a.name)} to ${esc(c.b.name)}: ${esc(cabWhat(c))}. Click to change or remove.</title></path>`;
-  const addFlow=(c,i,d,x0,x1)=>{const k=c.k,pl=k==='sc'?' pathLength="100"':'';flow+=`<path class="cdir" d="${d}" stroke="${c.a.color||'#cfd3db'}"/>`;flow+=`<path class="cfl cfl-${k}" data-i="${i}" d="${d}"${pl} stroke-width="${k==='sc'?CABK.sc.w+1.8:k==='mod'?1.6:Math.max(1.4,CABK[k].w-.6)}"/>`;FL.push({c,i,k,x0:Math.min(x0,x1),x1:Math.max(x0,x1)})};
+  const addFlow=(c,i,d,x0,x1)=>{const k=c.k,pl=k==='sc'?' pathLength="100"':'';flow+=`<path class="cdir" d="${d}" stroke="url(#cgr${i})"/>`;flow+=`<path class="cfl cfl-${k}" data-i="${i}" d="${d}"${pl} stroke-width="${k==='sc'?CABK.sc.w+1.8:k==='mod'?1.6:Math.max(1.4,CABK[k].w-.6)}"/>`;FL.push({c,i,k,x0:Math.min(x0,x1),x1:Math.max(x0,x1)})};
   if(cabTidy()){
     const y0=sy+18,avail=G.H-27-y0,R=avail>=12?clamp(1+Math.floor(avail/14),1,5):avail>=5?2:1,PL=cabPlan(L,id=>{const A=P.get(id);return A?A.cx:null},14,R),nR=Math.max(1,PL.n),gap=nR>1?clamp(avail/(nR-1),3,44):0,tgN=new Map(),tgI=new Map(),labOn=gap>=12||nR===1;
     for(const g of PL.groups)tgN.set(g.b.id,(tgN.get(g.b.id)||0)+1);
@@ -17340,7 +17373,7 @@ cabDraw=function(){const w0=document.getElementById('mixWin');if(w0){w0.classLis
       let td;if(isM){td=`M${lo.toFixed(1)} ${y.toFixed(1)}`+cs2Wave(lo,hi,y,1.6)+`M${xT.toFixed(1)} ${y.toFixed(1)}V${top}`}
       else{td=xT<=lo+.5?`M${xT.toFixed(1)} ${top}V${(y-r).toFixed(1)}Q${xT.toFixed(1)} ${y.toFixed(1)} ${(xT+r).toFixed(1)} ${y.toFixed(1)}`:`M${(lo+r).toFixed(1)} ${y.toFixed(1)}`;
         td+=xT>=hi-.5?`H${(xT-r).toFixed(1)}Q${xT.toFixed(1)} ${y.toFixed(1)} ${xT.toFixed(1)} ${(y-r).toFixed(1)}V${top}`:`H${(hi-r).toFixed(1)}`;if(xT>lo+.5&&xT<hi-.5)td+=`M${xT.toFixed(1)} ${y.toFixed(1)}V${top}`}
-      back+=`<path class="cbk" d="${td}" stroke-width="${K.w+2.6}"/>`;front+=`<path class="ctr ctr-${g.k}" d="${td}" stroke="${tc}" stroke-width="${K.w}"${da}/>`;if(g.k==='out')front+=`<path class="cbus" d="${td}"/>`;
+      back+=`<path class="cbk" d="${td}" stroke-width="${K.w+2.6}"/>`;if(g.k==='out')front+=`<path class="cbus" d="${td}"/>`;
       ends+=`<path class="carr" d="M${(xT-4).toFixed(1)} ${sy+12}L${xT.toFixed(1)} ${sy+5}L${(xT+4).toFixed(1)} ${sy+12}z" fill="${tc}"/>`;
       /* chevrons along the shared line, pointing to the channel the cables go into */
       if(!isM){const seg=(a,b)=>{const s=b>a?1:-1,len=Math.abs(b-a);if(len<44)return;const n=Math.max(1,Math.floor(len/80));for(let j=1;j<=n;j++){const x=a+s*len*j/(n+1);ends+=`<path class="cchv" d="M${(x-s*2.6).toFixed(1)} ${(y-3).toFixed(1)}L${(x+s*.8).toFixed(1)} ${y.toFixed(1)}L${(x-s*2.6).toFixed(1)} ${(y+3).toFixed(1)}"/>`}};seg(lo,xT);seg(hi,xT)}
@@ -17357,8 +17390,8 @@ cabDraw=function(){const w0=document.getElementById('mixWin');if(w0){w0.classLis
       for(const[i,x1] of xs){const c=L[i],col=c.a.color||'#cfd3db',s=x1<xT?1:-1,rr=isM?0:Math.min(r,Math.abs(xT-x1)/2),op=c.k==='send'?(.55+.45*Math.min(1,c.lv/.7)).toFixed(2):(c.mod&&c.mod.off)||(c.mm&&c.mm.off)?'.4':'1';
         const dd=isM?`M${x1.toFixed(1)} ${sy}V${y.toFixed(1)}`:`M${x1.toFixed(1)} ${sy}V${(y-rr).toFixed(1)}Q${x1.toFixed(1)} ${y.toFixed(1)} ${(x1+s*rr).toFixed(1)} ${y.toFixed(1)}`;
         const full=isM?dd+cs2Wave(x1,xT,y,1.6)+`V${top}`:dd+`H${(xT-s*rr).toFixed(1)}Q${xT.toFixed(1)} ${y.toFixed(1)} ${xT.toFixed(1)} ${(y-rr).toFixed(1)}V${top}`;
-        back+=`<path class="cbk" d="${dd}" stroke-width="${K.w+2.6}"/>`;front+=`<path class="cfr" data-i="${i}" d="${dd}" stroke="${col}" stroke-width="${K.w}" opacity="${op}"${da}/>`;
-        over2+=`<path class="cfu" data-i="${i}" d="${full}" stroke="${col}"/>`;hit+=tip(c,i,full);addFlow(c,i,full,x1,xT)}}}
+        back+=`<path class="cbk" d="${dd}" stroke-width="${K.w+2.6}"/>`;front+=`<path class="cfr" data-i="${i}" d="${full}" stroke="${cgr(i,x1,xT,col,tc)}" stroke-width="${K.w}" opacity="${op}"${da}/>`;
+        over2+=`<path class="cfu" data-i="${i}" d="${full}" stroke="url(#cgr${i})"/>`;hit+=tip(c,i,full);addFlow(c,i,full,x1,xT)}}}
   else{const inc=new Map(),incN=new Map(),maxSag=Math.max(6,G.H-sy-17);L.forEach(c=>{if(cabVis(c))incN.set(c.b.id,(incN.get(c.b.id)||0)+1)});
    L.forEach((c,i)=>{const A=P.get(c.a.id),B=P.get(c.b.id);if(!A||!B||!cabVis(c))return;
     const nB=incN.get(c.b.id),jB=inc.get(c.b.id)||0;inc.set(c.b.id,jB+1);const nA=outN.get(c.a.id),jA=outI.get(c.a.id)||0;outI.set(c.a.id,jA+1);
@@ -17367,11 +17400,11 @@ cabDraw=function(){const w0=document.getElementById('mixWin');if(w0){w0.classLis
     const sag=clamp(maxSag*(1-Math.exp(-dx/240))+5-(dx>160?((TI.get(c.a.id)||0)%4)*3:0)+(c.k==='out'?-2:c.k==='sc'?3:0),5,maxSag),d=cabPath(x1,sy,x2,sy,sag),K=CABK[c.k],col=c.a.color||'#cfd3db';
     const op=c.k==='send'?(.5+.5*Math.min(1,c.lv/.7)).toFixed(2):(c.mod&&c.mod.off)||(c.mm&&c.mm.off)?'.4':'1',da=K.da?` stroke-dasharray="${K.da}"`:c.k==='mod'?' stroke-dasharray="1 4"':'';
     back+=`<path class="cbk" data-i="${i}" d="${d}" stroke-width="${K.w+2.6}"${da}/>`;
-    front+=`<path class="cfr" data-i="${i}" d="${d}" stroke="${col}" stroke-width="${K.w}" opacity="${op}"${da}/>`;if(c.k==='out')front+=`<path class="cbus" d="${d}"/>`;
+    front+=`<path class="cfr" data-i="${i}" d="${d}" stroke="${cgr(i,x1,x2,col,c.b.color||'#cfd3db')}" stroke-width="${K.w}" opacity="${op}"${da}/>`;if(c.k==='out')front+=`<path class="cbus" d="${d}"/>`;
     ends+=`<circle class="cend" data-i="${i}" cx="${x2.toFixed(1)}" cy="${sy}" r="2.6" fill="${col}"/>`;hit+=tip(c,i,d);addFlow(c,i,d,x1,x2)})}
   let socks='';for(const t of S.tracks){const A=P.get(t.id);if(!A)continue;socks+=`<circle class="cabsk" data-sk="${t.id}" cx="${A.cx.toFixed(1)}" cy="${sy}" r="5" stroke="${t.color||'#cfd3db'}"><title>Drag from here to another channel to send, route or sidechain ${esc(t.name)}</title></circle>`}
   {const M=P.get('master');if(M)socks+=`<circle class="cabsk mst" cx="${M.cx.toFixed(1)}" cy="${sy}" r="5" stroke="#cfd3db"><title>Master: drop a cable here to send a grouped channel straight to the master</title></circle>`}
-  sv.innerHTML=`<g class="cpg">${pan}</g><g class="cbg">${back}</g><g class="cfg">${front}</g><g class="cflg">${flow}</g><g class="ceg">${ends}</g><g class="clg">${lab}</g><g class="cog">${over2}</g><g class="chg">${hit}</g><g class="csk">${socks}</g><path class="cabtmp" d=""/>`;
+  sv.innerHTML=`<defs>${gdef}</defs><g class="cpg">${pan}</g><g class="cbg">${back}</g><g class="cfg">${front}</g><g class="cflg">${flow}</g><g class="ceg">${ends}</g><g class="clg">${lab}</g><g class="cog">${over2}</g><g class="chg">${hit}</g><g class="csk">${socks}</g><path class="cabtmp" d=""/>`;
   sv.classList.toggle('cover',over>0);
   /* keep the animation state of cables that are still there */
   const old=new Map(CS2.an.map(a=>[a.key,a]));CS2.an=[];const els=sv.querySelectorAll('.cfl');FL.forEach((f,j)=>{const c=f.c,key=c.k+c.a.id+'>'+c.b.id,o=old.get(key)||{};CS2.an.push({key,c,k:f.k,el:els[j],x0:f.x0,x1:f.x1,lv:o.lv||0,ph:o.ph||0,t:o.t??null,n:o.n,mv:o.mv,s:''})});
@@ -23730,7 +23763,7 @@ function NI_clDraw(){const C=NI.clash,w=document.getElementById('mixWin');const 
     g.addEventListener('pointerover',e=>{const p=e.target.closest('.nich');if(!p)return;g.classList.add('hov');const c=g.querySelector('.nicc[data-n="'+p.dataset.n+'"]');if(c)c.classList.add('hi')});
     g.addEventListener('pointerout',e=>{const p=e.target.closest('.nich');if(!p)return;g.classList.remove('hov');for(const c of g.querySelectorAll('.nicc.hi'))c.classList.remove('hi')});
     g.addEventListener('click',e=>{const p=e.target.closest('.nich');if(!p)return;e.stopPropagation();const c=C.list[+p.dataset.n];if(c)NI_clashPop(c,e.clientX,e.clientY)})}
-  const hg=sv.querySelector(':scope>.chg');if(hg)sv.insertBefore(g,hg);else sv.appendChild(g);
+  /* live fix: the clash curves sit behind the normal cables, so their dark edge no longer cuts through them */const hg=sv.querySelector(':scope>.cbg')||sv.querySelector(':scope>.chg');if(hg)sv.insertBefore(g,hg);else sv.appendChild(g);
   /* the curves stay above the legend row at the bottom of the lane */
   const P=G.P,sy=G.sy2??G.sy,lgE=w.querySelector('.cablg'),lgT=lgE&&lgE.offsetParent?(lgE.getBoundingClientRect().top-G.R.top)/G.k-G.ms.clientTop:G.H,room=Math.max(10,Math.min(G.H-6,lgT-3)-sy);let back='',front='',lab='',hit='';const n=C.list.length,occ=[];
   /* the normal cables' labels are taken room too */
@@ -23773,7 +23806,7 @@ function NI_clashCmd(){let w=document.getElementById('mixWin');if(!w||w.hidden){
 {const _cd=cabDraw;cabDraw=function(){const r=_cd.apply(this,arguments);try{if(NI_clOn()){NI.clash.drawn='';if(!NI.clash.tm)NI_clRun();else NI_clDraw()}else if(NI.clash.tm||NI.clash.list.length)NI_clStop();NI_clLegend()}catch(e){console.warn('NI clashes',e)}return r}}
 /* with Clashes on the lane asks for two more rows of room (as tidy cables do, only out of the room the channels leave; a height set by hand wins) */
 {const _t=cs2T;cs2T=function(){const v=_t.apply(this,arguments);try{const o=mxsO();if(!o.niClash||o.cabH||!cabOn())return v;const ms=cs2Ms(),mn=cs2Min(),room=ms?ms.clientHeight-cs2ChMin():150;
-  const k=cs2K(),want=(Math.max(v/k,52)+32)*k,cap=Math.max(mn,Math.min(150*k,room));return Math.max(v,Math.round(Math.min(want,cap)))}catch(e){return v}}}
+  const k=cs2K(),want=(Math.max(v/k,52)+32)*k,cap=Math.max(mn,Math.min(150*k,room));/* live fix: never more than the room the lane already has, so the cables are not pushed up over the channels */return Math.max(v,Math.min(Math.round(Math.min(want,cap)),CAB.h||v))}catch(e){return v}}}
 /* NI-1b's clip note on the transport's peak box: since v0.257 lane E's meters write that box's tooltip twice a second (RMS and crest), which
    wiped the note. While a clip event is flagged the note goes in front of their text; cleared, their text alone. Runs after every script
    has loaded so it wraps theirs; it compares one string per call and writes only when the text is wrong. */
@@ -24777,7 +24810,7 @@ function dsWaveDraw(g,c,G,w,col){const V0=srcView(c);if(!V0)return false;const D
    log (a log line fades), cards (most notifications on screen). ovMs(k): the time, 0 for the transitions when motion is off. */
 function ovLook(){const L=lkT();if(!L.ov)L.ov={row:26,rad:10,radItem:6,radTip:8,radCard:9,radPal:12,pad:4,
   ease:'cubic-bezier(0,0,0,1)',lab:'500 9.5px "JetBrains Mono",ui-monospace,Menlo,monospace',labSp:'.12em',
-  ms:{in:50,out:50,sheet:80,tip:50,card:80,page:120,sub:120,typeahead:600,tipDelay:1100,tipWarm:300,drain:6000,log:8000},cards:3};return L.ov}
+  ms:{in:50,out:50,sheet:80,tip:50,card:80,page:120,sub:120,typeahead:600,tipDelay:1500,tipWarm:300,drain:6000,log:8000},cards:3};return L.ov}
 let OVMQ=null;
 function ovStill(){try{if(!OVMQ)OVMQ=matchMedia('(prefers-reduced-motion: reduce)');if(OVMQ.matches)return true}catch(e){}return!!(document.body&&document.body.classList.contains('lkm1'))}
 function ovMs(k){const v=ovLook().ms[k];if(v==null)return 0;return(k==='in'||k==='out'||k==='sheet'||k==='tip'||k==='card'||k==='page')&&ovStill()?0:v}
@@ -29947,7 +29980,7 @@ function uvEditing(){return!!(ad||md||pd)}
    tipShow and tipHide keep their names for every caller. */
 var OV_T3={rt:new WeakMap(),src:null,kb:false,vis:false,ptr:false,warm:0,dis:null,ld:null,desc:null,br:null,cmd:null,cn:-1,key:{k:'',t:0}};
 function ovT3In(t){return!!(t&&t.nodeType===1&&t.closest&&t.closest('#tip,#ovLead'))}
-function ovT3Delay(){return performance.now()<OV_T3.warm?450:ovMs('tipDelay')}
+function ovT3Delay(){return performance.now()<OV_T3.warm?700:ovMs('tipDelay')}
 /* live fix: with the mouse, the card sits by the cursor and follows it; the amber leader ends at the cursor */
 var LFM={x:0,y:0};addEventListener('pointermove',e=>{LFM.x=e.clientX;LFM.y=e.clientY},{capture:true,passive:true});
 function lfTipFollow(){const L=OV_T3.ld;if(!TIPEL||!L)return;const z=ZOOM||1,mx=LFM.x/z,my=LFM.y/z,tw=TIPEL.offsetWidth,th=TIPEL.offsetHeight,W=innerWidth/z,H=innerHeight/z,g=30;
@@ -30012,7 +30045,7 @@ function ovT3Off(){let P;try{P=OV_T3}catch(e){return}if(!P)return;if(P.vis){P.vi
 function ovT3Tgt(t){let el=null;try{el=tipTarget(t)}catch(e){}const row=t&&t.closest&&t.closest('#set [data-stid]');
   if(row&&(!el||el.contains(row))&&typeof ST_HOOKS==='object'&&ST_HOOKS.helpFor){if(el===row)return el;const h=ST_HOOKS.helpFor(row);if(h&&h.text){OV_T3.rt.set(row,(h.label||'')+'|'+h.text);return row}}
   return el||ovT3Named(t)}
-function ovT3Start(t,kb){const P=OV_T3,el=ovT3Tgt(t);if(!el)return;
+function ovT3Start(t,kb){const P=OV_T3,el=ovT3Tgt(t);if(!el||P.lfDown)return;
   /* live fix: no tags over the arrangement, its clips or the track headers; only the automation buttons keep theirs (they hide more than they show) */
   if(el.id==='clipTipEl'||el.closest('#hdrcol,#hdrin,#arr')&&!el.closest('.aar,.lnb,#bAut'))return;if(el===P.dis)return;P.dis=null;tipText(el);tipFor=el;P.src=el;P.kb=!!kb;tipT=setTimeout(()=>{if(tipFor===el)tipShow(el)},ovT3Delay())}
 function ovT3Br(e){const b=OV_T3.br;return!!b&&e.clientX>=Math.min(b.x0,b.x1)&&e.clientX<=Math.max(b.x0,b.x1)&&e.clientY>=Math.min(b.y0,b.y1)&&e.clientY<=Math.max(b.y0,b.y1)}
@@ -35628,6 +35661,27 @@ try{window.NB_HOOKS=window.NB_HOOKS||{};window.NB_HOOKS.report=()=>{if(!NBE.on)r
     const fsSync=()=>{const on=!!document.fullscreenElement;b.setAttribute('aria-pressed',on);b.title=on?'Leave full screen (Esc)':'Full screen: hides the browser\'s toolbars and tabs so only AudioLab is visible. Click again, or press Esc, to leave.'};
     b.addEventListener('click',()=>{if(document.fullscreenElement){document.exitFullscreen().catch(()=>{})}else{document.documentElement.requestFullscreen().catch(()=>toast('The browser did not allow full screen here'))}});
     document.addEventListener('fullscreenchange',fsSync);fsSync()}}
+/* live fix: one selection colour for the mixer and the tracks, picked in Settings > Appearance */
+const LFSEL=[['yellow','Yellow','245,200,76'],['blue','Blue','110,182,255'],['green','Green','62,207,142'],['pink','Pink','255,127,184'],['white','White','230,234,242']];
+function lfSelApply(){const k=UI.lfSel||'yellow',c=(LFSEL.find(o=>o[0]===k)||LFSEL[0])[2];document.documentElement.style.setProperty('--lfsel3',c);for(const b of document.querySelectorAll('#lfSelCard [data-lfs]'))b.classList.toggle('on',b.dataset.lfs===k)}
+function lfSelCard(){const app=document.querySelector('#setBody section[data-page="appearance"]');if(!app||document.getElementById('lfSelCard'))return;
+ const pic=c=>`<svg viewBox="0 0 64 40" width="64" height="40" aria-hidden="true"><rect x="2" y="2" width="60" height="10" rx="3" fill="rgba(255,255,255,.05)"/><rect x="2" y="15" width="60" height="10" rx="3" fill="rgba(${c},.12)" stroke="rgb(${c})" stroke-width="1.4"/><rect x="2" y="28" width="60" height="10" rx="3" fill="rgba(255,255,255,.05)"/><rect x="6" y="18" width="18" height="4" rx="2" fill="#cfd3db"/></svg>`;
+ const d=document.createElement('div');d.id='lfSelCard';d.innerHTML='<h4>Selection colour</h4><p style="opacity:.7;margin:2px 0 8px">The outline of the selected track and the selected mixer channel.</p><div style="display:flex;gap:8px;flex-wrap:wrap">'+LFSEL.map(([k,n,c])=>`<button type="button" data-lfs="${k}" title="${n}" style="display:grid;justify-items:center;gap:4px;padding:6px;height:auto">${pic(c)}<small>${n}</small></button>`).join('')+'</div>';
+ d.addEventListener('click',e=>{const b=e.target.closest('[data-lfs]');if(!b)return;UI.lfSel=b.dataset.lfs;saveUI();lfSelApply()});app.appendChild(d);lfSelApply()}
+{const _os=openSettings;openSettings=function(){const r=_os.apply(this,arguments);try{lfSelCard()}catch(e){}return r}}
+try{lfSelApply()}catch(e){}
+/* live fix: the stereo field and balance marker on the track headers' pan dials (visible tracks, about 12 times a second while audio runs) */
+setInterval(()=>{try{if(document.hidden||!ctx||ctx.state!=='running'||UI.w9pf===false)return;const H=document.getElementById('hdrin');if(!H||H.classList.contains('small'))return;const hr=H.getBoundingClientRect();
+ for(const p of H.querySelectorAll('.lfpw')){const r=p.getBoundingClientRect();if(r.bottom<hr.top||r.top>hr.bottom||!r.width)continue;const N=NODES.get(p.dataset.id),el=p.firstElementChild;if(!el)continue;let F=p._w9f||(p._w9f=new Float32Array(40)),live=false;
+  if(N&&N.aL&&N.aR)live=s1Field(N.aL,N.aR,F);if(!live){for(let k=0;k<40;k++)F[k]*=.7;if(p._w9q>8)continue;p._w9q=(p._w9q|0)+1}else p._w9q=0;
+  w9PanDraw(p,F,'#d3e0ff',p._w9q>7?0:Math.pow(.62,p._w9q|0));s1Mark(p,el,live&&N?s1Bal(N.aL,N.aR):null)}}catch(e){}},80);
+/* live fix: no tooltip while a value is being changed: pressing (or scrolling on) anything hides it, none starts while the button is held, and it stays away until the pointer leaves that control */
+{const off=e=>{try{const el=ovT3Tgt(e.target);tipHide();if(el)OV_T3.dis=el}catch(x){}};
+ addEventListener('pointerdown',e=>{off(e);try{OV_T3.lfDown=true}catch(x){}},true);const up=()=>{try{OV_T3.lfDown=false}catch(x){}};addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);addEventListener('blur',up);
+ addEventListener('wheel',e=>{if(e.target.closest&&e.target.closest('[data-c],input[type=range]'))off(e)},{capture:true,passive:true})}
+/* live fix: scrolling the device strip against an end = a bounce (the glass layer steps aside until it has settled) */
+{let tm=0;addEventListener('wheel',e=>{if(!e.target||!e.target.closest||!e.target.closest('#fxin')||!e.deltaX)return;const max=fxin.scrollWidth-fxin.clientWidth,at=fxin.scrollLeft;
+ if(!((at<=1&&e.deltaX<0)||(at>=max-1&&e.deltaX>0)||document.body.classList.contains('lfbounce')))return;document.body.classList.add('lfbounce');clearTimeout(tm);tm=setTimeout(()=>{document.body.classList.remove('lfbounce');try{dvgDirty()}catch(x){}},800)},{capture:true,passive:true})}
 /* live fix: Load from folder (developer setting, desktop app only; the work is done in desktop/main.js) */
 (function lfInit(){const D=window.audiolabDesktop&&window.audiolabDesktop.devFolder,row=document.getElementById('lfRow');if(!D||!row)return;
  const on=document.getElementById('lfOn'),pick=document.getElementById('lfPick'),out=document.getElementById('lfPath');
