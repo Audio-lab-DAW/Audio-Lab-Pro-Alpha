@@ -7925,3 +7925,6 @@ Landed by lane A on 30 November as v0.374 (measurement), v0.375 (H2), v0.376 (H7
 
 ## 30 November 2026, v0.384: task DV-7 (lane I)
 Limiter, Soft Clipper, OTT start closed with the dock and On-the-picture anchors; Gate, Sampler, Emit, Vector Grain stay open by the rule; FX closed; Grid unchanged (DVSTART/DVDOCK/DVANC/DVIRULE only). Lint clean, Chromium start-up 20 s no errors (Electron smoke cannot run in the cloud). Next: DV-8.
+
+## 30 November 2026: task SND: v0.385 start-up check
+Lint clean (3001 functions) and a Chromium start-up smoke of v0.385 (Fractals plays 15 s, Settings opens): 0 errors. Nothing to fix.
