@@ -7898,3 +7898,12 @@ Landed by lane A on 30 November as v0.374 (measurement), v0.375 (H2), v0.376 (H7
 
 ## 30 November 2026, v0.382: task OV4 part b (sheets: Tab trap and focus return)
 - Stem split, import, Audio to MIDI, update, instrument browser, new project, metronome and VST3 sheets (every `.modal` except the two ask dialogs, which had it) keep Tab inside the sheet and give the focus back to what opened it when it closes. Block `OV4B`, `ov4Sync` before `askChoice`; ov4b.py. Key hints not added (Escape differs per dialog). Checked in Chromium (40 Tabs stay inside, focus returns), lint clean, start-up smoke 0 errors.
+
+## 30 November 2026, task RG: release gate on GitHub, v0.379 nightly full suite failed (a warning, nothing blocked)
+- Snapshot 075b155278 (v0.379) against v0.370; run https://github.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha/actions/runs/46342231874 (logs in its artifacts).
+- Failed: b UI tests 5/10 (22 run, 0 skipped) [ui-5]: regressions: taskLT_5b.py, taskST_S9.py
+- Failed: b UI tests 7/10 (20 run, 1 skipped) [ui-7]: regressions: taskIN_CD.py
+- Likely: taskIN_CD.py: the test was last changed by: da42b09 tools (task IN-C and IN-D, lane E): C1 load against budget (CPU button and pop-up) and D1 scope previe
+- Likely: taskLT_5b.py: the test was last changed by: 1864c4d v0.361: task LT-5b part 1 (lane J, live playing, L9): render ahead keeps tracks whose own effects are 
+- Likely: taskST_S9.py: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
+- Installed apps keep v0.370. The scheduling chat refires the lane named above; the gate runs again by itself at the next slot.
