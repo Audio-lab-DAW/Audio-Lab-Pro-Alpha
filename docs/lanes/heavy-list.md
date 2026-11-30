@@ -1,7 +1,7 @@
 # Heavy list (too big for the live fix session)
 
 Handed to the tasks manager chat on 30 Nov and removed here, so nothing is planned twice. New items go below.
-- H8 light between tracks: use the mixer's light study (how neighbouring channels reflect and refract, how light disperses) for the selected track and its neighbours in the arrangement too; live fix v0.383 is the simple blue version (30 Nov).
+- H8 light between tracks: use the mixer's light study (how neighbouring channels reflect and refract, how light disperses) for the selected track and its neighbours in the arrangement too; the simple version is in v0.385, glow in the selection colour, yellow by default (30 Nov).
 - H9 pan dial when zoomed further in: the header rows, the half dial with the stereo field and the small slider on small tracks are in v0.385; left: at a much larger track height, pan grows into a full dial showing the stereo field (lane A, hczBuild; user, 30 Nov).
 - H10 clips behind the glass track headers: draw the clips (and grid) under the header column too, so the clear glass headers show them; the ruler and section titles start at the grid edge, never under the headers (lane A, drawArr; user, 30 Nov).
 - H11 Morph knob (device with Morph, reported on the Plant sound): turning it is heard late, not at once; also Sub and Noise, probably more: check every parameter of the instrument (and others) and find where the value is smoothed, rebuilt or only picked up by new notes (sound engine, lane L; user, 30 Nov).
