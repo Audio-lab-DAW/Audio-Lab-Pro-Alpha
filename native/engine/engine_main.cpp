@@ -49,6 +49,15 @@
 //   for live keys only. No answer unless the command carries "req". status: "live":{in,applied,waitMaxUs,...}.
 // alengine 0.15 (task NB, build #21's red line): a take starts only after the device has taken the play's seek; an
 //   export that stopped a playing song left a stale published frame and the next take landed 30 beats late.
+// alengine 0.16 (task NB, recording picks R1 R6 R7 R8, the user's H22 picks 30 Nov 21:35): a take's WAV is a valid file
+//   while it records (its sizes are written every second, the data flushed), with a sidecar <take>.json {"id","name",
+//   "project","beat","rate","open":true} that says "open":false when the take closed, so the shell can put back the takes
+//   of a crash. While recording, {"ev":"rec","takes":[{"id","n","beat","rate","b0","pk":"<hex>"}],"drop","disk","stall",
+//   "input","frames"} about 25 times a second: each take's new peak blocks (one byte per 256 frames, from block b0) and
+//   what went wrong so far (output dropouts, input lost to a slow disk, no input for a second, the input device gone);
+//   nothing of it stops the take. A gap in the input (a stall) is filled with silence so what follows stays in place.
+//   record's "tracks" may give each a "name"; "project" names the project in the sidecars. Recording goes on past the
+//   song's end (the engine never stops by itself).
 // alengine 0.14 (task NB, meters): {"ev":"meters",...} about 60 times a second while the project plays (see meterLoop);
 //   {"cmd":"meters","on":false} stops them. status: "meters":{lines,usAvg,usMax,handOverNsAvg}.
 // The source is then "project" (4); "source" with another type leaves it. status says "playing" and "beat".
@@ -279,8 +288,11 @@ struct Eng {
     std::atomic<bool> recArmed{false}, recOn{false}, recRun{false}; std::thread recThread;
     std::atomic<long long> outPub{-1}; std::atomic<int64_t> outPubNs{0}; std::atomic<double> outFpb{24000}, outLat{0}, graphLead{0};
     std::atomic<float> inPeak{0}; std::atomic<uint64_t> recFrames{0}, takesDone{0};
-    struct RecTrack { std::string id; int c0 = 0, c1 = 0; };
+    struct RecTrack { std::string id, name; int c0 = 0, c1 = 0; };
     std::mutex recM; std::vector<RecTrack> recTracks; std::string recDir; std::string takesJson; int takeN = 0;
+    // alengine 0.16: what went wrong while recording (R7), the input's last call, a test hold of the input
+    std::atomic<uint64_t> recDrop{0}, recDisk{0}, recStall{0}, recInLost{0}, recOver0{0}; std::atomic<int64_t> inLastNs{0}, inHoldNs{0}, inGapFill{0};
+    std::string recProject;
     // task NB, live notes (alengine 0.13, the 'live' command): keys, pitch bend and controllers played on the keyboard,
     // a MIDI keyboard, Pads or Push, for one track. The command thread writes them into liveQ (one writer: commands run
     // one at a time) and the device's thread applies them at the start of its next callback (lock-free, no allocation).
@@ -940,6 +952,9 @@ static void recPushEv(int kind, uint64_t at, double beat) {   // the input's thr
 }
 // the input's thread: a meter, and while armed and playing every frame into the ring
 static void onInput(void*, const float* const* in, int ch, int frames) {
+    const int64_t nowNs = steadyNs();
+    if (E.inHoldNs.load(std::memory_order_relaxed) > nowNs) return;   // alengine 0.16: a test holds the input back (a stall)
+    const int64_t lastNs = E.inLastNs.exchange(nowNs);
     float pk = E.inPeak.load(std::memory_order_relaxed);
     for (int c = 0; c < ch && c < 8; c++) for (int i = 0; i < frames; i++) { const float a = std::fabs(in[c][i]); if (a > pk) pk = a; }
     E.inPeak.store(pk, std::memory_order_relaxed);
@@ -956,14 +971,29 @@ static void onInput(void*, const float* const* in, int ch, int frames) {
         recPushEv(1, E.inW.load(std::memory_order_relaxed), f0 / E.outFpb.load());
         E.recOn = true;
     }
-    const uint64_t w = E.inW.load(std::memory_order_relaxed), r = E.inR.load(std::memory_order_acquire);
-    if (w - r + (uint64_t)frames > E.inCap) { E.inOverruns += (uint64_t)frames; return; }   // the writer fell 4 s behind
+    uint64_t w = E.inW.load(std::memory_order_relaxed); const uint64_t r = E.inR.load(std::memory_order_acquire);
+    if (w - r + (uint64_t)frames > E.inCap) { if (E.inOverruns.load(std::memory_order_relaxed) == E.recOver0.load(std::memory_order_relaxed)) E.recDisk++; E.inOverruns += (uint64_t)frames; return; }   // the writer fell 4 s behind
+    E.recOver0.store(E.inOverruns.load(std::memory_order_relaxed), std::memory_order_relaxed);
+    {   // alengine 0.16: the input stopped calling for a while (more than 4 buffers): silence for the gap, so what follows stays in place
+        const double gap = lastNs > 0 ? (double)(nowNs - lastNs) * 1e-9 * E.input.rate - frames : 0;
+        if (gap > 4.0 * frames && E.recOn.load(std::memory_order_relaxed)) {
+            const uint64_t g = (uint64_t)std::min(gap, (double)(E.inCap / 2)); const int C0 = E.inCh;
+            if (w - r + g + (uint64_t)frames <= E.inCap) { for (uint64_t i = 0; i < g; i++) { float* d = E.inRing.data() + ((w + i) % E.inCap) * (size_t)C0; for (int c = 0; c < C0; c++) d[c] = 0.f; } w += g; E.inGapFill += (int64_t)g; }
+        }
+    }
     const int C = E.inCh;
     for (int i = 0; i < frames; i++) { float* d = E.inRing.data() + ((w + (uint64_t)i) % E.inCap) * (size_t)C; for (int c = 0; c < C; c++) d[c] = c < ch ? in[c][i] : 0.f; }
     E.inW.store(w + (uint64_t)frames, std::memory_order_release);
 }
 // a 32-bit float stereo WAV written as it comes; the sizes are filled in when it closes
-struct RecFile { FILE* f = nullptr; std::string path, id; int c0 = 0, c1 = 0; uint64_t frames = 0; double beat = 0; };
+struct RecFile { FILE* f = nullptr; std::string path, id, name; int c0 = 0, c1 = 0, n = 0; uint64_t frames = 0; double beat = 0; float bpk = 0; int bn = 0; uint64_t b0 = 0, bDone = 0; std::string pk; bool bad = false; };
+// alengine 0.16 (R1): the sidecar that lets the shell put back a take after a crash
+static void recSide(const RecFile& f, uint32_t sr, bool open) {
+    FILE* j = fopen((f.path.substr(0, f.path.size() - 4) + ".json").c_str(), "wb"); if (!j) return;
+    std::string proj; { std::lock_guard<std::mutex> g(E.recM); proj = E.recProject; }
+    const std::string t = "{\"id\":" + jstr(f.id) + ",\"name\":" + jstr(f.name) + ",\"project\":" + jstr(proj) + ",\"wav\":" + jstr(f.path) + ",\"beat\":" + jnum(f.beat) + ",\"rate\":" + std::to_string(sr) + ",\"take\":" + std::to_string(f.n) + ",\"open\":" + (open ? "true" : "false") + ",\"frames\":" + std::to_string(f.frames) + ",\"time\":" + std::to_string((long long)time(nullptr)) + "}\n";
+    fwrite(t.data(), 1, t.size(), j); fclose(j);
+}
 static void recHeader(FILE* f, uint32_t sr, uint64_t frames) {
     const uint32_t dl = (uint32_t)std::min<uint64_t>(frames * 8, 0xffffffffull - 36), riff = 36 + dl, fmtLen = 16, byteRate = sr * 8; const uint16_t fmt = 3, ch = 2, align = 8, bits = 32;
     fseek(f, 0, SEEK_SET);
@@ -972,12 +1002,24 @@ static void recHeader(FILE* f, uint32_t sr, uint64_t frames) {
     fseek(f, 0, SEEK_END);
 }
 static void recWriter() {
-    std::vector<RecFile> open; std::vector<float> st;
+    std::vector<RecFile> open; std::vector<float> st; uint64_t dropBase = E.stream.overloads.load();
     const uint32_t sr = (uint32_t)std::llround(E.input.rate > 0 ? E.input.rate : E.rate.load());
+    auto lastSay = std::chrono::steady_clock::now(), lastHdr = lastSay; uint64_t stallFlag = 0;
+    static const char* HX = "0123456789abcdef";
+    auto sayRec = [&](bool force) {   // alengine 0.16: new peak blocks and the counters, about 25 times a second
+        const auto now = std::chrono::steady_clock::now();
+        if (!force && std::chrono::duration<double>(now - lastSay).count() < 0.04) return;
+        lastSay = now;
+        std::string t; bool any = false;
+        for (auto& f : open) { if (f.pk.empty() && !force) continue; t += std::string(any ? "," : "") + "{\"id\":" + jstr(f.id) + ",\"n\":" + std::to_string(f.n) + ",\"beat\":" + jnum(f.beat) + ",\"rate\":" + std::to_string(sr) + ",\"b0\":" + std::to_string(f.b0) + ",\"pk\":\"" + f.pk + "\"}"; any = true; f.b0 = f.bDone; f.pk.clear(); }
+        if (!any && !force) return;
+        say("{\"ev\":\"rec\",\"takes\":[" + t + "],\"drop\":" + std::to_string(E.recDrop.load()) + ",\"disk\":" + std::to_string(E.recDisk.load()) + ",\"stall\":" + std::to_string(E.recStall.load()) + ",\"input\":" + std::to_string(E.recInLost.load()) + ",\"frames\":" + std::to_string(E.recFrames.load()) + "}");
+    };
     auto closeAll = [&] {
+        sayRec(true);
         for (auto& f : open) {
             if (!f.f) continue;
-            recHeader(f.f, sr, f.frames); fclose(f.f);
+            recHeader(f.f, sr, f.frames); if (fflush(f.f) != 0 || ferror(f.f)) E.recDisk++; fclose(f.f); recSide(f, sr, false);
             std::lock_guard<std::mutex> g(E.recM);
             E.takesJson += std::string(E.takesJson.empty() ? "" : ",") + "{\"id\":" + jstr(f.id) + ",\"path\":" + jstr(f.path) + ",\"beat\":" + jnum(f.beat) + ",\"frames\":" + std::to_string(f.frames) + ",\"rate\":" + std::to_string(sr) + "}";
             E.takesDone++;
@@ -996,7 +1038,11 @@ static void recWriter() {
                 const size_t n = (size_t)(upto - r); st.resize(n * 2);
                 for (auto& f : open) {
                     for (size_t i = 0; i < n; i++) { const float* d = E.inRing.data() + ((r + i) % E.inCap) * (size_t)E.inCh; st[2 * i] = d[f.c0]; st[2 * i + 1] = d[f.c1]; }
-                    if (f.f) fwrite(st.data(), sizeof(float), n * 2, f.f);
+                    if (f.f && fwrite(st.data(), sizeof(float), n * 2, f.f) != n * 2 && !f.bad) { f.bad = true; E.recDisk++; }
+                    for (size_t i = 0; i < n; i++) {   // peak blocks of 256 frames
+                        const float a = std::max(std::fabs(st[2 * i]), std::fabs(st[2 * i + 1])); if (a > f.bpk) f.bpk = a;
+                        if (++f.bn == 256) { const int q = (int)std::lround(std::min(1.f, f.bpk) * 255.f); f.pk += HX[q >> 4]; f.pk += HX[q & 15]; f.bpk = 0; f.bn = 0; f.bDone++; }
+                    }
                     f.frames += n;
                 }
                 E.recFrames += n;
@@ -1007,18 +1053,31 @@ static void recWriter() {
                 closeAll();
                 std::vector<Eng::RecTrack> tr; std::string dir; int n;
                 { std::lock_guard<std::mutex> g(E.recM); tr = E.recTracks; dir = E.recDir; n = ++E.takeN; }
+                dropBase = E.stream.overloads.load();   // dropouts count from the take's start (the counters run from record on)
                 for (auto& t : tr) {
-                    RecFile f; f.id = t.id; f.c0 = t.c0; f.c1 = t.c1; f.beat = ev.beat;
+                    RecFile f; f.id = t.id; f.name = t.name; f.n = n; f.c0 = t.c0; f.c1 = t.c1; f.beat = ev.beat;
                     std::string safe; for (char c : t.id) safe += (isalnum((unsigned char)c) || c == '-' || c == '_') ? c : '_';
                     f.path = dir + "/take-" + std::to_string(n) + "-" + safe + ".wav";
                     f.f = fopen(f.path.c_str(), "wb");
-                    if (f.f) recHeader(f.f, sr, 0);
+                    if (f.f) recHeader(f.f, sr, 0); else E.recDisk++;
+                    recSide(f, sr, true);
                     open.push_back(f);
                 }
             } else closeAll();
             E.evR.store(E.evR.load(std::memory_order_relaxed) + 1, std::memory_order_release);
         }
         if (!running && E.evR.load() >= E.evW.load() && E.inR.load() >= E.inW.load()) break;
+        if (!open.empty()) {   // alengine 0.16: R7 counters, R1 a valid file on disk every second
+            const uint64_t ov = E.stream.overloads.load(); if (ov > dropBase) { E.recDrop += ov - dropBase; dropBase = ov; }
+            const int64_t li = E.inLastNs.load(), nowNs = steadyNs();
+            const bool want = E.recArmed.load() && E.playing.load() && E.source.load() == 4 && E.inOn.load();
+            if (want && li > 0 && nowNs - li > 1000000000LL) {
+                if (!stallFlag) { stallFlag = 1; const DeviceInfo di = deviceInfo(E.input.dev); if (di.name.empty() && di.uid.empty()) E.recInLost++; else E.recStall++; }
+            } else stallFlag = 0;
+            const auto now = std::chrono::steady_clock::now();
+            if (std::chrono::duration<double>(now - lastHdr).count() >= 1.0) { lastHdr = now; for (auto& f : open) if (f.f) { recHeader(f.f, sr, f.frames); if (fflush(f.f) != 0 && !f.bad) { f.bad = true; E.recDisk++; } } }
+            sayRec(false);
+        }
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
     closeAll();
@@ -1046,7 +1105,7 @@ static std::string recordCmd(const Msg& m) {
         if (E.recOn.load()) { recPushEv(2, E.inW.load(), 0); E.recOn = false; }   // the input stopped calling: end it here
         E.recRun = false; if (E.recThread.joinable()) E.recThread.join();
         std::string t; { std::lock_guard<std::mutex> g(E.recM); t = E.takesJson; E.takesJson.clear(); }
-        return "\"ok\":true,\"takes\":[" + t + "],\"overruns\":" + std::to_string(E.inOverruns.load()) + ",\"frames\":" + std::to_string(E.recFrames.load());
+        return "\"ok\":true,\"takes\":[" + t + "],\"overruns\":" + std::to_string(E.inOverruns.load()) + ",\"frames\":" + std::to_string(E.recFrames.load()) + ",\"drop\":" + std::to_string(E.recDrop.load()) + ",\"disk\":" + std::to_string(E.recDisk.load()) + ",\"stall\":" + std::to_string(E.recStall.load()) + ",\"input\":" + std::to_string(E.recInLost.load()) + ",\"gapFrames\":" + std::to_string(E.inGapFill.load());
     }
     if (E.bouncing.load()) return "\"ok\":false,\"exporting\":true,\"error\":\"exporting\"";
     if (E.recRun.load()) return "\"ok\":false,\"error\":\"already recording: send record off first\"";
@@ -1058,7 +1117,7 @@ static std::string recordCmd(const Msg& m) {
     if (!parseJson(m.str("tracks"), a, err) || a.t != JValue::Array || a.a.empty()) return "\"ok\":false,\"error\":\"tracks: a list of {id, ch}\"";
     std::vector<Eng::RecTrack> tr;
     for (auto& t : a.a) {
-        Eng::RecTrack x; x.id = t["id"].str(); const JValue& ch = t["ch"];
+        Eng::RecTrack x; x.id = t["id"].str(); x.name = t["name"].str(); const JValue& ch = t["ch"];
         if (x.id.empty()) return "\"ok\":false,\"error\":\"a track without id\"";
         int c0 = 0, c1 = -1;
         if (ch.t == JValue::Array && !ch.a.empty()) { c0 = (int)ch.a[0].num(0); c1 = ch.a.size() > 1 ? (int)ch.a[1].num(0) : -1; } else if (ch.t == JValue::Number) c0 = (int)ch.n;
@@ -1070,8 +1129,9 @@ static std::string recordCmd(const Msg& m) {
     E.inCap = 0;   // the input's thread writes nothing while the ring is replaced
     E.inCh = std::max(1, E.input.channels);
     std::vector<float> ring((size_t)std::max(48000.0, E.input.rate) * 4 * (size_t)E.inCh, 0.f);   // 4 s of every input channel
-    E.inRing.swap(ring); E.inW = 0; E.inR = 0; E.evW = 0; E.evR = 0; E.inOverruns = 0; E.recFrames = 0; E.recOn = false;
-    { std::lock_guard<std::mutex> g(E.recM); E.recTracks = tr; E.recDir = dir; E.takesJson.clear(); }
+    E.inRing.swap(ring); E.inW = 0; E.inR = 0; E.evW = 0; E.evR = 0; E.inOverruns = 0; E.recOver0 = 0; E.recFrames = 0; E.recOn = false; E.inGapFill = 0; E.inLastNs = 0;
+    E.recDrop = 0; E.recDisk = 0; E.recStall = 0; E.recInLost = 0;
+    { std::lock_guard<std::mutex> g(E.recM); E.recTracks = tr; E.recDir = dir; E.takesJson.clear(); E.recProject = m.str("project"); }
     E.inCap = E.inRing.size() / (size_t)E.inCh;
     E.recRun = true; E.recThread = std::thread(recWriter);
     E.recArmed = true;
@@ -1252,7 +1312,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.15\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.16\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut
@@ -1366,7 +1426,13 @@ static int run() {
         else if (c == "bouncecancel") { const bool was = E.bouncing.load(); E.bounceCancel = true; say(re + "\"ok\":true,\"wasExporting\":" + tf(was) + "}"); }
         else if (c == "auto") say(re + setAuto(m.str("list")) + "}");
         else if (c == "input") say(re + inputCmd(m) + "}");   // task NB, recording
-        else if (c == "record") say(re + recordCmd(m) + "}");   // task NB, automation in the engine
+        else if (c == "record") say(re + recordCmd(m) + "}");
+        else if (c == "rectest") {   // alengine 0.16: tests only (AL_REC_TEST=1): hold the input back for holdMs (a stall)
+            double ms = 0; std::string e;
+            if (!getenv("AL_REC_TEST")) say(re + "\"ok\":false,\"error\":\"tests only\"}");
+            else if (!numArg(m, "holdMs", 0, 10000, false, ms, e)) say(re + "\"ok\":false,\"error\":" + jstr(e) + "}");
+            else { E.inHoldNs = steadyNs() + (int64_t)(ms * 1e6); say(re + "\"ok\":true}"); }
+        }   // task NB, automation in the engine
         else if (c == "live") { const std::string r = queueLive(m); if (!rq.empty() || r.compare(0, 9, "\"ok\":true") != 0) say(re + r + "}"); }   // task NB, live notes
         else if (c == "params") say(re + queueParams(m.str("list"), (uint64_t)std::max(0.0, m.num("seq", 0))) + "}");   // task NB, live knobs
         else if (c == "play") {

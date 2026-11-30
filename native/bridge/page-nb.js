@@ -235,32 +235,84 @@ nbAppName().then(n=>{if(!n)return;nbNameFix();
   /* the About and update windows are added straight to body; Settings fills its version line when it opens; nothing heavier */
   try{new MutationObserver(()=>nbNameFix()).observe(document.body,{childList:true})}catch(e){}
   try{const _osN=openSettings;openSettings=function(){const x=_osN.apply(this,arguments);try{nbNameFix()}catch(e){}return x}}catch(e){}}).catch(()=>{});
-/* task NB, recording (alengine 0.12): while the native engine plays, armed audio tracks record through the engine's input
-   (the input named like the one chosen in Settings, else the Mac's default input; Settings' Left/Right/Stereo choice).
-   Each play makes a take per track, placed at the beat that was heard when its first sample came in. MIDI recording and
-   the web path stay as they are; if the engine cannot record, the browser records as before. */
-const NBR={on:false,ready:null};
+/* task NB, recording (alengine 0.12; 0.16: the user's H22 picks R1 R6 R7 R8, 30 Nov 21:35): while the native engine plays,
+   armed audio tracks record through the engine's input (the input named like the one chosen in Settings, else the Mac's
+   default input; Settings' Left/Right/Stereo choice). Like lane J's web recording (task LT H22): the take shows at once
+   and its waveform grows (peak blocks from the engine, drawn into lane J's red take box through ltRecDraw); dropouts, a
+   slow disk, no input for a second and a lost input count on the Record button (lane J's LTRE) and never stop the take;
+   recording goes on past the song's end; with the loop on, one take keeps every pass and its clip plays the last full
+   pass (as lane J's). R1: each take is a 32-bit float WAV at the project's rate written to disk while it records
+   (<settings folder>/Recordings), so a crash loses nothing: the next start offers to put such takes back. MIDI
+   recording and the web path stay as they are; if the engine cannot record, the browser records as before. */
+const NBR={on:false,ready:null,k:new Map(),cnt:{drop:0,disk:0,stall:0,input:0},names:[]};
 async function nbInName(){try{if(!UI.inDev)return'';const ds=await navigator.mediaDevices.enumerateDevices();const d=ds.find(x=>x.kind==='audioinput'&&x.deviceId===UI.inDev);return d&&d.label||''}catch(e){return''}}
+/* where a take that starts at 'beat' sits: lane J's geometry (song seconds; with the loop on, passes after the loop's end) */
+function nbRecGeo(beat){const Bs=Math.max(0,beat),sA=secOf(loopA()),sB=secOf(loopB()),L=sB-sA;
+  return{Bs,sBs:secOf(Bs),s0:beat>=0?secOf(beat):beat*60/S.bpm,sA,sB,L,lp:!!(S.loop&&!play.past&&L>0.05&&Bs<loopB()-1e-6)}}
+/* peak blocks from the engine ({"ev":"rec"}): drawn into small tiles per pass (as lane J's ltRecIn), the problems counted */
+function nbRecIn(e){if(!NBR.on)return;const B=256;
+  for(const q of e.takes||[]){const t=S.tracks.find(x=>String(x.id)===q.id);if(!t||!q.pk)continue;let k=NBR.k.get(q.id);
+    if(!k||k.n!==q.n){k={t,n:q.n,sr:+q.rate||48000,G:nbRecGeo(+q.beat||0),passes:new Map(),cur:0};NBR.k.set(q.id,k)}
+    const G=k.G,nb=q.pk.length>>1;
+    for(let j=0;j<nb;j++){const s=G.s0+(q.b0+j)*B/k.sr;if(s<G.sBs)continue;let p=0,rel=s-G.sBs;if(G.lp&&s>=G.sB){p=1+Math.floor((s-G.sB)/G.L);rel=s-G.sB-(p-1)*G.L}
+      let P=k.passes.get(p);if(!P){P={org:p?loopA():G.Bs,tiles:[]};k.passes.set(p,P)}
+      const col=Math.floor(rel*k.sr/B),ti=col>>10,x=col&1023;let T=P.tiles[ti];
+      if(!T){T=document.createElement('canvas');T.width=1024;T.height=40;T._g=T.getContext('2d');T._g.fillStyle='rgba(255,236,236,.92)';P.tiles[ti]=T}
+      const a=parseInt(q.pk.substr(2*j,2),16)/255,h=Math.max(1,a*38);T._g.fillRect(x,20-h/2,1,h);if(p>k.cur)k.cur=p;
+      try{LTR.lastB=P.org+(col+1)*B/k.sr*S.bpm/60}catch(x){}}}
+  nbRecCount(e)}
+function nbRecCount(e){if(typeof ltErrAdd!=='function')return;const nm=NBR.names[0]||'the input';
+  for(const kd of['drop','disk','stall','input']){const v=+e[kd]||0;while(NBR.cnt[kd]<v){NBR.cnt[kd]++;ltErrAdd(kd,kd==='stall'?nm:kd==='input'?nm+' disconnected':'')}}}
+try{const A=nbApi();if(A&&A.on)A.on(e=>{if(e&&e.ev==='rec')nbRecIn(e)})}catch(e){}
+try{const _rdN=ltRecDraw;ltRecDraw=function(g,t,y){const k=NBR.on&&t&&NBR.k.get(String(t.id));if(!k)return _rdN.apply(this,arguments);
+  const P=k.passes.get(k.cur);if(!P||!P.tiles.length)return;const pxc=256/k.sr*S.bpm/60*V.ppb,x0=X0+(P.org-V.x)*V.ppb,b=curDisp(),a=k.cur?loopA():k.G.Bs;
+  g.save();g.beginPath();g.rect(X0+(a-V.x)*V.ppb,y+2,Math.max(0,(b-a)*V.ppb),V.th-5);g.clip();g.imageSmoothingEnabled=true;
+  for(let i=0;i<P.tiles.length;i++){const T=P.tiles[i];if(!T)continue;const x=x0+i*1024*pxc,w=1024*pxc;if(x>X0+arrW||x+w<X0)continue;g.drawImage(T,x,y+5,w,V.th-11)}g.restore()}}catch(e){}
 try{const _rsN=recStart;recStart=function(){const A=nbApi(),aud=S.tracks.filter(t=>t.arm&&t.kind==='audio'),self=this,args=arguments;
   if(!(NBE.on&&NBE.ready&&A&&A.record&&aud.length&&!REC.on&&!NBR.on))return _rsN.apply(self,args);
-  const ch=UI.inCh==='r'?[1]:UI.inCh==='l'?[0]:[0,1];NBR.on=true;
-  NBR.ready=nbInName().then(name=>A.record({on:true,name,tracks:aud.map(t=>({id:String(t.id),ch}))})).catch(e=>({ok:false,error:String(e&&e.message||e)}));
+  const ch=UI.inCh==='r'?[1]:UI.inCh==='l'?[0]:[0,1];NBR.on=true;NBR.k.clear();NBR.cnt={drop:0,disk:0,stall:0,input:0};NBR.names=aud.map(t=>t.name);
+  NBR.ready=nbInName().then(name=>A.record({on:true,name,project:String(S.name||''),tracks:aud.map(t=>({id:String(t.id),name:String(t.name||''),ch}))})).catch(e=>({ok:false,error:String(e&&e.message||e)}));
   NBR.ready.then(r=>{const ok=r&&r.ok;if(ok&&!NBR.on)return;   /* stopped before the engine was ready: recStop ends it */
     if(!ok){NBR.on=false;toast('The native engine could not record ('+((r&&r.error)||'no answer')+'): the browser records instead.')}
     const hide=ok?aud.map(t=>[t,t._mic]):[];for(const[t]of hide)t._mic=null;   /* the engine records these, not the browser */
-    try{_rsN.apply(self,args)}finally{for(const[t,m]of hide)t._mic=m}});
+    try{_rsN.apply(self,args)}finally{for(const[t,m]of hide)t._mic=m}
+    /* lane J's R7 start marks a track without a browser input as "has no input": these record in the engine */
+    try{if(ok&&typeof LTRE!=='undefined'){for(const[t]of hide){const i=LTRE.ls.findIndex(x=>x.indexOf(t.name+' has no input')===0);if(i>=0){LTRE.ls.splice(i,1);LTRE.err=Math.max(0,LTRE.err-1)}}ltErrShow()}}catch(e){}});
   return undefined}}catch(e){}
-try{const _rpN=recStop;recStop=async function(){const was=NBR.on;NBR.on=false;const res=await _rpN.apply(this,arguments);if(!was)return res;
-  const A=nbApi();let r;try{await NBR.ready;r=await A.record({on:false})}catch(e){r={ok:false,error:String(e&&e.message||e)}}
-  if(!r||!r.ok){toast('The native engine\'s recording failed: '+((r&&r.error)||'no answer'));return res}
-  let made=0,first=true;
+/* one clip per take, placed like lane J's ltRecBuild: from the beat that was heard; with the loop on, the last full pass */
+function nbRecClip(t,k){const G=nbRecGeo(k.beat),sr=k.rate,i0=Math.max(0,Math.ceil((G.sBs-G.s0)*sr)),n=k.L.length-i0;if(n<sr*.05)return null;
+  const L=k.L.subarray(i0),R=k.R.subarray(i0);let mono=true;for(let i=0;i<n;i+=7)if(L[i]!==R[i]){mono=false;break}
+  ensureCtx();const buf=ctx.createBuffer(mono?1:2,n,sr);buf.copyToChannel(L,0);if(!mono)buf.copyToChannel(R,1);
+  const eL=G.sBs+n/sr;let start=G.Bs,len=beatOf(eL)-G.Bs,off=0,pass=0,passes=1;
+  if(G.lp&&eL>G.sB+.01){passes=1+Math.ceil((eL-G.sB)/G.L-1e-9);const K=Math.floor((eL-G.sB)/G.L+1e-6);
+    if(K>=1){start=loopA();len=loopB()-loopA();off=(G.sB+(K-1)*G.L-G.sBs)*S.bpm/60;pass=K}else len=loopB()-G.Bs}
+  t.clips.push(mkClip({start,len:Math.max(1/16,len),off,name:t.name+' take',buf:addBuf(buf),dur:buf.duration,gain:0,fi:0,fo:0,ltPass:pass}));return passes}
+try{const _rpN=recStop;recStop=async function(){const was=NBR.on;if(!was)return _rpN.apply(this,arguments);
+  const A=nbApi();let r;try{await NBR.ready;r=await A.record({on:false})}catch(e){r={ok:false,error:String(e&&e.message||e)}}   /* the take ends at Stop */
+  if(r&&r.ok)nbRecCount(r);
+  let cap=null,res;const _t=toast;toast=function(m){if(cap===null&&/^Nothing was recorded\./.test(String(m))){cap=String(m).replace(/^Nothing was recorded\./,'');return}return _t.apply(this,arguments)};
+  try{res=await _rpN.apply(this,arguments)}finally{toast=_t;NBR.on=false;NBR.k.clear()}
+  if(!r||!r.ok){toast('The native engine\'s recording failed: '+((r&&r.error)||'no answer')+(cap||''));return res}
+  let made=0,first=true,passes=1;
   for(const k of r.takes||[]){const t=S.tracks.find(x=>String(x.id)===k.id);if(!t||!k.L||!k.L.length||!(k.rate>0))continue;
-    const skip=Math.max(0,Math.round(-Math.min(0,k.beat)*60/S.bpm*k.rate)),n=k.L.length-skip;if(n<=0)continue;
-    if(first){pushUndo();first=false}
-    ensureCtx();const buf=ctx.createBuffer(2,n,k.rate);buf.copyToChannel(k.L.subarray(skip),0);buf.copyToChannel(k.R.subarray(skip),1);const id=addBuf(buf);
-    t.clips.push(mkClip({start:Math.max(0,k.beat),len:buf.duration*S.bpm/60,name:t.name+' take',buf:id,dur:buf.duration,gain:0,fi:0,fo:0}));made++}
-  if(made){changed(true);toast('Recorded '+made+' audio take'+(made>1?'s':'')+' through the native engine.'+(r.overruns?' Some input was lost (the disk was too slow).':''))}
+    if(first){pushUndo();first=false}const p=nbRecClip(t,k);if(p){made++;passes=Math.max(passes,p)}}
+  if(made)changed(true);
+  toast((made?'Recorded '+made+' audio take'+(made>1?'s':'')+' through the native engine.':'Nothing was recorded.')+(passes>1?' '+passes+' loop passes are in one take: the clip plays the last full pass, the earlier ones are kept in its audio.':'')+(r.fromDisk?' The engine had stopped: the takes were read back from the disk.':'')+(cap||''));
   return res}}catch(e){}
+/* R1: takes a crash left on disk, offered once at start: Put back adds each to its track (same id and name) or a new audio track */
+async function nbRecRecover(){const A=nbApi();if(!A||!A.recList)return;let r;try{r=await A.recList()}catch(e){return}const L=r&&r.takes||[];if(!L.length)return;
+  const nm=[...new Set(L.map(k=>k.name||'Audio'))].slice(0,3).join(', '),sec=Math.round(L.reduce((a,k)=>a+k.frames/k.rate,0));
+  const put=async()=>{let made=0,first=true;for(const k of L){let b;try{b=await A.recLoad(k.wav)}catch(e){b=null}if(!b||!b.ok||!b.L||!b.L.length)continue;
+      let t=S.tracks.find(x=>String(x.id)===k.id&&x.kind==='audio'&&x.name===k.name);if(first){pushUndo();first=false}
+      if(!t){t=mkTrack('audio',null,'Recovered: '+(k.name||'take'));S.tracks.push(t)}
+      const G=nbRecGeo(k.beat),sr=b.rate||k.rate,i0=Math.max(0,Math.ceil((G.sBs-G.s0)*sr)),n=b.L.length-i0;if(n<sr*.05)continue;
+      ensureCtx();const buf=ctx.createBuffer(2,n,sr);buf.copyToChannel(b.L.subarray(i0),0);buf.copyToChannel(b.R.subarray(i0),1);
+      t.clips.push(mkClip({start:G.Bs,len:buf.duration*S.bpm/60,name:(k.name||'Audio')+' take (recovered)',buf:addBuf(buf),dur:buf.duration,gain:0,fi:0,fo:0}));made++}
+    if(made){changed(true);toast('Put back '+made+' recorded take'+(made>1?'s':'')+'.')}else toast('The recorded takes could not be read.')};
+  const forget=()=>{for(const k of L)try{A.recForget(k.wav)}catch(e){}};
+  const c=notify({text:(L.length===1?'A recorded take':L.length+' recorded takes')+' from a session that ended unexpectedly '+(L.length===1?'was':'were')+' found ('+nm+', '+(sec>=60?Math.floor(sec/60)+' min '+(sec%60)+' s':sec+' s')+').',kind:'warn',keep:true,action:{label:'Put back',run:put}});
+  try{const x=c&&c.el&&c.el.querySelector('button.x');if(x)x.addEventListener('click',forget)}catch(e){}}
+setTimeout(()=>{try{nbRecRecover()}catch(e){}},5000);
 /* task NB, live notes (alengine 0.13; the user's first VST3 test, 30 Nov 17:42: keys gave no sound from Phase Plant): while
    the native engine is on, every key played live (the QWERTY piano, the on-screen piano, Pads, a MIDI keyboard, Push, the
    piano roll's audition) on an instrument track goes to the engine, fire and forget, applied at its next callback, stopped

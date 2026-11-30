@@ -9,3 +9,4 @@ Smoother freehand drawing (v0.354): a fast stroke in the piano roll paints every
 Settings, Audio (v0.345): a Signal path card: a light and one sentence say whether the sound is clean, processed or converted, with boxes from the engine to the device; what the browser cannot see is marked.
 Grab and fling (v0.344): drag the arrangement or the overview with the middle mouse button; let go while moving and it glides on, a click stops it.
 Live fix (v0.415): dark text on gold selections, Glass transparency's full range, see-through track headers, Rutherford scattering first, picture buttons in Appearance for Playhead look and Fader and meter design.
+v0.416: native engine (test): a recording shows at once and its waveform grows while you play; each take is written to disk as it records and is offered back after a crash; dropouts and input problems are counted on the Record button (task NB)

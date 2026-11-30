@@ -81,6 +81,9 @@ contextBridge.exposeInMainWorld('audiolabDesktop', {
     project: (scene, bufs) => ipcRenderer.invoke('al:native-project', scene, bufs || []),   // task NB, the bridge: the engine plays the project
     bounce: (scene, bufs, o) => ipcRenderer.invoke('al:native-bounce', scene, bufs || [], o || {}),   // task NB, export (alengine 0.11)
     record: (o) => ipcRenderer.invoke('al:native-record', o || {}),   // task NB, recording (alengine 0.12)
+    recList: () => ipcRenderer.invoke('al:native-rec-list'),   // task NB, alengine 0.16 (R1): takes a crash left on disk
+    recLoad: (wav) => ipcRenderer.invoke('al:native-rec-load', String(wav || '')),
+    recForget: (wav) => ipcRenderer.invoke('al:native-rec-forget', String(wav || '')),
     on: (cb) => { const f = (e, d) => cb(d); ipcRenderer.on('al:native-ev', f); return () => ipcRenderer.removeListener('al:native-ev', f); }
   } : null,
   dac: process.platform === 'darwin' ? {

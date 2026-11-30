@@ -10,6 +10,9 @@ what was recorded is what was heard, and the beat the engine gives each take put
 output and input latency and the delay compensation's lead taken off); the mono take has the input's first channel on
 both sides; 'record off' answers every take; nothing is lost (no overruns); bad arguments are refused; 'input off' is
 refused while recording.
+alengine 0.16 (R1 R6 R7 R8, the user's H22 picks): each take has a sidecar (open while recording, closed after) and its WAV
+is valid on disk while it records; 'rec' events bring the takes' peak blocks while recording; a stall of the input is
+counted and filled with silence (the take keeps its length); recording goes on past the song's end.
 """
 import json, os, struct, subprocess, sys, tempfile, time
 
@@ -20,7 +23,17 @@ os.makedirs(out, exist_ok=True)
 sys.argv = [sys.argv[0], exe, albus, out]
 src = open(os.path.join(HERE, "engine_project_test.py")).read()
 g = {"__file__": os.path.join(HERE, "engine_project_test.py")}; exec(compile(src[:src.index("results = []")], "helpers", "exec"), g)
-Engine, wav_floats = g["Engine"], g["wav_floats"]
+Engine0, wav_floats = g["Engine"], g["wav_floats"]
+os.environ["AL_REC_TEST"] = "1"   # alengine 0.16: the 'rectest' command (hold the input back)
+class Engine(Engine0):   # keeps the engine's events too (the base class drops them)
+    def __init__(self):
+        self.evs = []; super().__init__()
+    def _read(self):
+        for line in self.p.stdout:
+            try: m = json.loads(line)
+            except Exception: continue
+            if "ev" in m: self.evs.append(m); continue
+            with self.cv: self.answers.append(m); self.cv.notify_all()
 
 results = []
 def check(ok, what, extra=None):
@@ -125,6 +138,43 @@ E.cmd(cmd="input", on=True); E.cmd(cmd="record", dir=takes, tracks=json.dumps([{
 E.cmd(cmd="play", beat=3); time.sleep(1.2); E.cmd(cmd="stop"); time.sleep(0.15)
 o = E.cmd(timeout=10, cmd="record", off=True); tk = o.get("takes", [])
 check(len(tk) == 1 and abs(tk[0].get("beat", -1) - 3) < 0.2, "after an export stopped a play, the next take starts at its own play's beat", [t.get("beat") for t in tk])
+
+# alengine 0.16 (R1, R7, R6, the live peaks)
+d2 = os.path.join(out, "takes2"); os.makedirs(d2, exist_ok=True)
+for f in os.listdir(d2): os.unlink(os.path.join(d2, f))
+E.cmd(cmd="input", on=True)
+a = E.cmd(cmd="record", dir=d2, project="Check song", tracks=json.dumps([{"id": "v1", "name": "Vocal", "ch": [0, 1]}]))
+E.evs.clear()
+E.cmd(cmd="play", beat=2); time.sleep(1.6)
+side = [f for f in os.listdir(d2) if f.endswith(".json")]
+sj = json.load(open(os.path.join(d2, side[0]))) if side else {}
+wavp = sj.get("wav", "")
+hb = open(wavp, "rb").read() if wavp and os.path.isfile(wavp) else b""
+dl = int.from_bytes(hb[40:44], "little") if len(hb) >= 44 else -1
+check(sj.get("open") is True and sj.get("name") == "Vocal" and sj.get("project") == "Check song" and sj.get("rate") == 48000, "R1: while recording the take's sidecar says open, with its track's name, the project and the rate", sj)
+check(dl > 48000 * 8 * 0.5 and abs(len(hb) - 44 - dl) <= 48000 * 8 * 1.2, "R1: while recording the WAV on disk is valid (its sizes written every second)", {"dataLen": dl, "file": len(hb)})
+ev = [e for e in E.evs if e.get("ev") == "rec"]
+pk = "".join(t.get("pk", "") for e in ev for t in e.get("takes", []) if t.get("id") == "v1")
+b0s = [t.get("b0") for e in ev for t in e.get("takes", []) if t.get("id") == "v1" and t.get("pk")]
+check(len(ev) >= 15 and len(pk) // 2 >= 48000 * 1.0 / 256 and b0s == sorted(b0s) and max(int(pk[i:i + 2], 16) for i in range(0, len(pk), 2)) > 10, "live: 'rec' events bring the take's peak blocks while recording (about 25 a second)", {"events": len(ev), "blocks": len(pk) // 2})
+# R7: the input stalls for 1.5 s: counted, the take goes on and keeps its length
+t0 = time.time(); E.cmd(cmd="rectest", holdMs=1500); time.sleep(2.6)
+st = [e for e in E.evs if e.get("ev") == "rec"][-1]
+check(st.get("stall") == 1, "R7: no input for 1.5 s is counted once ('stall'), the take goes on", {k: st.get(k) for k in ("stall", "input", "disk", "drop")})
+E.cmd(cmd="stop"); time.sleep(0.15)
+o = E.cmd(timeout=10, cmd="record", off=True); tk = o.get("takes", [])
+secs = tk[0]["frames"] / 48000 if tk else 0
+check(len(tk) == 1 and o.get("stall") == 1 and o.get("gapFrames", 0) > 48000 and 4.0 < secs < 4.8, "R7: record off counts it too; the gap is silence, so the take is as long as the play (about 4.2 s)", {"secs": secs, "gap": o.get("gapFrames"), "stall": o.get("stall")})
+sj = json.load(open(os.path.join(d2, side[0]))) if side else {}
+check(sj.get("open") is False and sj.get("frames") == (tk[0]["frames"] if tk else -1), "R1: the sidecar says closed, with the take's length", sj)
+# R6: recording goes on past the song's end (the engine never stops by itself)
+endb = scene["frames"] / FPB
+E.cmd(cmd="record", dir=d2, tracks=json.dumps([{"id": "past", "ch": [0]}]))
+E.cmd(cmd="play", beat=endb - 1); time.sleep(2.0)
+s = E.cmd(cmd="status")
+E.cmd(cmd="stop"); time.sleep(0.15)
+o = E.cmd(timeout=10, cmd="record", off=True); tk = o.get("takes", [])
+check(s.get("playing") is True and s.get("beat", 0) > endb + 1 and len(tk) == 1 and tk[0]["frames"] > 48000 * 1.5, "R6: playing and recording go on past the song's end", {"beat": s.get("beat"), "end": endb, "frames": tk[0]["frames"] if tk else None})
 E.cmd(cmd="input", on=False)
 E.cmd(cmd="quit")
 bad = [w for ok, w in results if not ok]

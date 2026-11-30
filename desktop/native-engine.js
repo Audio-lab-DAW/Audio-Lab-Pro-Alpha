@@ -22,6 +22,9 @@
 //                          cmd('bouncecancel') stops it.
 //   record(o)              task NB, recording (alengine 0.12): o = { on: true, tracks: [{ id, ch: [0, 1] | [0] }], name (the
 //                          page's input) } arms; { on: false } answers { ok, takes: [{ id, beat, rate, frames, L, R }] }.
+//                          alengine 0.16 (R1): takes stay on disk in <userData>/Recordings/<time>/ (a WAV and a sidecar
+//                          each); recList() lists the takes a crash left open, recLoad(wav) reads one back (and marks it
+//                          put back), recForget(wav) marks it seen. Sessions older than 7 days are removed at start.
 // Events besides the engine's own: 'restarted' { ok, attempt } after a crash, 'gave-up' when the page should
 // play through the web engine again, 'engine-hung' { missed } when the watchdog killed an engine that stopped
 // answering (a 'restarted' follows), 'feeder-restarted' { ok, why, needPort: true } when the sound feeder was
@@ -74,7 +77,7 @@ function findUtility(given) {
 // the Mac, or any machine when a test asks for it (the engine runs on the null device off the Mac, task NB-R2)
 const osOk = () => process.platform === 'darwin' || process.env.AL_ENGINE_TEST === '1';
 
-const EVENTS = ['volume', 'rate', 'buffer', 'exclusive', 'devices', 'default-output', 'format', 'sound-connected', 'sound-disconnected', 'stopped', 'restarted', 'gave-up', 'editor', 'pluglatency', 'bounce', 'meters'];   // task NB 0.9: a plug-in window closed, a plug-in's latency changed
+const EVENTS = ['volume', 'rate', 'buffer', 'exclusive', 'devices', 'default-output', 'format', 'sound-connected', 'sound-disconnected', 'stopped', 'restarted', 'gave-up', 'editor', 'pluglatency', 'bounce', 'meters', 'rec'];   // rec: alengine 0.16, a recording's peak blocks and problems   // task NB 0.9: a plug-in window closed, a plug-in's latency changed
 const COMMANDS = new Set(['input', 'devices', 'formats', 'open', 'close', 'volume', 'mute', 'status', 'clock', 'play', 'stop', 'loop', 'plugins', 'plugstate', 'pluglist', 'editor', 'params', 'auto', 'bouncecancel']);   // auto: the project's automation lanes (task NB, 30 Nov)   // params: live knobs into the playing project (task NB, 30 Nov)
 // task NB, N4: VST3 scan, states, loaded instances
 const LONG = { plugins: 300000, plugstate: 20000, editor: 20000 };   // editor: a big plug-in's window can take seconds to open   // the scan opens every bundle in a child process: up to minutes
@@ -107,10 +110,10 @@ function writeProject(scene, bufs, written, name) {
 }
 
 // task NB, export: the engine's 32-bit float stereo WAV back as two channels (its own header: data at byte 44)
-function readBounce(file) {
+function readBounce(file, whole) {   // whole: a recording (alengine 0.16): the file's length counts, its sizes may be unwritten after a crash
   const b = fs.readFileSync(file);
   if (b.length < 44 || b.toString('ascii', 0, 4) !== 'RIFF' || b.toString('ascii', 36, 40) !== 'data') throw new Error('not the engine\'s WAV');
-  const n = Math.floor(Math.min(b.readUInt32LE(40), b.length - 44) / 8), L = new Float32Array(n), R = new Float32Array(n);
+  const n = Math.floor((whole ? b.length - 44 : Math.min(b.readUInt32LE(40), b.length - 44)) / 8), L = new Float32Array(n), R = new Float32Array(n);
   const al = (b.byteOffset + 44) % 4 === 0 ? b : Buffer.from(b), all = new Float32Array(al.buffer, al.byteOffset + 44, n * 2);
   for (let i = 0; i < n; i++) { L[i] = all[2 * i]; R[i] = all[2 * i + 1]; }
   return { L, R };
@@ -335,31 +338,73 @@ function setup({ ipcMain, app, utilityProcess, dialog }) {
   });
   // task NB, recording (alengine 0.12): armed audio tracks record through the engine's input. on: arm (opens the input:
   // the one named like the page's chosen input, else the default); off: the takes, read back and removed
+  // alengine 0.16 (R1): the takes are kept in the settings folder's Recordings, one folder per recording
+  const REC_ROOT = (() => { try { return path.join(app.getPath('userData'), 'Recordings'); } catch (x) { return path.join(PROJ_DIR, 'Recordings'); } })();
+  let recDir = null;
+  const sideOf = w => w.replace(/\.wav$/i, '.json');
+  const readSide = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (x) { return null; } };
+  const writeSide = (f, j) => { try { fs.writeFileSync(f, JSON.stringify(j) + '\n'); } catch (x) { /* read-only */ } };
+  const inRoot = w => { const r = path.resolve(String(w || '')); return r.startsWith(path.resolve(REC_ROOT) + path.sep) && /\.wav$/i.test(r) ? r : null; };
+  // the sidecars of one folder (or every folder) that a crash left open
+  function recOpenTakes(dirs) {
+    const out = [];
+    for (const d of dirs) {
+      let fl = []; try { fl = fs.readdirSync(d); } catch (x) { continue; }
+      for (const f of fl) {
+        if (!f.endsWith('.json')) continue;
+        const j = readSide(path.join(d, f)); if (!j || !j.open || j.recovered) continue;
+        const w = path.join(d, f.replace(/\.json$/, '.wav')); let sz = 0; try { sz = fs.statSync(w).size; } catch (x) { continue; }
+        const frames = Math.floor(Math.max(0, sz - 44) / 8); if (frames < 2400) continue;
+        out.push({ wav: w, id: String(j.id || ''), name: String(j.name || ''), project: String(j.project || ''), beat: +j.beat || 0, rate: +j.rate || 48000, frames, time: +j.time || 0 });
+      }
+    }
+    return out;
+  }
+  try {   // tidy: recordings older than 7 days go
+    for (const d of fs.readdirSync(REC_ROOT)) { const p = path.join(REC_ROOT, d); try { if (Date.now() - fs.statSync(p).mtimeMs > 7 * 864e5) fs.rmSync(p, { recursive: true, force: true }); } catch (x) { /* busy */ } }
+  } catch (x) { /* none yet */ }
+  ipcMain.handle('al:native-rec-list', async () => {
+    let ds = []; try { ds = fs.readdirSync(REC_ROOT).map(d => path.join(REC_ROOT, d)).filter(d => d !== recDir); } catch (x) { /* none */ }
+    return { ok: true, takes: recOpenTakes(ds) };
+  });
+  ipcMain.handle('al:native-rec-load', async (e, w) => {
+    const f = inRoot(w); if (!f) return { ok: false, error: 'not a recording' };
+    try { const ch = readBounce(f, true); const sf = sideOf(f), j = readSide(sf) || {}; j.recovered = true; j.open = false; writeSide(sf, j); return { ok: true, L: ch.L, R: ch.R, rate: +j.rate || 48000 }; }
+    catch (x) { return { ok: false, error: String(x && x.message || x) }; }
+  });
+  ipcMain.handle('al:native-rec-forget', async (e, w) => { const f = inRoot(w); if (!f) return { ok: false }; const sf = sideOf(f), j = readSide(sf); if (j) { j.recovered = true; writeSide(sf, j); } return { ok: true }; });
   ipcMain.handle('al:native-record', async (e, o) => {
-    if (!eng) return { ok: false, error: 'the engine is not running' };
     o = o && typeof o === 'object' ? o : {};
     if (!o.on) {
-      const r = await eng.send({ cmd: 'record', off: true }, 20000);
-      if (!r.ok) return r;
+      const r = eng ? await eng.send({ cmd: 'record', off: true }, 20000) : { ok: false, error: 'the engine is not running' };
+      const d = recDir; recDir = null;
+      let list = r.ok ? (r.takes || []).map(t => ({ id: String(t.id), beat: +t.beat, rate: +t.rate, frames: +t.frames, wav: t.path })) : [];
+      if (!r.ok && d) list = recOpenTakes([d]);   // the engine crashed or hung: its takes are on disk
+      if (!r.ok && !list.length) return r;
       const takes = [];
-      for (const t of r.takes || []) {
-        try { const ch = readBounce(t.path); takes.push({ id: String(t.id), beat: +t.beat, rate: +t.rate, frames: +t.frames, L: ch.L, R: ch.R }); }
-        catch (x) { takes.push({ id: String(t.id), error: 'could not read the take back: ' + (x && x.message || x) }); }
-        finally { try { fs.unlinkSync(t.path); } catch (x) { /* gone */ } }
+      for (const t of list) {
+        try { const ch = readBounce(t.wav, !r.ok); takes.push({ id: t.id, beat: t.beat, rate: t.rate, frames: ch.L.length, L: ch.L, R: ch.R, file: t.wav }); if (!r.ok) { const sf = sideOf(t.wav), j = readSide(sf); if (j) { j.open = false; j.recovered = true; writeSide(sf, j); } } }
+        catch (x) { takes.push({ id: t.id, error: 'could not read the take back: ' + (x && x.message || x) }); }
       }
-      return { ok: true, takes, overruns: r.overruns };
+      return { ok: true, takes, overruns: r.overruns || 0, drop: r.drop || 0, disk: r.disk || 0, stall: r.stall || 0, input: r.input || 0, fromDisk: !r.ok };
     }
-    const tracks = (Array.isArray(o.tracks) ? o.tracks : []).slice(0, 64).map(t => ({ id: String(t && t.id || ''), ch: (Array.isArray(t && t.ch) ? t.ch : [0, 1]).slice(0, 2).map(c => Math.max(0, Math.min(63, Math.floor(+c || 0)))) }));
+    if (!eng) return { ok: false, error: 'the engine is not running' };
+    const tracks = (Array.isArray(o.tracks) ? o.tracks : []).slice(0, 64).map(t => ({ id: String(t && t.id || ''), name: String(t && t.name || '').slice(0, 80), ch: (Array.isArray(t && t.ch) ? t.ch : [0, 1]).slice(0, 2).map(c => Math.max(0, Math.min(63, Math.floor(+c || 0)))) }));
     if (!tracks.length) return { ok: false, error: 'no armed audio track' };
-    const dir = path.join(PROJ_DIR, 'rec'); try { fs.mkdirSync(dir, { recursive: true }); } catch (x) { return { ok: false, error: 'no folder for the takes: ' + (x && x.message || x) }; }
-    const msg = { cmd: 'record', dir, tracks: JSON.stringify(tracks) };
+    const st = new Date(), z = n => String(n).padStart(2, '0');
+    const dir = path.join(REC_ROOT, st.getFullYear() + '-' + z(st.getMonth() + 1) + '-' + z(st.getDate()) + ' ' + z(st.getHours()) + '.' + z(st.getMinutes()) + '.' + z(st.getSeconds()) + '-' + process.pid);
+    try { fs.mkdirSync(dir, { recursive: true }); } catch (x) { return { ok: false, error: 'no folder for the takes: ' + (x && x.message || x) }; }
+    recDir = dir;
+    const msg = { cmd: 'record', dir, project: String(o.project || '').slice(0, 120), tracks: JSON.stringify(tracks) };
     const want = String(o.name || '').trim().toLowerCase();
     if (want) {   // the page's input is a browser device: the engine's device of the same name
       const d = await eng.send({ cmd: 'devices' });
       const hit = (d && d.devices || []).find(x => x.inChannels > 0 && x.name && (want.includes(x.name.toLowerCase()) || x.name.toLowerCase().includes(want)));
       if (hit && hit.uid) msg.uid = hit.uid;
     }
-    return eng.send(msg, 10000);
+    const r = await eng.send(msg, 10000);
+    if (!r || !r.ok) { recDir = null; try { fs.rmdirSync(dir); } catch (x) { /* not empty */ } }
+    return r;
   });
   ipcMain.handle('al:native-silence', async () => { closePort(); lastSound = null; if (eng) { eng.stopSound(); return eng.silence(); } return { ok: true }; });
   ipcMain.handle('al:native-stop', async () => { wanted = false; stopDog(); lastOpen = lastSound = lastProject = null; closePort(); killFeeder(); const e = eng; eng = null; if (e) await e.stop(); return { ok: true }; });

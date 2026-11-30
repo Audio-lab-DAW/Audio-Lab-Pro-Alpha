@@ -136,8 +136,24 @@ const res = []; const check = (ok, what, x) => { res.push(!!ok); console.log((ok
     // null device's input: a loop-back of its own output, so the take holds the song), placed at the play's beat
     {
       const made = await R("(()=>{const t=mkTrack('audio',null,'NB rec');S.tracks.push(t);t.arm=true;window.__nbRec=t.id;changed(true);pos=8;recStart();return 1})()");
-      await sleep(3500);
+      await sleep(2500);
+      // alengine 0.16: the take shows while it records (peak blocks from the engine), with no false "has no input" count
+      const live = JSON.parse(await R("(()=>{const k=NBR.k.get(String(window.__nbRec));const P=k&&k.passes.get(k.cur);return JSON.stringify({on:NBR.on,tiles:P?P.tiles.length:0,lastB:LTR.lastB,err:typeof ltErrN==='function'?ltErrN():-1})})()"));
+      check(live.on && live.tiles >= 1 && live.lastB > 8.5 && live.err === 0, 'Record: the take shows at once and its waveform grows while recording (R7 count 0)', live);
+      await sleep(1000);
       await R('recStop()'); await sleep(800);
+      const rl = await page.evaluate(() => window.audiolabDesktop.nativeEngine.recList());
+      check(rl && rl.ok && rl.takes.length === 0, 'Record (R1): the take was closed on disk (nothing to put back)', rl);
+      // R1 after a crash: a take left open on disk is listed, read back and then not listed again
+      const ud = await app.evaluate(({ app }) => app.getPath('userData'));
+      { const d = path.join(ud, 'Recordings', 'crashed'); fs.mkdirSync(d, { recursive: true }); const n = 48000, b = Buffer.alloc(44 + n * 8);
+        b.write('RIFF', 0); b.writeUInt32LE(36, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(3, 20); b.writeUInt16LE(2, 22); b.writeUInt32LE(48000, 24); b.writeUInt32LE(384000, 28); b.writeUInt16LE(8, 32); b.writeUInt16LE(32, 34); b.write('data', 36); b.writeUInt32LE(0, 40);
+        for (let i = 0; i < n * 2; i++) b.writeFloatLE(0.25, 44 + i * 4);
+        fs.writeFileSync(path.join(d, 'take-1-x.wav'), b); fs.writeFileSync(path.join(d, 'take-1-x.json'), JSON.stringify({ id: 'x', name: 'Vocal', beat: 4, rate: 48000, open: true })); }
+      const cl = await page.evaluate(() => window.audiolabDesktop.nativeEngine.recList());
+      const ld = cl && cl.takes && cl.takes[0] ? await page.evaluate(w => window.audiolabDesktop.nativeEngine.recLoad(w).then(r => ({ ok: r.ok, n: r.L && r.L.length, v: r.L && r.L[100] })), cl.takes[0].wav) : null;
+      const cl2 = await page.evaluate(() => window.audiolabDesktop.nativeEngine.recList());
+      check(cl && cl.takes.length === 1 && cl.takes[0].name === 'Vocal' && cl.takes[0].frames === 48000 && ld && ld.ok && ld.n === 48000 && ld.v === 0.25 && cl2.takes.length === 0, 'Record (R1): a take a crash left open is offered, read back whole (its sizes unwritten), then not again', { list: cl && cl.takes, load: ld, after: cl2 && cl2.takes.length });
       const x = JSON.parse(await R("(()=>{const t=S.tracks.find(t=>t.id===window.__nbRec);const c=t&&t.clips[0];const e=c&&BUFS.get(c.buf),b=e&&e.buf;let pk=0;if(b){const d=b.getChannelData(0);for(let i=0;i<d.length;i+=7)pk=Math.max(pk,Math.abs(d[i]))}return JSON.stringify({clips:t?t.clips.length:-1,start:c&&c.start,len:c&&c.len,dur:c&&c.dur,pk,buf:!!b})})()"));
       const est = await page.evaluate(() => window.audiolabDesktop.nativeEngine.cmd('status'));
       check(made && x.clips === 1 && x.dur > 2 && Math.abs(x.start - 8) < 0.5 && (x.pk > 0.01 || !x.buf) && est && !est.recArmed && est.takes >= 1, 'Record: an armed audio track records a take through the native engine, at the play\'s beat', Object.assign(x, { takes: est && est.takes, recFrames: est && est.recFrames }));
