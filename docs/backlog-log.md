@@ -8142,3 +8142,11 @@ Native (NB, NB2): every device must take a changed knob into its sounding voices
 2. Drag a point quickly up, down and sideways: it should follow the mouse closely, the rest of the arrangement stays still.
 3. Settings > General > Developer > Measure automation drawing (stop playback first, don't touch the mouse for 4 s). Press Copy and send the text: it gives the Mac's fps and work per frame while dragging.
 4. After the measurement the song is as before: no extra lane, no extra points, nothing new in Undo.
+
+## 30 November 2026, v0.407: task UV H8 part 4 (lane O): drawing near the playhead grabs points, never the playhead
+- Within 7 px of the playhead a click grabbed the playhead before the clip envelope lanes and the envelope shown on a clip were asked (parameter lanes already won). Now on automation (any lane under a track, a clip's envelope points and line) the point wins, and the playhead cursor no longer shows there; on clips, empty rows and the ruler the playhead is grabbed as before. `uvOnAuto`. tools/design-lab/uv/uv_h8d.py. Checked in Chromium: next to the playhead a click on a volume lane adds a point (before: grabbed the playhead); on the clip body and the ruler it still grabs the playhead. Lint clean, start-up smoke clean.
+### Test: task UV H8
+1. Open automation lanes on a track (automation button in the Tracks header), stop playback and put the playhead over a clip.
+2. Click on the automation lane exactly on the playhead line: a point appears and you can drag it; the playhead does not move.
+3. If a clip shows its envelope on the clip itself, click its line on the playhead: the point wins there too.
+4. Click on the playhead over the clip itself or in the ruler: you still grab and move the playhead.

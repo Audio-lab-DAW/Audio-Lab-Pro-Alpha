@@ -7737,7 +7737,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.406',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.407',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -8315,7 +8315,7 @@ arr.addEventListener('pointerdown',e=>{
   if(y>=TY+RUL&&y<TY+RUL+SECH){const b=V.x+(x-X0)/V.ppb,sc=secAt(b);arr.setPointerCapture(e.pointerId);
     if(sc){const xs=X0+(sc.start-V.x)*V.ppb,xe=xs+sc.len*V.ppb;ad={k:'sec',sc,mode:x-xs<6?'l':xe-x<6?'r':'move',b0:b,s0:sc.start,l0:sc.len,pushed:false,moved:false}}
     else ad={k:'secnew',b0:Math.max(0,snapS(b)),sc:null};dirty=true;return}
-  const phx=X0+(curDisp()-V.x)*V.ppb,onPh=Math.abs(x-phx)<7&&x>=X0&&(y>=AY||(y>=TY&&y<TY+RUL));/* over the playhead (in the ruler too) you grab the playhead; anywhere else on the ruler you draw a loop */
+  const phx=X0+(curDisp()-V.x)*V.ppb,onPh=Math.abs(x-phx)<7&&x>=X0&&(y>=AY||(y>=TY&&y<TY+RUL))&&!uvOnAuto(x,y);/* task UV H8 part 4: on automation the point wins *//* over the playhead (in the ruler too) you grab the playhead; anywhere else on the ruler you draw a loop */
   if(y<TY+RUL&&y>=TY&&!onPh){arr.setPointerCapture(e.pointerId);ad={k:'ruler',was:false,still:true,x0:x,y0:y,ppb:V.ppb,vx:V.x,beat:V.x+(x-X0)/V.ppb,p0:pos};return}
   if(onPh){arr.setPointerCapture(e.pointerId);const was=play.on;if(was)stop();pos=Math.max(0,snapA(V.x+(x-X0)/V.ppb,e.altKey));ad={k:'ruler',was,x0:x,y0:y,ppb:V.ppb,vx:V.x,beat:V.x+(x-X0)/V.ppb,p0:pos};dirty=true;return}
   {const LA=laneAt(x,y);if(LA&&x>=X0){const b=V.x+(x-X0)/V.ppb,c=laneClip(LA.t,b);if(!c)return;const vy=v=>LA.top+3+(1-v)*(LH-6),vOf=yy=>clamp(1-(yy-LA.top-3)/(LH-6),0,1);c.env=c.env||{};const pts=c.env[LA.k]=c.env[LA.k]||[];const x0=X0+(c.start-V.x)*V.ppb;let q=pts.find(p2=>Math.hypot(x0+p2.b*V.ppb-x,vy(p2.v)-y)<7);const hdl=q?0:pts.findIndex((p2,i2)=>{if(i2<1)return false;const a=pts[i2-1];if((p2.b-a.b)*V.ppb<30)return false;return Math.hypot(x0+(a.b+p2.b)/2*V.ppb-x,vy(a.v+(p2.v-a.v)*crvF(.5,a.c))-y)<8});if(hdl>0){pushUndo();selC=c.id;arr.setPointerCapture(e.pointerId);ad={k:'lcv',c,pts,left:pts[hdl-1],right:pts[hdl],LA,pushed:true};return}pushUndo();if(!q){q={b:clamp(uvSnapB(b,e)-c.start,0,c.len),v:vOf(y)};pts.push(q);pts.sort((a2,z)=>a2.b-z.b)}selC=c.id;arr.setPointerCapture(e.pointerId);ad={k:'lpt',c,q,pts,LA,pushed:true,x0:x,qb0:q.b};lastEnv={q,t:performance.now()};changed(false);return}}
@@ -10165,7 +10165,7 @@ setInterval(()=>{const set=$('#mtrSet');if(set&&set.offsetParent&&!MPVraf)MPVraf
 setTimeout(()=>{try{const tm=document.getElementById('bTM'),ug=document.getElementById('bUndo')&&document.getElementById('bUndo').parentElement;if(tm&&ug&&!document.getElementById('tmgrp')){const g=document.createElement('div');g.className='cb';g.id='tmgrp';g.setAttribute('role','group');g.setAttribute('aria-label','Time Machine');ug.parentElement.insertBefore(g,ug);g.appendChild(tm);tm.style.color='';tm.classList.add('tmic')}
   const fs=document.getElementById('bFs'),tg=document.getElementById('tutgrp');if(fs&&tg&&!document.getElementById('fsgrp')){const g=document.createElement('div');g.className='cb';g.id='fsgrp';g.setAttribute('role','group');g.setAttribute('aria-label','Full screen');tg.after(g);g.appendChild(fs)}}catch(e){}},0);
 
-arr.addEventListener('pointermove',e=>{if(e.buttons)return;const{x,y}=arrPt(e),P=loopX();{const phx=X0+(curDisp()-V.x)*V.ppb,on=Math.abs(x-phx)<7&&x>=X0&&y>=TY;arr.classList.toggle('onph',on)}let h=null;if(P&&S.loopRange&&y>=TY-2&&y<TY+RUL){if(Math.abs(x-P.x1)<=8)h='a';else if(Math.abs(x-P.x2)<=8)h='b';else if(LOOPHIT&&x>=LOOPHIT.x&&x<=LOOPHIT.x+LOOPHIT.w)h='btn';else if(x>P.x1&&x<P.x2)h='mid'}
+arr.addEventListener('pointermove',e=>{if(e.buttons)return;const{x,y}=arrPt(e),P=loopX();{const phx=X0+(curDisp()-V.x)*V.ppb,on=Math.abs(x-phx)<7&&x>=X0&&y>=TY&&!uvOnAuto(x,y);arr.classList.toggle('onph',on)}let h=null;if(P&&S.loopRange&&y>=TY-2&&y<TY+RUL){if(Math.abs(x-P.x1)<=8)h='a';else if(Math.abs(x-P.x2)<=8)h='b';else if(LOOPHIT&&x>=LOOPHIT.x&&x<=LOOPHIT.x+LOOPHIT.w)h='btn';else if(x>P.x1&&x<P.x2)h='mid'}
   if(h!==LOOPHOV){LOOPHOV=h;dirty=true}if(h==='a'||h==='b')arr.style.cursor='ew-resize';else if(h==='mid')arr.style.cursor='grab';else if(h==='btn')arr.style.cursor='pointer'});
 
 /* track header layout: name row on top; M/S sit lower and to the right (beside the volume); automation write + lanes sit lower in the left column under the instrument picture */
@@ -32151,6 +32151,11 @@ function uvAMeasureInit(){const go=document.getElementById('gvGo');if(!go||docum
 try{uvAMeasureInit()}catch(e){console.warn('UV H8.5',e)}
 UV_HOOKS.laneTouch=uvATouch;UV_HOOKS.measureAuto=uvAMeasure;
 /* ===== end of lane O UV H8 part 5 ===== */
+/* ---------- task UV H8 part 4 (lane O; heavy list H8): drawing near the playhead grabs points, never the playhead ----------
+   uvOnAuto(x,y): the pointer is on automation: an automation lane under a track (parameter or clip envelope) or the envelope shown on a clip
+   (its points and its line). There a click adds or grabs a point even right next to the playhead. In the ruler the playhead is grabbed as before. */
+function uvOnAuto(x,y){if(y<AY||x<X0)return false;try{if(laneAt(x,y))return true;const H=arrHit(x,y);return!!(H&&H.c&&(H.zone==='envpt'||H.zone==='envline'))}catch(e){return false}}
+/* ===== end of lane O UV H8 part 4 ===== */
 function askChoice(title,text,btns,icon){return new Promise(res=>{ovOpenerSave();const m=$('#cdlg');$('#cdT').textContent=title;$('#cdP').textContent=text;$('#cdI').innerHTML=icon||'';$('#cdI').hidden=!icon;$('#cdI').classList.toggle('del',/M4 7h16/.test(icon||''));
   $('#cdB').innerHTML=btns.map((b,i)=>`<button data-i="${i}" class="${b.cls||''}">${esc(b.label)}</button>`).join('');m.hidden=false;if(!m.querySelector('.ovkh'))$('#cdB').insertAdjacentHTML('afterend','<div class="ovkh cdk"></div>');m.querySelector('.cdk').textContent='Esc cancel · ↵ '+((btns.find(b=>/pri/.test(b.cls||''))||btns[0]).label);
   const done=v=>{m.hidden=true;ovOpenerBack();m.onclick=null;document.removeEventListener('keydown',kd,true);res(v)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null)}};document.addEventListener('keydown',kd,true);
