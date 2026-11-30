@@ -3,6 +3,7 @@ contextBridge.exposeInMainWorld('audiolabDesktop', {
   isDesktop: true,
   platform: process.platform,
   version: () => ipcRenderer.invoke('al:version'),
+  appName: () => ipcRenderer.invoke('al:app-name'),   // task NB: 'AudioLab Pro Developer Release' or 'AudioLab Pro Native Test'
   checkForUpdates: () => ipcRenderer.invoke('al:check-updates'),
   applyUpdate: () => ipcRenderer.invoke('al:apply-update'),
   programVersion: () => ipcRenderer.invoke('al:program-version'),

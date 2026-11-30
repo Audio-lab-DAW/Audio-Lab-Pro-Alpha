@@ -129,4 +129,20 @@ try{if(nbApi()&&typeof SCA!=='undefined'&&typeof SCM!=='undefined'&&!SCM.has('nb
 NBE.st=null;setInterval(()=>{const A=nbApi();if(NBE.on&&NBE.ready&&A)A.cmd('status').then(r=>{if(r&&r.ok!==false)NBE.st=r}).catch(()=>{});else NBE.st=null},2000);
 try{window.NB_HOOKS=window.NB_HOOKS||{};window.NB_HOOKS.report=()=>{if(!NBE.on)return 'off (the web engine plays)';const s=NBE.st;if(!s)return 'on, no numbers yet';const r=+s.rate||0,b=+s.buffer||0,blk=r&&b?b/r*1e6:0,f=x=>Math.round(x*10)/10;
   return['on'+(s.playing?', playing':', stopped'),'output '+(s.device||'?')+(s.exclusive?' (exclusive)':''),r+' Hz, buffer '+b+' frames ('+f(blk/1000)+' ms)','render '+f(+s.renderAvgMicroseconds||0)+' µs a block avg, worst '+f(+s.renderWorstMicroseconds||0)+' µs'+(blk?' (load '+f(100*(+s.renderAvgMicroseconds||0)/blk)+' %, worst '+f(100*(+s.renderWorstMicroseconds||0)/blk)+' %)':''),'underruns/overloads '+(+s.overloads||0),'latency '+(+s.latencyFrames||0)+' frames','callbacks '+(+s.callbacks||0)]}}catch(e){}
+/* the app's name and number (the user, 30 Nov 07:36): "AudioLab Pro Developer Release 0.387" (the Electron app) and "AudioLab Pro
+   Native Test 0.387" (the native test app; "Test" stays until the user confirms VST3 on his Mac). The shell says which app it is
+   (audiolabDesktop.appName, desktop/main.js); the window title, Settings' version line, the About window and the update window
+   show the name and VERSION. The browser keeps "AudioLab Pro". */
+const NBN={name:null};
+async function nbAppName(){const D=window.audiolabDesktop;if(!D)return null;if(NBN.name)return NBN.name;let n=null;try{n=D.appName?await D.appName():null}catch(e){n=null}
+  NBN.name=n&&/AudioLab/.test(n)?String(n):'AudioLab Pro Developer Release';return NBN.name}
+function nbNameFix(){const n=NBN.name;if(!n)return;const full=n+' '+VERSION;
+  if(!/·/.test(document.title)&&document.title!==full)document.title=full;
+  const g=document.getElementById('genVer');if(g&&/^AudioLab Pro v/.test(g.textContent))g.textContent=g.textContent.replace(/^AudioLab Pro v[\d.]+/,full);
+  const a=document.querySelector('#splash .abS');if(a&&!a.dataset.nb){a.dataset.nb=1;a.textContent=a.textContent.replace(/Version [\d.]+/,full)}
+  const u=document.querySelector('#updDlg .updh b');if(u&&u.textContent==='Updates')u.textContent='Updates: '+full}
+nbAppName().then(n=>{if(!n)return;nbNameFix();
+  /* the About and update windows are added straight to body; Settings fills its version line when it opens; nothing heavier */
+  try{new MutationObserver(()=>nbNameFix()).observe(document.body,{childList:true})}catch(e){}
+  try{const _osN=openSettings;openSettings=function(){const x=_osN.apply(this,arguments);try{nbNameFix()}catch(e){}return x}}catch(e){}}).catch(()=>{});
 /* ===== end of task NB's block ===== */

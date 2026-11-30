@@ -42,9 +42,20 @@ function enginePath(app) {
   c.push(path.join(__dirname, '..', 'native', 'build', 'alengine'));
   return c.find(isFile) || null;
 }
+// task NB, 30 Nov (native-app-9 said "the bridge is not in this build"): the bridge must be inside the packaged app.
+// desktop/scripts/sync-app.js copies native/bridge/engine-bridge.js into desktop/app/, which every desktop build packs
+// ("app/**/*" in build.files), so the regular desktop build has it too. The repo path stays for running from the repo.
+const BRIDGE_PATHS = ['./app/engine-bridge.js', './engine-bridge', '../native/bridge/engine-bridge'];
+let bridgeFrom = null;
 function loadBridge() {
-  for (const p of ['./engine-bridge', '../native/bridge/engine-bridge']) { try { return require(p).EngineBridge; } catch (e) { /* next */ } }
+  for (const p of BRIDGE_PATHS) { try { const B = require(p).EngineBridge; if (typeof B === 'function') { bridgeFrom = p; return B; } } catch (e) { /* next */ } }
   return null;
+}
+// what 'al:native-available' answers; the packaged-app check (AL_NATIVE_SELFCHECK, native-app.yml) reads the same
+function availability(app, UP) {
+  const exe = enginePath(app);
+  return { mac: process.platform === 'darwin', engine: !!exe, bridge: !!loadBridge(), feeder: !!UP && isFile(FEEDER), bridgeFrom, enginePath: exe, packaged: !!(app && app.isPackaged),
+    userData: (() => { try { return app.getPath('userData'); } catch (e) { return null; } })(), name: (() => { try { return app.getName(); } catch (e) { return null; } })() };
 }
 
 const FEEDER = path.join(__dirname, 'native-feeder.js');
@@ -239,7 +250,12 @@ function setup({ ipcMain, app, utilityProcess, dialog }) {
   }
   function stopDog() { if (dog) { clearInterval(dog); dog = null; } }
 
-  ipcMain.handle('al:native-available', () => ({ mac: process.platform === 'darwin', engine: !!enginePath(app), bridge: !!loadBridge(), feeder: !!UP }));
+  ipcMain.handle('al:native-available', () => { const a = availability(app, UP); return { mac: a.mac, engine: a.engine, bridge: a.bridge, feeder: a.feeder }; });
+  // task NB: AL_NATIVE_SELFCHECK=<file> writes what the packaged app can load and quits (native-app.yml fails the build on a false)
+  if (process.env.AL_NATIVE_SELFCHECK && app) {
+    try { fs.writeFileSync(process.env.AL_NATIVE_SELFCHECK, JSON.stringify(availability(app, UP), null, 2)); } catch (e) { console.error('native selfcheck', e); }
+    setTimeout(() => { try { app.exit(0); } catch (e) { process.exit(0); } }, 200);
+  }
   ipcMain.handle('al:native-start', async e => { const r = await start(e.sender); if (r.ok) { wanted = true; startDog(); } return r; });
   ipcMain.handle('al:native-cmd', async (e, name, o) => {
     if (!COMMANDS.has(name)) return { ok: false, error: 'unknown command' };

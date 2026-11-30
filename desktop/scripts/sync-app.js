@@ -17,6 +17,9 @@ fs.writeFileSync(path.join(dstDir, 'index.html'), html);
 // task MG1: the native-app migration module also goes into app/, which every desktop build packs (main.js loads it from there when the
 // build's file list does not name desktop/native-migrate.js yet)
 try { fs.copyFileSync(path.join(__dirname, '..', 'native-migrate.js'), path.join(dstDir, 'native-migrate.js')); } catch (e) { /* not there: nothing offered */ }
+// task NB (30 Nov, native-app-9 had no bridge): the native engine's bridge (native/bridge/engine-bridge.js, Node built-ins only) goes
+// into app/ too, so every desktop build packs it; desktop/native-engine.js loads ./app/engine-bridge.js first. A build must not go without it.
+fs.copyFileSync(path.join(__dirname, '..', '..', 'native', 'bridge', 'engine-bridge.js'), path.join(dstDir, 'engine-bridge.js'));
 // Manifest for in-app updates: the installed app compares this with what it runs, downloads ../index.html and checks its fingerprint.
 // MIN_SHELL = the oldest app (Electron wrapper) that can run this index.html. Raise it only when main.js, preload.js or Electron must be newer.
 const MIN_SHELL = '0.147.0';

@@ -9,6 +9,10 @@ const fs = require('fs');
    so nothing is lost when the app is installed under the new name. */
 if (process.env.AL_TEST_APPDATA) { try { app.setPath('appData', process.env.AL_TEST_APPDATA); } catch (e) {} }   // task MG1: tests only
 try { app.setPath('userData', path.join(app.getPath('appData'), 'AudioLab Studio')); } catch (e) {}
+/* task NB, the names (the user, 30 Nov 07:36): this app's releases are "AudioLab Pro Developer Release <VERSION>"; the native test
+   app (productName "AudioLab Pro Native Test", tools/native-lab/make_native_test_pkg.js) is "AudioLab Pro Native Test <VERSION>".
+   The Dock and menu bar keep the app's own name; the settings folder above stays the same whatever the name. */
+const relName = () => { const n = app.getName() || ''; return /native/i.test(n) ? n : 'AudioLab Pro Developer Release'; };
 
 const SCHEME = 'audiolab';
 const HOST = 'app';
@@ -298,7 +302,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 560,
     backgroundColor: '#0c0e14',
-    title: 'AudioLab Pro',
+    title: relName() + ' ' + (app.getVersion() || '').replace(/\.0$/, ''),
     ...(winIcon() ? { icon: winIcon() } : {}),
     show: false,
     autoHideMenuBar: false,
@@ -538,7 +542,7 @@ function appUpdateToPage(o) {
   return win.webContents.executeJavaScript(`!!(window.audiolabHost&&window.audiolabHost.appUpdate&&window.audiolabHost.appUpdate(${arg}))`, true).catch(() => false);
 }
 function appReadyDialog(info) {
-        dialog.showMessageBox(win, { type: 'info', buttons: ['Restart and update', 'Later'], defaultId: 0, cancelId: 1, message: `AudioLab Pro ${info.version} is ready`, detail: 'Save your project first, then restart to finish updating.' })
+        dialog.showMessageBox(win, { type: 'info', buttons: ['Restart and update', 'Later'], defaultId: 0, cancelId: 1, message: `${relName()} ${String(info.version).replace(/\.0$/, '')} is ready`, detail: 'Save your project first, then restart to finish updating.' })
           .then((r) => { if (r.response === 0) { quitOK = true; autoUpdater.quitAndInstall(); } });
 }
 let shellAsked = null;
@@ -600,6 +604,11 @@ ipcMain.handle('al:update-status', () => { let nat = null; try { nat = NM ? NM.s
 ipcMain.handle('al:install-app', () => { if (!autoUpdater) return false; askQuit(() => { quitOK = true; autoUpdater.quitAndInstall(); }); return true; });   // v0.207: "Restart and install" in the page's update window
 ipcMain.handle('al:update-app', () => { if (autoUpdater) { autoUpdater.checkForUpdates().catch(() => {}); return 'auto'; } shell.openExternal(RELEASES); return 'page'; });
 ipcMain.handle('al:version', () => app.getVersion());
+// task NB, the names: the page shows "<name> <VERSION>" (index.html, task NB's block); the Mac About panel follows the page's title
+ipcMain.handle('al:app-name', () => relName());
+const aboutFor = (v) => { try { if (isMac) app.setAboutPanelOptions({ applicationName: relName() + ' ' + v, applicationVersion: v, version: '' }); } catch (e) { /* older Electron */ } };
+app.whenReady().then(() => aboutFor((app.getVersion() || '').replace(/\.0$/, '')));
+app.on('web-contents-created', (e, wc) => wc.on('page-title-updated', (ev, t) => { const m = /^AudioLab Pro.* (\d+\.\d+(?:\.\d+)?)$/.exec(t || ''); if (m) aboutFor(m[1]); }));
 ipcMain.handle('al:program-version', () => liveVer || app.getVersion());
 
 /* ---------- DAC hardware volume (macOS Core Audio helper) ---------- */

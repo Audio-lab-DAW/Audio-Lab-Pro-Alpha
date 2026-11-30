@@ -7,10 +7,16 @@
 // engine within 2 s; with unsaved changes the save question comes and a second Quit quits; a hung engine (SIGSTOP) is
 // killed; a page that does not answer is not waited for; closing the last window ends both too.
 //   xvfb-run -a node tools/native-lab/nb_electron_check.js <electron> <alengine> [desktop dir]
+// The PACKAGED app (task NB, 30 Nov: native-app-9 had no bridge): <the packaged app's executable> - --packaged
+//   runs the built app as it is (its own app.asar, Resources/bin/alengine), no repo paths, and checks first that
+//   'al:native-available' says engine, bridge and feeder, and that the settings folder is '<appData>/AudioLab Studio'.
 const { _electron } = require('playwright');
 const path = require('path'), os = require('os'), fs = require('fs');
 const [exe, eng, dirArg] = process.argv.slice(2);
-const ROOT = path.join(__dirname, '..', '..'), DIR = path.resolve(dirArg || path.join(ROOT, 'desktop'));
+const ROOT = path.join(__dirname, '..', '..'), PACKAGED = dirArg === '--packaged', DIR = PACKAGED ? null : path.resolve(dirArg || path.join(ROOT, 'desktop'));
+// the repo layout: electron <desktop dir>, the engine named by AL_ENGINE; packaged: the app alone, it finds its own engine
+const launch = ud => _electron.launch({ executablePath: exe, args: PACKAGED ? ['--no-sandbox'] : ['--no-sandbox', DIR],
+  env: Object.assign({ ...process.env, XDG_CONFIG_HOME: ud, HOME: ud, AL_ENGINE_TEST: '1' }, PACKAGED ? {} : { AL_ENGINE: path.resolve(eng) }) });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const { execSync } = require('child_process');
 const alive = pid => { if (!pid) return false; try { process.kill(pid, 0); } catch (e) { return false; } try { return !/^Z/.test(execSync('ps -o stat= -p ' + pid).toString().trim()); } catch (e) { return false; } };
@@ -18,7 +24,7 @@ const engPids = () => { try { return execSync('pgrep -x alengine').toString().tr
 async function bothGone(mainPid, pids, ms) { const t0 = Date.now(); while (Date.now() - t0 < ms && (alive(mainPid) || pids.some(alive))) await sleep(50); return { ms: Date.now() - t0, main: alive(mainPid), engine: pids.filter(alive) }; }
 // starts the app with Fractals, the native engine on and playing; returns { app, page, R, mainPid, pids }
 async function startPlaying(ud) {
-  const app = await _electron.launch({ executablePath: exe, args: ['--no-sandbox', DIR], env: { ...process.env, XDG_CONFIG_HOME: ud, HOME: ud, AL_ENGINE_TEST: '1', AL_ENGINE: path.resolve(eng) } });
+  const app = await launch(ud);
   const page = await app.firstWindow();
   await page.waitForFunction(() => window.AudioLab && window.audiolabHost && window.audiolabHost.ready && window.audiolabHost.ready(), null, { timeout: 120000 });
   const R = c => page.evaluate(c => AudioLab.run(c), c);
@@ -30,12 +36,20 @@ async function startPlaying(ud) {
 }
 const res = []; const check = (ok, what, x) => { res.push(!!ok); console.log((ok ? 'ok   ' : 'FAIL ') + what + (x === undefined ? '' : '  ' + JSON.stringify(x).slice(0, 500))); };
 (async () => {
-  fs.mkdirSync(path.join(DIR, 'app'), { recursive: true });
-  fs.copyFileSync(path.join(ROOT, 'index.html'), path.join(DIR, 'app', 'index.html'));
+  if (!PACKAGED) {
+    fs.mkdirSync(path.join(DIR, 'app'), { recursive: true });
+    fs.copyFileSync(path.join(ROOT, 'index.html'), path.join(DIR, 'app', 'index.html'));
+    fs.copyFileSync(path.join(ROOT, 'native', 'bridge', 'engine-bridge.js'), path.join(DIR, 'app', 'engine-bridge.js'));   // as sync-app.js does
+  }
   const ud = fs.mkdtempSync(path.join(os.tmpdir(), 'alnb-'));
-  const app = await _electron.launch({ executablePath: exe, args: ['--no-sandbox', DIR], env: { ...process.env, XDG_CONFIG_HOME: ud, HOME: ud, AL_ENGINE_TEST: '1', AL_ENGINE: path.resolve(eng) } });
+  const app = await launch(ud);
   try {
     const page = await app.firstWindow(); const errs = [];
+    // what the packaged app can load, and where its settings are (they must not move with a new app name)
+    const av = await page.evaluate(() => window.audiolabDesktop && window.audiolabDesktop.nativeEngine && window.audiolabDesktop.nativeEngine.available()).catch(e => ({ error: String(e) }));
+    const where = await app.evaluate(({ app }) => ({ userData: app.getPath('userData'), appData: app.getPath('appData'), name: app.getName(), packaged: app.isPackaged, resources: process.resourcesPath }));
+    check(av && av.engine && av.bridge && av.feeder, (PACKAGED ? 'packaged app' : 'repo layout') + ": 'al:native-available' says engine, bridge and feeder", { av, name: where.name, packaged: where.packaged });
+    check(where.userData === path.join(where.appData, 'AudioLab Studio'), 'the settings folder is <appData>/AudioLab Studio whatever the app is called', where);
     page.on('pageerror', e => errs.push(String(e).slice(0, 300)));
     await app.context().addInitScript(require(path.join(ROOT, 'tools', 'test-songs', 'alsong.js')).initScript());
     await page.reload();

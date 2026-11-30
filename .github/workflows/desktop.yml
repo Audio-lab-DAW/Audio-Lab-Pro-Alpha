@@ -17,7 +17,9 @@ jobs:
       - name: Create the GitHub release for this version
         run: |
           V=$(node -p "require('./desktop/package.json').version")
-          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --title "$V" --notes "AudioLab Studio $V" || gh release view "v$V"
+          # the name and number (the user, 30 Nov 07:36): "AudioLab Pro Developer Release 0.386" (the tag stays v<x.y.z>)
+          N="AudioLab Pro Developer Release $(sed -n "s/.*const VERSION='\([0-9.]*\)'.*/\1/p" index.html | head -1)"
+          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --title "$N" --notes "$N" || gh release view "v$V"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   build:
@@ -55,7 +57,11 @@ jobs:
         if: runner.os == 'macOS'
         run: bash scripts/build-mac-icon.sh
       - name: Build and publish to the GitHub release
-        run: npm run ${{ matrix.script }}
+        shell: bash
+        # the DMG and the installer carry the name and number: AudioLab-Pro-Developer-Release-0.386-arm64.dmg (task NB, 30 Nov)
+        run: |
+          V=$(sed -n "s/.*const VERSION='\([0-9.]*\)'.*/\1/p" ../index.html | head -1)
+          npm run ${{ matrix.script }} -- "-c.mac.artifactName=AudioLab-Pro-Developer-Release-$V-\${arch}.\${ext}" "-c.nsis.artifactName=AudioLab-Pro-Developer-Release-$V-Setup.\${ext}" "-c.dmg.title=AudioLab Pro Developer Release $V"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
