@@ -6567,11 +6567,11 @@ arr.addEventListener('pointerdown',e=>{if(e.button!==0)return;const{x,y}=arrPt(e
   e.stopImmediatePropagation();e.preventDefault();
   if(H.h>0){pushUndo();arr.setPointerCapture(e.pointerId);ad={k:'lcv',left:H.pts[H.h-1],right:H.pts[H.h],LA:H.LA,pushed:true};return}
   pushUndo();let q=H.i>=0?H.pts[H.i]:null;
-  if(!q){q={b:Math.max(0,V.x+(x-X0)/V.ppb),v:clamp(1-(y-H.LA.top-3)/(LH-6),0,1)};S.pauto=S.pauto||{};(S.pauto[H.id]=S.pauto[H.id]||[]).push(q);S.pauto[H.id].sort((a,z)=>a.b-z.b)}
+  if(!q){q={b:Math.max(0,uvSnapB(V.x+(x-X0)/V.ppb,e)),v:clamp(1-(y-H.LA.top-3)/(LH-6),0,1)};S.pauto=S.pauto||{};(S.pauto[H.id]=S.pauto[H.id]||[]).push(q);S.pauto[H.id].sort((a,z)=>a.b-z.b)}
   if(PSEL.id!==H.id){PSEL.id=H.id;PSEL.set=new Set()}if(e.shiftKey){if(PSEL.set.has(q)&&H.i>=0)PSEL.set.delete(q);else PSEL.set.add(q)}else if(!PSEL.set.has(q)){PSEL.set=new Set([q])}
   const grp=[...PSEL.set].filter(o=>(S.pauto[H.id]||[]).includes(o)).map(o=>({o,b:o.b,v:o.v}));
-  PD={id:H.id,q,top:H.LA.top,x0:x,y0:y,grp};paPrev(H.id,q.v);dirty=true},true);
-addEventListener('pointermove',e=>{if(!PD)return;const{x,y}=arrPt(e),q=PD.q;if(PD.grp.length>1){const db=(x-PD.x0)/V.ppb,dv=-(y-PD.y0)/(LH-6);for(const o of PD.grp){o.o.b=Math.max(0,o.b+db);o.o.v=clamp(o.v+dv,0,1)}}else{q.b=Math.max(0,V.x+(x-X0)/V.ppb);q.v=clamp(1-(y-PD.top-3)/(LH-6),0,1)}S.pauto[PD.id].sort((a,z)=>a.b-z.b);paPrev(PD.id,q.v);dirty=true});
+  PD={id:H.id,q,top:H.LA.top,x0:x,y0:y,grp,qb0:q.b};paPrev(H.id,q.v);dirty=true},true);
+addEventListener('pointermove',e=>{if(!PD)return;const{x,y}=arrPt(e),q=PD.q;if(PD.grp.length>1){const db=uvSnapD(PD,x,e),dv=-(y-PD.y0)/(LH-6);for(const o of PD.grp){o.o.b=Math.max(0,o.b+db);o.o.v=clamp(o.v+dv,0,1)}}else{q.b=uvHeld(PD,x)?PD.qb0:Math.max(0,uvSnapB(V.x+(x-X0)/V.ppb,e));q.v=clamp(1-(y-PD.top-3)/(LH-6),0,1)}S.pauto[PD.id].sort((a,z)=>a.b-z.b);paPrev(PD.id,q.v);dirty=true});
 addEventListener('pointerup',()=>{if(PD){PD=null;changed(false)}});
 function paDelSel(){if(!PSEL.id||!PSEL.set.size)return false;const L=(S.pauto||{})[PSEL.id];if(!L)return false;pushUndo();S.pauto[PSEL.id]=L.filter(q=>!PSEL.set.has(q));const n=PSEL.set.size;PSEL.set=new Set();dirty=true;changed(false);toast(n===1?'Point removed':n+' points removed');return true}
 arr.addEventListener('contextmenu',e=>{const{x,y}=arrPt(e);const H=paHit(x,y);if(!H)return;if(H.i>=0&&!(PSEL.id===H.id&&PSEL.set.has(H.pts[H.i]))){PSEL.id=H.id;PSEL.set=new Set([H.pts[H.i]])}if(PSEL.id===H.id&&PSEL.set.size){e.preventDefault();e.stopImmediatePropagation();paDelSel()}},true);
@@ -7726,7 +7726,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.387',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.388',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -8307,7 +8307,7 @@ arr.addEventListener('pointerdown',e=>{
   const phx=X0+(curDisp()-V.x)*V.ppb,onPh=Math.abs(x-phx)<7&&x>=X0&&(y>=AY||(y>=TY&&y<TY+RUL));/* over the playhead (in the ruler too) you grab the playhead; anywhere else on the ruler you draw a loop */
   if(y<TY+RUL&&y>=TY&&!onPh){arr.setPointerCapture(e.pointerId);ad={k:'ruler',was:false,still:true,x0:x,y0:y,ppb:V.ppb,vx:V.x,beat:V.x+(x-X0)/V.ppb,p0:pos};return}
   if(onPh){arr.setPointerCapture(e.pointerId);const was=play.on;if(was)stop();pos=Math.max(0,snapA(V.x+(x-X0)/V.ppb,e.altKey));ad={k:'ruler',was,x0:x,y0:y,ppb:V.ppb,vx:V.x,beat:V.x+(x-X0)/V.ppb,p0:pos};dirty=true;return}
-  {const LA=laneAt(x,y);if(LA&&x>=X0){const b=V.x+(x-X0)/V.ppb,c=laneClip(LA.t,b);if(!c)return;const vy=v=>LA.top+3+(1-v)*(LH-6),vOf=yy=>clamp(1-(yy-LA.top-3)/(LH-6),0,1);c.env=c.env||{};const pts=c.env[LA.k]=c.env[LA.k]||[];const x0=X0+(c.start-V.x)*V.ppb;let q=pts.find(p2=>Math.hypot(x0+p2.b*V.ppb-x,vy(p2.v)-y)<7);const hdl=q?0:pts.findIndex((p2,i2)=>{if(i2<1)return false;const a=pts[i2-1];if((p2.b-a.b)*V.ppb<30)return false;return Math.hypot(x0+(a.b+p2.b)/2*V.ppb-x,vy(a.v+(p2.v-a.v)*crvF(.5,a.c))-y)<8});if(hdl>0){pushUndo();selC=c.id;arr.setPointerCapture(e.pointerId);ad={k:'lcv',c,pts,left:pts[hdl-1],right:pts[hdl],LA,pushed:true};return}pushUndo();if(!q){q={b:clamp(b-c.start,0,c.len),v:vOf(y)};pts.push(q);pts.sort((a2,z)=>a2.b-z.b)}selC=c.id;arr.setPointerCapture(e.pointerId);ad={k:'lpt',c,q,pts,LA,pushed:true};lastEnv={q,t:performance.now()};changed(false);return}}
+  {const LA=laneAt(x,y);if(LA&&x>=X0){const b=V.x+(x-X0)/V.ppb,c=laneClip(LA.t,b);if(!c)return;const vy=v=>LA.top+3+(1-v)*(LH-6),vOf=yy=>clamp(1-(yy-LA.top-3)/(LH-6),0,1);c.env=c.env||{};const pts=c.env[LA.k]=c.env[LA.k]||[];const x0=X0+(c.start-V.x)*V.ppb;let q=pts.find(p2=>Math.hypot(x0+p2.b*V.ppb-x,vy(p2.v)-y)<7);const hdl=q?0:pts.findIndex((p2,i2)=>{if(i2<1)return false;const a=pts[i2-1];if((p2.b-a.b)*V.ppb<30)return false;return Math.hypot(x0+(a.b+p2.b)/2*V.ppb-x,vy(a.v+(p2.v-a.v)*crvF(.5,a.c))-y)<8});if(hdl>0){pushUndo();selC=c.id;arr.setPointerCapture(e.pointerId);ad={k:'lcv',c,pts,left:pts[hdl-1],right:pts[hdl],LA,pushed:true};return}pushUndo();if(!q){q={b:clamp(uvSnapB(b,e)-c.start,0,c.len),v:vOf(y)};pts.push(q);pts.sort((a2,z)=>a2.b-z.b)}selC=c.id;arr.setPointerCapture(e.pointerId);ad={k:'lpt',c,q,pts,LA,pushed:true,x0:x,qb0:q.b};lastEnv={q,t:performance.now()};changed(false);return}}
   const H=arrHit(x,y);
   if(!H.c){if(SELR||SELCS.size)selClear();selC=null;/* the background never selects a track; only clicking a clip does */arr.setPointerCapture(e.pointerId);ad={k:'pan',x0:x,y0:y,vx:V.x,vy:V.y};arr.style.cursor='grabbing';dirty=true;return}
   if(H.t.id!==selT)selectTrack(H.t.id);
@@ -8317,8 +8317,8 @@ arr.addEventListener('pointerdown',e=>{
   if(!SELCS.has(c.id))selClear();selC=c.id;arr.setPointerCapture(e.pointerId);
   if(e.altKey&&H.zone==='move'){pushUndo();if(splitClip(H.t,c,snapA(H.b,false)))changed(false);return}
   if(H.zone==='wstrip'){dirty=true;return}
-  ad={k:H.zone,c,t:H.t,t0:H.t,G:H.G,b0:H.b,x0:x,y0:y,s0:c.start,l0:c.len,o0:c.off,env0:JSON.parse(JSON.stringify(c.env||{})),pushed:false,pt:H.pt,fc0:H.zone==='fic'?(c.fic||0):(c.foc||0)};
-  if(H.zone==='envline'){pushUndo();ad.pushed=true;const pts=c.env[c.envShow];const q={b:clamp((x-H.G.x)/V.ppb,0,c.len),v:clamp(1-(y-H.G.by-3)/(H.G.bh-6),0,1)};pts.push(q);pts.sort((a,z)=>a.b-z.b);ad.k='envpt';ad.pt=q;lastEnv={q,t:performance.now()}}
+  ad={k:H.zone,c,t:H.t,t0:H.t,G:H.G,b0:H.b,x0:x,y0:y,s0:c.start,l0:c.len,o0:c.off,env0:JSON.parse(JSON.stringify(c.env||{})),pushed:false,pt:H.pt,qb0:H.pt&&H.pt.b!=null?H.pt.b:null,fc0:H.zone==='fic'?(c.fic||0):(c.foc||0)};
+  if(H.zone==='envline'){pushUndo();ad.pushed=true;const pts=c.env[c.envShow];const q={b:clamp(uvSnapB(c.start+(x-H.G.x)/V.ppb,e)-c.start,0,c.len),v:clamp(1-(y-H.G.by-3)/(H.G.bh-6),0,1)};pts.push(q);pts.sort((a,z)=>a.b-z.b);ad.k='envpt';ad.pt=q;lastEnv={q,t:performance.now()}}
   dirty=true;
 });
 arr.addEventListener('pointermove',e=>{
@@ -8333,7 +8333,7 @@ arr.addEventListener('pointermove',e=>{
     if(ad.mode==='move'){ftAmDrag(ad,b,e);return}else if(ad.mode==='l'){const ns=clamp(ad.s0+d,0,ad.s0+ad.l0-1);sc.len=ad.s0+ad.l0-ns;sc.start=ns}else sc.len=Math.max(1,ad.l0+d);
     if(S.loopRange&&S.loopRange.id===sc.id)loopSet({id:sc.id,a:sc.start,b:sc.start+sc.len},!!S.loop);dirty=true;return}
   if(ad.k==='lcv'){const a=ad.left,z=ad.right,vt=1-(y-ad.LA.top-3)/(LH-6),dv=z.v-a.v;if(Math.abs(dv)>.02)a.c=Math.round(crvC((vt-a.v)/dv)*100)/100;arr.style.cursor='ns-resize';dirty=true;return}
-  if(ad.k==='lpt'){const c=ad.c,b=V.x+(x-X0)/V.ppb;ad.q.b=clamp(b-c.start,0,c.len);ad.q.v=clamp(1-(y-ad.LA.top-3)/(LH-6),0,1);ad.pts.sort((a2,z)=>a2.b-z.b);dirty=true;return}
+  if(ad.k==='lpt'){const c=ad.c,b=V.x+(x-X0)/V.ppb;ad.q.b=uvHeld(ad,x)?ad.qb0:clamp(uvSnapB(b,e)-c.start,0,c.len);ad.q.v=clamp(1-(y-ad.LA.top-3)/(LH-6),0,1);ad.pts.sort((a2,z)=>a2.b-z.b);dirty=true;return}
   if(ad.k==='block'){const b=V.x+(x-X0)/V.ppb,dB=snapA(b-ad.b0,e.altKey);let dR=trackAt(y-AY+V.y)-ad.r0;ad.moved=true;
     if(!ad.rip){/* task AK: rows are kept; a row that does not exist blocks the whole row move */const nT=S.tracks.length,lo=Math.min(...ad.items.map(i=>i.ti)),hi=Math.max(...ad.items.map(i=>i.ti));if(lo+dR<0||hi+dR>nT-1){if(!ad.blk){ad.blk=1;toast('There is no track there. The clips stay on their rows.')}dR=ad.dR0||0}else{ad.blk=0;ad.dR0=dR}}
     if(ad.rip){const s=ad.R.b0,L=ad.R.b1-ad.R.b0;ad.dst=Math.max(0,s+dB);PREVMAP=ad.dst>s-1e-6&&ad.dst<s+L+1e-6?(q=>q+ (ad.dst-s)*(q>=s-1e-6&&q<s+L-1e-6?1:0)):rippleMap(s,L,ad.dst);dirty=true;return}
@@ -8359,7 +8359,7 @@ arr.addEventListener('pointermove',e=>{
   else if(ad.k==='fo')c.fo=clamp((G.x+G.w-x)/V.ppb,0,c.len-(c.fi||0));
   else if(ad.k==='gain'){const gn=clamp(6-(y-G.by-4)/(G.bh-8)*30,-24,6);c.gain=Math.abs(gn)<.3?0:Math.round(gn*10)/10}
   else if(ad.k==='wm'){const P=c.warp.pts,i=ad.pt,nb=clamp(snapA(b,e.altKey),P[i-1].b+.001,P[i+1].b-.001);P[i].b=nb}
-  else if(ad.k==='envpt'){const pts=c.env[c.envShow],i=pts.indexOf(ad.pt),lo=i>0?pts[i-1].b:0,hi=i<pts.length-1?pts[i+1].b:c.len;ad.pt.b=clamp((x-G.x)/V.ppb,lo,hi);ad.pt.v=clamp(1-(y-G.by-3)/(G.bh-6),0,1)}
+  else if(ad.k==='envpt'){const pts=c.env[c.envShow],i=pts.indexOf(ad.pt),lo=i>0?pts[i-1].b:0,hi=i<pts.length-1?pts[i+1].b:c.len;ad.pt.b=clamp(uvHeld(ad,x)&&ad.qb0!=null?ad.qb0:uvSnapB(c.start+(x-G.x)/V.ppb,e)-c.start,lo,hi);ad.pt.v=clamp(1-(y-G.by-3)/(G.bh-6),0,1)}
   dirty=true;
 });
 arr.addEventListener('pointerup',e=>{
@@ -31930,6 +31930,32 @@ DVIRULE.sfx={open:false};
    The lane headers follow through --lh; lines and dots grow a little more past 240 px track height. */
 function uvLaneH(){const want=Math.round(V.th*.6*(UI.laneZ||1)),cap=Math.max(180,Math.round(laneH>0?laneH:0));return clamp(want,14,cap)}
 /* ===== end of lane O UV H8 part 1 ===== */
+/* ---------- task UV H8 part 2 (lane O; heavy list H8): automation points snap to the zoomed grid ----------
+   UV_AKEYS: every automation editing key in one table (the user's rule, 30 Nov 05:38). To change a key, change its test here only.
+   Shift means COPY; Cmd (Ctrl on Windows) means move freely, off the grid. The keys marked 'H8.3', 'H16' are used by later parts.
+   The grid is the one drawn in the arrangement at this zoom (1/16 when the sixteenth lines show, else beats, doubled until
+   the lines are at least 8 px apart). A point that is only nudged (less than 3 px sideways) keeps its time, so changing a recorded
+   point's value never moves it onto the grid by accident. */
+const UVMAC=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent||'');
+const UV_AKEYS={
+  free:{l:UVMAC?'Cmd':'Ctrl',d:'move points freely, without the grid',t:e=>UVMAC?e.metaKey:e.ctrlKey},
+  copy:{l:'Shift',d:'drag or arrow a copy of the selection (H16)',t:e=>e.shiftKey},
+  addSel:{l:'Shift (click)',d:'click adds a point to the selection, or takes it out',t:e=>e.shiftKey},
+  withClips:{l:'Ctrl (right-drag)',d:'box select takes the automation along with the clips (H8.3)',t:e=>e.ctrlKey||e.altKey},
+  nudgeL:{l:'Left arrow',d:'move the selection one grid step earlier (H16)',k:'ArrowLeft'},
+  nudgeR:{l:'Right arrow',d:'move the selection one grid step later (H16)',k:'ArrowRight'},
+  copyK:{l:UVMAC?'Cmd+C':'Ctrl+C',d:'copy the selection (H16)',k:'c'},
+  pasteK:{l:UVMAC?'Cmd+V':'Ctrl+V',d:'paste at the playhead (H16)',k:'v'},
+  del:{l:'Delete',d:'remove the selected points',k:'Delete'}};
+const uvAk=(name,e)=>{const K=UV_AKEYS[name];return!!(K&&e&&K.t&&K.t(e))};
+const UVAG={nudgePx:3,minPx:8};
+function uvGridStep(){let st=UI.subTicks!==false&&V.ppb>=28?.25:1;while(st*V.ppb<UVAG.minPx)st*=2;return st}
+function uvSnapB(b,e){if(uvAk('free',e))return b;const st=uvGridStep();return Math.round(b/st)*st}
+function uvHeld(d,x){return d&&d.x0!=null&&Math.abs(x-d.x0)<UVAG.nudgePx}
+/* a group of points moves so that the grabbed one lands on the grid; the others keep their distance to it */
+function uvSnapD(D,x,e){if(uvHeld(D,x))return 0;const raw=(x-D.x0)/V.ppb;const g=D.grp.find(o=>o.o===D.q);if(!g||uvAk('free',e))return raw;return uvSnapB(g.b+raw,e)-g.b}
+UV_HOOKS.akeys=()=>UV_AKEYS;UV_HOOKS.snapB=uvSnapB;
+/* ===== end of lane O UV H8 part 2 ===== */
 function askChoice(title,text,btns,icon){return new Promise(res=>{ovOpenerSave();const m=$('#cdlg');$('#cdT').textContent=title;$('#cdP').textContent=text;$('#cdI').innerHTML=icon||'';$('#cdI').hidden=!icon;$('#cdI').classList.toggle('del',/M4 7h16/.test(icon||''));
   $('#cdB').innerHTML=btns.map((b,i)=>`<button data-i="${i}" class="${b.cls||''}">${esc(b.label)}</button>`).join('');m.hidden=false;if(!m.querySelector('.ovkh'))$('#cdB').insertAdjacentHTML('afterend','<div class="ovkh cdk"></div>');m.querySelector('.cdk').textContent='Esc cancel · ↵ '+((btns.find(b=>/pri/.test(b.cls||''))||btns[0]).label);
   const done=v=>{m.hidden=true;ovOpenerBack();m.onclick=null;document.removeEventListener('keydown',kd,true);res(v)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null)}};document.addEventListener('keydown',kd,true);

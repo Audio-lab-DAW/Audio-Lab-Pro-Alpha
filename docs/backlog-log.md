@@ -7948,3 +7948,13 @@ Test:
 1. Open a song, press the automation button in the Tracks header (the little line with dots) to open the lanes.
 2. Make the tracks very tall: drag a track's bottom edge down, or pinch / Cmd+scroll vertically until one track fills most of the screen.
 3. The automation lanes under each track should keep growing with the track (before, they stopped at a fixed height); the lane names on the left grow with them.
+
+## 30 November 2026, v0.388: task UV H8 part 2 (lane O): automation points snap to the zoomed grid, Cmd moves freely
+- New and dragged automation points (parameter lanes, clip envelope lanes, the envelope drawn on a clip) land on the grid drawn at this zoom (1/16 when the sixteenth lines show, else beats, doubled until the lines are 8 px apart). Holding Cmd (Ctrl on Windows) places and moves them freely. A drag of less than 3 px sideways keeps the point's time, so changing a recorded point's value does not pull it onto the grid. Several selected points move so the grabbed one lands on the grid.
+- KEYS: every automation editing key is in one table, `UV_AKEYS` (free Cmd/Ctrl, copy Shift, add to selection Shift-click, box with clips, arrows, Cmd+C/V, Delete; the later parts use the rest). Shift no longer means anything but copy and add-to-selection. Hooks `UV_HOOKS.akeys()`, `UV_HOOKS.snapB(b,e)`. tools/design-lab/uv/uv_h8b.py. Lint clean, start-up smoke clean; drag check in Chromium: snapped 66.75, free 68.0833 (grid 1/16).
+### Test: task UV H8
+1. Open automation lanes on a track (automation button in the Tracks header) and zoom in until the 1/16 lines show.
+2. Click on a lane to add a point and drag it sideways: it jumps from grid line to grid line.
+3. Hold Cmd while dragging: the point moves smoothly between the lines. Let go of Cmd: it snaps again.
+4. Zoom out to whole bars and drag again: it now snaps to the coarser lines you see.
+5. Grab a point that was recorded off the grid and only move it up or down: it stays where it was in time.
