@@ -11,3 +11,4 @@ Settings, Audio (v0.339): a Devices card with Listen through and Record from, an
 Live fixes (v0.371): no Learn pop-up at start (Learn is under ?), notifications as separate cards, automation button tidied.
 Performance report (v0.372): the Performance panel (click the CPU graph) has Copy report and Record 15 seconds: setup, song, where each frame's time goes, the audio engine per track and device, as plain text to paste.
 Render ahead (v0.373): its own switch in Settings, Audio driver, and it keeps its rendered audio under 256 MB.
+Developer measurement (v0.374): Settings > General > Developer, Measure scrolling and zooming: frame time, fps and how many frames the glass is behind, with Copy.
