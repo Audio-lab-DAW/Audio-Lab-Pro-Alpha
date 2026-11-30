@@ -17,12 +17,11 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
 - 30 Nov run 5: the quit bug (shell waited for ever on the page; engine killed on quit; alengine 0.8.1 exits when the
   app is gone). nb_electron_check 14/14 incl. 5 quit cases. native-app-6 published.
 - 30 Nov run 5 step 2 (v0.378): VST3 part 2, the page: sheet nbVstOpen (palette + View menu), scan cache
-  localStorage 'audiolab-nb-vst3', add inst track / fx, states every 5 s, NB_HOOKS.report filled.
+  localStorage 'audiolab-nb-vst3', add inst track / fx, states every 5 s, NB_HOOKS.report filled. native-app-8 published (quit fix + VST3 sheet).
   Insert script: tools/native-lab/edits/nb_page_insert.py [VERSION]. nb_vst3_page_check 9/9.
 
 ## Next (one or two per run)
 1. If the user reported on native-app-N (docs/native-mac-picks.md, backlog-log): fix that first; re-run native-app.yml.
-2. Build native-app-7 (VST3 page side) if not done; test list step 4 in backlog-log.
 3. VST3 part 3: the plug-in's window: engine main thread runs the run loop (stdin on a thread), NSWindow per editor,
    command 'editor' {key}; latency change while playing (takeLatencyChanged -> re-prepare between quanta).
 4. Export (offline render = albus path with the plug-in hooks; 'bounce' command), 5. recording.
