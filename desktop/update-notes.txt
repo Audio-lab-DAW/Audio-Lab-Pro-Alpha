@@ -20,3 +20,4 @@ Glass look (v0.377): smoother blur without rings, a clearly stronger bend at the
 v0.385: live fix: gradient mixer cables, glass track headers with new rows and stereo pan dial, selection colour setting, device panels aligned and bounce-safe, device strip glide, Settings fixed width, calmer tooltips.
 v0.386: Plant, Acid, Wavetable and the basic synths follow a knob at once (Morph, Sub, Noise, Tone, Level and more, held notes too)
 v0.392: smoother zoom end (clip pictures rebuilt over several frames, no 70 to 90 ms stall) and fewer style and layout passes per frame while playing and scrolling
+v0.393: the tooltip leader is no longer re-hidden three times a second; the performance report's action log skips changes that change nothing

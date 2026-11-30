@@ -8013,3 +8013,7 @@ Test:
 3. Zoom in and out on the arrangement a few times with the trackpad, then click a clip: the short freeze after letting go should be gone.
 4. Press Play, open the Performance panel (click the CPU graph) > Record 15 seconds while scrolling and zooming. Copy the report.
 5. Paste both in the scheduling chat.
+
+## 30 November 2026, v0.393: task LT H15 (finding D)
+- #ovLead (the tooltip leader, lane F) was hidden again on every tipHide call even when already hidden: each write is a DOM change, and the action log showed 'closed #ovLead' about 4 times a second. Now it is written only when it is shown; the report's action log also skips hidden-attribute writes that change nothing (so programme-made non-changes stay out of 'what you did'). Not reproduced in the cloud (it needs the Mac's pointer over the window); the cause is in the code.
+- Test on your Mac: Performance panel > Record 15 seconds with the mouse still over the arrangement: the action log no longer lists 'closed #ovLead'. Paste the report in the scheduling chat.
