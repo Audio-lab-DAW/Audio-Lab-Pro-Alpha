@@ -8062,3 +8062,5 @@ Test:
   4. Pick another selection colour in Settings > Appearance and another theme: the light follows both.
   5. Tell us if the glow or the reflection is too strong or too weak, or if it pulls your eye away from the meters.
 - mixer selection light complete (task IN H11).
+
+- v0.399 task OV5b: the Light mode notice and the update-ready card (fallback path) now go through `notify` (bell log, stack, hover pause); "Turn off" and "Restart now" are the card's button. Not moved: lane B's `#st11Note` and the update flow's `updNote` (lane H's UPD code), left for their lanes. Lint clean, start-up smoke clean.

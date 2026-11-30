@@ -7736,7 +7736,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.398',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.399',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -8956,8 +8956,7 @@ $('#lockSr').onchange=e=>{UI.sr=+e.target.value||0;saveUI();$('#srSel').value=St
 for(const[id,k] of[['#monoChk','monoChk'],['#swapChk','swapChk'],['#dcChk','dcBlock']])$(id).onchange=e=>{UI[k]=e.target.checked;if(e.target.checked&&k==='monoChk'){UI.swapChk=false;$('#swapChk').checked=false}if(e.target.checked&&k==='swapChk'){UI.monoChk=false;$('#monoChk').checked=false}saveUI();monSet()};
 function applyLite(){document.body.classList.toggle('lite',!!UI.lite);$('#liteChk').checked=!!UI.lite;$('#liteCard').classList.toggle('on',!!UI.lite);for(const id of['atomC','navAtomC']){const c=document.getElementById(id);if(c)delete c.dataset.done}applyTrans();dirty=true}
 $('#liteChk').onchange=e=>{UI.lite=e.target.checked;UI.liteMan=UI.lite;saveUI();applyLite();toast(UI.lite?'Light mode on: lighter graphics and leaner voices.':'Light mode off.')};
-let LNT=0;function liteNotice(why){let n=$('#liteNote');if(n)n.remove();n=document.createElement('div');n.id='liteNote';n.setAttribute('role','status');n.innerHTML='<b>Light mode is on</b><span>'+esc(why)+'. Lighter graphics keep AudioLab smooth.</span><button data-ln="off">Turn off</button><button data-ln="x" class="lnx" aria-label="Close">✕</button>';document.body.appendChild(n);clearTimeout(LNT);LNT=setTimeout(()=>{const q=$('#liteNote');if(q)q.remove()},10000)}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#liteNote [data-ln]');if(!b)return;if(b.dataset.ln==='off'){UI.lite=false;UI.liteMan=false;saveUI();applyLite()}clearTimeout(LNT);const q=$('#liteNote');if(q)q.remove()});
+function liteNotice(why){notify({id:'ovLite',kind:'info',text:'Light mode is on: '+why+'. Lighter graphics keep AudioLab smooth.',action:{label:'Turn off',run:()=>{UI.lite=false;UI.liteMan=false;saveUI();applyLite();document.dispatchEvent(new Event('ovLiteOff'))}}})}
 function liteAuto(why){if(UI.lite||UI.liteMan===false||CHILD)return;UI.lite=true;saveUI();applyLite();liteNotice(why)}
 if(WEAKHW)setTimeout(()=>liteAuto('this computer has very little processing power'),1500);
 setTimeout(()=>{if(document.hidden||CHILD)return;let n=0,t0=0,bad=false;const vc=()=>{bad=true};document.addEventListener('visibilitychange',vc);const f=now=>{if(bad){document.removeEventListener('visibilitychange',vc);return}if(!t0)t0=now;n++;if(now-t0<5000){requestAnimationFrame(f);return}document.removeEventListener('visibilitychange',vc);const fps=n/((now-t0)/1000);if(fps<15&&!document.hidden&&((navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4)){WEAKFPS=true;liteAuto('the screen was running below 15 frames per second')}};requestAnimationFrame(f)},6000);
@@ -11171,9 +11170,7 @@ function lvCss(){const k=mtrO().col;if(lvCss.k===k)return;lvCss.k=k;const stops=
 setTimeout(()=>{lvCss();setInterval(lvCss,700)},50);
 setTimeout(()=>{try{const stops=LVC.map(([d,c])=>c+' '+(dbN(d)*100).toFixed(1)+'%').join(','),st=document.createElement('style');st.textContent=`.vm i b,.tdm b{background:linear-gradient(to top,${stops})!important;background-size:100% var(--mh,60px)!important;background-position:bottom!important;background-repeat:no-repeat!important}.tdm b{background-size:100% 140px!important}.vm i u,.tdm i u{position:absolute;left:0;right:0;height:1.5px;background:#fff;pointer-events:none}.vm i u.ov,.tdm i u.ov{background:#ff3b3b}.fm u{transform:none!important;background:linear-gradient(to top,${stops})!important;opacity:.75!important;clip-path:inset(100% 0 0 0)}.fm s{position:absolute;width:5px;height:1.5px;background:#fff;opacity:.9}`;document.head.appendChild(st)}catch(e){}},0);
 /* update notice: a small card at the top right that stays until you accept or dismiss it (the desktop app calls this when a new version has been downloaded) */
-function updCard(v,notes){let c=document.getElementById('updCard');if(!c){c=document.createElement('div');c.id='updCard';c.setAttribute('role','status');document.body.appendChild(c)}
-  c.innerHTML=`<b>AudioLab ${esc(String(v))} is ready</b><small>${notes?esc(String(notes))+'<br>':''}Restarting takes a second and keeps your open projects.</small><div><button data-u="later" title="Hide this. The new version is used the next time you start AudioLab.">Later</button><button data-u="go" class="pri">Restart now</button></div>`;c.hidden=false;
-  c.onclick=e=>{const b=e.target.closest('button');if(!b)return;c.hidden=true;if(b.dataset.u==='go'&&window.audiolabDesktop&&window.audiolabDesktop.applyUpdate)window.audiolabDesktop.applyUpdate()}}
+function updCard(v,notes){notify({id:'ovUpd',kind:'done',keep:true,text:'AudioLab '+String(v)+' is ready. '+(notes?String(notes)+' ':'')+'Restarting takes a second and keeps your open projects.',action:{label:'Restart now',run:()=>{if(window.audiolabDesktop&&window.audiolabDesktop.applyUpdate)window.audiolabDesktop.applyUpdate()}}})}
 function fxGlassSync(){const fx=document.getElementById('fx');if(!fx||!fx.parentElement)return;let g=document.getElementById('fxglass');if(!g){g=document.createElement('div');g.id='fxglass';g.setAttribute('aria-hidden','true');fx.parentElement.insertBefore(g,fx)}
   const h=fx.offsetHeight,k=fx.offsetTop+'|'+h+'|'+fx.offsetLeft+'|'+fx.offsetWidth;if(g._k===k)return;g._k=k;g.style.display=h>4?'':'none';g.style.top=fx.offsetTop+'px';g.style.height=Math.max(0,h-2)+'px'}
 setTimeout(()=>{try{fxGlassSync();new ResizeObserver(fxGlassSync).observe(document.getElementById('fx'));setInterval(()=>{if(!document.hidden)fxGlassSync()},500)}catch(e){}},200);
@@ -12518,7 +12515,7 @@ function setLoop(now){if($('#set').hidden){SLP2.on=false;return}requestAnimation
 setTimeout(()=>{try{fxBuild()}catch(e){console.error('AudioLab glass settings',e)}},0);
 /* when Light mode switches itself on for a very weak computer, the effects go to Zero as well, unless the level was chosen by hand; "Turn off" in the notice brings them back */
 {const _laF=liteAuto;let prev=null;liteAuto=function(){const was=!!UI.lite,r=_laF.apply(this,arguments);if(!was&&UI.lite&&!UI.fxUser&&fxLevel()!=='zero'){prev={...fxGet()};UI.fx=fxPre('zero');saveUI();applyTrans()}return r};
- document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#liteNote [data-ln=off]');if(b&&prev){UI.fx=prev;prev=null;saveUI();applyTrans()}},true)}
+ document.addEventListener('ovLiteOff',()=>{if(prev){UI.fx=prev;prev=null;saveUI();applyTrans()}})}
 {const _hxF=hxTick;let hxL=0;hxTick=function(){/* with animations off the pictures do not move, so they are painted once a second instead of 30 times */if(AT.reduce){const n=performance.now();if(n-hxL<1000)return;hxL=n}return _hxF.apply(this,arguments)}}
 /* ---------- themes (v0.171): the look of another DAW in one click ----------
    THEMES holds, per theme: the old tint values (bgL, tintH, tintA, gridB, clipA, pal), fixed colours for the panels (c), the accent (a),
