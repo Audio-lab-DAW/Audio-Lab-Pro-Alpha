@@ -24,4 +24,7 @@ bool plugUiOpen(const std::string& key, const std::string& title, std::shared_pt
 bool plugUiClose(const std::string& key);           // false when it was not open
 void plugUiCloseAll();
 std::vector<std::string> plugUiOpenKeys();
+// task NB, nothing covers Settings (the user, 30 Nov 17:46): behind=true hides the open windows (they stay open), false
+// shows them again where they were. A window opened while hidden waits hidden too. Returns how many it changed.
+int plugUiBehind(bool behind);
 }  // namespace al

@@ -21,6 +21,7 @@ struct OpenWin {
 };
 std::map<std::string, OpenWin> gOpen;   // main thread only
 std::atomic<bool> gLoop{false};
+bool gBehind = false;   // task NB: Settings is open, the windows wait hidden (main thread only)
 int gCascade = 0;
 
 void closeOne(const std::string& key) {
@@ -124,10 +125,20 @@ bool plugUiOpen(const std::string& key, const std::string& title, std::shared_pt
     gOpen[key] = o;
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
-    [NSApp activateIgnoringOtherApps:YES];
+    if (!gBehind) [NSApp activateIgnoringOtherApps:YES];
 #pragma clang diagnostic pop
-    [win makeKeyAndOrderFront:nil];
+    if (!gBehind) [win makeKeyAndOrderFront:nil];
     return true;
+}
+
+int plugUiBehind(bool behind) {
+    gBehind = behind; int n = 0;
+    for (auto& kv : gOpen) {
+        NSWindow* w = kv.second.win; if (!w) continue;
+        if (behind) { if (w.visible) { [w orderOut:nil]; n++; } }
+        else if (!w.visible && !w.miniaturized) { [w orderFrontRegardless]; n++; }
+    }
+    return n;
 }
 
 bool plugUiClose(const std::string& key) {

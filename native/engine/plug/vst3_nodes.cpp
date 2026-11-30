@@ -245,7 +245,11 @@ std::string vst3EditorJson(const std::string& key, const std::string& action, st
         bool was = false; plugUiSync([&] { was = plugUiClose(key); });
         return "\"ok\":true,\"key\":" + jstr(key) + ",\"open\":false,\"wasOpen\":" + (was ? "true" : "false");
     }
-    if (action != "open") return "\"ok\":false,\"error\":\"action is open, close or list\"";
+    if (action == "behind" || action == "front") {   // task NB: Settings open / closed
+        int n = 0; plugUiSync([&] { n = plugUiBehind(action == "behind"); });
+        return "\"ok\":true,\"changed\":" + std::to_string(n);
+    }
+    if (action != "open") return "\"ok\":false,\"error\":\"action is open, close, list, behind or front\"";
     if (!p) return "\"ok\":false,\"key\":" + jstr(key) + ",\"error\":" + jstr("this plug-in is not loaded in the engine: turn on the native engine first");
     int w = 0, h = 0; std::string err; bool ok = false;
     plugUiSync([&] { ok = plugUiOpen(key, name.empty() ? std::string("Plug-in") : name, p, [key, onClosed] { if (onClosed) onClosed(key); }, w, h, err); });

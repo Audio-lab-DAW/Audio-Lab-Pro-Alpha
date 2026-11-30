@@ -274,4 +274,19 @@ try{const _ccN=ccLive;ccLive=function(k,v){const r=_ccN.apply(this,arguments);tr
   const ts=(typeof liveTracks==='function'?liveTracks():[]).filter(nbLiveOk);
   for(const t of ts){const n=String(t.id);if(String(k)==='pb')A.live({n,t:'bend',v:Math.max(-1,Math.min(1,(+v||0)*2-1))});
     else if(String(k)==='at')A.live({n,t:'press',v:+v||0});else if(/^\d+$/.test(String(k)))A.live({n,t:'cc',p:+k,v:+v||0})}}}catch(e){}return r}}catch(e){}
+/* task NB, nothing covers Settings (the user, 30 Nov 17:46 and 17:51: the VST3 window and the mixer floated over Settings):
+   while Settings or another full sheet (.modal) is open, the page's own floating panels that were on screen above it
+   (the mixer, the piano roll window, the keyboard piano, floating devices, the notifications) are put just below it,
+   and the native engine's plug-in windows are hidden; when the last sheet closes everything goes back as it was.
+   Menus and tooltips opened from inside Settings are not touched. Nothing is greyed out or blocked. */
+const NBZ={on:false,low:[],t:0};
+function nbSheetOpen(){for(const m of document.querySelectorAll('.modal'))if(!m.hidden&&getComputedStyle(m).display!=='none')return m;return null}
+function nbZSync(){const m=nbSheetOpen(),on=!!m;if(on===NBZ.on)return;NBZ.on=on;
+  if(on){const z=parseInt(getComputedStyle(m).zIndex)||0;NBZ.low=[];
+    for(const el of [...document.body.children,document.getElementById('ovNt')]){if(!el||el===m||el.classList.contains('modal')||el.id==='tip'||el.id==='ctxm'||el.id==='toast')continue;
+      const cs=getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||(cs.position!=='fixed'&&cs.position!=='absolute'))continue;
+      const ez=parseInt(cs.zIndex);if(!(ez>=z))continue;NBZ.low.push([el,el.style.getPropertyValue('z-index'),el.style.getPropertyPriority('z-index')]);el.style.setProperty('z-index',String(Math.max(0,z-1)),'important')}}
+  else{for(const[el,v,pr]of NBZ.low){if(v)el.style.setProperty('z-index',v,pr);else el.style.removeProperty('z-index')}NBZ.low=[]}
+  const A=nbApi();if(NBE.on&&A)A.cmd('editor',{action:on?'behind':'front'}).catch(()=>{})}
+try{new MutationObserver(ms=>{for(const r of ms)if(r.target.classList&&r.target.classList.contains('modal')){clearTimeout(NBZ.t);NBZ.t=setTimeout(nbZSync,0);return}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden','class']})}catch(e){}
 /* ===== end of task NB's block ===== */

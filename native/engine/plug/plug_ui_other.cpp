@@ -12,4 +12,5 @@ bool plugUiOpen(const std::string&, const std::string&, std::shared_ptr<PluginIn
 bool plugUiClose(const std::string&) { return false; }
 void plugUiCloseAll() {}
 std::vector<std::string> plugUiOpenKeys() { return {}; }
+int plugUiBehind(bool) { return 0; }
 }  // namespace al
