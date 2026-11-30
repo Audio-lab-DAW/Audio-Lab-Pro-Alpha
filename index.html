@@ -2499,6 +2499,7 @@ body.lite .lmgC{box-shadow:none;background:#16171d}
 #fxin:not(.pinb) .dev.dvf>.devb>.dvval b i{font-style:normal;font-weight:600;color:var(--unit,#ffb547);font-variant-caps:all-small-caps;margin-left:2px}
 /* v0.287 (task SC-A): a science drawing behind a place: a canvas that fills its box and takes no clicks (the places come in later steps) */
 .sciv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}
+#fxin.scDevE{isolation:isolate}#fxin>canvas.scDevCv{z-index:-1}
 body.lite .sciv{display:none}
 /* lane D (task NI-8): the mono-loss map. Instrument look: drafting grid, dB on every number, loss colours cyan, grey, amber, red */
 #niMono .fwb{flex-direction:column;gap:6px;padding:6px 10px 10px;overflow:auto}
@@ -5989,7 +5990,7 @@ function drawClip(g,t,c,G,w){
   else if(srcView(c)){const P=srcView(c).peaks,st=P.ch&&P.ch.length===2&&G.bh>=30;
     if(st){const hh=(G.bh-4)/2;miniWave(g,c,G.x,G.by+1,G.w,hh,ink,0,w,P.ch[0]);miniWave(g,c,G.x,G.by+1+hh,G.w,hh,ink,0,w,P.ch[1]);g.fillStyle=shade(col,-.4);g.fillRect(G.x,G.by+1+hh/2,G.w,1);g.fillRect(G.x,G.by+1+hh*1.5,G.w,1)}
     else{miniWave(g,c,G.x,G.by+2,G.w,G.bh-4,ink,0,w);g.fillStyle=shade(col,-.4);g.fillRect(G.x,G.by+G.bh/2,G.w,1)}}
-  else{g.fillStyle=txt;g.font='11px Inter,system-ui,sans-serif';g.fillText('Audio not loaded: drop the file again',lx,G.by+G.bh/2+4)}
+  else{scClip(g,G);g.fillStyle=txt;g.font='11px Inter,system-ui,sans-serif';g.fillText('Audio not loaded: drop the file again',lx,G.by+G.bh/2+4)}
   if(c.warp&&c.warp.on&&!c.notes&&G.bh>=24){const yb=G.y+G.h-7,P=c.warp.pts;g.save();g.fillStyle='rgba(8,9,12,.42)';g.fillRect(G.x,G.y+G.h-13,G.w,13);
     if(!WARPBUF.has(warpKey(c))){g.fillStyle='#ffd27a';g.font='600 9px Inter,system-ui,sans-serif';g.fillText('warping…',lx,G.y+G.h-4)}
     for(let i=0;i<P.length;i++){const mx=G.x+(P[i].b-c.off)*V.ppb;if(mx<G.x-6||mx>G.x+G.w+6)continue;const end=i===0||i===P.length-1;g.fillStyle=end?'rgba(255,255,255,.55)':'#ffd27a';g.beginPath();g.moveTo(mx,yb-4.5);g.lineTo(mx+4,yb);g.lineTo(mx,yb+4.5);g.lineTo(mx-4,yb);g.closePath();g.fill()}
@@ -6049,7 +6050,7 @@ function drawArr(phOnly){DPX=(window.devicePixelRatio||1)*ZOOM;
   const ey=AY+TOTH-V.y;if(ey<h){g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,Math.max(AY,ey),w,h)}/* header column above the ruler line matches the empty arrangement below, so no grey strip */
   g.save();g.beginPath();g.rect(0,AY,w,h-AY);g.clip();g.font='12px Inter,system-ui,sans-serif';
   drawLanes(g,w,h);drawGroupLanes(g,w,h);S.tracks.forEach((t,i)=>{const y=AY+TRY[i]-V.y;if(y>h||y+V.th<AY||HIDT.has(t))return;
-    if(!t.clips.length&&V.th>=30&&!(REC.on&&t.arm)){g.fillStyle=TH.hint||'#55555f';g.fillText(t.kind==='return'?'Return track: other tracks send to it with their Send knobs (mixer)':t.kind==='group'?'Group: its tracks play through this bus':t.kind==='audio'?'Drop audio files here, or double-click to import':'Double-click to add a MIDI clip',X0+12,y+V.th/2+4)}
+    if(!t.clips.length&&V.th>=30&&!(REC.on&&t.arm)){scLane(g,y,w);g.fillStyle=TH.hint||'#55555f';g.fillText(t.kind==='return'?'Return track: other tracks send to it with their Send knobs (mixer)':t.kind==='group'?'Group: its tracks play through this bus':t.kind==='audio'?'Drop audio files here, or double-click to import':'Double-click to add a MIDI clip',X0+12,y+V.th/2+4)}
     for(const c of t.clips){if(BOOTF!=null&&hashU(c.id)>=BOOTF)continue;const G=clipGeom(i,c);if(G.x>w||G.x+G.w<0)continue;drawClipC(g,t,c,G,w)}
     if(REC.on&&t.arm&&play.on&&!play.counting){const b=curDisp(),a=REC.b0<=b?REC.b0:loopA(),x0=X0+(a-V.x)*V.ppb;g.fillStyle='rgba(255,60,60,.18)';g.fillRect(x0,y+2,(b-a)*V.ppb,V.th-5);g.fillStyle='#ff4d4d';g.fillRect(x0,y+2,(b-a)*V.ppb,2);const ns=REC.notes.get(t.id)||[];g.fillStyle='rgba(255,200,200,.9)';for(const n of ns)g.fillRect(X0+(n.s-V.x)*V.ppb,y+V.th-8-((n.p%24)/24)*(V.th-14),Math.max(2,n.l*V.ppb),2);if(t.kind==='audio')ltRecDraw(g,t,y)}});
   drawMasterLane(g,w,h);
@@ -7738,7 +7739,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.409',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.410',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -26811,6 +26812,26 @@ const SCI_ROWS=[{"id":"scOn","l":"Science drawings","pg":"layout","ap":"appearan
   const c=r.querySelector('input');c.checked=UI.scOn!==false;c.onchange=()=>{UI.scOn=c.checked;saveUI();SCI.refresh()}}}
 try{for(const r of SCI_ROWS)if(!STX.has(r.id)){STT.push(r);STX.set(r.id,r)}}catch(e){}
 const SCI_HOOKS=window.SCI_HOOKS=Object.assign(window.SCI_HOOKS||{},{view:SCI.view,level:SCI.level,draw:SCI.D,refresh:SCI.refresh});
+/* ===== v0.410 (task SC-C1, lane G): the science look's empty states W2 and W11 (docs/science-look-round-2.md, step SC-C) =====
+   W2 (faint): the empty devices panel (no instrument, no effect) gets dipole field lines behind it, from the input side to the output side,
+   all passing through Add effect; slow moving charges; gone with the first device, and while the panel is hidden nothing is drawn.
+   W11 (faint, still): an empty lane gets a baseline with beat ticks (longer at the bar); an audio clip whose audio is not loaded gets a dashed
+   zero line with a +1 / 0 / -1 scale. Both are a few lines inside the existing arrangement drawing: no timer, nothing when the lane has a clip. */
+let scDevV=null;
+function scDevField(){try{if(scDevV){scDevV.stop();scDevV=null}const fx=document.getElementById('fxin');if(!fx)return;const o=fx.querySelector(':scope>canvas.scDevCv');if(o)o.remove();fx.classList.remove('scDevE');
+  const t=typeof curT==='function'?curT():null;if(!t||t.inst||(t.fx&&t.fx.length)||fx.classList.contains('wrap')||!fx.querySelector(':scope>.dev.add'))return;
+  const cv=document.createElement('canvas');cv.className='sciv scDevCv';fx.classList.add('scDevE');fx.prepend(cv);
+  scDevV=SCI.view({cv,place:'W2',move:true,paint:(g,w,h,tm,k)=>{const A=fx.querySelector(':scope>.dev.add');if(!A)return;const cx=A.offsetLeft+A.offsetWidth/2,R=Math.min(h*.5,200);
+    SCI.D.field(g,cx,h/2,R,Math.PI/2,tm,k,{L:[.22,.36,.55,.82,1.2,1.8],a:.34})}})}catch(e){console.error('AudioLab science W2',e)}}
+{const _rf=renderFx;renderFx=function(){const r=_rf.apply(this,arguments);scDevField();return r};
+ const _dh=devHide;devHide=function(){const r=_dh.apply(this,arguments);if(scDevV)setTimeout(()=>{if(scDevV)scDevV.wake()},60);return r}}
+/* W11: baseline with beat ticks in an empty lane (y = top of the lane, w = width of the view) */
+function scLane(g,y,w){const k=SCI.level('W11');if(!(k>0)||!(V.ppb>0))return;const by=Math.round(y+V.th-8)+.5,a=.5*k;g.save();g.lineWidth=1;g.strokeStyle='rgba('+SCI.C.LB+','+(.34*k).toFixed(3)+')';
+  g.beginPath();g.moveTo(X0,by);g.lineTo(w,by);let step=1;while(step*V.ppb<7)step*=2;const b0=Math.floor(V.x/step)*step,b1=V.x+(w-X0)/V.ppb;
+  for(let b=b0;b<=b1;b+=step){const x=Math.round(X0+(b-V.x)*V.ppb)+.5;if(x<X0)continue;const bar=b%4===0;g.moveTo(x,by);g.lineTo(x,by-(bar?6:3))}g.stroke();g.restore()}
+/* W11: an audio clip whose audio is not loaded: a dashed zero line with +1 / 0 / -1 ticks at the left edge */
+function scClip(g,G){const k=SCI.level('W11');if(!(k>0)||G.bh<24||G.w<40)return;const y0=G.by+G.bh/2,hh=G.bh/2-3;g.save();g.lineWidth=1;g.strokeStyle='rgba(255,255,255,'+(.3*k).toFixed(3)+')';g.setLineDash([3,4]);g.beginPath();g.moveTo(G.x+14,Math.round(y0)+.5);g.lineTo(G.x+G.w-4,Math.round(y0)+.5);g.stroke();g.setLineDash([]);
+  g.beginPath();for(const s of[-1,0,1]){const yy=Math.round(y0-s*hh)+.5;g.moveTo(G.x+4,yy);g.lineTo(G.x+10,yy)}g.stroke();g.restore()}
 /* ===== lane J, task LT-1 (lane J): the output check (L1) and the playing buffer (L2). docs/latency-build.md =====
    L1: when the audio engine starts, when devices change and when the output is changed (events only, no timer), AudioLab looks at the output
    in use and warns when it is Bluetooth, a virtual device (eqMac, Background Music, BlackHole, an aggregate such as Cubase System Sound Link),

@@ -8181,3 +8181,14 @@ Test on your Mac:
 7. Audio track, arm, Record a few bars (loop off), Stop: one clip appears and plays in time. Once with the loop on: tell me if it stops by itself.
 8. Tell me what worked and what did not (and any message).
 
+
+## 30 November 2026, v0.410: task SC-C1 (lane G, science look): empty states W2 and W11
+Step SC-C of `docs/science-look-round-2.md`, split: W2 and W11 here, W1 (the tempo orbit with its switch and pin) is SC-C2. Edit script `tools/design-lab/sc/sc_c1.py` (block `sc_c1_block.js`, anchors asserted). No audio change.
+- **W2 (faint):** an empty devices panel (track with no instrument and no effect) gets dipole field lines behind it, flowing from the input side past Add effect to the output side, slow moving charges. Gone with the first device; nothing drawn while the panel is hidden, in Light mode, with Science drawings off, or in the background freeze.
+- **W11 (faint, still):** an empty lane gets a baseline near its bottom with beat ticks (bar ticks longer; only bars when zoomed out). An audio clip whose audio is not loaded gets a dashed zero line with +1 / 0 / -1 ticks. Drawn inside the existing arrangement drawing: no timer.
+- Checked headless (1254x651 at 1.75x = 2194x1139, dark, screenshots looked at): W2 view 23 pictures/s while empty, 0 in Light mode, 0 with the setting off, view and canvas gone after adding an effect, timer stopped; no console errors. Lint clean. The Electron start-up smoke could not install in this cloud box (no network for it); the gate runs it.
+### Test (for the user)
+1. Start a new empty project, select an audio track: behind the Devices panel, faint blue curved lines run around "Add effect", with a few tiny dots drifting.
+2. Add any effect: the lines disappear. Remove it again: they come back.
+3. Look at the empty tracks in the arrangement: a thin line with small tick marks along the bottom of each empty lane.
+4. Turn on Light mode, or turn off Appearance > Science drawings: no lines anywhere.
