@@ -14,3 +14,4 @@ Render ahead (v0.373): its own switch in Settings, Audio driver, and it keeps it
 Developer measurement (v0.374): Settings > General > Developer, Measure scrolling and zooming: frame time, fps and how many frames the glass is behind, with Copy.
 Glass follows (v0.375): the glass under the docked panels and floating windows takes scroll and zoom in the same frame also at Light (it was refreshed 30 times a second there); Settings > General > Developer switch H2.
 Live zoom (v0.376): while zooming, clips are drawn live at their new size (no stretched pictures in a pinch, no new picture per clip per frame in a time zoom); Settings > General > Developer switch H7.
+Glass look (v0.377): smoother blur without rings, a clearly stronger bend at the glass edges with a slight colour split, the edge lens at Light too; Settings > General > Developer switch H4.

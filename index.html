@@ -7695,7 +7695,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.376',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.377',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -21282,7 +21282,7 @@ if(!UI.fd7){const back=!!UI.fd22&&!!UI.mxs&&UI.mxs.fd===22;if(back)UI.mxs=Object
   CORNER.outline = OUTLINE;
   /* the glass face. tint = rgb + amount; face = saturation, multiply, add; rimp = width, base, lit, contrast border;
      shd = offset y, radius, opacity; md = static (1 = no backdrop), opacity; sq, ed = the lens field (above) */
-  function fsGlass(model) {
+  function fsGlass(model, look) {
     return '#version 300 es\nprecision highp float;uniform sampler2D t;uniform vec2 res;uniform vec4 rc,tint,rimp,ed;uniform vec3 face,shd;uniform vec2 md;uniform float rad,band,amt,dpr,sq,lr;uniform vec2 lk;in vec2 p;out vec4 o;' + SDF + KF +
     'void main(){vec2 hb=rc.zw*.5,l=p-rc.xy-hb;float d=sd(l,hb,rad),a=clamp(.5-d,0.,1.),sh=0.;' +
     'if(shd.z>0.){float ds=sd(l-vec2(0.,shd.x),hb,rad);sh=shd.z*(1.-smoothstep(-shd.y,shd.y,ds));}' +
@@ -21293,7 +21293,8 @@ if(!UI.fd7){const back=!!UI.fd22&&!!UI.mxs&&UI.mxs.fd===22;if(back)UI.mxs=Object
     'if(q.x>0.&&q.y>0.){float L=length(q);dl=L-R;n=q/L*sg;}else if(q.x>q.y){dl=q.x-R;n=vec2(sg.x,0.);}else{dl=q.y-R;n=vec2(0.,sg.y);}' +
     'float x=clamp(-dl/band,0.,1.),k=1.-sqrt(max(0.,1.-(1.-x)*(1.-x)));dv=n*k;lit=abs(dot(n,vec2(-.7071,-.7071)));}') +
     'vec3 c;if(md.x>.5){c=tint.rgb+(fract(sin(dot(floor(p),vec2(12.9898,78.233)))*43758.5453)-.5)*.022;}else{' +
-    'vec2 sp=p-dv*amt*lk;c=texture(t,vec2(sp.x/res.x,1.-sp.y/res.y)).rgb;' +
+    (look ? 'vec2 dd=dv*amt*lk,sp=p-dd;c=texture(t,vec2(sp.x/res.x,1.-sp.y/res.y)).rgb;if(dot(dd,dd)>.25){vec2 sr=p-dd*1.22,sb=p-dd*.8;c.r=texture(t,vec2(sr.x/res.x,1.-sr.y/res.y)).r;c.b=texture(t,vec2(sb.x/res.x,1.-sb.y/res.y)).b;}' :
+    'vec2 sp=p-dv*amt*lk;c=texture(t,vec2(sp.x/res.x,1.-sp.y/res.y)).rgb;') +
     'float L=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(L),c,face.x)*face.y+face.z;c=mix(c,tint.rgb,tint.a);}' +
     'float rim=1.-smoothstep(0.,rimp.x,-d);c+=rim*(rimp.y+rimp.z*lit);' +
     'c=mix(c,vec3(1.),rimp.w*(1.-smoothstep(dpr-.5,dpr+.5,-d)));' +
@@ -21318,6 +21319,12 @@ if(!UI.fd7){const back=!!UI.fd22&&!!UI.mxs&&UI.mxs.fd===22;if(back)UI.mxs=Object
   var FS_SCENE = '#version 300 es\nprecision highp float;flat in vec4 col;flat in vec4 box;uniform vec2 tsz;out vec4 o;' +
     'void main(){vec2 f=vec2(gl_FragCoord.x,tsz.y-gl_FragCoord.y);float a=clamp(min(f.x+.5,box.z)-max(f.x-.5,box.x),0.,1.)*clamp(min(f.y+.5,box.w)-max(f.y-.5,box.y),0.,1.)*col.a;o=vec4(col.rgb*a,a);}';
 
+  /* task GV H4: a separable Gaussian (9 taps as 5 linear lookups) and an up step with a centre (3x3 binomial tent, offsets of one source texel) */
+  var FS_GAUSS = '#version 300 es\nprecision highp float;in vec2 v;uniform sampler2D t;uniform vec2 px;out vec4 o;' +
+    'void main(){o=texture(t,v)*.2270270;o+=(texture(t,v+px*1.3846154)+texture(t,v-px*1.3846154))*.3162162;o+=(texture(t,v+px*3.2307692)+texture(t,v-px*3.2307692))*.0702703;}';
+  var FS_UP2 = '#version 300 es\nprecision highp float;in vec2 v;uniform sampler2D t;uniform vec2 px;out vec4 o;' +
+    'void main(){vec2 a=px*2.;o=texture(t,v)*4.;o+=(texture(t,v+vec2(a.x,0.))+texture(t,v-vec2(a.x,0.))+texture(t,v+vec2(0.,a.y))+texture(t,v-vec2(0.,a.y)))*2.;' +
+    'o+=texture(t,v+a)+texture(t,v-a)+texture(t,v+vec2(a.x,-a.y))+texture(t,v-vec2(a.x,-a.y));o/=16.;}';
   var FS_SCENE0 = '#version 300 es\nprecision highp float;flat in vec4 col;flat in vec4 box;out vec4 o;void main(){o=vec4(col.rgb*col.a,col.a);}';
 
   var HEX = {};
@@ -21375,6 +21382,7 @@ if(!UI.fd7){const back=!!UI.fd22&&!!UI.mxs&&UI.mxs.fd===22;if(back)UI.mxs=Object
     var userRate = o.backdropRate != null ? +o.backdropRate : null, dbg = { aa: true, freeze: false };
     var panels = new Map(), order = [], seq = 0, flats = new Map(), edDirty = true, iv = [];
     var kind = 'none';   /* where the backdrop comes from: 'scene' (drawn on the GPU), 'copy' (a small copy of a canvas), 'none' */
+    var look = 0; /* task GV H4: 0 = the look up to engine 2.4, 1 = Gaussian blur, stronger edge with a colour split, lens at Light too */
     var follow = false, urgent = false; /* task GV H2: follow = a change of the view, the scene or the copied canvas is drawn in this frame even where the level caps the refreshes (the playhead alone stays capped) */
     var drawn = null; /* task GV: the view the backdrop was last drawn with [scrollX, scrollY, zoom, zoomY] */
     var scene = null, sVao = null, sBuf = null, geomDirty = false, sceneDirty = false, lastScene = -1e9;
@@ -21582,11 +21590,22 @@ if(!UI.fd7){const back=!!UI.fd22&&!!UI.mxs&&UI.mxs.fd===22;if(back)UI.mxs=Object
         gl.bindFramebuffer(gl.FRAMEBUFFER, L[i].f); gl.viewport(0, 0, L[i].w, L[i].h); gl.bindTexture(gl.TEXTURE_2D, L[i - 1].t);
         gl.uniform2f(prog.d.u.px, 1 / L[i].w, 1 / L[i].h); each(rs, L[i], tri);
       }
+      /* task GV H4: one level = a Gaussian in two passes (L0 -> its second target -> L0), the result in L0 */
+      if (look && m === 1) {
+        var G2 = prog.gs || (prog.gs = mk(VS_FULL, FS_GAUSS));
+        gl.useProgram(G2.p);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, l0.f2); gl.viewport(0, 0, l0.w, l0.h); gl.bindTexture(gl.TEXTURE_2D, l0.t); gl.uniform2f(G2.u.px, 0.66 / l0.w, 0); each(rs, l0, tri);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, l0.f); gl.bindTexture(gl.TEXTURE_2D, l0.t2); gl.uniform2f(G2.u.px, 0, 0.66 / l0.h); each(rs, l0, tri);
+        P.out = l0.t; P.ready = true;
+        if (withFlats) stats.flatPyramids++; else stats.pyramids++;
+        return;
+      }
       /* 3: up (with one level: a single pass at the same size) */
-      gl.useProgram(prog.u.p); t = L[m - 1].t;
+      var UP = look ? (prog.u2 || (prog.u2 = mk(VS_FULL, FS_UP2))) : prog.u;
+      gl.useProgram(UP.p); t = L[m - 1].t;
       for (i = m === 1 ? 0 : m - 2; i >= 0; i--) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, L[i].f2); gl.viewport(0, 0, L[i].w, L[i].h); gl.bindTexture(gl.TEXTURE_2D, t);
-        gl.uniform2f(prog.u.u.px, 1 / L[i].w, 1 / L[i].h); each(rs, L[i], tri); t = L[i].t2;
+        gl.uniform2f(UP.u.px, 1 / L[i].w, 1 / L[i].h); each(rs, L[i], tri); t = L[i].t2;
       }
       P.out = L[0].t2; P.ready = true;
       if (withFlats) stats.flatPyramids++; else stats.pyramids++;
@@ -21676,7 +21695,7 @@ if(!UI.fd7){const back=!!UI.fd22&&!!UI.mxs&&UI.mxs.fd===22;if(back)UI.mxs=Object
       return p.corners === 'square' ? 0 : p.corners === 'round' ? Math.min(Math.max(r, band), h) : r;
     }
     function drawPanels() {
-      var G = prog.g[opt.corners] || (prog.g[opt.corners] = mk(VS_QUAD, fsGlass(opt.corners))), u = G.u, hc = moreC(), st = isStatic(), ln = LENS[opt.lens], i, p, K, sh, band, amt, tA, bound = null, t, tt, tin, mg, sm, useB, m;
+      var gk = opt.corners + (look ? '+gv' : ''), G = prog.g[gk] || (prog.g[gk] = mk(VS_QUAD, fsGlass(opt.corners, look))), u = G.u, hc = moreC(), st = isStatic(), ln = LENS[opt.lens], i, p, K, sh, band, amt, tA, bound = null, t, tt, tin, mg, sm, useB, m;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.disable(gl.SCISSOR_TEST);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       stats.draws++;
@@ -21691,7 +21710,7 @@ if(!UI.fd7){const back=!!UI.fd22&&!!UI.mxs&&UI.mxs.fd===22;if(back)UI.mxs=Object
         t = st ? null : useB ? pyrB.out : pyrA && pyrA.ready ? pyrA.out : null;
         if (t && t !== bound) { gl.bindTexture(gl.TEXTURE_2D, t); bound = t; }
         /* lens: band follows the panel's size; no lens with Increase Contrast or when the panel asks for none */
-        if (ln[0] && LV.lens && !hc && p.lens !== false) { band = Math.max(0.5, Math.min(ln[1], sh / ln[0])); amt = Math.min(sh / 2, Math.max(24, band * 1.2)); } else { band = 0.5; amt = 0; }
+        if (ln[0] && (LV.lens || look) && !hc && p.lens !== false) { band = Math.max(0.5, Math.min(ln[1], sh / ln[0])) * (look ? 1.4 : 1); band = Math.min(band, sh / 2); amt = look ? Math.min(sh * 0.75, Math.max(24, band * 1.2) * 1.6) : Math.min(sh / 2, Math.max(24, band * 1.2)); } else { band = 0.5; amt = 0; }
         tin = t ? (p.tint || opt.tint) : (p.solid || opt.solid);
         tA = p.tintAmount != null ? p.tintAmount : K.tint; if (hc) tA = Math.max(tA, 0.82);
         /* shadow (Apple's numbers): offset 8, radius 4 + 20t, opacity 0.04 + 0.56t, t from the short side between 64 and 160 */
@@ -21806,7 +21825,7 @@ if(!UI.fd7){const back=!!UI.fd22&&!!UI.mxs&&UI.mxs.fd===22;if(back)UI.mxs=Object
       get reason() { return reason; },        /* why the fallback is on */
       get drawnView() { return drawn; },   /* task GV: the view of the last backdrop drawn from the scene (null before the first) */
       get pending() { return mode === 'gl' && ((kind === 'scene' ? sceneDirty : srcDirty) || flatWait) && !isStatic(); },   /* a capped backdrop refresh is waiting: call render() again next frame */
-      get info() { return { mode: mode, reason: reason, width: W, height: H, dpr: D, origin: [OX, OY], level: level, source: kind, lens: LV.lens ? opt.lens : 'off', blur: opt.blur, corners: opt.corners, levels: plan(), rate: capOf(kind === 'copy'), copyRate: capOf(true), sceneRects: scene ? scene.n : 0, isStatic: isStatic(), reduceTransparency: reduceT(), increaseContrast: moreC(), regions: regs ? regs.length : 0, panels: panels.size, flats: flats.size }; },
+      get info() { return { mode: mode, reason: reason, width: W, height: H, dpr: D, origin: [OX, OY], level: level, source: kind, lens: LV.lens || look ? opt.lens : 'off', blur: opt.blur, corners: opt.corners, levels: plan(), rate: capOf(kind === 'copy'), copyRate: capOf(true), sceneRects: scene ? scene.n : 0, isStatic: isStatic(), reduceTransparency: reduceT(), increaseContrast: moreC(), regions: regs ? regs.length : 0, panels: panels.size, flats: flats.size }; },
 
       addPanel: function (d) {
         var p = panels.get(d.id);
@@ -21871,7 +21890,8 @@ if(!UI.fd7){const back=!!UI.fd22&&!!UI.mxs&&UI.mxs.fd===22;if(back)UI.mxs=Object
         pyrDirty = bDirty = panelsDirty = true; return api;
       },
       markDirty: function () { if (src) { srcDirty = true; urgent = true; } },
-      setFollow: function (b) { follow = !!b; return api; },   /* task GV H2 */
+      setFollow: function (b) { follow = !!b; return api; },
+      setLook: function (n) { n = n ? 1 : 0; if (n === look) return api; look = n; if (mode === 'gl') { pyrDirty = bDirty = true; } panelsDirty = true; return api; },   /* task GV H4 */   /* task GV H2 */
 
       /* flat pictures over the backdrop, seen only by panels with over:'flats' (glass that floats over DOM). color = [r,g,b,a] 0..1, or source = a canvas */
       setFlat: function (id, d) {
@@ -21898,7 +21918,7 @@ if(!UI.fd7){const back=!!UI.fd22&&!!UI.mxs&&UI.mxs.fd===22;if(back)UI.mxs=Object
       panelInfo: function (id) {
         var p = panels.get(id), ln = LENS[opt.lens], m; if (!p) return null;
         if (edDirty) edges(); m = p.em;
-        var bd = ln[0] && LV.lens && !moreC() && p.lens !== false ? Math.max(0.5, Math.min(ln[1], Math.min(p.w, p.h) / ln[0])) : 0, h = Math.min(p.w, p.h) / 2;
+        var bd = ln[0] && (LV.lens || look) && !moreC() && p.lens !== false ? Math.max(0.5, Math.min(ln[1], Math.min(p.w, p.h) / ln[0])) : 0, h = Math.min(p.w, p.h) / 2;
         var info = { edges: (m & 1 ? 't' : '') + (m & 2 ? 'r' : '') + (m & 4 ? 'b' : '') + (m & 8 ? 'l' : ''), square: !!p.sq, band: bd,
           lensRadius: opt.corners === 'outline' ? lensR(p, bd) : p.sq ? 0 : Math.min(Math.max(Math.min(p.radius, h), bd), h) };
         /* 2.4: lensX and lensY only when the panel was given its own (otherwise 1) */
@@ -22078,7 +22098,7 @@ function gleMake(){if(GLE.g||GLE.fail)return;const c=document.createElement('can
     onFallback:(on,why)=>{GLE.lost=!!on&&why==='lost'}})}catch(e){console.warn('AudioLab glass engine: '+(e&&e.message||e))}
   /* no WebGL2 (or the shaders did not build): no engine at all, the docked panels are solid */
   if(!g||g.mode!=='gl'){GLE.fail=(g&&g.reason)||'no webgl2';try{if(g)g.destroy()}catch(e){}c.remove();return}
-  GLE.g=g;GLE.cv=c;GLE.n.made++;try{g.setFollow(gvSw('h2'))}catch(e){}}
+  GLE.g=g;GLE.cv=c;GLE.n.made++;try{g.setFollow(gvSw('h2'));g.setLook(gvSw('h4')?1:0)}catch(e){}}
 function gleApply(){let lv=gleLevel();const B=document.body.classList;
   if(lv==='solid')gleKill();else{gleMake();const g=GLE.g;if(g){g.setLevel(lv);g.setLensPreset(gleLens());g.setBlurPreset(gleBlur());g.setBackdropColor(gleCol(TH.bg||'#0b0c10'))}else lv='solid'}
   const on=!!GLE.g&&lv!=='solid',ch=on!==GLE.on||lv!==GLE.lv;GLE.on=on;GLE.lv=lv;B.toggle('gle',on);B.toggle('gls',!on);
@@ -22521,7 +22541,7 @@ function glfLayer(i){let L=GLF.L[i];if(L)return L;if(GLF.fail)return null;const 
   try{g=AudioLabGlass.create(c,{level:GLE.lv==='light'?'light':'glass',lens:gleLens(),blur:gleBlur(),maxDpr:2,
     kinds:{window:{shadow:0,tint:0},sheet:{shadow:0,tint:0},menu:{shadow:0,tint:0},pill:{shadow:0,tint:0}}})}catch(e){console.warn('AudioLab glass engine (floating): '+(e&&e.message||e))}
   if(!g||g.mode!=='gl'){GLF.fail=(g&&g.reason)||'no webgl2';try{if(g)g.destroy()}catch(e){}c.remove();return null}
-  try{g.setFollow(gvSw('h2'))}catch(e){}L=GLF.L[i]={i,cv:c,g,z:null,before:null,ids:new Set(),flats:new Map(),vis:false,sig:-1,src:'',fit:null,view:'',ph:null};GLF.n.made++;return L}
+  try{g.setFollow(gvSw('h2'));g.setLook(gvSw('h4')?1:0)}catch(e){}L=GLF.L[i]={i,cv:c,g,z:null,before:null,ids:new Set(),flats:new Map(),vis:false,sig:-1,src:'',fit:null,view:'',ph:null};GLF.n.made++;return L}
 function glfKill(){for(const L of GLF.L)if(L){try{L.g.destroy()}catch(e){}L.cv.remove()}GLF.L=[];GLF.act=false;GLF.st='';for(const it of GLF.items)if(it.el.classList.contains('glfsol'))it.el.classList.remove('glfsol');GLF.items=[]}
 function glfReset(){glfKill();GLF.fail='';GLF.cand=null}
 /* the scene of a layer: the same rectangle list as the docked engine's (made by gleBuild), shifted to where the arrangement is on the page */
@@ -31791,6 +31811,8 @@ function gvZoomRest(){GVZ.tm=0;if(performance.now()-GVZ.t<150||(typeof UV==='obj
     GVZ.on=gvSw('h7')&&((typeof UV==='object'&&UV.hold)||n-GVZ.t<160);if(GVZ.on&&!GVZ.tm)GVZ.tm=setTimeout(gvZoomRest,170)}return _gvZa.apply(this,arguments)}}
 {const _gvZc=drawClipC;drawClipC=function(g,t,c,G,w){if(GVZ.on&&!(G.x<X0+.5)){GVZ.n++;drawClip(g,t,c,G,w);return}return _gvZc.apply(this,arguments)}}
 GVX_APPLY.h7=on=>{GVZ.on=false};
+/* task GV H4: the switch for the glass look (Gaussian blur, stronger edge with a colour split) on every engine */
+GVX_APPLY.h4=on=>{if(GLE.g)GLE.g.setLook(on?1:0);for(const L of GLF.L)if(L&&L.g)L.g.setLook(on?1:0)};
 function askChoice(title,text,btns,icon){return new Promise(res=>{ovOpenerSave();const m=$('#cdlg');$('#cdT').textContent=title;$('#cdP').textContent=text;$('#cdI').innerHTML=icon||'';$('#cdI').hidden=!icon;$('#cdI').classList.toggle('del',/M4 7h16/.test(icon||''));
   $('#cdB').innerHTML=btns.map((b,i)=>`<button data-i="${i}" class="${b.cls||''}">${esc(b.label)}</button>`).join('');m.hidden=false;if(!m.querySelector('.ovkh'))$('#cdB').insertAdjacentHTML('afterend','<div class="ovkh cdk"></div>');m.querySelector('.cdk').textContent='Esc cancel · ↵ '+((btns.find(b=>/pri/.test(b.cls||''))||btns[0]).label);
   const done=v=>{m.hidden=true;ovOpenerBack();m.onclick=null;document.removeEventListener('keydown',kd,true);res(v)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null)}};document.addEventListener('keydown',kd,true);
