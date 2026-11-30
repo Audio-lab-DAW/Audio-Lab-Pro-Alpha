@@ -8047,3 +8047,8 @@ Test:
   2. The kick and bass clips show their notes as separate fine ticks, not one solid bar.
   3. Zoom in a little: notes grow into short bars with a hairline gap between neighbours.
   4. Muted notes stay dimmer.
+
+## 30 November 2026, v0.397: settings step S15, Recording and metronome (task ST-S15)
+- Settings > Recording and metronome: Count-in and metronome now has the switches (metronome, count-in, its bars, click while playing, recording, counting); Capture has its five options as rows (silence gap, look back, quantize, placement, sound buffer). The Capture panel has the same rows under More; one setting, two doors. Right-click on the metronome or count-in button opens the Metronome setup. Edit script `tools/edits/taskST_S15.py`, block `ST15`. Lint clean, start-up smoke clean; checked in Chromium (switches, rows, panel, right-click).
+- Note for the gate: taskST_S9.py failed in the nightly of v0.379; not looked at this run (S15 only). Next: S16 quick routes.
+
