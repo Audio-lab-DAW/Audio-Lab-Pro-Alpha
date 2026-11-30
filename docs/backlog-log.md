@@ -8079,3 +8079,6 @@ Test:
 4. A clip appears on the track, with a message "Recorded 1 audio take through the native engine". Play it back: it should sit in time with the song.
 5. Settings > Recording: choose Left only, record again: the take holds only that channel.
 6. Tell me what worked, what did not (and any message).
+
+## 30 November 2026, v0.401: task DV-8 (lane I)
+Transient Shaper, De-Esser, Resonance Suppressor, Blur, Convolution Reverb start closed with the dock and On-the-picture anchors; Multiband, Ducker, Timeless delay, Tape Stop stay open by the rule. Lint clean, Chromium start-up 20 s no errors, dock/picture checked on all nine (Electron smoke cannot run in the cloud). Next: DV-9.
