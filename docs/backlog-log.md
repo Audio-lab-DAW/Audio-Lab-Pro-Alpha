@@ -8203,3 +8203,14 @@ The live session already built the header rows, the half dial with the stereo fi
 
 ## 30 November 2026: task DS H17 pick page (light between tracks, lane A)
 - task DS H17 pick page: 'AudioLab light between tracks' https://claude.ai/artifact/BzTZAoMuDzyNau1vuuKHYu (options L0 to L5: none, edge reflection, soft wash, refraction, dispersion, edge plus lane lines; fixed: selection colour setting, 1 px rounded outline, no inner glow, no glow into the arrangement; paste line `H17 pick: L<n>`). Step 2 (build, on top of v0.385's simple version) waits for the pick.
+
+## 30 November 2026, v0.412: task LT H22 (lane J): recording picks R7 and R6 (R8 checked)
+- R7: while recording, a small red count on the Record button adds up dropouts (underrun counter or clock check), the input lost (device unplugged or muted by the system), no input arriving for 1 s, engine restarts (the take goes on) and automatic restarts that waited, an armed audio track without input. Nothing stops the take. The message at Stop names each, e.g. "During the take: 4 dropouts (...); the input was lost once (Audio 2 muted by the system): that part of the take is silent; the audio engine restarted once and the take went on". The count goes at Stop.
+- R6 bug found and fixed: with the loop off the song stopped a bar past its end, which ended any take recorded past the end or on an empty song. While recording it now goes on; the take lands there and the song grows (pinned: empty track, 8 beats past the end, 4 s take, song end 16 to 34 beats).
+- R8: takes are already 32-bit float at the engine's (project) rate in the web engine and the project file; pinned in the test. The WAV on disk comes with R1.
+- Measured in the cloud, not on the Mac: taskLT_H22.py 16/16 (was 11), lint clean, save/reopen and export checks pass (exports unchanged). Edit script tools/engine-lab/lt/lt_h22r7.py.
+- For task NB: count the same problems in the native engine (xruns, device lost, disk too slow for R1) and send {rec:{drop,input,stall,rs,wait,disk}} or call LT_HOOKS.recErr(kind,text); don't stop playback past the song end while recording.
+Test on your Mac:
+1. Turn the loop off, put the playhead a few bars after the last clip, arm an audio track and press Record for 8 bars: it keeps recording; Stop gives one clip there.
+2. Record again and, during the take, unplug the audio interface (or pick another input in macOS Sound settings): a small red number appears on the Record button, the take goes on.
+3. Press Stop: the message says what happened (dropouts, input lost, restarts). With nothing wrong there is no red number and no extra text.

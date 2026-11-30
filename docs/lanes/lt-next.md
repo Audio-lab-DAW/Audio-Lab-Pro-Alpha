@@ -18,8 +18,10 @@ Plan: docs/latency-build.md (status table at the top). Research: docs/research-e
 
 - H22 part 2 v0.408 recording: worklet `al-lt-rec` (LTR_WL), `LTR`, `ltRecPrep/Go/Seg/In/Draw/End/Build`, `ltRecFull` (lane A/O playhead paths), restartAudio wrapper (auto restarts wait, wd/manual continue), DBUF `!REC.on`. Block after H15a (lt_h22.py). Test taskLT_H22.py 11/11. Research docs/research-recording.md; pick page https://claude.ai/artifact/G58ykSQZc8AcxUvZs7qibW.
 
+- H22 R7+R6 v0.412: `LTRE`, `ltErr*` (count badge #ltRecN on #bRec, ltErrSum in ltRecNote), `LT_HOOKS.recErr`; tick() no stop past the end while REC.on (lt_h22r7.py). R8 already true (pinned). Test taskLT_H22.py 16/16.
+
 ## Next
-- H22 part 3 when the picks are in (R1 disk + recovery, R2 take lanes, R3 monitoring, R4 pre-roll, R5 punch, R7 error count, R8 format); NB builds native side.
+- H22 picks left (user's picks 30 Nov 21:35, R5 not picked): R3 monitoring Auto/In/Off, R4 pre-roll 1-2 bars, R2 take lanes + comp, R1 disk WAV (desktop) + recovery. Then log 'recording complete'. NB builds native side.
 - Then H15 until done: C part 2 (full-canvas copies per scroll frame: uvKeep + shift copy + glass downsample; no canvas resize in zoom), A mixer (1.08 ms, open 208 ms), B part 2 (track meters height -> transform, inmHeaders veil boxShadow, #tr --lfx), E split 'other', F GPU process numbers + Setup switches/windows + PLAYING for the whole window. Then log 'performance round 1 complete'.
 - LT-5b part 2: the loop (now off when S.loop; tick() moves play.t0/b0 at the wrap, windows need a per-pass F and the tail of the last pass mixed into the first window of the next: maybe render loop passes as one piece), measure psyb, venom, reverb with a fixed seed; Tape delay LFO phase from the song time would make delays exact (lane L's device: hook only).
 - LT-5c part 2: the x4 proof (render ahead on a heavy song: engine load with and without), then say "live playing complete" (after LT-5b part 2).
