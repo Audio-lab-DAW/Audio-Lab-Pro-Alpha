@@ -7838,3 +7838,27 @@ Sub bass, Square bass, Reese bass join the basic instruments dock (closed start 
 - The user (30 Nov 00:12): Quit in the native test app did nothing; only Force Quit ended it. Cause found in the shell: the quit waited for ever on the page (a page too busy to answer, or a save question covered or replaced by another one), and while it waited every further Quit was ignored; also the engine's kill timers could never run once the app had exited, and closing the last window kept the app open on the Mac.
 - Fix (desktop/main.js, desktop/native-engine.js, alengine 0.8.1): a page that does not answer within 1.5 s is not waited for; Quit asked again while the save question is open quits at once (the projects are already in AudioLab's storage); once quitting is decided the app ends within 3 s whatever holds it; the engine is told to quit and killed after 0.8 s (also a hung one); the engine ends by itself when the app is gone and cuts a hanging shutdown after 1.5 s; the test app quits when its last window closes.
 - nb_electron_check 14/14 (new: Quit while playing 0.4 s, save question then Quit again, hung engine 1.2 s, page not answering 1.9 s, last window closed 0.4 s; no alengine left), engine_null_test 52/52, engine_project_test 13/13.
+
+## 30 November 2026, task GV (landed by lane A, heavy list H2, H4, H7)
+- v0.374 measurement: Settings > General > Developer, "Measure scrolling and zooming" scrolls, time-zooms and pinches the busiest 16 bars of the open song for about 10 s and shows frame time (median, worst 1 %), fps and frames the glass is behind, with Copy; switches for H2, H7, H4 (new on). Engine `drawnView`; block `gvMeasure`; tools/design-lab/gv/gv_1.py.
+- v0.375 (H2): the glass follows view changes in the same frame where its refresh was capped (level Light 30/s, the overview's canvas copy, the floating glass over the overview or full-screen piano roll). Engine `setFollow`, `urgent`. gv_2.py.
+- v0.376 (H7): while the view zooms each clip is drawn straight onto the arrangement canvas (`GVZ`, wrappers of `drawArr`, `drawClipC`); 160 ms after the last step the kept pictures return. gv_3.py.
+- v0.377 (H4): glass look, engine `setLook(1)`: separable Gaussian blur (no rings), 3x3 tent up step, lens band 1.4x wider, bend 1.6x deeper with a slight colour split, lens at Light too. gv_4.py.
+- Landed by lane A from the patch series of the first GV run (which could not push); numbers below were measured by that run in the cloud, not on the Mac. Lint clean and Chromium start-and-play smoke clean for every step (incl. a full measurement run in the smoke).
+
+## task GV report (29 November 2026)
+Landed by lane A on 30 November as v0.374 (measurement), v0.375 (H2), v0.376 (H7) and v0.377 (H4). All numbers below were measured in the cloud, not on the Mac: headless Chromium, software WebGL (SwiftShader), no vsync, the Fractals test song (31 tracks, 364 clips), the measurement starting at its busiest 16 bars. Frame times there are 5-30x the Mac's, so only the before/after differences mean something.
+
+**H2 (v0.375).** At level Glass the glass was already drawn with the same view in the same frame (0 frames behind). At level Light (the Light mode default) the backdrop refreshed at most 30 times a second, so at a high screen rate the glass showed a view several frames old. Light, 1100x640, scrolling: glass behind in 45-50 % of frames, worst 2-3 frames -> 0 % and 0. Cost: frame time median 19-22 ms -> 25 ms in the software renderer. Open: if the Mac still lags at level Glass with H2 on and the tool says 0 frames, the delay is in how the browser presents the two canvases; a 240 fps screen recording would be next.
+**H7 (v0.376).** 2194x1139 at 1.75x, 2 runs: time zoom app work per frame median 36.9-38.2 ms -> 5.8-7.4 ms, worst 1 % 79-81 -> 27-55 ms; frame time median 174-185 -> 136-145 ms. Pinch now draws live clips at the same cost.
+**H4 (v0.377).** Blur Light was one pass of a ring-shaped kernel (8 taps, no centre), so thin bright lines turned into doubles or rings; now a Gaussian. Cost in the cloud: Glass 27 -> 31-37 ms, Light 24 -> 27-28 ms. Open: how strong the edge bend and colour split should be is taste (the 1.4, 1.6 and 1.22/0.8 in gv_4.py).
+
+**Test on your Mac** (once the app has updated)
+1. Open your biggest song. Settings (gear) > General, scroll to Developer.
+2. Leave all three switches ticked, press "Measure scrolling and zooming", hands off the mouse for about 10 seconds. Press Copy and keep the text.
+3. Untick all three switches, press Measure again, Copy. Tick them again afterwards.
+4. Compare: "glass behind the arrangement" should read 0 frames with the switches ticked (H2). "Time zoom" frame time median and worst 1 % should be lower with H7 ticked; at 240 Hz the target is a median near 4.2 ms.
+5. H2 by eye: with Light mode on, scroll and pinch quickly: the frosted glass over the track headers and devices should move together with the clips.
+6. H7 by eye: pinch or Shift+scroll to zoom: waveforms and notes stay sharp at every step instead of stretching.
+7. H4 by eye: no rings or doubled lines around clip edges; glass edges bend what is behind them with a faint colour fringe. If too strong or weak, say which (bend, fringe, blur).
+8. Send the two copied texts to the scheduling chat.
