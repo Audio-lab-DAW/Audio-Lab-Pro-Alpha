@@ -224,15 +224,48 @@ struct Eng {
     std::atomic<long long> playFrame{0};    // the graph's next frame to render (device's thread)
     std::vector<float> qL, qR; int qRead = 0, qFill = 0, fade = 0;
     std::atomic<uint64_t> projQuanta{0};
+    // task NB, live knobs (the 'params' command): changed values for the playing project, applied by the device's
+    // thread at the start of its next callback (one quantum: 128 frames, 2.7 ms at 48 kHz), never by reloading it.
+    // gen: the project they were resolved against (a reload makes older ones stale). parDone: the last seq applied.
+    struct ParMsg { int node = -1; int kind = 0; int slot = -1; double v = 0; JValue p; uint64_t gen = 0; uint64_t seq = 0; };
+    std::mutex parM; std::vector<ParMsg> parQ; uint64_t gen = 0;
+    std::atomic<uint64_t> parDone{0}, parApplied{0}, loads{0};
     std::string selfExe;   // task NB, N4: the scanner child is this program
     std::mutex cmdM;       // task NB, 0.9: one command at a time, and the latency watcher's project reload between them
     std::atomic<bool> latRun{false}; std::thread latThread;
 };
 static Eng E;
 
+// task NB, live knobs: the queued values into the playing project (on the device's thread; try_lock, so a command
+// that is queueing never makes the sound wait: the values then come one callback later)
+enum { PK_VOL, PK_PAN, PK_FX, PK_INST, PK_MASTER };
+static void applyParams(BusGraph* g) {
+    std::unique_lock<std::mutex> l(E.parM, std::try_to_lock);
+    if (!l.owns_lock() || E.parQ.empty()) return;
+    uint64_t last = 0, n = 0;
+    for (auto& m : E.parQ) {
+        last = m.seq;
+        if (!g || m.gen != E.gen) continue;
+        if (m.kind == PK_MASTER) { g->master = (float)m.v; n++; continue; }
+        if (m.kind == PK_FX && m.node == -2) { Chain* c = g->masterChain.get(); if (c && m.slot >= 0 && m.slot < (int)c->size()) { c->slot(m.slot).dev->proc().set(m.p); n++; } continue; }
+        if (m.node < 0 || m.node >= (int)g->nodes.size()) continue;
+        BusNode& nd = g->nodes[m.node];
+        if (m.kind == PK_VOL) nd.vol = (float)m.v;
+        else if (m.kind == PK_PAN) nd.pan = (float)m.v;
+        else if (m.kind == PK_FX) { Chain* c = nd.chain.get(); if (c && m.slot >= 0 && m.slot < (int)c->size()) c->slot(m.slot).dev->proc().set(m.p); else continue; }
+        else if (m.kind == PK_INST && nd.inst) {   // numbers and on/off by key: the instruments' own set(), as automation does
+            for (auto& kv : m.p.o) { if (kv.second.t == JValue::Number) nd.inst->set(kv.first, kv.second.n); else if (kv.second.t == JValue::Bool) nd.inst->set(kv.first, kv.second.b ? 1 : 0); }
+        } else continue;
+        n++;
+    }
+    E.parQ.clear();
+    E.parApplied += n; if (last) E.parDone = last;
+}
+
 // task NB, the bridge: the project on the device's thread, quantum by quantum (128 frames) through a small buffer
 static void renderProject(float* L, float* R, int frames) {
     BusGraph* g = E.graph;
+    applyParams(g);
     const bool on = E.playing.load();
     if (!g || (!on && E.fade == 0)) { memset(L, 0, sizeof(float) * frames); memset(R, 0, sizeof(float) * frames); return; }
     const long long sk = E.seekReq.exchange(-1);
@@ -294,6 +327,41 @@ static void quiesce() {
     for (int i = 0; E.inRender.load() && i < 200000; i++) std::this_thread::sleep_for(std::chrono::microseconds(50));
 }
 
+// task NB, live knobs: {"cmd":"params","seq":N,"list":"[...]"} (the list as JSON text: commands are flat objects). Each entry:
+// {"n":"<node id>"|"@master","k":"vol"|"pan"|"gain"(the master)|"fx"|"inst","v":<number>,"i":<the scene's fx index>,"p":{...}}.
+// Resolved here against the playing project, applied by the device's thread at its next callback. Unknown nodes or
+// devices are named in the answer (the page then sends the whole project again).
+static std::string queueParams(const std::string& list, uint64_t seq) {
+    JValue a; std::string err;
+    if (!parseJson(list, a, err) || a.t != JValue::Array) return "\"ok\":false,\"error\":" + jstr("params: " + (err.empty() ? std::string("not a list") : err));
+    BusGraph* g = E.graph;
+    if (!g) return "\"ok\":false,\"error\":\"no project\"";
+    std::vector<Eng::ParMsg> q; std::string miss;
+    for (auto& e : a.a) {
+        Eng::ParMsg pm; pm.gen = E.gen; pm.seq = seq;
+        const std::string id = e["n"].str(), k = e["k"].str();
+        const bool mst = id == "@master";
+        if (!mst) { pm.node = g->find(id); if (pm.node < 0) { miss += (miss.empty() ? "" : ",") + jstr(id); continue; } } else pm.node = -2;
+        if (k == "vol" && !mst) { pm.kind = PK_VOL; pm.v = e["v"].num(1); }
+        else if (k == "pan" && !mst) { pm.kind = PK_PAN; pm.v = std::max(-1.0, std::min(1.0, e["v"].num(0))); }
+        else if (k == "gain" && mst) { pm.kind = PK_MASTER; pm.v = e["v"].num(1); }
+        else if (k == "fx") {
+            const std::vector<int>& mp = mst ? g->masterFxMap : g->nodes[pm.node].fxMap; const int i = (int)e["i"].num(-1);
+            if (i < 0 || i >= (int)mp.size() || mp[i] < 0 || e["p"].t != JValue::Object) { miss += (miss.empty() ? "" : ",") + jstr(id + " fx " + std::to_string(i)); continue; }
+            pm.kind = PK_FX; pm.slot = mp[i]; pm.p = e["p"];
+        }
+        else if (k == "inst" && !mst && g->nodes[pm.node].inst && e["p"].t == JValue::Object) { pm.kind = PK_INST; pm.p = e["p"]; }
+        else { miss += (miss.empty() ? "" : ",") + jstr(id + " " + k); continue; }
+        q.push_back(std::move(pm));
+    }
+    const size_t n = q.size();
+    {   std::lock_guard<std::mutex> l(E.parM);
+        if (q.empty() && seq > E.parDone) E.parDone = seq;
+        for (auto& x : q) E.parQ.push_back(std::move(x));
+    }
+    return "\"ok\":true,\"seq\":" + std::to_string(seq) + ",\"queued\":" + std::to_string(n) + ",\"missing\":[" + miss + "]";
+}
+
 // task NB, the bridge: loads a scene at the device's rate (on the command thread), then swaps it in with the device's
 // thread off the graph; the new graph continues at the old one's position. Answers what was loaded and left out.
 static std::string loadProject(const std::string& path) {
@@ -315,7 +383,8 @@ static std::string loadProject(const std::string& path) {
     const long long pf = E.playFrame.load();
     g->seek((size_t)std::max(0LL, pf));
     E.qL.assign(g->quantum, 0.f); E.qR.assign(g->quantum, 0.f); E.qRead = E.qFill = 0;
-    E.graph = g.release(); E.projPath = path;
+    E.graph = g.release(); E.projPath = path; E.loads++;
+    { std::lock_guard<std::mutex> pl(E.parM); E.gen++; for (auto& m : E.parQ) if (m.seq > E.parDone) E.parDone = m.seq; E.parQ.clear(); }   // the new project has every value already
     E.source = 4;
     (void)was;
     delete old;
@@ -419,7 +488,7 @@ static std::string statusJson() {
         ",\"output\":{\"waiting\":" + std::to_string(out::waiting.load()) + ",\"waitingMax\":" + std::to_string(out::waitingMax.load()) + ",\"eventsDropped\":" + std::to_string(out::dropped.load()) + "}" + ",\"volumeCeiling\":" + jnum(ceilingOf(E.dev)) + ",\"ramping\":" + tf(E.ramping.load()) +
         ",\"callbacks\":" + std::to_string(cb) + ",\"framesPerCallbackMin\":" + std::to_string(cb ? E.stream.minFrames.load() : 0) + ",\"framesPerCallbackMax\":" + std::to_string(E.stream.maxFrames.load()) +
         ",\"overloads\":" + std::to_string(E.stream.overloads.load()) + ",\"renderAvgMicroseconds\":" + jnum(cb ? E.stream.sumNs.load() / 1000.0 / cb : 0) + ",\"renderWorstMicroseconds\":" + jnum(E.stream.worstNs.load() / 1000.0) +
-        ",\"source\":" + std::to_string(E.source.load()) + ",\"playing\":" + tf(E.playing.load()) + ",\"beat\":" + jnum((double)E.playFrame.load() / framesPerBeat()) + ",\"projectQuanta\":" + std::to_string(E.projQuanta.load()) + ",\"peak\":" + jnum(E.peak.load()) +
+        ",\"source\":" + std::to_string(E.source.load()) + ",\"playing\":" + tf(E.playing.load()) + ",\"beat\":" + jnum((double)E.playFrame.load() / framesPerBeat()) + ",\"projectQuanta\":" + std::to_string(E.projQuanta.load()) + ",\"paramsDone\":" + std::to_string(E.parDone.load()) + ",\"paramsApplied\":" + std::to_string(E.parApplied.load()) + ",\"projectLoads\":" + std::to_string(E.loads.load()) + ",\"peak\":" + jnum(E.peak.load()) +
         ",\"pageRate\":" + jnum(E.pageRate.load()) + ",\"rateOk\":" + tf(E.source.load() != 3 || E.rateOk.load()) + ",\"framesAtWrongRate\":" + std::to_string(E.mismatchFrames.load()) +
         ",\"ring\":{\"fill\":" + std::to_string(E.ring.frames ? E.ring.fill() : 0) + ",\"received\":" + std::to_string(E.sockFrames.load()) + ",\"ranEmpty\":" + std::to_string(E.ring.underruns.load()) +
         ",\"fillMinMs\":" + (E.ring.fillMin.load() == UINT64_MAX || E.ring.fillMinResetReq.load() ? std::string("null") : jnum(std::round(E.ring.fillMin.load() * 10000.0 / E.rate.load()) / 10)) +   // task NB-R5
@@ -685,6 +754,7 @@ static int run() {
         }
         // task NB, the bridge: the project and its transport
         else if (c == "project") say(re + loadProject(m.str("path")) + "}");
+        else if (c == "params") say(re + queueParams(m.str("list"), (uint64_t)std::max(0.0, m.num("seq", 0))) + "}");   // task NB, live knobs
         else if (c == "play") {
             double beat = 0, inMs = 0; std::string e;
             if ((m.has("beat") && !numArg(m, "beat", 0, 1e7, false, beat, e)) || (m.has("inMs") && !numArg(m, "inMs", 0, 2000, false, inMs, e))) { say(re + "\"ok\":false,\"error\":" + jstr(e) + "}"); continue; }

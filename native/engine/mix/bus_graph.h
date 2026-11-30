@@ -34,6 +34,9 @@ struct NoteEv { long frame = 0; int on = 1; int pitch = 60; double vel = 0.8; lo
 // an audio clip on a track (task NB, the bridge): a decoded buffer placed at a frame, from an offset, for a length
 struct AClip { long at = 0, off = 0, len = 0; float gain = 1; std::shared_ptr<const std::vector<float>> L, R; };
 
+// task NB, live knobs: a gain that moves from a to b over n frames (a straight line, reaching b on the last frame)
+inline void gainGlide(float a, float b, const float* in, float* out, int n) { for (int i = 0; i < n; i++) out[i] = in[i] * (a + (b - a) * (float)(i + 1) / n); }
+
 struct BusConn { int from = -1; bool send = false; float level = 1; };   // a node's pan, directly or through a send gain
 
 struct BusNode {
@@ -43,6 +46,9 @@ struct BusNode {
     int delay = 0;                           // delay compensation in samples
     std::vector<float> dlL, dlR; size_t dlPos = 0;
     float vol = 1, pan = 0;
+    // task NB, live knobs: the values the last quantum played; a change (the 'params' command) glides over one quantum
+    float volNow = 1, panNow = 0;
+    std::vector<int> fxMap;                  // the scene's fx index -> this chain's slot (-1: left out)
     std::vector<BusConn> in;                 // the connections into this node's input, in summing order
     // an instrument track (task NB): the instrument makes the source; its notes, sorted (offs before ons on one frame)
     std::unique_ptr<inst::Instrument> inst;
@@ -59,7 +65,8 @@ struct BusNode {
 struct BusGraph {
     double sr = 48000;
     int quantum = 512;
-    float master = 1;
+    float master = 1, masterNow = 1;         // masterNow: see BusNode::volNow
+    std::vector<int> masterFxMap;
     RenderContext ctx;
     std::unique_ptr<Chain> masterChain;
     std::vector<BusNode> nodes;
@@ -203,13 +210,21 @@ struct BusGraph {
                     if (++nd.dlPos == D) nd.dlPos = 0;
                 }
             }
-            gainFixed(nd.vol, L, vL, Q);
-            if (!mono) gainFixed(nd.vol, R, vR, Q);
-            panFixed(nd.pan, vL, vR, mono, nd.oL.data(), nd.oR.data(), Q, first);   // pan.value set at the start: the first quantum is sample-accurate
+            if (nd.volNow == nd.vol || first) { gainFixed(nd.vol, L, vL, Q); if (!mono) gainFixed(nd.vol, R, vR, Q); }
+            else { gainGlide(nd.volNow, nd.vol, L, vL, Q); if (!mono) gainGlide(nd.volNow, nd.vol, R, vR, Q); }
+            nd.volNow = nd.vol;
+            if (nd.panNow == nd.pan || first) panFixed(nd.pan, vL, vR, mono, nd.oL.data(), nd.oR.data(), Q, first);   // pan.value set at the start: the first quantum is sample-accurate
+            else {                           // a live pan change: the old and the new pan crossfaded over the quantum, no step
+                panFixed(nd.panNow, vL, vR, mono, tL, tR, Q, false);
+                panFixed(nd.pan, vL, vR, mono, nd.oL.data(), nd.oR.data(), Q, false);
+                for (int i = 0; i < Q; i++) { const float k = (float)(i + 1) / Q; nd.oL[i] = tL[i] + (nd.oL[i] - tL[i]) * k; nd.oR[i] = tR[i] + (nd.oR[i] - tR[i]) * k; }
+            }
+            nd.panNow = nd.pan;
         }
         bool none; sumInputs(masterIn, L, R, sL, sR, Q, none);
-        gainFixed(master, L, L, Q);
-        gainFixed(master, R, R, Q);
+        if (masterNow == master || first) { gainFixed(master, L, L, Q); gainFixed(master, R, R, Q); }
+        else { gainGlide(masterNow, master, L, L, Q); gainGlide(masterNow, master, R, R, Q); }
+        masterNow = master;
         if (masterChain && masterChain->size()) masterChain->process(L, R, Q);
         for (int i = 0; i < Q; i++) { outL[i] = L[i]; outR[i] = R[i]; }
     }

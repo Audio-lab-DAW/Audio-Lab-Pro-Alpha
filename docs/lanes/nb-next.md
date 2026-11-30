@@ -5,28 +5,22 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
 17:44): bridge, packaged Mac app, VST3, export, recording; log 'native Mac build ready' when the Mac app plays a song.
 
 ## Done
-- Before 29 Nov: 17 effects bit for bit (kept), mixer and buses (bus_graph.h), alengine, R1-R7.
-- 29 Nov runs 1-2: toolkit native/dsp; NB2's instruments in albus; all 10 X1 effects native (fx_check 33/33).
-- 29 Nov run 3 (v0.369): the bridge N2c (alengine 0.7 project/play/stop/loop, scene_load.h lenient, page block
-  nbScene + transport follower + switch). native-app.yml -> pre-release native-app-1, 'Test on your Mac' list.
-- 29 Nov run 4: VST3 in the engine, part 1 (alengine 0.8, built with the SDK): native/engine/plug/plug_hooks.h (hooks
-  the scene loader calls; empty without the SDK), plug/vst3_nodes.cpp (VstInstrument : inst::Instrument, VstFx :
-  Processor non-worklet, cache by key, base64 state, scan via --al-scan-one child). Commands plugins (folders "a|b",
-  own thread), plugstate {key}, pluglist; shell COMMANDS allow them (LONG timeouts). vst3_engine_check.py 14/14.
-- 30 Nov run 5: the quit bug fixed (nb_electron_check 14/14 incl. 5 quit cases), native-app-6.
-- 30 Nov run 5 step 2 (v0.378): VST3 part 2, the page: sheet nbVstOpen (palette + View menu), scan cache
-  localStorage 'audiolab-nb-vst3', add inst track / fx, states every 5 s, NB_HOOKS.report filled. native-app-8 published (quit fix + VST3 sheet).
-  Insert script: tools/native-lab/edits/nb_page_insert.py [VERSION]. nb_vst3_page_check 9/9.
-
-- 30 Nov run 6 (v0.383, alengine 0.9): VST3 part 3: plug-in windows (engine/plug/plug_ui*.{h,mm,cpp}; main thread runs
-  NSApp, commands on a thread under E.cmdM, plug-ins made/set/freed via plugUiSync), command 'editor'; latency changes
-  reload the project (ev pluglatency). Strict synth state carries a latency. vst3_engine_check 21/21 Linux.
+- Before 30 Nov: 17 effects bit for bit, mixer/buses, toolkit, NB2's instruments, all 10 X1 effects, bridge N2c (v0.369),
+  VST3 parts 1-3 (alengine 0.8/0.9: plug/vst3_nodes.cpp, page sheet nbVstOpen v0.378, windows plug_ui*, v0.383), quit fix.
+  NB_HOOKS.report filled. Insert script: tools/native-lab/edits/nb_page_insert.py [VERSION].
+- 30 Nov run 7 (v0.389, native-app-10): THE BRIDGE WAS NEVER PACKAGED before (native-app-1..9 never played native). sync-app.js
+  copies it to desktop/app/; native-app.yml: linux-packaged job (nb_electron_check --packaged) + Mac AL_NATIVE_SELFCHECK.
+  Names: "AudioLab Pro Native Test <VER>" (make_native_test_pkg.js; drop "Test" only on 'VST3 confirmed by the user'),
+  "AudioLab Pro Developer Release <VER>" (desktop.yml); settings folder '<appData>/AudioLab Studio' for every name.
+- 30 Nov run 7 (v0.390): live knobs: alengine 'params' (applyParams on the device thread), page nbVals/nbSkel/nbKnobs.
+  nb_params_check.py 13/13. Engine 2.5 ms; before 0-1000 ms + reload.
 
 ## Next (one or two per run)
-1. If the user reported on native-app-N (docs/native-mac-picks.md, backlog-log): fix that first; re-run native-app.yml.
-2. Export: offline render in alengine ('bounce' {path, from, to, rate}: the albus path + plug-in hooks, offline
+1. If the user reported on native-app-N (newest: native-app-11, v0.390) (docs/native-mac-picks.md, backlog-log): fix that first; re-run native-app.yml.
+2. Automation in the engine (page sends lanes with the scene; engine runs them per quantum) + check H20 glides per native instrument.
+3. Export: offline render in alengine ('bounce' {path, from, to, rate}: the albus path + plug-in hooks, offline
    prepare), the page's Export dialog routes to it when the native engine is on.
-3. Recording (input device, armed tracks -> WAV files, the page gets clips). Then log 'native app complete'.
+4. Recording (input device, armed tracks -> WAV files, the page gets clips). Then log 'native app complete'.
 - Bridge gaps: tempo map, automation, clip fades/envelopes, pre-fader sends, live keys muted during playback.
 
 - Performance report (task LT H14, v0.372): fill `NB_HOOKS.report = () => ['line', ...]` (string or object also ok) in your block with the engine's own numbers (load, xruns, block time, buffer, device); the report prints it under Memory, processes, repairs.

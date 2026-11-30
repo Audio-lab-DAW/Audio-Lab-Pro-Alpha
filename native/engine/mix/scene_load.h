@@ -13,6 +13,7 @@
 #include "../plug/plug_hooks.h"   // task NB, N4: VST3 plug-ins (filled in by alengine when built with the SDK)
 #include <cmath>
 #include <fstream>
+#include <functional>
 #include <map>
 #include <memory>
 #include <sstream>
@@ -60,34 +61,43 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
     g.sr = opt.sr > 0 ? opt.sr : s["sr"].num(48000); g.quantum = opt.quantum > 0 ? opt.quantum : (int)s["quantum"].num(512); g.master = (float)s["master"].num(1); frames = (size_t)s["frames"].num(0);
     g.ctx.sampleRate = g.sr; g.ctx.quantum = g.quantum;
     g.ctx.bpm = s["bpm"].num(120); g.ctx.beat0 = s["beat0"].num(0);   // the song's tempo (task NB-N3g)
-    auto chainOf = [&](const JValue& fx, std::unique_ptr<Chain>& ch) -> bool {
-        ch.reset(new Chain(g.ctx));
-        if (fx.t != JValue::Array) return true;
+    std::function<bool(const JValue&, std::unique_ptr<Chain>&)> chainOne = [&](const JValue& d, std::unique_ptr<Chain>& ch) -> bool {
         static std::vector<std::unique_ptr<AppRandom>> rnds;   // the app's RND() as the reference seeded it per device (task NB-N3i)
-        for (auto& d : fx.a) {
             g.ctx.appRandom = nullptr;
             if (d["seed"].t == JValue::String) { rnds.emplace_back(new AppRandom(d["seed"].str())); g.ctx.appRandom = rnds.back().get(); }
             registerCoreDevices();
             if (d["type"].str() == "vst3") {          // task NB, N4: a plug-in effect
-                if (d["on"].t == JValue::Bool && !d["on"].b) continue;
+                if (d["on"].t == JValue::Bool && !d["on"].b) return true;
                 std::string pe; std::unique_ptr<Processor> pr;
                 if (plugHooks().makeFx) pr = plugHooks().makeFx(d["p"], g.sr, pe); else pe = "this engine was built without VST3";
-                if (!pr) { if (!opt.lenient) { err = plugLabel(d["p"]) + ": " + pe; return false; } if (opt.skipped) opt.skipped->push_back("plug-in " + plugLabel(d["p"]) + ": " + pe); continue; }
+                if (!pr) { if (!opt.lenient) { err = plugLabel(d["p"]) + ": " + pe; return false; } if (opt.skipped) opt.skipped->push_back("plug-in " + plugLabel(d["p"]) + ": " + pe); return true; }
                 ch->addMade("vst3", d["p"], std::move(pr));
-                continue;
+                return true;
             }
-            if (opt.lenient && !deviceRegistry().count(d["type"].str())) { if (opt.skipped) opt.skipped->push_back("device " + d["type"].str()); continue; }
-            if (opt.lenient && d["on"].t == JValue::Bool && !d["on"].b) continue;
+            if (opt.lenient && !deviceRegistry().count(d["type"].str())) { if (opt.skipped) opt.skipped->push_back("device " + d["type"].str()); return true; }
+            if (opt.lenient && d["on"].t == JValue::Bool && !d["on"].b) return true;
             const bool ok = ch->add(d["type"].str(), d["p"], err);
             g.ctx.appRandom = nullptr;
             if (!ok) return false;
+        return true;
+    };
+    // map (task NB, live knobs): for each entry of the scene's fx list, the chain slot it became, or -1 when left out
+    auto chainOf = [&](const JValue& fx, std::unique_ptr<Chain>& ch, std::vector<int>* map = nullptr) -> bool {
+        ch.reset(new Chain(g.ctx));
+        if (map) map->clear();
+        if (fx.t != JValue::Array) return true;
+        for (auto& d : fx.a) {
+            const size_t before = ch->size();
+            if (!chainOne(d, ch)) return false;
+            if (map) map->push_back(ch->size() > before ? (int)ch->size() - 1 : -1);
         }
         return true;
     };
-    if (!chainOf(s["masterFx"], g.masterChain)) return false;
+    if (!chainOf(s["masterFx"], g.masterChain, &g.masterFxMap)) return false;
+    g.masterNow = g.master;
     for (auto& n : s["nodes"].a) {
         BusNode b; b.id = n["id"].str(); b.kind = n["kind"].str("audio");
-        b.vol = (float)n["vol"].num(1); b.pan = (float)n["pan"].num(0); b.delay = (int)n["delay"].num(0);
+        b.vol = (float)n["vol"].num(1); b.pan = (float)n["pan"].num(0); b.delay = (int)n["delay"].num(0); b.volNow = b.vol; b.panNow = b.pan;
         if (n["in"].t == JValue::String) {
             Wav w; if (!wavRead(dir + "/" + n["in"].s, w, err)) return false;
             size_t m = w.frames(); b.srcL.resize(m); b.srcR.resize(m);
@@ -134,7 +144,7 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
                 if (a.len > 0) b.aclips.push_back(a);
             }
         }
-        if (!chainOf(n["fx"], b.chain)) return false;
+        if (!chainOf(n["fx"], b.chain, &b.fxMap)) return false;
         if (n["fx"].t == JValue::Array)        // the Ducker's trigger track (f.p.src), by its slot in the chain as built
             for (size_t k = 0; k < b.chain->size(); k++) { const JValue& d = b.chain->slot(k).params; if (b.chain->slot(k).type == "duck" && d["src"].t == JValue::String) b.keyNames.push_back({k, d["src"].s}); }
         // the track's own trim, width and phase (mxUtilOff in the app), after its devices

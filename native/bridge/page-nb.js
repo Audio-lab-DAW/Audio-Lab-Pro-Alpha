@@ -11,11 +11,12 @@ const NBE={failed:false,on:false,busy:false,ready:false,sent:'',keys:new WeakMap
 function nbApi(){return window.audiolabDesktop&&window.audiolabDesktop.nativeEngine||null}
 function nbKey(buf){let k=NBE.keys.get(buf);if(!k){k='nb'+Date.now().toString(36)+'_'+(++NBE.k);NBE.keys.set(buf,k)}return k}
 function nbFx(list){return(list||[]).filter(f=>f&&f.on!==false&&f.type).map(f=>({type:f.type,p:f.p||{}}))}   /* a VST3 effect: {type:'vst3',p:{path,uid,name,key,state}} as the engine reads it */
-function nbScene(){
+function nbScene(lite){   /* lite (the knob check every 25 ms): no clips, no sounds */
   const solo=S.tracks.some(t=>t.solo),ids=new Set(S.tracks.map(t=>String(t.id))),nodes=[],inputs={'@master':[]},bufs=[],add=(to,c)=>{(inputs[to]=inputs[to]||[]).push(c)};
   for(const t of S.tracks){const id=String(t.id),aud=trkAudible(t,solo),bus=t.kind==='group'||t.kind==='return';
     const n={id,kind:bus?t.kind:(t.inst?'midi':'audio'),vol:aud?(+t.vol||0):0,pan:+t.pan||0,fx:nbFx(t.fx)};
-    if(!bus&&t.inst)n.inst=t.inst,n.clips=(t.clips||[]).filter(c=>c.notes&&!c.mute).map(c=>({s:c.start,l:c.len,off:c.off||0,notes:c.notes}));
+    if(lite){if(!bus&&t.inst)n.inst=t.inst}
+    else if(!bus&&t.inst)n.inst=t.inst,n.clips=(t.clips||[]).filter(c=>c.notes&&!c.mute).map(c=>({s:c.start,l:c.len,off:c.off||0,notes:c.notes}));
     else if(!bus){n.aclips=[];for(const c of t.clips||[]){if(c.notes||c.mute)continue;const B=srcView(c);if(!B||!B.buf)continue;const key=nbKey(B.buf),[o1,d1]=clipAudioSpan(c,0);
       n.aclips.push({key,at:c.start,off:o1,dur:d1,gain:Math.pow(10,(c.gain||0)/20)});
       if(!NBE.sentKeys.has(key)&&!bufs.some(b=>b.key===key)){const ch=[];for(let i=0;i<Math.min(2,B.buf.numberOfChannels);i++)ch.push(B.buf.getChannelData(i));bufs.push({key,sr:B.buf.sampleRate,ch})}}}
@@ -25,9 +26,42 @@ function nbScene(){
   return{scene:{sr:ctx?ctx.sampleRate:48000,quantum:128,bpm:S.bpm,master:masterGain(),masterFx:nbFx(S.mfx),nodes,inputs},bufs};
 }
 function nbRun(f){NBE.q=NBE.q.then(f).catch(e=>console.warn('AudioLab native engine',e));return NBE.q}
+/* task NB, live knobs (the user, 30 Nov 05:56: knobs and automation lag): a scene is split into its structure (tracks,
+   devices and their order, instruments' kind and nested settings, clips) and its values (volumes, pans, effects' knobs,
+   instruments' number and on/off knobs, the master). Same structure: only the changed values go, as the engine's
+   'params' command, applied at its next callback with no reload (voices and tails go on). Sent at once on changed(), and checked every 25 ms; a
+   changed structure still sends the whole project (the once-a-second check). Before: every knob waited for that check
+   and reloaded the project. */
+const NBP={vals:{},sk:'',skLite:'',seq:0,busy:false};
+function nbVals(sc){const P={},J=JSON.stringify,num=o=>{const r={};for(const k in o){const v=o[k];if(typeof v==='number'||typeof v==='boolean')r[k]=v}return r};
+  P['@master|gain']=J(sc.master);(sc.masterFx||[]).forEach((f,i)=>{if(f.type!=='vst3')P['@master|fx|'+i]=J(f.p||{})});
+  for(const n of sc.nodes){P[n.id+'|vol']=J(n.vol);P[n.id+'|pan']=J(n.pan);(n.fx||[]).forEach((f,i)=>{if(f.type!=='vst3')P[n.id+'|fx|'+i]=J(f.p||{})});
+    if(n.inst&&n.inst.preset!=='vst3')P[n.id+'|inst']=J(num(n.inst))}
+  return P}
+function nbSkel(sc){const fx=l=>(l||[]).map(f=>f.type==='vst3'?{type:'vst3',p:Object.assign({},f.p,{state:0})}:{type:f.type,src:f.p&&f.p.src});
+  const inst=o=>{if(!o)return o;if(o.preset==='vst3')return{preset:'vst3',vst3:Object.assign({},o.vst3,{state:0})};const r={};for(const k in o){const v=o[k];if(typeof v!=='number'&&typeof v!=='boolean')r[k]=v}return r};
+  return JSON.stringify(Object.assign({},sc,{master:0,masterFx:fx(sc.masterFx),nodes:sc.nodes.map(n=>Object.assign({},n,{vol:0,pan:0,fx:fx(n.fx),inst:inst(n.inst)}))}))}
+/* the values that changed since the engine last got them, as the engine's list; the instruments' knobs one key at a time */
+function nbDiff(P){const L=[];for(const k in P){if(NBP.vals[k]===P[k])continue;const [n,w,i]=k.split('|'),v=JSON.parse(P[k]);
+    if(w==='vol'||w==='pan'||w==='gain')L.push({n,k:w,v});
+    else if(w==='fx')L.push({n,k:'fx',i:+i,p:v});
+    else if(w==='inst'){const o=NBP.vals[k]?JSON.parse(NBP.vals[k]):{},d={};for(const x in v)if(o[x]!==v[x])d[x]=v[x];if(Object.keys(d).length)L.push({n,k:'inst',p:d})}}
+  return L}
+async function nbParams(P){const A=nbApi();const L=nbDiff(P);if(!L.length)return true;const seq=++NBP.seq;
+  const t0=performance.now(),r=await A.cmd('params',{seq,list:JSON.stringify(L)});if(!r||!r.ok||(r.missing&&r.missing.length))return false;
+  NBP.vals=P;NBE.lastParam={seq,at:t0,ms:performance.now()-t0,n:L.length};return true}
+/* the 25 ms check: values only (no clips are built or compared) */
+function nbKnobs(){if(!NBE.on||!NBE.ready||!NBP.skLite)return;if(NBP.busy){NBP.again=true;return}NBP.again=false;let sc;try{sc=nbScene(true).scene}catch(e){return}
+  if(nbSkel(sc)!==NBP.skLite)return;const P=nbVals(sc);let any=false;for(const k in P)if(NBP.vals[k]!==P[k]){any=true;break}if(!any)return;
+  NBP.busy=true;nbRun(()=>nbParams(P).then(ok=>{if(!ok)NBE.sent=''})).finally(()=>{NBP.busy=false;if(NBP.again)nbKnobs()})}
+/* a change() (a knob let go, a typed value, an undo) goes at once; the 25 ms check catches values set while dragging */
+try{const _chN=changed;changed=function(){const r=_chN.apply(this,arguments);try{if(NBE.on&&NBE.ready)queueMicrotask(nbKnobs)}catch(e){}return r}}catch(e){}
 function nbSend(force){const A=nbApi();if(!A||!NBE.ready)return Promise.resolve();let sc;try{sc=nbScene()}catch(e){console.warn('AudioLab native scene',e);return Promise.resolve()}
+  const sk=nbSkel(sc.scene),P=nbVals(sc.scene);
+  if(!force&&NBE.sent&&sk===NBP.sk&&!sc.bufs.length)return nbParams(P).then(ok=>{if(!ok){NBE.sent='';return nbSend(true)}});
   const js=JSON.stringify(sc.scene);if(!force&&js===NBE.sent&&!sc.bufs.length)return Promise.resolve();NBE.sent=js;
-  return A.project(sc.scene,sc.bufs).then(r=>{if(r&&r.ok){for(const b of sc.bufs)NBE.sentKeys.add(b.key);const first=!NBE.info;NBE.info=r;
+  const lite=(()=>{try{return nbSkel(nbScene(true).scene)}catch(e){return''}})();
+  return A.project(sc.scene,sc.bufs).then(r=>{if(r&&r.ok){for(const b of sc.bufs)NBE.sentKeys.add(b.key);NBP.sk=sk;NBP.skLite=lite;NBP.vals=P;NBE.loads=(NBE.loads||0)+1;const first=!NBE.info;NBE.info=r;
     if(first){const sk=(r.skipped||[]).map(s=>s.replace(/^device /,'').replace(/^instrument /,'').replace(/ \(track [^)]*\)$/,'')),u=[...new Set(sk)];toast('The native engine plays this song'+(u.length?' (not yet native, left out: '+u.slice(0,6).join(', ')+(u.length>6?' and '+(u.length-6)+' more':'')+')':'')+'.')}}
     else{NBE.sent='';toast('The native engine could not take this song: '+((r&&r.error)||'no answer'))}})}
 function nbMute(m){try{if(MON&&MON.out&&ctx)MON.out.gain.setTargetAtTime(m?0:1,ctx.currentTime,.005)}catch(e){}}
@@ -45,8 +79,8 @@ async function nbSet(want){const A=nbApi();if(NBE.busy)return;
     const o=await A.cmd('open',{rate:ctx.sampleRate});if(!o||!o.ok){toast('The native engine could not open the output: '+((o&&o.error)||'no answer'));NBE.failed=true;await A.stop();return}
     if(!NBE.off)NBE.off=A.on(e=>{if(!e)return;if(e.ev==='gave-up'){toast('The native engine stopped; the web engine plays again.');nbSet(false)}else if(e.ev==='restarted'||e.ev==='rate'){NBE.sent='';NBE.last={on:false,pass:-1}}});
     NBE.on=NBE.ready=true;NBE.sent='';NBE.info=null;NBE.loop='\u0000';NBE.last={on:false,pass:play.pass};await nbSend(true);
-    NBE.timer=setInterval(nbTick,30);NBE.idle=setInterval(()=>{if(NBE.on&&NBE.ready)nbRun(()=>nbSend(false))},1000);UI.nbNative=true;try{saveUI()}catch(e){}}
-  else if(!want&&NBE.on){NBE.on=NBE.ready=false;clearInterval(NBE.timer);clearInterval(NBE.idle);try{await A.cmd('stop')}catch(e){}try{await A.stop()}catch(e){}nbMute(false);NBE.sentKeys.clear();UI.nbNative=false;try{saveUI()}catch(e){}toast('The web engine plays again.')}
+    NBE.timer=setInterval(nbTick,30);NBE.knobT=setInterval(nbKnobs,25);NBE.idle=setInterval(()=>{if(NBE.on&&NBE.ready)nbRun(()=>nbSend(false))},1000);UI.nbNative=true;try{saveUI()}catch(e){}}
+  else if(!want&&NBE.on){NBE.on=NBE.ready=false;clearInterval(NBE.timer);clearInterval(NBE.knobT);NBP.sk=NBP.skLite='';NBP.vals={};clearInterval(NBE.idle);try{await A.cmd('stop')}catch(e){}try{await A.stop()}catch(e){}nbMute(false);NBE.sentKeys.clear();UI.nbNative=false;try{saveUI()}catch(e){}toast('The web engine plays again.')}
   }finally{NBE.busy=false}}
 function nbToggle(){return nbSet(!NBE.on)}
 window.nbToggle=nbToggle;

@@ -34,8 +34,10 @@ jobs:
       - name: Build the engine (Linux, its null device)
         run: |
           cmake -S native -B build -DCMAKE_BUILD_TYPE=Release > cmake.txt 2>&1 || { tail -40 cmake.txt; exit 1; }
-          cmake --build build --target alengine -j 4
+          cmake --build build --target alengine albus -j 4
           mkdir -p desktop/bin && cp build/alengine desktop/bin/alengine
+          # task NB, live knobs: values reach the playing project in one callback, without a reload, with no click
+          python3 tools/native-lab/nb_params_check.py build/alengine build/albus out-params
       - run: npm ci
         working-directory: desktop
       - name: Package the test app for Linux (the same files as the Mac app)

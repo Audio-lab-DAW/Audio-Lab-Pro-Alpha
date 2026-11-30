@@ -67,6 +67,19 @@ const res = []; const check = (ok, what, x) => { res.push(!!ok); console.log((ok
     const st = await page.evaluate(() => window.audiolabDesktop.nativeEngine.cmd('status'));
     check(st && st.playing && st.peak > 0.02 && st.beat > 16, 'Play: the engine plays the song from the playhead', st && { playing: st.playing, beat: st.beat, peak: st.peak, source: st.source });
     check(await R('MON.out.gain.value<0.01?1:0'), 'the web output is muted while the engine plays');
+    console.log('     the knob check costs ' + await R("(()=>{const t=performance.now();for(let i=0;i<20;i++){const sc=nbScene(true).scene;nbSkel(sc);nbVals(sc)}return ((performance.now()-t)/20).toFixed(2)})()") + ' ms on the page per run (Fractals)');
+    // task NB, live knobs: a volume, an effect's knob and an instrument's knob from the page to the engine's sound
+    // (status paramsDone: applied by the device's thread), without a reload (projectLoads stays)
+    for (const [what, code] of [['a track volume', "(()=>{const t=S.tracks.find(t=>t.inst&&['kick','psyb','acid','drums','pad','al-poly'].includes(t.inst.preset))||S.tracks[0];t.vol=(+t.vol||0)*0.9+0.01;return 1})()"],
+                                ['an effect knob', "(()=>{for(const t of S.tracks)for(const f of t.fx||[])if(f&&f.on!==false&&f.p&&f.type!=='vst3'){const k=Object.keys(f.p).find(k=>typeof f.p[k]==='number');if(k){f.p[k]=f.p[k]*0.98+0.001;return 1}}return 0})()"],
+                                ['an instrument knob', "(()=>{for(const t of S.tracks)if(t.inst&&t.inst.preset!=='vst3'){const k=Object.keys(t.inst).find(k=>typeof t.inst[k]==='number'&&k!=='v');if(k){t.inst[k]=t.inst[k]*0.98+0.001;return 1}}return 0})()"]]) {
+      const s0 = await page.evaluate(() => window.audiolabDesktop.nativeEngine.cmd('status'));
+      const t0 = Date.now(); const did = await R('(()=>{window.__nbT=performance.now();const x=' + code + ';try{changed(false)}catch(e){}return x})()'); let s1 = s0;
+      while (Date.now() - t0 < 3000) { s1 = await page.evaluate(() => window.audiolabDesktop.nativeEngine.cmd('status')); if (s1.paramsDone > s0.paramsDone || s1.projectLoads > s0.projectLoads) break; await sleep(2); }
+      const ms = Date.now() - t0, lp = JSON.parse(await R('JSON.stringify(NBE.lastParam||{})'));
+      const pt0 = await R('window.__nbT'), sent = lp.at ? Math.round((lp.at - pt0) * 10) / 10 : null, ipc = lp.ms ? Math.round(lp.ms * 10) / 10 : null;
+      check(did && s1.paramsDone > s0.paramsDone && s1.projectLoads === s0.projectLoads && ms < 120, 'a knob reaches the engine without a reload: ' + what, { ms, pageToSendMs: sent, sendToQueuedMs: ipc, paramsDone: s1.paramsDone, loads: [s0.projectLoads, s1.projectLoads] });
+    }
     await R('toggle()'); await sleep(600);
     const st2 = await page.evaluate(() => window.audiolabDesktop.nativeEngine.cmd('status'));
     check(st2 && !st2.playing, 'Stop: the engine stops', st2 && { playing: st2.playing });
