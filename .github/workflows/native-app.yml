@@ -12,6 +12,10 @@ on:
   # native-build-<anything> starts the same build and publishes it
   push:
     tags: ['native-build-*']
+    # task NB, 30 Nov run 10: tags are refused from the scheduled runs too; a push to main that changes this one file
+    # (native/app-build-request.txt: one line, the reason) starts the build. Only task NB writes that file.
+    branches: [main]
+    paths: ['native/app-build-request.txt']
   workflow_dispatch:
     inputs:
       publish:
