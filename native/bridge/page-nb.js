@@ -10,7 +10,7 @@
 const NBE={failed:false,on:false,busy:false,ready:false,sent:'',keys:new WeakMap(),k:0,sentKeys:new Set(),last:{on:false,pass:-1},loop:'',timer:null,q:Promise.resolve(),off:null,info:null};
 function nbApi(){return window.audiolabDesktop&&window.audiolabDesktop.nativeEngine||null}
 function nbKey(buf){let k=NBE.keys.get(buf);if(!k){k='nb'+Date.now().toString(36)+'_'+(++NBE.k);NBE.keys.set(buf,k)}return k}
-function nbFx(list){return(list||[]).filter(f=>f&&f.on!==false&&f.type).map(f=>({type:f.type,p:f.p||{}}))}
+function nbFx(list){return(list||[]).filter(f=>f&&f.on!==false&&f.type).map(f=>({type:f.type,p:f.p||{}}))}   /* a VST3 effect: {type:'vst3',p:{path,uid,name,key,state}} as the engine reads it */
 function nbScene(){
   const solo=S.tracks.some(t=>t.solo),ids=new Set(S.tracks.map(t=>String(t.id))),nodes=[],inputs={'@master':[]},bufs=[],add=(to,c)=>{(inputs[to]=inputs[to]||[]).push(c)};
   for(const t of S.tracks){const id=String(t.id),aud=trkAudible(t,solo),bus=t.kind==='group'||t.kind==='return';
@@ -54,4 +54,64 @@ window.nbToggle=nbToggle;
 try{if(nbApi()&&typeof SCA!=='undefined'&&typeof SCM!=='undefined'&&!SCM.has('nb.native')){SCA.push({id:'nb.native',g:'help',l:'Play through the native engine (on/off)',d:'test: the native engine plays the song, the web engine stays as the way back',ic:'M5 4l10 6-10 6z',run:()=>nbToggle()});SCM.set('nb.native',SCA[SCA.length-1])}}catch(e){}
 /* the switch stays where the user left it: on again after the first Play of the next start (the page's sound starts then) */
 setInterval(()=>{if(UI.nbNative&&!NBE.on&&!NBE.busy&&!NBE.failed&&ctx&&nbApi())nbSet(true)},1500);
+/* --- VST3 plug-ins (task NB, N4 part 2): played by the native engine only. The command palette's "VST3 plug-ins…"
+   (or nbVstOpen()) lists what the last scan found (kept in this computer's storage; Scan again looks in the Mac's
+   VST3 folders, each plug-in opened in a separate process so a broken one cannot take the app down). An instrument
+   becomes a new track (inst.preset 'vst3', inst.vst3 {path,uid,name,vendor,key,state}); an effect goes at the end of
+   the selected track's chain ({type:'vst3',p:{...}}). The web engine passes effects through and keeps such
+   instruments silent. While the engine plays, the plug-ins' states come back every 5 s into the project (so a save
+   keeps them). */
+const NBV={list:null,scanning:false};
+try{NBV.list=JSON.parse(localStorage.getItem('audiolab-nb-vst3')||'null')}catch(e){}
+try{if(typeof ND==='function'&&!FXDEF.vst3)ND('vst3',{name:'VST3 plug-in',p:{},hint:'Played by the native engine (Mac desktop app); the web engine lets the sound through untouched',desc:'A VST3 plug-in, played by the native engine',
+  node:c=>{const g=c.createGain();return{in:g,out:g,set(){}}},
+  draw:(g,w,h,f)=>{try{g.clearRect(0,0,w,h);g.fillStyle='rgba(255,255,255,.75)';g.font='600 13px system-ui';g.textAlign='center';g.fillText((f&&f.p&&f.p.name)||'VST3 plug-in',w/2,h/2-6);g.font='11px system-ui';g.fillStyle='rgba(255,255,255,.45)';g.fillText(NBE.on?'plays in the native engine':'native engine off: passes the sound through',w/2,h/2+12)}catch(e){}}})}catch(e){console.warn('AudioLab VST3 device',e)}
+try{if(typeof PRESETS!=='undefined'&&!PRESETS.vst3&&PRESETS.sub)PRESETS.vst3=Object.assign(JSON.parse(JSON.stringify(PRESETS.sub)),{name:'VST3 plug-in',cat:'Plug-ins',desc:'A VST3 instrument, played by the native engine (silent in the web engine)',gain:0})}catch(e){}   /* not in the instrument browser (IBG lists its own) */
+/* the web engine keeps a VST3 instrument silent (it has no sound of its own there) */
+try{if(typeof synth0==='function'){const _nbS0=synth0;synth0=function(c,I,dest,p,w,dur,v){if(I&&I.preset==='vst3')return;return _nbS0.apply(this,arguments)}}}catch(e){}
+function nbVstKey(){return 'v'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function nbVstSpec(pl){return{path:pl.path,uid:pl.uid,name:pl.name,vendor:pl.vendor||'',key:nbVstKey()}}
+async function nbVstScan(){const A=nbApi();if(!A){toast('VST3 plug-ins play in the Mac desktop app only.');return null}if(NBV.scanning)return null;NBV.scanning=true;
+  toast('Looking for VST3 plug-ins (this can take a minute)…');let started=false;
+  try{if(!NBE.on){const r=await A.start();if(!r||!r.ok){toast('The native engine did not start: '+((r&&r.error)||'no answer'));return null}started=true}
+    const r=await A.cmd('plugins',{});if(!r||!r.ok){toast('The plug-in scan failed: '+((r&&r.error)||'no answer'));return null}
+    const L=[],bad=[];for(const b of r.bundles||[]){if(!b.ok){bad.push((b.path||'').split('/').pop()+': '+(b.error||'not loaded'));continue}for(const pl of b.plugins||[])L.push({name:pl.name,vendor:pl.vendor,uid:pl.uid,path:b.path,instrument:!!pl.instrument,effect:!!pl.effect})}
+    L.sort((a,b)=>a.name.localeCompare(b.name));NBV.list={at:Date.now(),plugins:L,bad};try{localStorage.setItem('audiolab-nb-vst3',JSON.stringify(NBV.list))}catch(e){}
+    toast(L.length+' VST3 plug-in'+(L.length===1?'':'s')+' found'+(bad.length?' ('+bad.length+' could not be opened)':'')+'.');return NBV.list}
+  finally{NBV.scanning=false;if(started&&!NBE.on)try{await A.stop()}catch(e){}}}
+function nbVstAdd(pl,asFx){if(!pl)return;try{pushUndo()}catch(e){}const spec=nbVstSpec(pl);
+  if(!asFx){const t=mkTrack('inst','vst3',pl.name);t.inst.vst3=spec;t.inst.gain=0;
+    const i=S.tracks.findIndex(x=>x.id===selT);S.tracks.splice(i>=0?i+1:S.tracks.length,0,t);selT=t.id}
+  else{const t=S.tracks.find(x=>x.id===selT)||S.tracks[0];if(!t){toast('Select a track first.');return}t.fx=t.fx||[];t.fx.push({id:nbVstKey(),type:'vst3',on:true,p:spec});}
+  try{changed(true)}catch(e){}try{renderHeaders()}catch(e){}try{renderFx()}catch(e){}
+  toast(pl.name+(asFx?' added as an effect.':' added as a new instrument track.')+(NBE.on?'':' VST3 plug-ins play through the native engine only: turn it on in View > Play Through the Native Engine.'));
+  if(NBE.on)nbRun(()=>nbSend(false))}
+function nbVstOpen(){let m=document.getElementById('nbVst');if(m){m.remove();return}
+  m=document.createElement('div');m.id='nbVst';m.className='modal';m.style.cssText='position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)!important;z-index:9650';
+  m.innerHTML='<div class="sheet" style="width:min(520px,92vw);max-height:80vh;display:flex;flex-direction:column;gap:8px;padding:16px"><b style="font-size:15px">VST3 plug-ins</b><small class="nbvi" style="opacity:.7"></small><input class="nbvq" placeholder="Search" style="padding:6px 8px"><div class="nbvl" style="overflow:auto;flex:1;min-height:120px"></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="nbvs">Scan again</button><button class="nbvc">Close</button></div></div>';
+  document.body.appendChild(m);const q=m.querySelector('.nbvq'),list=m.querySelector('.nbvl'),info=m.querySelector('.nbvi');
+  const paint=()=>{const L=(NBV.list&&NBV.list.plugins)||[],f=q.value.trim().toLowerCase(),sel=S.tracks.find(x=>x.id===selT);
+    info.textContent=NBV.list?(L.length+' found on '+new Date(NBV.list.at).toLocaleDateString()+'. Played by the native engine only.'+(NBV.list.bad&&NBV.list.bad.length?' Not opened: '+NBV.list.bad.slice(0,3).join('; '):'')):'No scan yet: press Scan again.';
+    const row=(pl,i,fx)=>'<div style="display:flex;align-items:center;gap:8px;padding:4px 0"><span style="flex:1">'+esc(pl.name)+' <small style="opacity:.6">'+esc(pl.vendor||'')+'</small></span><button data-i="'+i+'" data-fx="'+(fx?1:0)+'">'+(fx?'On '+esc(sel?sel.name:'the track'):'New track')+'</button></div>';
+    const hit=L.map((pl,i)=>[pl,i]).filter(([pl])=>!f||(pl.name+' '+(pl.vendor||'')).toLowerCase().includes(f));
+    const ins=hit.filter(([pl])=>pl.instrument),fxs=hit.filter(([pl])=>pl.effect||!pl.instrument);
+    list.innerHTML=(ins.length?'<small style="opacity:.6">Instruments</small>'+ins.map(([pl,i])=>row(pl,i,false)).join(''):'')+(fxs.length?'<small style="opacity:.6">Effects</small>'+fxs.map(([pl,i])=>row(pl,i,true)).join(''):'')+(hit.length?'':'<small style="opacity:.6">Nothing to show.</small>')};
+  paint();q.oninput=paint;setTimeout(()=>q.focus(),20);
+  m.onclick=async e=>{const b=e.target.closest('button');if(e.target===m||(b&&b.classList.contains('nbvc'))){m.remove();return}if(!b)return;
+    if(b.classList.contains('nbvs')){b.disabled=true;await nbVstScan();b.disabled=false;paint();return}
+    const pl=((NBV.list&&NBV.list.plugins)||[])[+b.dataset.i];if(pl){nbVstAdd(pl,b.dataset.fx==='1');m.remove()}};
+  m.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();m.remove()}}}
+/* the plug-ins' states back into the project (the engine answers only for instances it plays) */
+async function nbVstStates(){const A=nbApi();if(!A||!NBE.on||!NBE.ready)return 0;let n=0;const specs=[];
+  for(const t of S.tracks){if(t.inst&&t.inst.preset==='vst3'&&t.inst.vst3)specs.push(t.inst.vst3);for(const f of t.fx||[])if(f&&f.type==='vst3'&&f.p&&f.p.key)specs.push(f.p)}
+  for(const f of S.mfx||[])if(f&&f.type==='vst3'&&f.p&&f.p.key)specs.push(f.p);
+  if(!specs.length)return 0;const r=await A.cmd('plugstate',{});const st=r&&r.ok&&r.states||{};
+  for(const sp of specs){const x=st[sp.key];if(x&&x.state&&x.state!==sp.state){sp.state=x.state;n++}}return n}
+setInterval(()=>{if(NBE.on&&NBE.ready&&!NBE.busy)nbRun(()=>nbVstStates())},5000);
+window.nbVstOpen=nbVstOpen;
+try{if(nbApi()&&typeof SCA!=='undefined'&&typeof SCM!=='undefined'&&!SCM.has('nb.vst3')){SCA.push({id:'nb.vst3',g:'help',l:'VST3 plug-ins…',d:'add a VST3 instrument or effect (played by the native engine)',ic:'M4 4h16v16H4z',run:()=>nbVstOpen()});SCM.set('nb.vst3',SCA[SCA.length-1])}}catch(e){}
+/* the performance report (task LT H14's hook): the engine's own numbers, read every 2 s while it is on */
+NBE.st=null;setInterval(()=>{const A=nbApi();if(NBE.on&&NBE.ready&&A)A.cmd('status').then(r=>{if(r&&r.ok!==false)NBE.st=r}).catch(()=>{});else NBE.st=null},2000);
+try{window.NB_HOOKS=window.NB_HOOKS||{};window.NB_HOOKS.report=()=>{if(!NBE.on)return 'off (the web engine plays)';const s=NBE.st;if(!s)return 'on, no numbers yet';const r=+s.rate||0,b=+s.buffer||0,blk=r&&b?b/r*1e6:0,f=x=>Math.round(x*10)/10;
+  return['on'+(s.playing?', playing':', stopped'),'output '+(s.device||'?')+(s.exclusive?' (exclusive)':''),r+' Hz, buffer '+b+' frames ('+f(blk/1000)+' ms)','render '+f(+s.renderAvgMicroseconds||0)+' µs a block avg, worst '+f(+s.renderWorstMicroseconds||0)+' µs'+(blk?' (load '+f(100*(+s.renderAvgMicroseconds||0)/blk)+' %, worst '+f(100*(+s.renderWorstMicroseconds||0)/blk)+' %)':''),'underruns/overloads '+(+s.overloads||0),'latency '+(+s.latencyFrames||0)+' frames','callbacks '+(+s.callbacks||0)]}}catch(e){}
 /* ===== end of task NB's block ===== */
