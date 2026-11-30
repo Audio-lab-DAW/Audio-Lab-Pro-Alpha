@@ -2952,6 +2952,7 @@ html.tm-caps #setBody h4{text-transform:uppercase;letter-spacing:.08em;font-size
 .mxtag{display:inline-flex;align-items:center;gap:3px;margin-left:8px;vertical-align:1px;font:var(--fw5,500) 9.5px/1 var(--ffu);letter-spacing:.02em;color:var(--mut);opacity:.85;cursor:help;text-transform:none}.mxatom{width:11px;height:11px;flex:none}.mxdplfirst{margin:8px 0 2px;padding:8px 10px;border:1px solid var(--line,rgba(127,127,127,.25));border-radius:8px}.mxdplfirst p{margin:4px 0}.mxdplpic{display:block;width:100%;max-width:300px;height:auto;margin:0 0 4px}.mxdplpic text{font:9px var(--ffu);fill:var(--mut)}.mxdplpic text.lo{fill:var(--unit,var(--mut))}.mxdplpic .ax{stroke:var(--mut);stroke-width:1;fill:none;opacity:.5}.mxdplpic .fa{fill:var(--acc,#5aa9ff);opacity:.85}.mxdplpic .sl{fill:var(--mut);opacity:.55}.mxdplpic .ar{stroke:var(--mut);stroke-width:1.2;fill:none}.mxab{margin:12px 0 6px;color:var(--mut)}.mxabH{display:flex;align-items:center;gap:5px;font:var(--fw5,500) 10px/1 var(--ffu);letter-spacing:.04em}.mxab .mxatom{width:12px;height:12px}.mxabR{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;margin-top:5px;font-size:var(--fs1,11px)}.mxabR b{color:var(--txt,inherit);font-weight:600}.mxabBy{opacity:.8}
 #set #st13Safe .chk{display:flex;align-items:center;gap:8px;margin:4px 0}
 /* v0.366 display-first devices, step 6 (task DV-6): nothing new in CSS; the bass instruments reuse the basic instruments dock of step 5 */
+/* v0.384 display-first devices, step 7 (task DV-7): nothing new in CSS */
 .dacv{display:flex;flex-direction:column;gap:3px;padding:6px 6px 5px;border-radius:7px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
 .dacv .dvh{display:flex;align-items:center;justify-content:space-between;font:var(--fw6) var(--fs1) var(--ffu);letter-spacing:.05em;color:#9aa0ad}.dacv .dvh output{font:var(--fw6) var(--fs1) var(--ffu);color:#e6e8ee}
 .dacv input{width:100%;height:14px;margin:0;accent-color:#4cc9f0;cursor:pointer}.dacv small{font-size:var(--fs1);color:#7d8292;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -7701,7 +7702,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.383',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.384',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -31848,6 +31849,23 @@ addEventListener('keydown',e=>{if(e.key!=='Tab'||!OV4B.open.length)return;const 
   const f=[...m.querySelectorAll('button,input,select,textarea,a[href],[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&x.offsetParent!==null);if(!f.length)return;
   const a=document.activeElement,i=f.indexOf(a);if(!m.contains(a)){e.preventDefault();f[e.shiftKey?f.length-1:0].focus();return}
   if(i<0||(e.shiftKey&&i===0)||(!e.shiftKey&&i===f.length-1)){e.preventDefault();f[e.shiftKey?f.length-1:0].focus()}},true);
+/* ===== v0.384: display-first devices, step 7 (task DV-7): sampling, FX and the first dynamics =====
+   docs/devices-display-first.md sections 7 and 10. Built on DV-6.
+   - Limiter (5 controls), Soft Clipper (6) and OTT (8) are at or under the rule's eight: a newly added one starts closed with hover reveal, in DV-4's
+     bottom dock, with their handles (ceiling, input gain, release; threshold, ceiling, asymmetry; the three band gains) carrying the controls On the
+     picture. The Gate has ten controls: rail open, as today (its handles are still registered for On the picture).
+   - Sampler, Emit and Vector Grain have pages and many controls: rail open (DVIRULE). FX has three controls: closed with hover reveal. Grid is a patch
+     with no parameter side: no eye rule, nothing changes.
+   No sound, parameter or stored value changes; only the starting state of a newly added device and where the controls are drawn. */
+for(const ty of['limit','clip','ott'])DVDOCK.add(ty);
+DVSTART.limit={open:false};DVSTART.clip={open:false};DVSTART.ott={open:false};DVSTART.gate={open:true};
+DVTXT.limit={skip:['Ceiling'],clear:(w,h)=>[[4,0,130,18],[w-70,0,70,18],[0,h-16,w,16]]};
+DVTXT.clip={skip:[],clear:(w,h)=>[[4,0,130,18],[w-70,0,70,18]]};
+DVTXT.ott={skip:[],clear:(w,h)=>[[4,0,130,18],[w-70,0,70,18]]};
+DVTXT.gate={skip:[],clear:(w,h)=>[[4,0,130,18],[w-70,0,70,18]]};
+DVANC.limit={ceil:0,gain:1,rel:2};DVANC.clip={thr:0,ceil:1,bias:2};DVANC.ott={lo:0,mid:1,hi:2};DVANC.gate={thr:0,hyst:1,att:2,hold:3,rel:4};
+for(const ty of['sampler','emit','vgrain'])DVIRULE[ty]={open:true};
+DVIRULE.sfx={open:false};
 function askChoice(title,text,btns,icon){return new Promise(res=>{ovOpenerSave();const m=$('#cdlg');$('#cdT').textContent=title;$('#cdP').textContent=text;$('#cdI').innerHTML=icon||'';$('#cdI').hidden=!icon;$('#cdI').classList.toggle('del',/M4 7h16/.test(icon||''));
   $('#cdB').innerHTML=btns.map((b,i)=>`<button data-i="${i}" class="${b.cls||''}">${esc(b.label)}</button>`).join('');m.hidden=false;if(!m.querySelector('.ovkh'))$('#cdB').insertAdjacentHTML('afterend','<div class="ovkh cdk"></div>');m.querySelector('.cdk').textContent='Esc cancel · ↵ '+((btns.find(b=>/pri/.test(b.cls||''))||btns[0]).label);
   const done=v=>{m.hidden=true;ovOpenerBack();m.onclick=null;document.removeEventListener('keydown',kd,true);res(v)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null)}};document.addEventListener('keydown',kd,true);

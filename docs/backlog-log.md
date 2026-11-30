@@ -7922,3 +7922,6 @@ Landed by lane A on 30 November as v0.374 (measurement), v0.375 (H2), v0.376 (H7
 5. Save the project, quit (Cmd+Q), open the app again and the project, turn on the native engine and open the window: the change should have come back.
 6. Quit while the window is open: the app and the window should be gone within a second or two (Activity Monitor: no "alengine").
 7. Tell me which plug-ins opened, which did not (and what the message said), and if anything stuttered or hung.
+
+## 30 November 2026, v0.384: task DV-7 (lane I)
+Limiter, Soft Clipper, OTT start closed with the dock and On-the-picture anchors; Gate, Sampler, Emit, Vector Grain stay open by the rule; FX closed; Grid unchanged (DVSTART/DVDOCK/DVANC/DVIRULE only). Lint clean, Chromium start-up 20 s no errors (Electron smoke cannot run in the cloud). Next: DV-8.

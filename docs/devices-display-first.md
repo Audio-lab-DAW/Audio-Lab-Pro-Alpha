@@ -218,7 +218,7 @@ Each run does the next step not yet logged in `docs/backlog-log.md` ("task DV-<n
 | **DV-4** (v0.306, done) | **The closed picks**: hover reveal tuned as a bottom dock (DD4/DD1: knobs in one row, label over value), values line placed clear of each picture's own handles; on-the-picture positions where controls have a place (Threshold and Ratio on the curve, Attack and Release on their dots, Makeup at the output). | Compressor, Sidechain; Echo delay, Space reverb |
 | **DV-5** (v0.323, done) | Synths: starting state by the rule, picture under the rail, dock, on-the-picture positions where they have a place. | Venom, Plant, Wavetable, Orbit, Vector FM, Saw lead, Square lead, Soft pad, Strings, Pluck, Bounce, Soft keys |
 | **DV-6** (v0.366, done) | Bass, acid and drums, the same. | Sub, Growl, Sub bass, Square bass, Reese bass, Acid, Fractal (instrument), Drum kit, Percussion |
-| DV-7 | Sampling, FX, Grid (no parameter side today: the eye only where there are controls), and the first dynamics. | Sampler, Emit, Vector Grain, FX, Grid, OTT, Limiter, Soft Clipper, Gate |
+| **DV-7** (v0.384, done) | Sampling, FX, Grid (no parameter side today: the eye only where there are controls), and the first dynamics. | Sampler, Emit, Vector Grain, FX, Grid, OTT, Limiter, Soft Clipper, Gate |
 | DV-8 | Dynamics and space. | Multiband Dynamics, Transient Shaper, De-Esser, Resonance Suppressor, Ducker, Timeless delay, Blur, Convolution Reverb, Tape Stop / Stutter |
 | DV-9 | Delays, tone and colour. | Vector Delay, Bounce Delay, Low-pass filter, Drive, Auto Filter, Bitcrusher, Pitch & Formant, Pitch Correction |
 | DV-10 | Modulation and stereo. | Phaser, Chorus / Flanger, LFO Shaper, Vocoder, Frequency Shifter, Fractal (effect), Stereo Imager |
