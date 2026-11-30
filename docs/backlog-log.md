@@ -8192,3 +8192,11 @@ Step SC-C of `docs/science-look-round-2.md`, split: W2 and W11 here, W1 (the tem
 2. Add any effect: the lines disappear. Remove it again: they come back.
 3. Look at the empty tracks in the arrangement: a thin line with small tick marks along the bottom of each empty lane.
 4. Turn on Light mode, or turn off Appearance > Science drawings: no lines anywhere.
+
+## 30 November 2026, v0.411: task DS H5 (with H18): track header pan as a full dial on very tall tracks (lane A)
+The live session already built the header rows, the half dial with the stereo field and the small slider; not rebuilt. New: from a track height of 150 the half dial steps aside for a full dial (like the mixer's) with the same live stereo field and balance dot, in its own row under the buttons. Script `tools/design-lab/ds/ds_h5.py`, screenshots `shots_h5.py` (2194x1139 at 1.75x, heights 24 to 300, checked: names, M/S, volume and the button rows are never cut off; the header column is a fixed 216 px, so there is no narrower case). No audio change. Lint clean, start-up smoke ok.
+### Test (for the user)
+1. Zoom the tracks taller (Ctrl and scroll, or the height control) until a track is about as tall as a quarter of the screen: the pan under the buttons becomes a full dial with "C" beside it.
+2. Play a song: a faint field draws behind the dial, and a dot on its rim shows where the sound sits (green in the centre).
+3. Drag the dial up or down: the pan changes, also in the mixer. Double-click: back to the centre.
+4. Make the tracks small again: the half dial returns, then the small slider; no button is cut off.

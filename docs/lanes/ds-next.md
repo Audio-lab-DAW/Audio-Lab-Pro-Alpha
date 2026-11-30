@@ -8,6 +8,8 @@ Plan: docs/design-round-2.md section 6, picks at its end (`A5 P4 B3 T3 | AC3 AW3
 - Heavy list order (30 Nov run 3: H3 v0.395 and H10 v0.396 released; next H5+H18, then H9, H19, H17 pick page):  GV done (v0.374 to v0.377, landed 30 Nov; H2 H4 H7 done). Next run: H3, then H5, then H10, then H9; log 'design round 2 complete' after H9. Each gets a 'task DS H<n>' log entry with a 'Test:' list. GV tools: tools/design-lab/gv/ (gv_smoke.py = quick smoke in Chromium; gv_bench.py).
 - Heavy list (29 Nov, user): H1 channel window v0.362 done (`ds_h1.py`: `dsDevFit/Apply/Auto`, `UI.devFitAuto`; head tab above the window). Next: H3 device tabs placement, then H5 track headers zoomed out; log 'design round 2 complete' after H5 and the rest of Next.
 
+- 30 Nov run 4: H5+H18 v0.411 released. Order now: DS-T1, H9, DS-A2, DS-A1, H19, DS-B1b, DS-B2, plus H17 pick page (not yet built). Use tools/design-lab/ds/shots_h5.py as a screenshot template; release.sh bumps on every call, run it once (lint needs `npm install --prefix tools/release-gate/.deps acorn@8.14.0`).
+
 ## Next (one per daily run; two if both small)
 - DS-B1b: S3 pop-up browser where you click (focus in search, frecency per word, Enter inserts there); uses lane F's sheet and focus code.
 - DS-B2: BM2 preset menu (what a preset changes).

@@ -20,3 +20,4 @@ v0.403: the Kick designer, Drums, Percussion, Grid, SFX and Plant's per-note pat
 v0.408: audio recording goes on until Stop (engine restarts no longer end the take), the take grows live with its waveform, placed where you heard it; loop passes kept in one take (task LT H22)
 v0.409: native engine (test): every meter, the mixer's stereo fields, Spectrum and LUFS show what the native engine plays (task NB)
 v0.410: science look on empty states: field lines behind an empty devices panel, baseline with beat ticks in empty lanes, zero line in a clip without audio (task SC-C1)
+v0.411: pan turns into a full dial with the stereo field on very tall tracks (task DS H5)
