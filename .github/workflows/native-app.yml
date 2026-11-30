@@ -50,6 +50,8 @@ jobs:
           python3 tools/native-lab/nb_auto_check.py build/alengine build/albus out-auto
           # task NB, export (alengine 0.11 'bounce'): offline render equals the reference, byte-identical twice, cancel
           python3 tools/native-lab/nb_export_check.py build/alengine build/albus out-export
+          # task NB, recording (alengine 0.12): takes through the null device's loop-back input, placed to within 1 ms
+          python3 tools/native-lab/nb_record_check.py build/alengine build/albus out-record
       - run: npm ci
         working-directory: desktop
       - name: Package the test app for Linux (the same files as the Mac app)

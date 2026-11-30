@@ -105,6 +105,17 @@ const res = []; const check = (ok, what, x) => { res.push(!!ok); console.log((ok
       const x = ex ? JSON.parse(ex) : {}; const est = await page.evaluate(() => window.audiolabDesktop.nativeEngine.cmd('status'));
       check(x.last && x.sr === sr && Math.abs(x.len - x.want) <= 2 && x.pk > 0.01 && !x.nan && est && !est.exporting && est.exports >= 1, 'Export renders through the native engine at ' + sr + ' Hz', x);
     }
+    // task NB, recording (alengine 0.12): an armed audio track records through the engine's input while it plays (here the
+    // null device's input: a loop-back of its own output, so the take holds the song), placed at the play's beat
+    {
+      const made = await R("(()=>{const t=mkTrack('audio',null,'NB rec');S.tracks.push(t);t.arm=true;window.__nbRec=t.id;changed(true);pos=8;recStart();return 1})()");
+      await sleep(3500);
+      await R('recStop()'); await sleep(800);
+      const x = JSON.parse(await R("(()=>{const t=S.tracks.find(t=>t.id===window.__nbRec);const c=t&&t.clips[0];const e=c&&BUFS.get(c.buf),b=e&&e.buf;let pk=0;if(b){const d=b.getChannelData(0);for(let i=0;i<d.length;i+=7)pk=Math.max(pk,Math.abs(d[i]))}return JSON.stringify({clips:t?t.clips.length:-1,start:c&&c.start,len:c&&c.len,dur:c&&c.dur,pk,buf:!!b})})()"));
+      const est = await page.evaluate(() => window.audiolabDesktop.nativeEngine.cmd('status'));
+      check(made && x.clips === 1 && x.dur > 2 && Math.abs(x.start - 8) < 0.5 && (x.pk > 0.01 || !x.buf) && est && !est.recArmed && est.takes >= 1, 'Record: an armed audio track records a take through the native engine, at the play\'s beat', Object.assign(x, { takes: est && est.takes, recFrames: est && est.recFrames }));
+      await R("(()=>{S.tracks=S.tracks.filter(t=>t.id!==window.__nbRec);changed(true);return 1})()");
+    }
     await page.evaluate(() => window.nbToggle()); await sleep(1500);
     check(!(await R('NBE.on?1:0')) && !(await R('UI.nbNative?1:0')), 'the switch off: the web engine plays again');
     check(!errs.length, 'no page errors', errs.slice(0, 3));

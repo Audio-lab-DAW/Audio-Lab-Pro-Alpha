@@ -235,4 +235,30 @@ nbAppName().then(n=>{if(!n)return;nbNameFix();
   /* the About and update windows are added straight to body; Settings fills its version line when it opens; nothing heavier */
   try{new MutationObserver(()=>nbNameFix()).observe(document.body,{childList:true})}catch(e){}
   try{const _osN=openSettings;openSettings=function(){const x=_osN.apply(this,arguments);try{nbNameFix()}catch(e){}return x}}catch(e){}}).catch(()=>{});
+/* task NB, recording (alengine 0.12): while the native engine plays, armed audio tracks record through the engine's input
+   (the input named like the one chosen in Settings, else the Mac's default input; Settings' Left/Right/Stereo choice).
+   Each play makes a take per track, placed at the beat that was heard when its first sample came in. MIDI recording and
+   the web path stay as they are; if the engine cannot record, the browser records as before. */
+const NBR={on:false,ready:null};
+async function nbInName(){try{if(!UI.inDev)return'';const ds=await navigator.mediaDevices.enumerateDevices();const d=ds.find(x=>x.kind==='audioinput'&&x.deviceId===UI.inDev);return d&&d.label||''}catch(e){return''}}
+try{const _rsN=recStart;recStart=function(){const A=nbApi(),aud=S.tracks.filter(t=>t.arm&&t.kind==='audio'),self=this,args=arguments;
+  if(!(NBE.on&&NBE.ready&&A&&A.record&&aud.length&&!REC.on&&!NBR.on))return _rsN.apply(self,args);
+  const ch=UI.inCh==='r'?[1]:UI.inCh==='l'?[0]:[0,1];NBR.on=true;
+  NBR.ready=nbInName().then(name=>A.record({on:true,name,tracks:aud.map(t=>({id:String(t.id),ch}))})).catch(e=>({ok:false,error:String(e&&e.message||e)}));
+  NBR.ready.then(r=>{const ok=r&&r.ok;if(ok&&!NBR.on)return;   /* stopped before the engine was ready: recStop ends it */
+    if(!ok){NBR.on=false;toast('The native engine could not record ('+((r&&r.error)||'no answer')+'): the browser records instead.')}
+    const hide=ok?aud.map(t=>[t,t._mic]):[];for(const[t]of hide)t._mic=null;   /* the engine records these, not the browser */
+    try{_rsN.apply(self,args)}finally{for(const[t,m]of hide)t._mic=m}});
+  return undefined}}catch(e){}
+try{const _rpN=recStop;recStop=async function(){const was=NBR.on;NBR.on=false;const res=await _rpN.apply(this,arguments);if(!was)return res;
+  const A=nbApi();let r;try{await NBR.ready;r=await A.record({on:false})}catch(e){r={ok:false,error:String(e&&e.message||e)}}
+  if(!r||!r.ok){toast('The native engine\'s recording failed: '+((r&&r.error)||'no answer'));return res}
+  let made=0,first=true;
+  for(const k of r.takes||[]){const t=S.tracks.find(x=>String(x.id)===k.id);if(!t||!k.L||!k.L.length||!(k.rate>0))continue;
+    const skip=Math.max(0,Math.round(-Math.min(0,k.beat)*60/S.bpm*k.rate)),n=k.L.length-skip;if(n<=0)continue;
+    if(first){pushUndo();first=false}
+    ensureCtx();const buf=ctx.createBuffer(2,n,k.rate);buf.copyToChannel(k.L.subarray(skip),0);buf.copyToChannel(k.R.subarray(skip),1);const id=addBuf(buf);
+    t.clips.push(mkClip({start:Math.max(0,k.beat),len:buf.duration*S.bpm/60,name:t.name+' take',buf:id,dur:buf.duration,gain:0,fi:0,fo:0}));made++}
+  if(made){changed(true);toast('Recorded '+made+' audio take'+(made>1?'s':'')+' through the native engine.'+(r.overruns?' Some input was lost (the disk was too slow).':''))}
+  return res}}catch(e){}
 /* ===== end of task NB's block ===== */

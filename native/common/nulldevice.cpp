@@ -189,6 +189,40 @@ std::vector<std::pair<OutputStream*, std::unique_ptr<StreamRun>>> gStreams;
 StreamRun* runOf(OutputStream* s) { for (auto& p : gStreams) if (p.first == s) return p.second.get(); return nullptr; }
 }  // namespace
 
+// task NB, recording (alengine 0.12): the null device's input is a loop-back cable from its own output. What the output
+// renders reaches the input after exactly (the output's latencyFrames: its buffer) + (the input's latencyFrames: one
+// buffer) frames, the round trip a real interface has, so the engine's placement of a take can be checked to the frame.
+namespace {
+struct NullTap { std::mutex m; InputStream* in = nullptr; std::vector<float> dl[2]; size_t w = 0; } gTap;
+}
+uint32_t defaultInputDevice() { return defaultOutputDevice(); }
+bool InputStream::start(uint32_t device, InputFn f, void* u, std::string& err) {
+    stop();
+    uint32_t buf = 256; double r = 48000;
+    { std::lock_guard<std::mutex> g(gLock); NullDev* d = find(device); if (!d) { err = "no such device"; return false; } buf = d->buffer; r = d->rate; }
+    dev = device; fn = f; user = u; channels = 2; rate = r; latencyFrames = buf;
+    const size_t cap = 16384; scratch.assign(cap * 2, 0.f); ptrs = { scratch.data(), scratch.data() + cap };
+    std::lock_guard<std::mutex> g(gTap.m);
+    const size_t D = (size_t)buf /* the output's latencyFrames (its buffer) */ + latencyFrames;
+    gTap.dl[0].assign(D, 0.f); gTap.dl[1].assign(D, 0.f); gTap.w = 0; gTap.in = this;
+    running = true;
+    return true;
+}
+void InputStream::stop() {
+    std::lock_guard<std::mutex> g(gTap.m);
+    if (gTap.in == this) gTap.in = nullptr;
+    running = false;
+}
+static void nullLoop(uint32_t dev, const float* L, const float* R, uint32_t n) {
+    std::lock_guard<std::mutex> g(gTap.m);
+    InputStream* s = gTap.in;
+    if (!s || s->dev != dev || !s->fn || gTap.dl[0].empty() || n > s->scratch.size() / 2) return;
+    const size_t D = gTap.dl[0].size(), cap = s->scratch.size() / 2; float* o0 = s->scratch.data(); float* o1 = o0 + cap;
+    for (uint32_t i = 0; i < n; i++) { size_t w = gTap.w; o0[i] = gTap.dl[0][w]; o1[i] = gTap.dl[1][w]; gTap.dl[0][w] = L[i]; gTap.dl[1][w] = R[i]; gTap.w = (w + 1) % D; }
+    s->fn(s->user, s->ptrs.data(), 2, (int)n);
+    s->callbacks++; s->framesTotal += n;
+}
+
 bool OutputStream::start(uint32_t device, RenderFn f, void* u, std::string& err) {
     stop();
     { std::lock_guard<std::mutex> g(gLock); if (!find(device)) { err = "no such device"; return false; } }
@@ -228,6 +262,7 @@ bool OutputStream::start(uint32_t device, RenderFn f, void* u, std::string& err)
                     out[c][i] = (float)((double)s / sc);
                 }
             }
+            nullLoop(self->dev, L.data(), R.data(), n);   // task NB, recording: the loop-back input
             if (r->recording) { r->rec.sr = (int)rate; for (uint32_t i = 0; i < n; i++) { r->rec.data.push_back(L[i]); r->rec.data.push_back(R[i]); } }
             next += std::chrono::nanoseconds((int64_t)(1e9 * n / rate));
             auto now = clk::now();

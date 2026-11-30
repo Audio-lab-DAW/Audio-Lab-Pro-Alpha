@@ -1,0 +1,122 @@
+"""Recording in the native engine (task NB, alengine 0.12: the 'input' and 'record' commands). Any machine; the engine on
+its null device, whose input is a loop-back cable from its own output with the round trip a real interface has (the
+output's latency plus the input's). Measured in the cloud, not on the Mac.
+
+    python3 tools/native-lab/nb_record_check.py build/alengine build/albus [outdir]
+
+Checks ('does it work', streamline N5): the input opens (channels, rate, its latency); tracks arm (stereo and mono); a play
+makes one take per armed track, a stop ends it, the next play makes new takes; each take is a valid 32-bit float WAV;
+what was recorded is what was heard, and the beat the engine gives each take puts it under the song to within 1 ms (the
+output and input latency and the delay compensation's lead taken off); the mono take has the input's first channel on
+both sides; 'record off' answers every take; nothing is lost (no overruns); bad arguments are refused; 'input off' is
+refused while recording.
+"""
+import json, os, struct, subprocess, sys, tempfile, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+exe, albus = sys.argv[1], sys.argv[2]
+out = sys.argv[3] if len(sys.argv) > 3 else tempfile.mkdtemp()
+os.makedirs(out, exist_ok=True)
+sys.argv = [sys.argv[0], exe, albus, out]
+src = open(os.path.join(HERE, "engine_project_test.py")).read()
+g = {"__file__": os.path.join(HERE, "engine_project_test.py")}; exec(compile(src[:src.index("results = []")], "helpers", "exec"), g)
+Engine, wav_floats = g["Engine"], g["wav_floats"]
+
+results = []
+def check(ok, what, extra=None):
+    results.append((bool(ok), what))
+    print(("ok   " if ok else "FAIL ") + what + ("" if extra is None else "  " + json.dumps(extra)[:400]), flush=True)
+
+r = subprocess.run([sys.executable, os.path.join(HERE, "song_check.py"), albus, os.path.join(out, "song")], capture_output=True, text=True)
+if r.returncode: raise SystemExit("song_check failed: " + r.stderr[-2000:])
+scene = json.load(open(os.path.join(out, "song", "song.json")))
+scene["frames"] = 48000 * 30
+sp = os.path.join(out, "scene.json"); json.dump(scene, open(sp, "w"))
+FPB = 48000 * 60 / scene["bpm"]
+
+E = Engine(); time.sleep(0.2)
+check(E.cmd(cmd="open", rate=48000, buffer=128).get("ok"), "device opens")
+p = E.cmd(cmd="project", path=sp)
+check(p.get("ok"), "the song loads", {k: p.get(k) for k in ("ok", "latencyFrames", "error")})
+lead = p.get("latencyFrames", 0)
+# the song as it should be heard from a beat on (the engine's own export from that beat: the lead cut off, on the beat)
+REFS = {}
+for fb in (2, 5):
+    refp = os.path.join(out, "ref%d.wav" % fb)
+    b = E.cmd(timeout=120, cmd="bounce", out=refp, **{"from": fb}, to=fb + 6, tail=0)
+    check(b.get("ok"), "the reference: an export from beat %d" % fb)
+    REFS[fb] = wav_floats(refp) if b.get("ok") else []
+
+takes = os.path.join(out, "takes"); os.makedirs(takes, exist_ok=True)
+for f in os.listdir(takes): os.unlink(os.path.join(takes, f))
+bad = E.cmd(cmd="record", dir=takes, tracks="[]")
+check(not bad.get("ok"), "an empty track list is refused", bad)
+bad = E.cmd(cmd="record", tracks=json.dumps([{"id": "a", "ch": [0, 1]}]))
+check(not bad.get("ok"), "no folder is refused", bad)
+i = E.cmd(cmd="input", on=True)
+check(i.get("ok") and i.get("channels") == 2 and i.get("rate") == 48000 and i.get("latencyFrames", 0) > 0, "the input opens (2 channels, 48 kHz, its latency)", i)
+bad = E.cmd(cmd="record", dir=takes, tracks=json.dumps([{"id": "a", "ch": [0, 5]}]))
+check(not bad.get("ok") and "channels" in bad.get("error", ""), "a channel the input does not have is refused", bad)
+a = E.cmd(cmd="record", dir=takes, tracks=json.dumps([{"id": "st", "ch": [0, 1]}, {"id": "mono/1", "ch": [0]}]))
+check(a.get("ok") and a.get("armed") == 2, "two tracks arm (stereo, mono)", a)
+check(not E.cmd(cmd="input", on=False).get("ok"), "the input cannot close while armed")
+s = E.cmd(cmd="status")
+check(s.get("recArmed") is True and s.get("recording") is False, "armed, not recording before play", {k: s.get(k) for k in ("recArmed", "recording", "inputOn")})
+
+def take_round(beat, secs):
+    E.cmd(cmd="play", beat=beat); time.sleep(0.4)
+    st = E.cmd(cmd="status")
+    time.sleep(secs - 0.4)
+    E.cmd(cmd="stop"); time.sleep(0.15)
+    return st
+s1 = take_round(2, 2.0)
+check(s1.get("recording") is True and s1.get("recFrames", 0) > 0, "recording while playing", {k: s1.get(k) for k in ("recording", "recFrames", "inPeak")})
+p2 = E.cmd(cmd="project", path=sp)   # a fresh copy (the page sends one after an edit): no tails from the first play in the second take
+check(p2.get("ok"), "the song loads again while armed")
+s2 = take_round(5, 1.2)
+st = E.cmd(cmd="status")
+check(st.get("recording") is False, "a stop ends the take")
+o = E.cmd(timeout=10, cmd="record", off=True)
+tk = o.get("takes", [])
+check(o.get("ok") and len(tk) == 4, "record off answers every take: two plays x two tracks", {"n": len(tk), "overruns": o.get("overruns")})
+check(o.get("overruns") == 0, "nothing was lost", o.get("overruns"))
+
+def best_offset(x, start_frame, ref):
+    """the frame offset (from the engine's placement) at which the take matches the reference best, and the error there"""
+    n0 = 1024; n = 24000
+    seg = x[2 * n0: 2 * (n0 + n)]
+    best = (None, 9)
+    for off in range(-480, 481):
+        base = 2 * (start_frame + n0 + off)
+        if base < 0 or base + len(seg) > len(ref): continue
+        err = 0.0
+        for k in range(0, len(seg), 64):
+            d = abs(seg[k] - ref[base + k])
+            if d > err: err = d
+            if err > best[1]: break
+        if err < best[1]: best = (off, err)
+    return best
+
+for t in tk:
+    pth = t.get("path", "")
+    ok = os.path.isfile(pth)
+    x = wav_floats(pth) if ok else []
+    hdr = open(pth, "rb").read(44) if ok else b""
+    fmt = struct.unpack("<HHI", hdr[20:28]) if len(hdr) == 44 else None
+    check(ok and fmt == (3, 2, 48000) and len(x) == 2 * t.get("frames", -1) and t.get("frames", 0) > 30000, "take %s at beat %.3f is a stereo 32-bit float WAV with every frame" % (t.get("id"), t.get("beat", -1)), {"frames": t.get("frames"), "fmt": fmt})
+    if not x: continue
+    fb = 2 if t["beat"] < 4 else 5
+    sf = t["beat"] * FPB - fb * FPB
+    off, err = best_offset(x, int(round(sf)), REFS[fb])
+    ms = None if off is None else abs(off) / 48.0
+    check(off is not None and err < 1e-4 and ms <= 1.0, "take %s: what was heard, placed under the song to within 1 ms" % t.get("id"), {"offsetFrames": off, "ms": ms, "err": err, "beat": t.get("beat"), "lead": lead})
+    if t["id"] == "mono/1":
+        check(all(x[2 * k] == x[2 * k + 1] for k in range(0, len(x) // 2, 97)), "the mono take has the input's first channel on both sides")
+    check(all(v == v and abs(v) <= 1.0 for v in x[::5]), "take %s: no NaN, no runaway level" % t.get("id"))
+beats = sorted(set(round(t.get("beat", 0), 2) for t in tk))
+check(len(beats) == 2 and abs(beats[0] - 2) < 0.2 and abs(beats[1] - 5) < 0.2, "each play's takes start where the play started", beats)
+check(E.cmd(cmd="input", on=False).get("ok"), "the input closes after record off")
+E.cmd(cmd="quit")
+bad = [w for ok, w in results if not ok]
+print(json.dumps({"checks": len(results), "failed": bad}))
+sys.exit(1 if bad else 0)

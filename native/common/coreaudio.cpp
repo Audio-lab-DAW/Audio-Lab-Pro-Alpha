@@ -531,5 +531,68 @@ bool recordInput(uint32_t dev, double seconds, std::vector<float>& interleaved, 
     return true;
 }
 
+// ---- task NB, recording (alengine 0.12): the input stream ------------------------------------------------
+uint32_t defaultInputDevice() {
+    AudioObjectID d = kAudioObjectUnknown;
+    get(kAudioObjectSystemObject, addr(kAudioHardwarePropertyDefaultInputDevice), d);
+    return d;
+}
+static OSStatus inProc(AudioObjectID, const AudioTimeStamp*, const AudioBufferList* in, const AudioTimeStamp*, AudioBufferList*, const AudioTimeStamp*, void* ctx) {
+    InputStream* s = (InputStream*)ctx;
+    if (!in || !in->mNumberBuffers || !s->fn || s->channels <= 0) return noErr;
+    const UInt32 cap = (UInt32)(s->scratch.size() / (size_t)s->channels);
+    UInt32 frames = 0;
+    { const AudioBuffer& b0 = in->mBuffers[0]; UInt32 n0 = b0.mNumberChannels ? b0.mNumberChannels : 1; frames = b0.mDataByteSize / (UInt32)(sizeof(Float32) * n0); }
+    if (frames > cap) frames = cap;
+    int c = 0;
+    for (UInt32 b = 0; b < in->mNumberBuffers && c < s->channels; b++) {   // each stream's channels, interleaved within the stream
+        const AudioBuffer& bb = in->mBuffers[b]; const Float32* d = (const Float32*)bb.mData; UInt32 nch = bb.mNumberChannels ? bb.mNumberChannels : 1;
+        for (UInt32 k = 0; k < nch && c < s->channels; k++, c++) {
+            float* o = s->scratch.data() + (size_t)c * cap;
+            if (d && bb.mDataByteSize >= frames * nch * sizeof(Float32)) for (UInt32 i = 0; i < frames; i++) o[i] = d[i * nch + k];
+            else memset(o, 0, sizeof(float) * frames);
+        }
+    }
+    for (; c < s->channels; c++) memset(s->scratch.data() + (size_t)c * cap, 0, sizeof(float) * frames);
+    s->fn(s->user, s->ptrs.data(), s->channels, (int)frames);
+    s->callbacks++; s->framesTotal += frames;
+    return noErr;
+}
+bool InputStream::start(uint32_t device, InputFn f, void* u, std::string& err) {
+    stop();
+    const AudioObjectPropertyScope I = kAudioObjectPropertyScopeInput;
+    int nch = ::al::channels(device, I);   // the file's helper, not the member
+    if (nch <= 0) { err = "this device has no inputs"; return false; }
+    if (nch > 64) nch = 64;
+    Float64 r = 0; get(device, addr(kAudioDevicePropertyNominalSampleRate), r);
+    if (r <= 0) { err = "the input reports no sample rate"; return false; }
+    UInt32 u32 = 0, lat = 0, buf = 512;
+    if (get(device, addr(kAudioDevicePropertyLatency, I), u32)) lat += u32;
+    if (get(device, addr(kAudioDevicePropertySafetyOffset, I), u32)) lat += u32;
+    if (get(device, addr(kAudioDevicePropertyBufferFrameSize), u32)) buf = u32;
+    { auto sb = getBytes(device, addr(kAudioDevicePropertyStreams, I));
+      if (sb.size() >= sizeof(AudioObjectID)) { AudioObjectID st = *(const AudioObjectID*)sb.data(); UInt32 sl = 0; if (get(st, addr(kAudioStreamPropertyLatency), sl)) lat += sl;
+        AudioStreamBasicDescription vf{}; if (get(st, addr(kAudioStreamPropertyVirtualFormat), vf) && !(vf.mFormatID == kAudioFormatLinearPCM && (vf.mFormatFlags & kAudioFormatFlagIsFloat) && vf.mBitsPerChannel == 32)) { err = "the input does not hand over 32-bit float (it may be in exclusive integer mode)"; return false; } } }
+    dev = device; fn = f; user = u; channels = nch; rate = r; latencyFrames = lat + buf;
+    const size_t cap = 16384;   // frames per callback at most (far above any buffer size the HAL allows)
+    scratch.assign(cap * (size_t)nch, 0.f); ptrs.resize((size_t)nch);
+    for (int c = 0; c < nch; c++) ptrs[(size_t)c] = scratch.data() + (size_t)c * cap;
+    AudioDeviceIOProcID pid = nullptr;
+    OSStatus e = AudioDeviceCreateIOProcID(device, inProc, this, &pid);
+    if (e != noErr || !pid) { err = "AudioDeviceCreateIOProcID (input): error " + osErr(e); return false; }
+    procId = (void*)pid;
+    e = AudioDeviceStart(device, pid);
+    if (e != noErr) { err = "AudioDeviceStart (input): error " + osErr(e); AudioDeviceDestroyIOProcID(device, pid); procId = nullptr; return false; }
+    running = true;
+    return true;
+}
+void InputStream::stop() {
+    if (!procId) { running = false; return; }
+    AudioDeviceIOProcID pid = (AudioDeviceIOProcID)procId;
+    AudioDeviceStop(dev, pid);
+    AudioDeviceDestroyIOProcID(dev, pid);
+    procId = nullptr; running = false;
+}
+
 }  // namespace al
 #endif

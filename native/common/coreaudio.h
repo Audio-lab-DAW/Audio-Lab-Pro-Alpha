@@ -90,4 +90,23 @@ struct OutputStream {
     void stop();
 };
 
+// task NB, recording (alengine 0.12): the input side. The callback gets every input channel of the device as planar
+// 32-bit float on the device's input thread. latencyFrames: the input's own delay (device latency + safety offset +
+// stream latency + the buffer), so the engine can place what it records under the beat that was heard. On the null
+// device (Linux, tests) the input is a loop-back cable from that device's output with a round trip of exactly the
+// output's latencyFrames plus this latencyFrames (see nulldevice.cpp).
+typedef void (*InputFn)(void* user, const float* const* in, int channels, int frames);
+struct InputStream {
+    uint32_t dev = 0;
+    void* procId = nullptr;
+    InputFn fn = nullptr; void* user = nullptr;
+    int channels = 0; double rate = 0; uint32_t latencyFrames = 0;
+    std::atomic<uint64_t> callbacks{0}, framesTotal{0};
+    std::vector<float> scratch; std::vector<const float*> ptrs;   // planar copies (sized at start; never grown on the device's thread)
+    bool running = false;
+    bool start(uint32_t device, InputFn f, void* u, std::string& err);
+    void stop();
+};
+uint32_t defaultInputDevice();
+
 }  // namespace al
