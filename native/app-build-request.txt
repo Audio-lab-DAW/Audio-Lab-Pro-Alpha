@@ -1,1 +1,1 @@
-alengine 0.15: takes wait for the play's seek (build #21's record check); request after the fix; task NB 30 Nov run 13
+v0.413: VST3 in the browsers and the VST3 device panel, plus alengine 0.15's record fix; task NB 30 Nov run 13
