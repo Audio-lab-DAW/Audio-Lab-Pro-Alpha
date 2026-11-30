@@ -20,6 +20,7 @@
 #include "../core/graph.h"
 #include "../../instruments/instrument.h"   // task NB2's instruments, linked as the object library al_instruments
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <functional>
 #include <map>
@@ -62,6 +63,8 @@ struct BusNode {
     int userDelay = -1;                      // the delay the scene asked for; prepare() adds the instruments' alignment
     // this quantum's output (after the pan): always stereo
     std::vector<float> oL, oR;
+    // task NB, meters: sums since the meter thread last asked (device's thread only; engine_main.cpp publishes them)
+    float mtPkL = 0, mtPkR = 0; double mtSsL = 0, mtSsR = 0, mtSlr = 0; uint32_t mtN = 0;
 };
 
 struct BusGraph {
@@ -230,6 +233,11 @@ struct BusGraph {
                 for (int i = 0; i < Q; i++) { const float k = (float)(i + 1) / Q; nd.oL[i] = tL[i] + (nd.oL[i] - tL[i]) * k; nd.oR[i] = tR[i] + (nd.oR[i] - tR[i]) * k; }
             }
             nd.panNow = nd.pan;
+            {   // task NB, meters: after the fader and the pan, where the page's track meters listen
+                const float* a = nd.oL.data(); const float* b = nd.oR.data(); float pl = nd.mtPkL, pr = nd.mtPkR; double sl = 0, sr2 = 0, slr = 0;
+                for (int i = 0; i < Q; i++) { const float x = a[i], y = b[i]; pl = std::max(pl, std::fabs(x)); pr = std::max(pr, std::fabs(y)); sl += (double)x * x; sr2 += (double)y * y; slr += (double)x * y; }
+                nd.mtPkL = pl; nd.mtPkR = pr; nd.mtSsL += sl; nd.mtSsR += sr2; nd.mtSlr += slr; nd.mtN += (uint32_t)Q;
+            }
         }
         bool none; sumInputs(masterIn, L, R, sL, sR, Q, none);
         if (masterNow == master || first) { gainFixed(master, L, L, Q); gainFixed(master, R, R, Q); }

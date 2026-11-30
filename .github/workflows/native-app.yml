@@ -61,6 +61,8 @@ jobs:
           chk nb_record_check tools/native-lab/nb_record_check.py build/alengine build/albus "$PWD/out-record"
           # live notes (alengine 0.13): keys sound with the transport standing and while playing, no reload, no answer flood
           chk nb_live_check tools/native-lab/nb_live_check.py build/alengine build/albus "$PWD/out-live"
+          # meters from the engine (alengine 0.14): ~60 lines a second, post-fader track meters, the master's samples as played
+          chk nb_meters_check tools/native-lab/nb_meters_check.py build/alengine build/albus "$PWD/out-meters"
           exit $bad
       - run: npm ci
         working-directory: desktop

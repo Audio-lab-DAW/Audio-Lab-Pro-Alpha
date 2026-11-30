@@ -67,6 +67,18 @@ const res = []; const check = (ok, what, x) => { res.push(!!ok); console.log((ok
     const st = await page.evaluate(() => window.audiolabDesktop.nativeEngine.cmd('status'));
     check(st && st.playing && st.peak > 0.02 && st.beat > 16, 'Play: the engine plays the song from the playhead', st && { playing: st.playing, beat: st.beat, peak: st.peak, source: st.source });
     check(await R('MON.out.gain.value<0.01?1:0'), 'the web output is muted while the engine plays');
+    // task NB, meters from the engine (alengine 0.14): while it plays, the track and master analysers answer with the engine's data
+    {
+      await sleep(500);
+      const mj = await R("(()=>{const r={lines:NBM.lines,live:nbMLive()};let best=null,bp=0;for(const[id,v]of NBM.t){const p=Math.max(v[0],v[1]);if(p>bp&&NODES.get(id)){bp=p;best=id}}r.track=best;r.enginePk=bp;" +
+        "if(best){const N=NODES.get(best),a=new Float32Array(N.aL.fftSize),b=new Float32Array(N.aR.fftSize);N.aL.getFloatTimeDomainData(a);N.aR.getFloatTimeDomainData(b);const v=NBM.t.get(best);let pa=0,pb=0;for(const x of a)pa=Math.max(pa,Math.abs(x));for(const x of b)pb=Math.max(pb,Math.abs(x));r.readL=pa;r.readR=pb;r.wantL=v[0];r.wantR=v[1]}" +
+        "const m=new Float32Array(anL.fftSize);anL.getFloatTimeDomainData(m);let pm=0;for(const x of m)pm=Math.max(pm,Math.abs(x));r.masterRead=pm;" +
+        "const z=ctx.createAnalyser();z.fftSize=4096;z.smoothingTimeConstant=0;outBus.connect(z);const f=new Float32Array(2048);z.getFloatFrequencyData(f);let fm=-1e9;for(const x of f)if(x>fm)fm=x;r.specMaxDb=Math.round(fm);try{outBus.disconnect(z)}catch(e){}" +
+        "r.hook=NB_HOOKS.meters&&NB_HOOKS.meters();if(r.hook){r.lufsM=r.hook.lufsM;r.tp=r.hook.truePeakDb;delete r.hook.tracks}return JSON.stringify(r)})()");
+      const m = mj ? JSON.parse(mj) : {};
+      check(m.lines > 10 && m.live && m.track && Math.abs(m.readL - m.wantL) < 1e-6 && Math.abs(m.readR - m.wantR) < 1e-6 && m.masterRead > 0.01 && m.specMaxDb > -60 && m.lufsM > -60,
+        'meters from the engine: a track\'s analysers read its engine peak, the master\'s read the engine\'s samples and spectrum, LUFS comes through', m);
+    }
     console.log('     the knob check costs ' + await R("(()=>{const t=performance.now();for(let i=0;i<20;i++){const sc=nbScene(true).scene;nbSkel(sc);nbVals(sc)}return ((performance.now()-t)/20).toFixed(2)})()") + ' ms on the page per run (Fractals)');
     // task NB, live knobs: a volume, an effect's knob and an instrument's knob from the page to the engine's sound
     // (status paramsDone: applied by the device's thread), without a reload (projectLoads stays)

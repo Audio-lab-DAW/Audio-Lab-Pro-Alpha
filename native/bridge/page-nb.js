@@ -289,4 +289,63 @@ function nbZSync(){const m=nbSheetOpen(),on=!!m;if(on===NBZ.on)return;NBZ.on=on;
   else{for(const[el,v,pr]of NBZ.low){if(v)el.style.setProperty('z-index',v,pr);else el.style.removeProperty('z-index')}NBZ.low=[]}
   const A=nbApi();if(NBE.on&&A)A.cmd('editor',{action:on?'behind':'front'}).catch(()=>{})}
 try{new MutationObserver(ms=>{for(const r of ms)if(r.target.classList&&r.target.classList.contains('modal')){clearTimeout(NBZ.t);NBZ.t=setTimeout(nbZSync,0);return}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden','class']})}catch(e){}
+/* task NB, meters from the native engine (alengine 0.14; the user, 30 Nov 17:51: with the native engine on every meter and
+   analysis view was empty, they listen to the web engine). The engine measures and sends one line about 60 times a second:
+   per track (after its fader and pan) peak and RMS per channel and correlation; on the master the same plus true peak and
+   LUFS, and the samples it played. The source switch is the analyser itself: while the engine sounds, an analyser that
+   listens to a track or to the master (found by what it is connected to) answers with the engine's data: the master's
+   real samples (and their spectrum: Blackman window, the analyser's own smoothing and dB range, as the browser does), a
+   track's buffer rebuilt to have exactly its peak, RMS and correlation. So every meter, the mixer's stereo fields, the
+   Spectrum and Stereo field views, LUFS and true peak draw with their own code, unchanged. Not yet: displays inside
+   devices and a single track's spectrum (they keep the web engine's data). Engine off: nothing changes. */
+const NBM={at:0,ids:[],t:new Map(),m:null,sr:48000,playing:false,L:new Float32Array(32768),R:new Float32Array(32768),w:0,tick:0,map:null,mapAt:0,lines:0,ms:0,t0:0};
+function nbMIn(e){const t0=performance.now();if(e.ids)NBM.ids=e.ids;const ids=NBM.ids,n=ids.length;
+  if(e.t&&e.t.length===5*n)for(let i=0;i<n;i++)NBM.t.set(ids[i],e.t.slice(5*i,5*i+5));
+  NBM.m=e.m||null;NBM.sr=+e.sr||48000;NBM.playing=!!e.playing;
+  if(e.s){const b=atob(e.s),f=b.length>>2,L=NBM.L,R=NBM.R;let w=NBM.w;
+    for(let i=0,o=0;i<f;i++,o+=4){let l=b.charCodeAt(o)|b.charCodeAt(o+1)<<8,r=b.charCodeAt(o+2)|b.charCodeAt(o+3)<<8;if(l&32768)l-=65536;if(r&32768)r-=65536;L[w&32767]=l/32767;R[w&32767]=r/32767;w++}NBM.w=w}
+  NBM.at=performance.now();NBM.tick++;NBM.lines++;if(!NBM.t0)NBM.t0=NBM.at;NBM.ms+=performance.now()-t0}
+function nbMLive(){return NBE.on&&performance.now()-NBM.at<600}
+/* what an analyser listens to: {id:'@m'|<track id>, c:-1 (both, as the analyser mixes them), 0 left, 1 right} */
+const NBMC=new WeakMap();
+try{const P=AudioNode.prototype,_cn=P.connect;P.connect=function(d,o){try{if(d&&(d instanceof AnalyserNode||d instanceof ChannelSplitterNode)&&!NBMC.has(d))NBMC.set(d,[this,o|0])}catch(e){}return _cn.apply(this,arguments)}}catch(e){}
+function nbMMap(){const now=performance.now();if(NBM.map&&now-NBM.mapAt<500)return NBM.map;const M=new Map();NBM.mapAt=now;NBM.map=M;
+  try{for(const[id,N]of NODES){const k=String(id);for(const x of[N.pan,N.vol])if(x)M.set(x,{id:k,c:-1});if(N.an)M.set(N.an,{id:k,c:-1});if(N.aL)M.set(N.aL,{id:k,c:0});if(N.aR)M.set(N.aR,{id:k,c:1});if(N.sp)M.set(N.sp,{id:k,c:-2})}}catch(e){}
+  try{for(const x of[outBus,master,limiter])if(x)M.set(x,{id:'@m',c:-1});if(anL)M.set(anL,{id:'@m',c:0});if(anR)M.set(anR,{id:'@m',c:1})}catch(e){}
+  return M}
+function nbMSrc(an){const M=nbMMap();let s=M.get(an);if(s)return s.c===-2?null:s;let x=an,ch=-1;
+  for(let d=0;d<4;d++){const f=NBMC.get(x);if(!f)return null;const[src,o]=f;const h=M.get(src);
+    if(src instanceof ChannelSplitterNode&&!h){ch=o;x=src;continue}
+    if(h){if(h.c===-2)return{id:h.id,c:o};return{id:h.id,c:ch>=0?ch:h.c}}
+    if(src instanceof ChannelSplitterNode){ch=o}x=src}
+  return null}
+function nbMVal(s){return s.id==='@m'?NBM.m:NBM.t.get(s.id)}
+/* the engine answers while it plays, and while it is stopped only when it sounds (a live key); else the web engine's data */
+function nbMUse(an){if(!nbMLive())return null;const s=nbMSrc(an);if(!s)return null;const v=nbMVal(s);if(!v)return null;if(!NBM.playing&&!(v[0]>1e-6||v[1]>1e-6))return null;return s}
+function nbMTD(an,s,a){const n=Math.min(a.length,an.fftSize);if(s.id==='@m'){const L=NBM.L,R=NBM.R,w=NBM.w;
+    for(let i=0;i<n;i++){const k=(w-n+i)&32767;a[i]=s.c===0?L[k]:s.c===1?R[k]:(L[k]+R[k])/2}return n}
+  const v=NBM.t.get(s.id),mk=(pk,rms)=>Math.min(pk,n>1?Math.sqrt(Math.max(0,(n*rms*rms-pk*pk)/(n-1))):pk);
+  const aL=mk(v[0],v[2]),aR=mk(v[1],v[3]),rho=Math.max(-1,Math.min(1,v[4]||0)),q=Math.sqrt(1-rho*rho);
+  for(let i=0;i<n;i++){const u=i&1?-1:1,w=i&2?-1:1;let l=aL*u,r=Math.max(-v[1],Math.min(v[1],aR*(rho*u+q*w)));if(i===0){l=v[0];r=rho<0?-v[1]:v[1]}
+    a[i]=s.c===0?l:s.c===1?r:(l+r)/2}
+  return n}
+/* the spectrum of the master's samples as an AnalyserNode computes it (Blackman window, |X|/N, smoothing, dB) */
+function nbMFFT(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j|=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+  for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a),h=len>>1;for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<h;k++){const p=i+k,q=p+h,xr=re[q]*cr-im[q]*ci,xi=re[q]*ci+im[q]*cr;re[q]=re[p]-xr;im[q]=im[p]-xi;re[p]+=xr;im[p]+=xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
+function nbMSpec(an,s){const n=an.fftSize;if(an._nbFt===NBM.tick&&an._nbFd&&an._nbFd.length===n/2)return an._nbFd;
+  const re=new Float64Array(n),im=new Float64Array(n),L=NBM.L,R=NBM.R,w=NBM.w;
+  for(let i=0;i<n;i++){const k=(w-n+i)&32767,x=s.c===0?L[k]:s.c===1?R[k]:(L[k]+R[k])/2,t=i/n;re[i]=x*(.42-.5*Math.cos(2*Math.PI*t)+.08*Math.cos(4*Math.PI*t))}
+  nbMFFT(re,im);const h=n/2,tau=an.smoothingTimeConstant;let sm=an._nbSm;if(!sm||sm.length!==h)sm=an._nbSm=new Float32Array(h);const d=an._nbFd&&an._nbFd.length===h?an._nbFd:(an._nbFd=new Float32Array(h));
+  for(let k=0;k<h;k++){const m=Math.hypot(re[k],im[k])/n;sm[k]=tau*sm[k]+(1-tau)*m;d[k]=sm[k]>0?20*Math.log10(sm[k]):-Infinity}an._nbFt=NBM.tick;return d}
+try{const P=AnalyserNode.prototype,oF=P.getFloatTimeDomainData,oB=P.getByteTimeDomainData,oFF=P.getFloatFrequencyData,oBF=P.getByteFrequencyData;
+  P.getFloatTimeDomainData=function(a){const s=nbMUse(this);if(!s)return oF.call(this,a);nbMTD(this,s,a)};
+  P.getByteTimeDomainData=function(a){const s=nbMUse(this);if(!s)return oB.call(this,a);const t=new Float32Array(Math.min(a.length,this.fftSize));nbMTD(this,s,t);for(let i=0;i<t.length;i++)a[i]=Math.max(0,Math.min(255,Math.floor(128*(1+t[i]))))};
+  P.getFloatFrequencyData=function(a){const s=nbMUse(this);if(!s||s.id!=='@m')return oFF.call(this,a);const d=nbMSpec(this,s),n=Math.min(a.length,d.length);for(let i=0;i<n;i++)a[i]=d[i]};
+  P.getByteFrequencyData=function(a){const s=nbMUse(this);if(!s||s.id!=='@m')return oBF.call(this,a);const d=nbMSpec(this,s),n=Math.min(a.length,d.length),lo=this.minDecibels,k=255/(this.maxDecibels-lo);for(let i=0;i<n;i++)a[i]=Math.max(0,Math.min(255,Math.floor((d[i]-lo)*k)))}}catch(e){console.warn('AudioLab native meters',e)}
+try{const A=nbApi();if(A&&A.on)A.on(e=>{if(e&&e.ev==='meters')nbMIn(e)})}catch(e){}
+/* the engine's own master figures (true peak, LUFS M and S) and the cost, for other lanes and the performance report */
+try{window.NB_HOOKS=window.NB_HOOKS||{};window.NB_HOOKS.meters=()=>{if(!nbMLive()||!NBM.m)return null;const m=NBM.m,db=x=>x>0?20*Math.log10(x):-Infinity;
+  return{peakL:m[0],peakR:m[1],rmsL:m[2],rmsR:m[3],corr:m[4],truePeakDb:Math.max(db(m[5]),db(m[6])),lufsM:m[7],lufsS:m[8],tracks:NBM.t,playing:NBM.playing}};
+  const _nbRep=window.NB_HOOKS.report;window.NB_HOOKS.report=function(){let r=_nbRep?_nbRep.apply(this,arguments):'';try{if(NBE.on&&NBM.lines){const sec=(performance.now()-NBM.t0)/1000,mt=NBE.st&&NBE.st.meters||{};
+    r+=(r?'; ':'')+'meters from the engine: '+Math.round(NBM.lines/Math.max(1,sec))+' lines/s, page '+Math.round(NBM.ms/NBM.lines*1000)+' µs a line, engine '+(mt.usAvg||0)+' µs a line (hand-over '+(mt.handOverNsAvg||0)+' ns a block)'}}catch(e){}return r}}catch(e){}
 /* ===== end of task NB's block ===== */

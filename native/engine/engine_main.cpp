@@ -47,6 +47,8 @@
 // alengine 0.13 (task NB, live notes): {"cmd":"live","n":"<track id>","t":"on"|"off"|"cc"|"bend"|"press"|"panic","p":60,"v":0.8}
 //   a key or controller played live, applied at the device's next callback (no reload); while stopped the engine renders
 //   for live keys only. No answer unless the command carries "req". status: "live":{in,applied,waitMaxUs,...}.
+// alengine 0.14 (task NB, meters): {"ev":"meters",...} about 60 times a second while the project plays (see meterLoop);
+//   {"cmd":"meters","on":false} stops them. status: "meters":{lines,usAvg,usMax,handOverNsAvg}.
 // The source is then "project" (4); "source" with another type leaves it. status says "playing" and "beat".
 // Sound reaches it through a local socket as plain 32-bit float stereo at the device's rate and is handed to
 // the device untouched (see ring.h).
@@ -68,6 +70,7 @@
 #include <string>
 #include <thread>
 #include "mix/scene_load.h"   // task NB: the engine plays the project (the bridge)
+#include "mix/meters.h"       // task NB, meters from the engine
 #ifdef AL_WITH_VST3
 #include "plug/vst3_nodes.h"   // task NB, N4
 #include "plug/plug_ui.h"      // task NB, VST3 part 3: the plug-ins' windows
@@ -283,6 +286,17 @@ struct Eng {
     LiveEv liveQ[LIVEN]; std::atomic<uint64_t> lvW{0}, lvR{0};
     std::atomic<uint64_t> liveIn{0}, liveApplied{0}, liveDropped{0}, liveUnknown{0}, liveWaitMaxUs{0}, liveWaitSumUs{0};
     long long liveIdle = 0; int liveHeldN = 0; bool wasLiveOnly = false, liveStopped = true;
+    // task NB, meters (alengine 0.14): the meter thread raises mtTick about 60 times a second; at its next callback the
+    // device's thread copies every node's sums into mt[] (one writer) and starts new sums, so the meter thread reads a
+    // whole period without a lock. The master's samples go into mrL/mrR (single producer, mrW counts frames).
+    struct MtSlot { std::atomic<float> pkL{0}, pkR{0}, rmsL{0}, rmsR{0}, corr{0}; };
+    static constexpr int MTN = 512;
+    MtSlot mt[MTN]; std::atomic<uint32_t> mtTick{0}, mtNodes{0}; uint32_t mtSeen = 0; std::atomic<uint64_t> mtPubGen{0};
+    static constexpr size_t MRN = 1u << 15;
+    float mrL[MRN] = {}, mrR[MRN] = {}; std::atomic<uint64_t> mrW{0};
+    std::mutex mtIdM; std::string mtIds = "[]"; uint64_t mtGen = 0;
+    std::atomic<bool> mtRun{false}, mtWanted{true}; std::thread mtThread;
+    std::atomic<uint64_t> mtMsgs{0}, mtUsSum{0}, mtUsMax{0}, mtPubNs{0}, mtPubs{0};
 };
 static Eng E;
 
@@ -365,6 +379,24 @@ static void renderProject(float* L, float* R, int frames) {
     BusGraph* g = E.graph;
     applyParams(g);
     applyLive(g);   // task NB, live notes
+    if (g) {   // task NB, meters: a new period asked for: hand over the sums (no lock, no allocation)
+        const uint32_t tk = E.mtTick.load(std::memory_order_acquire);
+        if (tk != E.mtSeen) {
+            const auto t0 = std::chrono::steady_clock::now();
+            E.mtSeen = tk; const int n = (int)std::min<size_t>(g->nodes.size(), Eng::MTN);
+            for (int i = 0; i < n; i++) {
+                BusNode& nd = g->nodes[i]; Eng::MtSlot& m = E.mt[i];
+                const double k = nd.mtN ? 1.0 / nd.mtN : 0, el = nd.mtSsL * k, er = nd.mtSsR * k;
+                m.pkL.store(nd.mtPkL, std::memory_order_relaxed); m.pkR.store(nd.mtPkR, std::memory_order_relaxed);
+                m.rmsL.store((float)std::sqrt(el), std::memory_order_relaxed); m.rmsR.store((float)std::sqrt(er), std::memory_order_relaxed);
+                m.corr.store(el * er > 1e-14 ? (float)(nd.mtSlr * k / std::sqrt(el * er)) : 0.f, std::memory_order_relaxed);
+                nd.mtPkL = nd.mtPkR = 0; nd.mtSsL = nd.mtSsR = nd.mtSlr = 0; nd.mtN = 0;
+            }
+            E.mtNodes.store((uint32_t)n, std::memory_order_relaxed);
+            E.mtPubGen.store(E.gen, std::memory_order_release);
+            E.mtPubNs += (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count(); E.mtPubs++;
+        }
+    }
     const bool on = E.playing.load();
     if (g && !on && E.fade == 0) {   // task NB, live notes: the transport stands; render for live keys only
         if (!E.liveStopped) {        // just stopped: the clips' notes end; keys still held sound on
@@ -442,7 +474,75 @@ static void render(void*, float** out, int, int frames) {
     float pk = E.peak.load();
     for (int i = 0; i < frames; i++) { float a = std::fabs(out[0][i]), b = std::fabs(out[1][i]); if (a > pk) pk = a; if (b > pk) pk = b; }
     E.peak.store(pk);
+    if (src == 4) {   // task NB, meters: what the device plays, for the master's meters and views
+        uint64_t w = E.mrW.load(std::memory_order_relaxed);
+        for (int i = 0; i < frames; i++) { const size_t k = (size_t)(w + i) & (Eng::MRN - 1); E.mrL[k] = out[0][i]; E.mrR[k] = out[1][i]; }
+        E.mrW.store(w + (uint64_t)frames, std::memory_order_release);
+    }
     E.inRender.store(0);
+}
+
+// task NB, meters (alengine 0.14): about 60 times a second one {"ev":"meters"} line: per node (the scene's order, ids sent
+// with each new project and every 2 s) peak and RMS per channel and correlation, after the fader and pan; on the master
+// the same plus the true peak (4x), momentary and short-term LUFS, and the samples played since the last line (16-bit,
+// base64, at most 4096 frames) for the page's spectrum, stereo field and scopes. Off the device's thread: it only hands
+// over sums. While nothing sounds, one line every 250 ms.
+static void meterLoop() {
+    Loudness lu; TruePeak tp; double luRate = 0; uint64_t rd = 0, sentGen = UINT64_MAX; int quietN = 0;
+    auto idT = std::chrono::steady_clock::now(); auto next = std::chrono::steady_clock::now();
+    std::vector<int16_t> pcm; std::string line; line.reserve(16384);
+    auto f4 = [](double v) { char b[24]; if (!(v > 1e-7)) return std::string("0"); snprintf(b, sizeof b, "%.4g", v); return std::string(b); };
+    while (E.mtRun.load()) {
+        next += std::chrono::microseconds(16667);
+        std::this_thread::sleep_until(next);
+        const auto now = std::chrono::steady_clock::now();
+        if (now - next > std::chrono::milliseconds(100)) next = now;
+        if (E.source.load() != 4 || !E.mtWanted.load()) { rd = E.mrW.load(std::memory_order_acquire); quietN = 0; continue; }
+        const auto t0 = std::chrono::steady_clock::now();
+        // the nodes' last period (handed over at the callback after the previous tick), then ask for the next one
+        const uint64_t pg = E.mtPubGen.load(std::memory_order_acquire); const uint32_t nn = E.mtNodes.load(std::memory_order_relaxed);
+        std::string ids; uint64_t gen;
+        { std::lock_guard<std::mutex> l(E.mtIdM); gen = E.mtGen; if (gen != sentGen || now - idT > std::chrono::seconds(2)) ids = E.mtIds; }
+        bool any = false;
+        std::string t = "[";
+        if (pg == gen) for (uint32_t i = 0; i < nn; i++) {
+            Eng::MtSlot& m = E.mt[i];
+            const float a = m.pkL.load(std::memory_order_relaxed), b = m.pkR.load(std::memory_order_relaxed);
+            if (a > 1e-6f || b > 1e-6f) any = true;
+            t += (i ? "," : "") + f4(a) + "," + f4(b) + "," + f4(m.rmsL.load(std::memory_order_relaxed)) + "," + f4(m.rmsR.load(std::memory_order_relaxed)) + "," + jnum(std::round(m.corr.load(std::memory_order_relaxed) * 1000) / 1000);
+        }
+        t += "]";
+        E.mtTick.fetch_add(1, std::memory_order_release);
+        // the master's new samples
+        const double rate = E.rate.load() > 0 ? E.rate.load() : 48000;
+        if (rate != luRate) { lu.setRate(rate); tp.reset(); luRate = rate; }
+        const uint64_t w = E.mrW.load(std::memory_order_acquire);
+        if (w - rd > Eng::MRN / 2) rd = w - Eng::MRN / 2;   // behind (a line was late): keep up
+        const uint64_t n = w - rd;
+        float pkL = 0, pkR = 0, tpL = 0, tpR = 0; double sl = 0, sr2 = 0, slr = 0;
+        const uint64_t sendFrom = n > 4096 ? w - 4096 : rd;
+        pcm.clear(); pcm.reserve((size_t)(w - sendFrom) * 2);
+        for (uint64_t f = rd; f < w; f++) {
+            const size_t k = (size_t)f & (Eng::MRN - 1); const float l = E.mrL[k], r = E.mrR[k];
+            pkL = std::max(pkL, std::fabs(l)); pkR = std::max(pkR, std::fabs(r)); sl += (double)l * l; sr2 += (double)r * r; slr += (double)l * r;
+            tp.push(l, r, tpL, tpR); lu.push(l, r);
+            if (f >= sendFrom) { pcm.push_back((int16_t)std::lrint(std::max(-1.f, std::min(1.f, l)) * 32767.f)); pcm.push_back((int16_t)std::lrint(std::max(-1.f, std::min(1.f, r)) * 32767.f)); }
+        }
+        rd = w;
+        if (pkL > 1e-6f || pkR > 1e-6f) any = true;
+        quietN = any ? 0 : quietN + 1;
+        if (!any && quietN > 2 && quietN % 15) continue;   // silence: a line every 250 ms
+        tpL = std::max(tpL, pkL); tpR = std::max(tpR, pkR);
+        const double k = n ? 1.0 / (double)n : 0, el = sl * k, er = sr2 * k;
+        line = "{\"ev\":\"meters\",\"g\":" + std::to_string(gen) + ",\"sr\":" + jnum(rate) + ",\"n\":" + std::to_string(n) + ",\"playing\":" + tf(E.playing.load()) + ",\"t\":" + t +
+               ",\"m\":[" + f4(pkL) + "," + f4(pkR) + "," + f4(std::sqrt(el)) + "," + f4(std::sqrt(er)) + "," + jnum(el * er > 1e-14 ? std::round(slr * k / std::sqrt(el * er) * 1000) / 1000 : 0) + "," +
+               f4(tpL) + "," + f4(tpR) + "," + jnum(std::round(lu.over(4) * 10) / 10) + "," + jnum(std::round(lu.over(30) * 10) / 10) + "]";
+        if (!ids.empty()) { line += ",\"ids\":" + ids; sentGen = gen; idT = now; }
+        line += ",\"s\":\"" + base64((const uint8_t*)pcm.data(), pcm.size() * sizeof(int16_t)) + "\"}";
+        say(line);
+        const uint64_t us = (uint64_t)std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - t0).count();
+        E.mtMsgs++; E.mtUsSum += us; if (us > E.mtUsMax.load()) E.mtUsMax = us;
+    }
 }
 
 // Takes the device's thread off every source and waits until it has left render (review C1). Sequentially
@@ -619,6 +719,10 @@ static std::string loadProject(const std::string& path) {
     E.qL.assign(g->quantum, 0.f); E.qR.assign(g->quantum, 0.f); E.qRead = E.qFill = 0;
     E.graph = g.release(); E.projPath = path; E.loads++; E.graphLead = (double)lat;   // task NB, recording: takes are placed without the lead
     { std::lock_guard<std::mutex> pl(E.parM); E.gen++; for (auto& m : E.parQ) if (m.seq > E.parDone) E.parDone = m.seq; E.parQ.clear(); }   // the new project has every value already
+    {   // task NB, meters: which node is which slot in this project
+        std::string ids = "["; for (size_t i = 0; i < E.graph->nodes.size() && i < (size_t)Eng::MTN; i++) ids += (i ? "," : "") + jstr(E.graph->nodes[i].id);
+        std::lock_guard<std::mutex> l(E.mtIdM); E.mtIds = ids + "]"; E.mtGen = E.gen;
+    }
     delete E.autoNext.exchange(nullptr); delete E.autoOld.exchange(nullptr); delete E.autoCur; E.autoCur = AS; E.autoLanes = AS ? (int)AS->lanes.size() : 0;   // the device's thread is off (quiesce)
     E.source = 4;
     (void)was;
@@ -948,7 +1052,7 @@ static std::string statusJson() {
         ",\"output\":{\"waiting\":" + std::to_string(out::waiting.load()) + ",\"waitingMax\":" + std::to_string(out::waitingMax.load()) + ",\"eventsDropped\":" + std::to_string(out::dropped.load()) + "}" + ",\"volumeCeiling\":" + jnum(ceilingOf(E.dev)) + ",\"ramping\":" + tf(E.ramping.load()) +
         ",\"callbacks\":" + std::to_string(cb) + ",\"framesPerCallbackMin\":" + std::to_string(cb ? E.stream.minFrames.load() : 0) + ",\"framesPerCallbackMax\":" + std::to_string(E.stream.maxFrames.load()) +
         ",\"overloads\":" + std::to_string(E.stream.overloads.load()) + ",\"renderAvgMicroseconds\":" + jnum(cb ? E.stream.sumNs.load() / 1000.0 / cb : 0) + ",\"renderWorstMicroseconds\":" + jnum(E.stream.worstNs.load() / 1000.0) +
-        ",\"source\":" + std::to_string(E.source.load()) + ",\"playing\":" + tf(E.playing.load()) + ",\"beat\":" + jnum((double)E.playFrame.load() / framesPerBeat()) + ",\"projectQuanta\":" + std::to_string(E.projQuanta.load()) + ",\"paramsDone\":" + std::to_string(E.parDone.load()) + ",\"paramsApplied\":" + std::to_string(E.parApplied.load()) + ",\"autoLanes\":" + std::to_string(E.autoLanes.load()) + ",\"autoQuanta\":" + std::to_string(E.autoQuanta.load()) + ",\"autoSets\":" + std::to_string(E.autoSets.load()) + ",\"projectLoads\":" + std::to_string(E.loads.load()) + ",\"inputOn\":" + tf(E.inOn.load()) + ",\"recording\":" + tf(E.recOn.load()) + ",\"recArmed\":" + tf(E.recArmed.load()) + ",\"recFrames\":" + std::to_string(E.recFrames.load()) + ",\"inPeak\":" + jnum(E.inPeak.exchange(0)) + ",\"takes\":" + std::to_string(E.takesDone.load()) + ",\"live\":{\"in\":" + std::to_string(E.liveIn.load()) + ",\"applied\":" + std::to_string(E.liveApplied.load()) + ",\"unknown\":" + std::to_string(E.liveUnknown.load()) + ",\"dropped\":" + std::to_string(E.liveDropped.load()) + ",\"waitMaxUs\":" + std::to_string(E.liveWaitMaxUs.load()) + ",\"waitAvgUs\":" + std::to_string(E.liveApplied.load() ? E.liveWaitSumUs.load() / E.liveApplied.load() : 0) + "}" + ",\"exporting\":" + tf(E.bouncing.load()) + ",\"exports\":" + std::to_string(E.bounces.load()) + ",\"peak\":" + jnum(E.peak.load()) +
+        ",\"source\":" + std::to_string(E.source.load()) + ",\"playing\":" + tf(E.playing.load()) + ",\"beat\":" + jnum((double)E.playFrame.load() / framesPerBeat()) + ",\"projectQuanta\":" + std::to_string(E.projQuanta.load()) + ",\"paramsDone\":" + std::to_string(E.parDone.load()) + ",\"paramsApplied\":" + std::to_string(E.parApplied.load()) + ",\"autoLanes\":" + std::to_string(E.autoLanes.load()) + ",\"autoQuanta\":" + std::to_string(E.autoQuanta.load()) + ",\"autoSets\":" + std::to_string(E.autoSets.load()) + ",\"projectLoads\":" + std::to_string(E.loads.load()) + ",\"inputOn\":" + tf(E.inOn.load()) + ",\"recording\":" + tf(E.recOn.load()) + ",\"recArmed\":" + tf(E.recArmed.load()) + ",\"recFrames\":" + std::to_string(E.recFrames.load()) + ",\"inPeak\":" + jnum(E.inPeak.exchange(0)) + ",\"takes\":" + std::to_string(E.takesDone.load()) + ",\"live\":{\"in\":" + std::to_string(E.liveIn.load()) + ",\"applied\":" + std::to_string(E.liveApplied.load()) + ",\"unknown\":" + std::to_string(E.liveUnknown.load()) + ",\"dropped\":" + std::to_string(E.liveDropped.load()) + ",\"waitMaxUs\":" + std::to_string(E.liveWaitMaxUs.load()) + ",\"waitAvgUs\":" + std::to_string(E.liveApplied.load() ? E.liveWaitSumUs.load() / E.liveApplied.load() : 0) + "}" + ",\"meters\":{\"on\":" + tf(E.mtWanted.load()) + ",\"lines\":" + std::to_string(E.mtMsgs.load()) + ",\"usAvg\":" + jnum(E.mtMsgs.load() ? std::round(E.mtUsSum.load() * 10.0 / E.mtMsgs.load()) / 10 : 0) + ",\"usMax\":" + std::to_string(E.mtUsMax.load()) + ",\"handOverNsAvg\":" + std::to_string(E.mtPubs.load() ? E.mtPubNs.load() / E.mtPubs.load() : 0) + "}" + ",\"exporting\":" + tf(E.bouncing.load()) + ",\"exports\":" + std::to_string(E.bounces.load()) + ",\"peak\":" + jnum(E.peak.load()) +
         ",\"pageRate\":" + jnum(E.pageRate.load()) + ",\"rateOk\":" + tf(E.source.load() != 3 || E.rateOk.load()) + ",\"framesAtWrongRate\":" + std::to_string(E.mismatchFrames.load()) +
         ",\"ring\":{\"fill\":" + std::to_string(E.ring.frames ? E.ring.fill() : 0) + ",\"received\":" + std::to_string(E.sockFrames.load()) + ",\"ranEmpty\":" + std::to_string(E.ring.underruns.load()) +
         ",\"fillMinMs\":" + (E.ring.fillMin.load() == UINT64_MAX || E.ring.fillMinResetReq.load() ? std::string("null") : jnum(std::round(E.ring.fillMin.load() * 10000.0 / E.rate.load()) / 10)) +   // task NB-R5
@@ -1100,12 +1204,13 @@ static int run() {
     { std::lock_guard<std::mutex> g(E.fmtM); E.fmtRun = true; }
     E.fmtThread = std::thread(formatWorker);
     E.watcher.start(onWatch, nullptr);
+    E.mtRun = true; E.mtThread = std::thread(meterLoop);   // task NB, meters
 #ifdef __APPLE__
     const char* backend = "coreaudio";
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.13\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.14\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut
@@ -1262,6 +1367,7 @@ static int run() {
         else if (c == "null") { double x = 0; std::string e; if (m.has("id") && !numArg(m, "id", 1, 4294967295.0, true, x, e)) { say(re + "\"ok\":false,\"error\":" + jstr(e) + "}"); continue; }
             e = nullExternal(m.str("change"), m.num("value", 0), m.has("id") ? (uint32_t)x : E.dev.load()); say(re + "\"ok\":" + tf(e.empty()) + ",\"error\":" + jstr(e) + "}"); }
 #endif
+        else if (c == "meters") { if (m.has("on")) E.mtWanted = m.flag("on"); say(re + "\"ok\":true,\"on\":" + tf(E.mtWanted.load()) + "}"); }   // task NB, meters
         else if (c == "quit") { say(re + "\"ok\":true}"); break; }
         else say(re + "\"ok\":false,\"error\":\"unknown command\"}");
     }
@@ -1273,6 +1379,7 @@ static int run() {
     vst3CloseAllWindows();
 #endif
     E.bounceCancel = true; if (E.bounceThread.joinable()) E.bounceThread.join();   // task NB, export: a running export stops
+    E.mtRun = false; if (E.mtThread.joinable()) E.mtThread.join();   // task NB, meters
     if (E.recRun.load()) { Msg off; off.v["off"] = "true"; recordCmd(off); }   // task NB, recording: the takes are closed
     E.input.stop();
     E.source = 0;

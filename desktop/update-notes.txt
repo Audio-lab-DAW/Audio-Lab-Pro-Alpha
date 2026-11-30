@@ -18,3 +18,4 @@ v0.398: the selected mixer channel is a slightly raised card with a rim light an
 v0.402: the Sampler's grain mode follows its knobs while a note sounds or waits: Size, Density, Position, Spray, Cutoff, Tune, Level and more (task SND H21a)
 v0.403: the Kick designer, Drums, Percussion, Grid, SFX and Plant's per-note path follow their knobs while notes sound or wait (task SND H21b)
 v0.408: audio recording goes on until Stop (engine restarts no longer end the take), the take grows live with its waveform, placed where you heard it; loop passes kept in one take (task LT H22)
+v0.409: native engine (test): every meter, the mixer's stereo fields, Spectrum and LUFS show what the native engine plays (task NB)
