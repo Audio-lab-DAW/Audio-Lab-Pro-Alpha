@@ -5,6 +5,7 @@ Plan: docs/design-round-2.md section 6, picks at its end (`A5 P4 B3 T3 | AC3 AW3
 ## Done
 - DS-A3 v0.252 clips, DS-A4 v0.254 waveforms, DS-P1 v0.262, DS-P2 v0.272, DS-T2 v0.308, DS-B1a v0.335 (catalogue browser, B3 BR2 BP1).
 
+- Heavy list order: GV done (v0.374 to v0.377, landed 30 Nov; H2 H4 H7 done). Next run: H3, then H5, then H10, then H9; log 'design round 2 complete' after H9. Each gets a 'task DS H<n>' log entry with a 'Test:' list. GV tools: tools/design-lab/gv/ (gv_smoke.py = quick smoke in Chromium; gv_bench.py).
 - Heavy list (29 Nov, user): H1 channel window v0.362 done (`ds_h1.py`: `dsDevFit/Apply/Auto`, `UI.devFitAuto`; head tab above the window). Next: H3 device tabs placement, then H5 track headers zoomed out; log 'design round 2 complete' after H5 and the rest of Next.
 
 ## Next (one per daily run; two if both small)
