@@ -3833,7 +3833,7 @@ html body #mixWin svg.cabs .carr{display:none!important}html body #mixWin svg.ca
 html body #tr .lcd.mdtk::after{opacity:.63;background:linear-gradient(90deg,rgba(255,255,255,.34) 0 1px,transparent 1px) var(--lfx,0px) 0/40px 3px repeat-x,linear-gradient(90deg,rgba(255,255,255,.18) 0 1px,transparent 1px) var(--lfx,0px) 100%/10px 1.5px repeat-x!important}
 html body #ctxm.ovnLogM>button[data-i]{display:block;margin:3px 4px;padding:6px 8px!important;border-radius:6px;background:rgba(255,255,255,.045)!important;border:1px solid rgba(255,255,255,.07)!important;height:auto!important;min-height:0!important;white-space:normal}html body #ctxm.ovnLogM>button[data-i] .mlab{display:block;white-space:normal;line-height:1.35}html body #ctxm.ovnLogM>button[data-i] .msub{display:block!important;margin-top:2px;opacity:.6;font-size:var(--fs1)}html body #ctxm.ovnLogM>button[data-i]>i{display:none}#ctxm.ovnLogM{max-width:320px}
 html body #hdrin .hdr .autb .lnb{width:40px!important;min-width:40px!important;max-width:40px!important;justify-content:center!important;padding:0 2px!important}html body #hdrin .hdr .lnb b{display:inline!important}html body #hdrin .hdr .autb .aar{right:60px!important}
-html body #ctxm.ovnLogM{background:rgba(28,30,38,.62)!important;backdrop-filter:blur(18px) saturate(1.4)!important;-webkit-backdrop-filter:blur(18px) saturate(1.4)!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)!important}
+html body #ctxm.ovnLogM{background:rgba(var(--gtr),var(--ga))!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)!important}
 #hdrin .hdr .lnb .lfChev{display:block!important;width:8px!important;height:8px!important;flex:none;transition:transform .12s;transform:rotate(-90deg)}#hdrin .hdr .lnb.on .lfChev{transform:none}
 #hdrin .hdr .r3 .autb{display:flex;gap:2px;flex:0 0 auto;margin-left:3px}#hdrin .hdr .r3 .autb button{width:20px!important;height:18px!important;min-height:18px!important;padding:0!important;display:grid;place-items:center}#hdrin .hdr .r3 .autb .lnb i{display:none}#hdrin .hdr .r3 .autb svg{width:11px;height:11px}
 /* mute / solo glow (the buttons now live in the second row, outside .ms) */
@@ -7701,7 +7701,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.380',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.381',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}

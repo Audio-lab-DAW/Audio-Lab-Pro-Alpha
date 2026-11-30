@@ -7888,3 +7888,10 @@ Landed by lane A on 30 November as v0.374 (measurement), v0.375 (H2), v0.376 (H7
 2. Right-click that picture: a glass menu with six big square picture tiles opens; the current view has a blue frame. Click another tile: that strip changes.
 3. On the Fun tile (corner) press the small arrow: the tiles are replaced by Fireflies, Liquid, Kaleido, Balls, Fountain drawings; click one: the strip shows that animation. The back arrow at the top returns.
 4. Look at the Pan row (Auto, Slider, Half, Full) and the button under it (All channels): the icons should say what they are. Does the glass look right, with edges that bend the mixer behind it?
+
+## 30 November 2026, v0.381: task OV H13 (notifications drop-down on the real glass)
+- The bell's list no longer has its own CSS blur (the stand-in): it takes the same tint as the other menus and gets its frosting and edge bend from the glass engine's menu face. Rule `html body #ctxm.ovnLogM`. Lint clean, start-up smoke 0 errors.
+### Test: task OV H13
+1. Press the bell in the top bar (or make a notification first, e.g. save the project): the list opens under it.
+2. Look at the list's edge and what shows through it: it should look like the other glass menus (frosted, the picture behind bends a little at the rim), no separate softer blur.
+3. Open the Mixer and drag it under the list; the same frosted look should hold. Press the small bin to clear the list; it should still work.
