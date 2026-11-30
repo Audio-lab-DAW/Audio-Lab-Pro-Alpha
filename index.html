@@ -7695,7 +7695,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.374',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.375',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -21375,6 +21375,7 @@ if(!UI.fd7){const back=!!UI.fd22&&!!UI.mxs&&UI.mxs.fd===22;if(back)UI.mxs=Object
     var userRate = o.backdropRate != null ? +o.backdropRate : null, dbg = { aa: true, freeze: false };
     var panels = new Map(), order = [], seq = 0, flats = new Map(), edDirty = true, iv = [];
     var kind = 'none';   /* where the backdrop comes from: 'scene' (drawn on the GPU), 'copy' (a small copy of a canvas), 'none' */
+    var follow = false, urgent = false; /* task GV H2: follow = a change of the view, the scene or the copied canvas is drawn in this frame even where the level caps the refreshes (the playhead alone stays capped) */
     var drawn = null; /* task GV: the view the backdrop was last drawn with [scrollX, scrollY, zoom, zoomY] */
     var scene = null, sVao = null, sBuf = null, geomDirty = false, sceneDirty = false, lastScene = -1e9;
     var src = null, srcRect = null, srcH = { tex: null, q: null, qx: null }, srcReady = false, lastUp = -1e9;
@@ -21828,6 +21829,7 @@ if(!UI.fd7){const back=!!UI.fd22&&!!UI.mxs&&UI.mxs.fd===22;if(back)UI.mxs=Object
          originX, originY = where scene x = scrollX and y = scrollY land inside rect (0, 0), bg, titleH (14), bodyAlpha (0.533), selColor, playheadColor, playheadW (1).
          Passing lanes or clips sends the rectangle list to the GPU again; everything else is a uniform (bg is the clear colour). */
       setScene: function (d) {
+        urgent = true;
         if (!d) { scene = null; kind = src ? 'copy' : 'none'; geomDirty = sceneDirty = false; pyrDirty = bDirty = panelsDirty = true; return api; }
         var first = !scene, k;
         if (first) scene = { n: 0, buf: null, f32: null, u8: null, lanes: [], clips: [], rect: null, originX: 0, originY: 0, scrollX: 0, scrollY: 0, zoom: 1, zoomY: 1, playheadX: null, playheadW: 1, playheadColor: [0.243, 0.812, 0.557], bg: null, titleH: 14, bodyAlpha: 0.533, selColor: [1, 1, 1, 0.25] };
@@ -21849,7 +21851,7 @@ if(!UI.fd7){const back=!!UI.fd22&&!!UI.mxs&&UI.mxs.fd===22;if(back)UI.mxs=Object
           r = d.rect ? rectOf(d.rect) : d.viewW != null ? { x: 0, y: 0, w: +d.viewW, h: +d.viewH } : null; o = scene.rect;
           if (!r !== !o || (r && (r.x !== o.x || r.y !== o.y || r.w !== o.w || r.h !== o.h))) { scene.rect = r; ch = true; }
         }
-        if (ch) sceneDirty = true;
+        if (ch) { sceneDirty = true; urgent = true; }
         return api;
       },
       /* the playhead: one rectangle, placed by one uniform. x in scene units, null hides it */
@@ -21868,7 +21870,8 @@ if(!UI.fd7){const back=!!UI.fd22&&!!UI.mxs&&UI.mxs.fd===22;if(back)UI.mxs=Object
         kind = src ? 'copy' : scene ? 'scene' : 'none'; if (kind === 'scene') { sceneDirty = true; lastScene = -1e9; }
         pyrDirty = bDirty = panelsDirty = true; return api;
       },
-      markDirty: function () { if (src) srcDirty = true; },
+      markDirty: function () { if (src) { srcDirty = true; urgent = true; } },
+      setFollow: function (b) { follow = !!b; return api; },   /* task GV H2 */
 
       /* flat pictures over the backdrop, seen only by panels with over:'flats' (glass that floats over DOM). color = [r,g,b,a] 0..1, or source = a canvas */
       setFlat: function (id, d) {
@@ -21947,11 +21950,11 @@ if(!UI.fd7){const back=!!UI.fd22&&!!UI.mxs&&UI.mxs.fd===22;if(back)UI.mxs=Object
             /* the rectangles go to the GPU only when the app passed new ones; the backdrop is drawn again only when something in it changed */
             if (geomDirty) sendScene();
             rate = capOf(false);
-            if (sceneDirty && (!rate || now - lastScene >= 1000 / rate - 2)) { if (dbg.freeze && (pyrA || pyrB)) panelsDirty = true; else pyrDirty = bDirty = true; sceneDirty = false; lastScene = now; }
+            if (sceneDirty && (!rate || (follow && urgent) || now - lastScene >= 1000 / rate - 2)) { urgent = false; if (dbg.freeze && (pyrA || pyrB)) panelsDirty = true; else pyrDirty = bDirty = true; sceneDirty = false; lastScene = now; }
             ready = true;
           } else {
             rate = capOf(true);
-            if (srcDirty && (!srcReady || !rate || now - lastUp >= 1000 / rate - 2)) {
+            if (srcDirty && (!srcReady || !rate || (follow && urgent) || now - lastUp >= 1000 / rate - 2)) { urgent = false;
               if (upload(srcH, src, srcRect ? srcRect.w : W / D, srcRect ? srcRect.h : H / D)) { srcReady = true; stats.uploads++; pyrDirty = bDirty = true; lastUp = now; }
               srcDirty = false;
             }
@@ -22075,7 +22078,7 @@ function gleMake(){if(GLE.g||GLE.fail)return;const c=document.createElement('can
     onFallback:(on,why)=>{GLE.lost=!!on&&why==='lost'}})}catch(e){console.warn('AudioLab glass engine: '+(e&&e.message||e))}
   /* no WebGL2 (or the shaders did not build): no engine at all, the docked panels are solid */
   if(!g||g.mode!=='gl'){GLE.fail=(g&&g.reason)||'no webgl2';try{if(g)g.destroy()}catch(e){}c.remove();return}
-  GLE.g=g;GLE.cv=c;GLE.n.made++}
+  GLE.g=g;GLE.cv=c;GLE.n.made++;try{g.setFollow(gvSw('h2'))}catch(e){}}
 function gleApply(){let lv=gleLevel();const B=document.body.classList;
   if(lv==='solid')gleKill();else{gleMake();const g=GLE.g;if(g){g.setLevel(lv);g.setLensPreset(gleLens());g.setBlurPreset(gleBlur());g.setBackdropColor(gleCol(TH.bg||'#0b0c10'))}else lv='solid'}
   const on=!!GLE.g&&lv!=='solid',ch=on!==GLE.on||lv!==GLE.lv;GLE.on=on;GLE.lv=lv;B.toggle('gle',on);B.toggle('gls',!on);
@@ -22518,7 +22521,7 @@ function glfLayer(i){let L=GLF.L[i];if(L)return L;if(GLF.fail)return null;const 
   try{g=AudioLabGlass.create(c,{level:GLE.lv==='light'?'light':'glass',lens:gleLens(),blur:gleBlur(),maxDpr:2,
     kinds:{window:{shadow:0,tint:0},sheet:{shadow:0,tint:0},menu:{shadow:0,tint:0},pill:{shadow:0,tint:0}}})}catch(e){console.warn('AudioLab glass engine (floating): '+(e&&e.message||e))}
   if(!g||g.mode!=='gl'){GLF.fail=(g&&g.reason)||'no webgl2';try{if(g)g.destroy()}catch(e){}c.remove();return null}
-  L=GLF.L[i]={i,cv:c,g,z:null,before:null,ids:new Set(),flats:new Map(),vis:false,sig:-1,src:'',fit:null,view:'',ph:null};GLF.n.made++;return L}
+  try{g.setFollow(gvSw('h2'))}catch(e){}L=GLF.L[i]={i,cv:c,g,z:null,before:null,ids:new Set(),flats:new Map(),vis:false,sig:-1,src:'',fit:null,view:'',ph:null};GLF.n.made++;return L}
 function glfKill(){for(const L of GLF.L)if(L){try{L.g.destroy()}catch(e){}L.cv.remove()}GLF.L=[];GLF.act=false;GLF.st='';for(const it of GLF.items)if(it.el.classList.contains('glfsol'))it.el.classList.remove('glfsol');GLF.items=[]}
 function glfReset(){glfKill();GLF.fail='';GLF.cand=null}
 /* the scene of a layer: the same rectangle list as the docked engine's (made by gleBuild), shifted to where the arrangement is on the page */
@@ -31759,7 +31762,7 @@ function gvMeasure(o){o=o||{};if(GVX.run)return Promise.resolve('A measurement i
         const g=GLE.g,i=g&&g.info,T=S.tracks,sw=['h2','h7','h4'].map(k=>k.toUpperCase()+' '+(gvSw(k)?'new':'old')).join(', ');
         const head='AudioLab '+VERSION+', Measure scrolling and zooming, '+new Date().toISOString().slice(0,16).replace('T',' ')+' UTC\n'+
           'Song: '+(S.name||'untitled')+', '+T.length+' tracks, '+T.reduce((a,t)=>a+t.clips.length,0)+' clips. Window '+innerWidth+'x'+innerHeight+' CSS px at '+devicePixelRatio+'x, arrangement canvas '+arr.width+'x'+arr.height+'. Screen updates cap: '+(+UI.fpsCap||'none')+'.\n'+
-          'Glass: '+(GLE.on?GLE.lv+(i?', lens '+i.lens+', blur '+i.blur+', backdrop refreshes '+(i.rate?'at most '+i.rate+' a second':'on every change'):''):'off ('+(GLE.fail||GLE.lv)+')')+'. Switches: '+sw+'.\n';
+          'Glass: '+(GLE.on?GLE.lv+(i?', lens '+i.lens+', blur '+i.blur+', backdrop refreshes '+(i.rate?'at most '+i.rate+' a second'+(gvSw('h2')?' (scroll and zoom drawn in the same frame, H2)':''):'on every change'):''):'off ('+(GLE.fail||GLE.lv)+')')+'. Switches: '+sw+'.\n';
         const body=['scroll','zoom','pinch'].map(k=>gvSum({scroll:'Scrolling sideways',zoom:'Time zoom',pinch:'Pinch zoom (time and track height)'}[k],M.r[k])).join('\n');
         GVX.last=M.r;GVX.txt=head+body;if(setO){$('#set').hidden=false}try{gvShow()}catch(e){}res(GVX.txt)}};
     M.f0=frame0;M.da=drawArr;GVX.run=M;
@@ -31776,6 +31779,9 @@ function gvInit(){const host=document.getElementById('gvDev');if(!host)return;
   document.getElementById('gvCopy').onclick=()=>{const t=GVX.txt||'';(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Measurement copied.'),()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Measurement copied.')}catch(e){}a.remove()})};
   gvShow()}
 try{gvInit()}catch(e){console.warn('GV',e)}
+/* task GV H2: the switch, and the floating glass over the overview or the full-screen piano roll takes a new copy after every full drawing (it waited up to 500 ms) */
+GVX_APPLY.h2=on=>{if(GLE.g)GLE.g.setFollow(on);for(const L of GLF.L)if(L&&L.g)L.g.setFollow(on)};
+{const _gvDa=drawArr;drawArr=function(ph){const r=_gvDa.apply(this,arguments);if(!ph&&gvSw('h2')&&GLF.act&&GLF.src!=='scene')for(const L of GLF.L)if(L&&L.vis)try{L.g.markDirty()}catch(e){}return r}}
 function askChoice(title,text,btns,icon){return new Promise(res=>{ovOpenerSave();const m=$('#cdlg');$('#cdT').textContent=title;$('#cdP').textContent=text;$('#cdI').innerHTML=icon||'';$('#cdI').hidden=!icon;$('#cdI').classList.toggle('del',/M4 7h16/.test(icon||''));
   $('#cdB').innerHTML=btns.map((b,i)=>`<button data-i="${i}" class="${b.cls||''}">${esc(b.label)}</button>`).join('');m.hidden=false;if(!m.querySelector('.ovkh'))$('#cdB').insertAdjacentHTML('afterend','<div class="ovkh cdk"></div>');m.querySelector('.cdk').textContent='Esc cancel · ↵ '+((btns.find(b=>/pri/.test(b.cls||''))||btns[0]).label);
   const done=v=>{m.hidden=true;ovOpenerBack();m.onclick=null;document.removeEventListener('keydown',kd,true);res(v)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null)}};document.addEventListener('keydown',kd,true);
