@@ -16,7 +16,7 @@ compensation follows, and it says so ({"ev":"pluglatency"}), while the song keep
 import base64, json, os, struct, subprocess, sys, tempfile, threading, time
 
 exe, folder = sys.argv[1], os.path.abspath(sys.argv[2])
-out = sys.argv[3] if len(sys.argv) > 3 else tempfile.mkdtemp()
+out = os.path.abspath(sys.argv[3] if len(sys.argv) > 3 else tempfile.mkdtemp())   # task NB: absolute, songs name their clips by full path
 os.makedirs(out, exist_ok=True)
 
 

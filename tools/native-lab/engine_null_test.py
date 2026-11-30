@@ -25,7 +25,7 @@ Checks:
 import json, os, socket, struct, subprocess, sys, tempfile, threading, time, math
 
 exe = sys.argv[1]
-out = sys.argv[2] if len(sys.argv) > 2 else tempfile.mkdtemp()
+out = os.path.abspath(sys.argv[2] if len(sys.argv) > 2 else tempfile.mkdtemp())   # task NB: absolute, songs name their clips by full path
 os.makedirs(out, exist_ok=True)
 REC = os.path.join(out, "null_record.wav")
 results = []

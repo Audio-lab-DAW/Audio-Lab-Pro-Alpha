@@ -15,7 +15,7 @@ import json, os, struct, subprocess, sys, tempfile, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 exe, albus = sys.argv[1], sys.argv[2]
-out = sys.argv[3] if len(sys.argv) > 3 else tempfile.mkdtemp()
+out = os.path.abspath(sys.argv[3] if len(sys.argv) > 3 else tempfile.mkdtemp())   # task NB: absolute, songs name their clips by full path
 os.makedirs(out, exist_ok=True)
 sys.argv = [sys.argv[0], exe, albus, out]   # engine_project_test's helpers read argv when imported: only the helpers
 src = open(os.path.join(HERE, "engine_project_test.py")).read()

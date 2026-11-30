@@ -44,14 +44,22 @@ jobs:
           cmake -S native -B build -DCMAKE_BUILD_TYPE=Release > cmake.txt 2>&1 || { tail -40 cmake.txt; exit 1; }
           cmake --build build --target alengine albus -j 4
           mkdir -p desktop/bin && cp build/alengine desktop/bin/alengine
-          # task NB, live knobs: values reach the playing project in one callback, without a reload, with no click
-          python3 tools/native-lab/nb_params_check.py build/alengine build/albus out-params
-          # task NB, automation in the engine: lanes read every quantum, a step within half a quantum, no click
-          python3 tools/native-lab/nb_auto_check.py build/alengine build/albus out-auto
-          # task NB, export (alengine 0.11 'bounce'): offline render equals the reference, byte-identical twice, cancel
-          python3 tools/native-lab/nb_export_check.py build/alengine build/albus out-export
-          # task NB, recording (alengine 0.12): takes through the null device's loop-back input, placed to within 1 ms
-          python3 tools/native-lab/nb_record_check.py build/alengine build/albus out-record
+          # task NB, 30 Nov: every check gets an ABSOLUTE out dir (songs name their audio clips by path; a relative one was
+          # read against the song's own folder and doubled, runs #12 to #14). Each failing check line also becomes a
+          # GitHub ::error:: annotation, so the run's summary page says what failed; all checks run, then the step fails.
+          bad=0
+          chk() { n=$1; shift; python3 "$@" 2>&1 | tee "chk-$n.txt"; r=${PIPESTATUS[0]}
+            if [ "$r" != 0 ]; then bad=1; grep -E '^FAIL|Error|failed' "chk-$n.txt" | head -8 | while IFS= read -r l; do echo "::error title=$n::${l:0:300}"; done
+              grep -qE '^FAIL|Error|failed' "chk-$n.txt" || echo "::error title=$n::exit code $r (see the log)"; fi; }
+          # live knobs: values reach the playing project in one callback, without a reload, with no click
+          chk nb_params_check tools/native-lab/nb_params_check.py build/alengine build/albus "$PWD/out-params"
+          # automation in the engine: lanes read every quantum, a step within half a quantum, no click
+          chk nb_auto_check tools/native-lab/nb_auto_check.py build/alengine build/albus "$PWD/out-auto"
+          # export (alengine 'bounce'): offline render equals the reference, byte-identical twice, cancel
+          chk nb_export_check tools/native-lab/nb_export_check.py build/alengine build/albus "$PWD/out-export"
+          # recording: takes through the null device's loop-back input, placed to within 1 ms, no stop at the loop end
+          chk nb_record_check tools/native-lab/nb_record_check.py build/alengine build/albus "$PWD/out-record"
+          exit $bad
       - run: npm ci
         working-directory: desktop
       - name: Package the test app for Linux (the same files as the Mac app)
@@ -156,4 +164,14 @@ jobs:
           N=$(node -p "require('./desktop/package.json').productName")
           V=$(sed -n "s/.*const VERSION='\([0-9.]*\)'.*/\1/p" index.html | head -1)
           printf '%s %s, native build %s (task NB): the desktop app with the native engine inside. Unsigned (ad hoc): right-click the app, Open, then Open. View > Play Through the Native Engine (on/off). Built from %s.\n' "$N" "$V" "${{ github.run_number }}" "${GITHUB_SHA::10}" > notes.txt
-          gh release create "$T" --prerelease --title "$N $V" --notes-file notes.txt --target "$GITHUB_SHA" "$Z"
+          # task NB, 30 Nov (the user could not find native-app-10/11; 'AudioLab Native Test 9' stayed on top): every native
+          # test build is a pre-release that is never "Latest" (the normal app's updater follows the latest FULL release),
+          # created last so it is the top entry of the Releases page. Older native builds are tidied the same way: a draft
+          # is published, a full release (which GitHub pins as "Latest" in the repository's side bar) becomes a pre-release.
+          gh release create "$T" --prerelease --latest=false --title "$N $V (build ${{ github.run_number }})" --notes-file notes.txt --target "$GITHUB_SHA" "$Z"
+          for t in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name | startswith("native-app-")) | select(.draft or (.prerelease | not)) | .tag_name'); do
+            [ "$t" = "$T" ] && continue
+            echo "tidy $t: published as a pre-release, not Latest"; gh release edit "$t" --draft=false --prerelease --latest=false || true
+          done
+          { echo "### Newest native test build: [$N $V (build ${{ github.run_number }})](https://github.com/$GITHUB_REPOSITORY/releases/tag/$T)"; echo; echo "Releases page, newest first:"; echo
+            gh api "repos/$GITHUB_REPOSITORY/releases?per_page=8" --jq '.[] | "- \(.tag_name): \(.name)\(if .prerelease then " (pre-release)" else "" end)\(if .draft then " (DRAFT)" else "" end)"'; } >> "$GITHUB_STEP_SUMMARY"

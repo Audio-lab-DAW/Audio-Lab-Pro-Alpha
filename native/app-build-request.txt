@@ -1,1 +1,1 @@
-v0.400: recording (alengine 0.12) on top of automation (v0.391) and export (v0.394); task NB run 10, 30 Nov
+native build fix (absolute out dirs, sceneRel), newest build on top; task NB 30 Nov run 11

@@ -8,7 +8,7 @@ the main knobs act as named, nothing is NaN or runs away, faster than real time.
 import json, math, os, struct, subprocess, sys
 
 ALBUS = sys.argv[1] if len(sys.argv) > 1 else 'build/albus'
-OUT = sys.argv[2] if len(sys.argv) > 2 else 'out/fx'
+OUT = os.path.abspath(sys.argv[2] if len(sys.argv) > 2 else 'out/fx')   # task NB: absolute, songs name their clips by full path
 os.makedirs(OUT, exist_ok=True)
 SR = 48000
 

@@ -15,7 +15,7 @@ import json, os, statistics, subprocess, sys, tempfile, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 exe, albus = sys.argv[1], sys.argv[2]
-out = sys.argv[3] if len(sys.argv) > 3 else tempfile.mkdtemp()
+out = os.path.abspath(sys.argv[3] if len(sys.argv) > 3 else tempfile.mkdtemp())   # task NB: absolute, songs name their clips by full path
 os.makedirs(out, exist_ok=True)
 REC = os.path.join(out, "rec.wav")
 sys.argv = [sys.argv[0], exe, albus, out]   # engine_project_test's helpers read argv when imported: import only the class

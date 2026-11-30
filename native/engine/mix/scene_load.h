@@ -53,6 +53,12 @@ inline bool loadAudioFile(const std::string& path, double sr, SceneOpts& o, Scen
     return true;
 }
 
+// task NB, 30 Nov: one rule for file names in a song: an absolute path (/..., C:/..., C:\..., \\server) is used as it is;
+// anything else is relative to the song file's own folder (the shell writes clips next to the scene it sends).
+inline std::string sceneRel(const std::string& dir, const std::string& f) {
+    bool abs = !f.empty() && (f[0] == '/' || f[0] == '\\' || (f.size() > 2 && f[1] == ':' && (f[2] == '/' || f[2] == '\\')));
+    return abs ? f : dir + "/" + f;
+}
 inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std::vector<std::pair<std::string, std::vector<int>>> extraOrder, std::string& err, SceneOpts opt = SceneOpts()) {
     std::ifstream f(path); if (!f) { err = "cannot read " + path; return false; }
     std::stringstream ss; ss << f.rdbuf();
@@ -99,7 +105,7 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
         BusNode b; b.id = n["id"].str(); b.kind = n["kind"].str("audio");
         b.vol = (float)n["vol"].num(1); b.pan = (float)n["pan"].num(0); b.delay = (int)n["delay"].num(0); b.volNow = b.vol; b.panNow = b.pan;
         if (n["in"].t == JValue::String) {
-            Wav w; if (!wavRead(dir + "/" + n["in"].s, w, err)) return false;
+            Wav w; if (!wavRead(sceneRel(dir, n["in"].s), w, err)) return false;
             size_t m = w.frames(); b.srcL.resize(m); b.srcR.resize(m);
             for (size_t i = 0; i < m; i++) { b.srcL[i] = w.data[i * w.ch]; b.srcR[i] = w.ch > 1 ? w.data[i * w.ch + 1] : b.srcL[i]; }
             b.hasSrc = true; b.srcMono = w.ch == 1;
@@ -136,7 +142,7 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
         if (n["aclips"].t == JValue::Array) {   // audio clips (task NB, the bridge)
             const double fpb = g.sr * 60.0 / (g.ctx.bpm > 1 ? g.ctx.bpm : 120);
             for (auto& c : n["aclips"].a) {
-                SceneOpts::Buf bf; std::string fe = c["file"].str(), p = !fe.empty() && fe[0] == '/' ? fe : dir + "/" + fe;
+                SceneOpts::Buf bf; std::string fe = c["file"].str(), p = sceneRel(dir, fe);
                 if (!loadAudioFile(p, g.sr, opt, bf, err)) { if (!opt.lenient) return false; if (opt.skipped) opt.skipped->push_back("audio " + fe + ": " + err); err.clear(); continue; }
                 AClip a; a.at = std::lround(c["at"].num(0) * fpb); a.off = std::lround(c["off"].num(0) * g.sr);
                 a.len = c["dur"].t == JValue::Number ? std::lround(c["dur"].n * g.sr) : (long)bf.L->size() - a.off;

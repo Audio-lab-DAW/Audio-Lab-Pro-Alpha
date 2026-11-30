@@ -8106,3 +8106,18 @@ Test:
 4. FX (riser or sweep): while it plays, turn Tone and Level. Plant with Pitch bend notes (or Settings > poly off): hold a note and turn Tone.
 5. During a drag of any knob the sound should stay smooth (a note is remade at most every 30 ms); stopping the drag never leaves a double note.
 Native (NB, NB2): every device must take a changed knob into its sounding voices within one audio block (4 to 10 ms smoothing), not only into new notes; the browser engine now does this for all instruments.
+
+## 30 November 2026: task NB: native build fixed
+- Cause of runs #12 to #14 failing (nb_export_check 17/19): native-app.yml passed a RELATIVE out dir; the test song named its audio clip by that relative path, and the engine reads relative clip names against the song's own folder, so the path doubled and the kick clip was missing. Fixed on both sides: every check script makes its out dir absolute, native-app.yml passes "$PWD/out-...", and the engine has one rule (`sceneRel`: absolute paths as they are, also C:/ and \\server; anything else next to the song file, which is how the shell sends clips). The exact native-app.yml lines with relative dirs pass here: export 19/19, record 32/32, params 13/13, auto 14/14.
+- A failing check now shows as a red ::error:: line per failing check on the run's summary page.
+- Releases page: each native test build is now created as a pre-release that is never "Latest", titled "AudioLab Pro Native Test <version> (build N)", and the same step turns any older native build that is a draft or a full "Latest" release (likely native-app-9, which GitHub then pins in the side bar) into a normal pre-release. The run's summary page lists the Releases page order and links the new build.
+- How to find the newest build: github.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha/releases: the top entry, marked Pre-release, "AudioLab Pro Native Test <version> (build N)", the highest N is the newest. (The side bar's "Latest" box shows the normal app, not the test builds.)
+- Build requested (native/app-build-request.txt). If no new pre-release appears within about an hour: GitHub > Actions > "Native Mac app (test build)" > Run workflow (branch main, Publish ticked); if it fails, its summary page now lists the failing check in red.
+
+### Test on your Mac (task NB: the next native test build, everything since native-app-11)
+1. Releases page: download the top pre-release "AudioLab Pro Native Test <version> (build N)", unzip, drag to Applications, right-click > Open > Open.
+2. View > Play Through the Native Engine. Open a song with built-in instruments and Phase Plant: it plays; turn a knob while it plays: the sound follows at once; draw a volume automation line: it follows.
+3. File > Export, WAV: "Rendered by the native engine"; the file starts on the first beat and sounds like playback. Start one and Cancel: nothing is saved, Play works after.
+4. Audio track, arm, Record a few bars (loop off), Stop: one clip appears and plays in time. Then once with the loop ON: tell me if it stops by itself at the loop end (that part is being fixed with lane J's H22).
+5. Settings > Recording > Left only, record again: the take has only that channel.
+6. Tell me what worked and what did not (and any message).

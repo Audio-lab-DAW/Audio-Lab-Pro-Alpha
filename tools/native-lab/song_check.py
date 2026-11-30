@@ -7,7 +7,7 @@ instruments are delay compensated (their kicks line up with the Kick track), and
 import json, os, struct, subprocess, sys, math
 
 ALBUS = sys.argv[1] if len(sys.argv) > 1 else 'build/albus'
-OUT = sys.argv[2] if len(sys.argv) > 2 else 'out/song'
+OUT = os.path.abspath(sys.argv[2] if len(sys.argv) > 2 else 'out/song')   # task NB: absolute, songs name their clips by full path
 os.makedirs(OUT, exist_ok=True)
 BPM, BARS, SR = 145, 4, 48000
 beats = BARS * 4
