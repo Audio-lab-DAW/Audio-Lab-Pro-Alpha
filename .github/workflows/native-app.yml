@@ -98,15 +98,21 @@ jobs:
           file build/alengine
           build/alengine selftest | tail -1
           mkdir -p out
-          python3 tools/native-lab/song_check.py build/albus out/song > out/song.json || { cat out/song.json; exit 1; }
-          python3 tools/native-lab/fx_check.py build/albus out/fx > out/fx.json || { cat out/fx.json; exit 1; }
+          # task NB, 30 Nov run 12: like the Linux job, every failing Mac check becomes a red ::error:: line on the run's
+          # summary page (all checks run, then the step fails)
+          bad=0
+          err() { echo "::error title=$1::${2:0:300}"; bad=1; }
+          python3 tools/native-lab/song_check.py build/albus "$PWD/out/song" > out/song.json || { cat out/song.json; err song_check "$(grep -o '"failed"[^]]*]' out/song.json | head -1)"; }
+          python3 tools/native-lab/fx_check.py build/albus "$PWD/out/fx" > out/fx.json || { cat out/fx.json; err fx_check "$(grep -o '"failed"[^]]*]' out/fx.json | head -1)"; }
           # the engine loads the test song and answers (no sound device is needed for this)
           printf '%s\n' "{\"cmd\":\"project\",\"path\":\"$PWD/out/song/song.json\"}" '{"cmd":"status"}' '{"cmd":"quit"}' | build/alengine | tee out/engine-project.txt
-          grep -q '"re":"project","ok":true' out/engine-project.txt
+          grep -q '"re":"project","ok":true' out/engine-project.txt || err engine_project "$(head -c 300 out/engine-project.txt)"
           # task NB, N4: plug-ins in the engine (the SDK's examples, on the Mac's null-free path: Core Audio may have no device here)
           # alengine 0.9: also the plug-in's own window (the engine's main thread runs the window loop); a failure stops the build
-          if ! python3 tools/native-lab/vst3_engine_check.py build/alengine build/VST3/Release out/vst3 > out/vst3.txt 2>&1; then cat out/vst3.txt; echo "vst3_engine_check failed"; exit 1; fi
+          r=0; python3 tools/native-lab/vst3_engine_check.py build/alengine build/VST3/Release "$PWD/out/vst3" > out/vst3.txt 2>&1 || r=$?
           cat out/vst3.txt
+          if [ "$r" != 0 ]; then grep -E '^FAIL|Error|Traceback' out/vst3.txt | head -8 | while IFS= read -r l; do echo "::error title=vst3_engine_check::${l:0:300}"; done; err vst3_engine_check "exit code $r (see the log)"; fi
+          [ "$bad" = 0 ] || exit 1
           mkdir -p desktop/bin && cp build/alengine desktop/bin/alengine && codesign --force --sign - desktop/bin/alengine
       - run: npm ci
         working-directory: desktop
@@ -147,7 +153,7 @@ jobs:
           AL_NATIVE_SELFCHECK="$PWD/selfcheck.json" "$A/Contents/MacOS/$X" > /dev/null 2>&1 &
           for i in $(seq 1 90); do [ -s selfcheck.json ] && break; sleep 1; done
           sleep 1; kill %1 2>/dev/null || true
-          node tools/native-lab/selfcheck_verify.js selfcheck.json
+          node tools/native-lab/selfcheck_verify.js selfcheck.json || { echo "::error title=mac selfcheck::the packaged Mac app did not load the engine, the bridge or the feeder: $(head -c 250 selfcheck.json 2>/dev/null)"; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: audiolab-native-test
