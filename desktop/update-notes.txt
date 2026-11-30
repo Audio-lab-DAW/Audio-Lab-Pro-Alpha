@@ -13,3 +13,4 @@ v0.395: the device tabs float free only against the arrangement; with the transp
 v0.396: MIDI notes stay visible when zoomed out: a crisp tick at each note's start, never one solid bar (task DS H10)
 v0.397: Recording and metronome page: metronome, count-in and click switches, capture options as rows (also in the Capture panel under More), right-click on the metronome or count-in opens the Metronome setup (task ST-S15)
 v0.398: the selected mixer channel is a slightly raised card with a rim light and a soft glow; its neighbours reflect it on the facing edge (task IN H11)
+v0.402: the Sampler's grain mode follows its knobs while a note sounds or waits: Size, Density, Position, Spray, Cutoff, Tune, Level and more (task SND H21a)

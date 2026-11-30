@@ -7737,7 +7737,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.401',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.402',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -10599,6 +10599,19 @@ function sndLvAll(c){c=c||ctx;if(!c)return 0;const m=PVS.get(c);if(!m)return 0;l
   return n}
 {const _ch=changed;changed=function(){const r=_ch.apply(this,arguments);try{sndLvAll()}catch(e){}return r}}
 /* ==SNDH20-end== */
+/* ==SNDH21A-js== (task SND H21a): the Sampler's grain engine follows knobs live. Each engine remembers which instrument every parameter set belongs to; a change sends the new set to the
+   worklet, which re-pitches waiting notes and glides sounding ones (about 4 ms). */
+function sndLvGP(I){let B=sampleBuf(I.buf);if(!B)return null;const rv=!!I.rev;if(rv)B=sampRev(B);const bid=I.buf+(rv?'~r':''),P=gvPar(I,bid,rv);P.sq=typeof sqOf==='function'&&sqOf(I)==='clean'?1:0;return{P,B,bid,rv}}
+function sndLvGNote(st,id,I){const m=st.gI||(st.gI=new Map());if(m.size>80)m.clear();m.set(id,I);const q=sndLvGP(I);if(q)(st.gj||(st.gj=new Map())).set(I,JSON.stringify(q.P))}
+function sndLvG(c){c=c||ctx;if(!c)return 0;const m=GVS.get(c);if(!m)return 0;let n=0;
+  for(const st of m.values()){if(!st.gI||!st.gI.size||!st.node)continue;const G=new Map();for(const[id,I] of st.gI){let a=G.get(I);if(!a)G.set(I,a=[]);a.push(id)}
+    for(const[I,ids] of G){if(!gvOK(I))continue;const q=sndLvGP(I);if(!q)continue;const{P,B,bid}=q,js=JSON.stringify(P),L=st.gj||(st.gj=new Map());
+      if(L.get(I)===js)continue;L.set(I,js);
+      if(!st.bufs)st.bufs=new Set();if(!st.bufs.has(bid)){st.bufs.add(bid);const chs=[];for(let k=0;k<Math.min(2,B.numberOfChannels);k++)chs.push(B.getChannelData(k));pvSend(st,{buf:bid,ch:chs,sr:B.sampleRate})}
+      pvSend(st,{live:P,ids});n++}}
+  return n}
+{const _l=sndLvAll;sndLvAll=function(c){return _l.apply(this,arguments)+sndLvG(c)}}
+/* ==SNDH21A-end== */
 /* ===== device gain: every device has a Gain control in its title bar (−24 to +24 dB) =====
    effects: a gain stage after the effect's output; instruments: a gain on every note the instrument plays (live, bounce and export alike) */
 {const _mk=mkFxNode;mkFxNode=function(c,type){const x=_mk(c,type);if(!x||!x.out||!x.set)return x;const og=c.createGain();x.out.connect(og);const st=x.set;x.out=og;x.set=p=>{st.call(x,p);/* called as x.set: worklet effects keep their settings on the object. A bare call lost them, so worklet effects (limiter, gate, crusher, shifters, chorus, imager ...) ran on factory settings */const v=Math.pow(10,(p&&+p.og||0)/20);if(Math.abs(og.gain.value-v)>1e-4)og.gain.value=v};return x}}
@@ -10922,17 +10935,24 @@ const GWL=`/* ===== AudioLab grain engine (v0.146) =====
 (()=>{
 const NV=16,NG=512,TWO=Math.PI*2,SN=4096,SIN=new Float32Array(SN+1);for(let i=0;i<=SN;i++)SIN[i]=Math.sin(TWO*i/SN);
 class Grain extends AudioWorkletProcessor{
- constructor(o){super();this.bufs=new Map();this.pp=new Map();this.pend=[];this.seed=0x1f123bb5;this.dead=0;this.cnt=0;this.bn=0;
+ constructor(o){super();this.bufs=new Map();this.pp=new Map();this.pend=[];this.seed=0x1f123bb5;this.dead=0;this.cnt=0;this.bn=0;this.ks=1-Math.exp(-1/(.004*sampleRate));this.k16=1-Math.exp(-16/(.004*sampleRate));/* H21: live changes follow in about 4 ms */
   this.vo=[];for(let i=0;i<NV;i++)this.vo.push({on:0,L:null,R:null,born:0});
   this.gr=[];for(let i=0;i<NG;i++)this.gr.push({on:0});this.ng=0;
   this.port.onmessage=e=>this.apply(e.data);const po=(o&&o.processorOptions)||{};for(const d of(po.msgs||[]))this.apply(d)}
  apply(d){if(d.buf){this.bufs.set(d.buf,{ch:d.ch.map(a=>a instanceof Float32Array?a:new Float32Array(a)),sr:d.sr});if(this.bufs.size>12){const k=this.bufs.keys().next().value;if(k!==d.buf)this.bufs.delete(k)}}
   if(d.P){this.pp.set(d.id,d.P);if(this.pp.size>64){const k=this.pp.keys().next().value;this.pp.delete(k)}}
+  if(d.live){/* H21: a knob moved: waiting notes start with the new settings, sounding notes follow them */const P=d.live,B=this.bufs.get(P.buf);if(B){const S=new Set(d.ids);for(const id of d.ids){const o=this.pp.get(id);if(o){const k=Math.pow(2,((P.tn||0)-(o.tn||0))/12);if(k!==1)for(const q of this.pend)if(q[4]===id)q[2]*=k;this.pp.set(id,P)}}for(const v of this.vo)if(v.on&&S.has(v.pid))this.upd(v,P,B)}}
   if(d.n)for(const q of d.n)this.pend.push(q);
   if(d.off){const tg=d.off[0],fast=d.off[1];for(let k=this.pend.length-1;k>=0;k--)if(this.pend[k][5]===tg)this.pend.splice(k,1);for(const v of this.vo)if(v.on&&v.tag===tg&&v.st<2){v.fOff=0;v.tot=fast?0:Math.min(v.tot,v.t+v.P.tail);if(fast)v.kr=1-Math.exp(-1/(.01*sampleRate))}}
   if(d.x){this.pend.length=0;for(const v of this.vo)if(v.on){v.kill=1}}
   if(d.die)this.dead=1}
  rnd(){let s=this.seed;s^=s<<13;s^=s>>>17;s^=s<<5;this.seed=s;return(s>>>0)/4294967296}
+ /* H21: move a sounding note to new settings. New grains read the grain values (position, size, density, spray, random pitch, level) straight from the new set;
+    level, cutoff, resonance and LFO depth glide (about 4 ms); envelope times and the filter type apply at once (the envelope itself glides on its own). */
+ upd(v,P,B){const sr=sampleRate,o=v.P,k=Math.pow(2,((P.tn||0)-(o.tn||0))/12)*(B.sr/v.B.sr);v.rate*=k;if(k!==1)for(const g of this.gr)if(g.on&&g.v===v)g.inc*=k;/* grains in flight change pitch at once */v.B=B;v.P=P;
+  v.t=Math.min(v.t,(currentFrame-v.f0)/sr+P.step);/* the next grain comes within one new step (a denser setting starts at once) */
+  v.tvg=v.g0>1e-9?P.gain/v.g0:1;v.sus=v.pk*P.s;v.kd=1-Math.exp(-1/(P.dtc*sr));v.kr=1-Math.exp(-1/(P.rtc*sr));v.fEnd=v.fOff+Math.round(P.rend*sr);if(v.st===0)v.ai=v.pk/Math.max(1,P.a*sr);
+  v.ft=P.ft;v.kc=1-Math.exp(-16/(P.ftc*sr));v.tcm=P.fc>0&&v.fc0>0?P.fc/v.fc0:1;v.tq=P.q;v.tl=P.lfoa;v.linc=P.lfor/sr;v.sm=1;v.smc=0}
  /* q = [start seconds, length seconds, playback rate, velocity, parameter-set id, tag] */
  start(q,off,f0){const P=this.pp.get(q[4]);if(!P)return;const B=this.bufs.get(P.buf);if(!B)return;const sr=sampleRate,vo=this.vo;let v=null;
   for(let i=0;i<NV;i++)if(!vo[i].on){v=vo[i];break}
@@ -10940,7 +10960,7 @@ class Grain extends AudioWorkletProcessor{
   const s0=f0+off,dur=Math.max(q[1],P.a+.001);
   v.on=1;v.kill=0;v.kg=1;v.off=off;v.tag=q[5]||0;v.born=this.cnt++;v.B=B;v.P=P;v.rate=q[2]*B.sr/sr;v.st=0;v.e=0;v.pk=q[3]*P.gain;v.sus=v.pk*P.s;v.ai=v.pk/Math.max(1,P.a*sr);v.kd=1-Math.exp(-1/(P.dtc*sr));v.kr=1-Math.exp(-1/(P.rtc*sr));
   v.f0=s0;v.fOff=s0+Math.round(dur*sr);v.fEnd=v.fOff+Math.round(P.rend*sr);v.t=0;v.tot=Math.min(dur+P.tail,12);
-  v.ft=P.ft;v.c=P.fe;v.fc=P.fc;v.kc=1-Math.exp(-16/(P.ftc*sr));v.q=P.q;v.lph=0;v.linc=P.lfor/sr;v.lamt=P.lfoa;v.z1l=v.z2l=v.z1r=v.z2r=0;
+  v.ft=P.ft;v.c=P.fe;v.fc=P.fc;v.kc=1-Math.exp(-16/(P.ftc*sr));v.q=P.q;v.lph=0;v.pid=q[4];v.g0=P.gain;v.fc0=P.fc;v.vg=1;v.tvg=1;v.cm=1;v.tcm=1;v.tq=P.q;v.tl=P.lfoa;v.sm=0;v.smc=0;v.linc=P.lfor/sr;v.lamt=P.lfoa;v.z1l=v.z2l=v.z1r=v.z2r=0;
   /* picked up in the middle (v0.184): q[6] = seconds this note has been sounding already. The scan through the sample and the envelopes carry on from there */
   if(q[6]>0){const ag=q[6],a=Math.max(.004,P.a);v.f0=s0-Math.round(ag*sr);v.t=ag;v.fOff=s0+Math.round(Math.max(q[1],.005)*sr);v.fEnd=v.fOff+Math.round(P.rend*sr);v.tot=Math.min(ag+q[1]+P.tail,Math.max(12,ag+.05));
    if(ag<a)v.ai=v.pk/Math.max(1,Math.max(.004,a-ag)*sr);else{const lv=v.sus+(v.pk-v.sus)*Math.exp(-(ag-a)/P.dtc);v.pk=lv;v.ai=lv/(.004*sr)}
@@ -10970,11 +10990,12 @@ class Grain extends AudioWorkletProcessor{
   for(let k=0;k<NV;k++){const v=vo[k];if(!v.on)continue;this.voice(v,L,R,N,f0)}
   return true}
  voice(v,L,R,N,f0){const sr=sampleRate,vl=v.L,vr=v.R,nyq=sr*.49,ft=v.ft;let i=v.off;v.off=0;
-  let e=v.e,st=v.st,c=v.c,z1l=v.z1l,z2l=v.z2l,z1r=v.z1r,z2r=v.z2r,lph=v.lph,kg=v.kg,b0=1,b1=0,b2=0,a1=0,a2=0;const kd=v.kd,kr=v.kr,ai=v.ai,pk=v.pk,sus=v.sus,kc=v.kc,fc=v.fc,lamt=v.lamt,linc=v.linc,kill=v.kill;
+  let e=v.e,st=v.st,c=v.c,z1l=v.z1l,z2l=v.z2l,z1r=v.z1r,z2r=v.z2r,lph=v.lph,kg=v.kg,b0=1,b1=0,b2=0,a1=0,a2=0;const kd=v.kd,kr=v.kr,ai=v.ai,pk=v.pk,sus=v.sus,kc=v.kc,fc=v.fc,linc=v.linc,kill=v.kill;let lamt=v.lamt,vg=v.vg,cm=v.cm,qq=v.q,smo=v.sm,smc=v.smc;const KS=this.ks,K16=this.k16;
   while(i<N){
-   if(ft){let cu=c;if(lamt>0){cu*=Math.pow(2,lamt*SIN[(lph*SN)|0]/1200);lph+=linc*16;lph-=Math.floor(lph)}if(cu<20)cu=20;else if(cu>nyq)cu=nyq;const w=TWO*cu/sr,cs=Math.cos(w),sn=Math.sin(w);
-    if(ft===1||ft===2){const al=sn/(2*Math.pow(10,v.q/20)),ia=1/(1+al);if(ft===1){b1=(1-cs)*ia;b0=b2=b1*.5}else{b1=-(1+cs)*ia;b0=b2=(1+cs)*.5*ia}a1=-2*cs*ia;a2=(1-al)*ia}
-    else{const al=sn/(2*Math.max(.0001,v.q)),ia=1/(1+al);if(ft===3){b0=al*ia;b1=0;b2=-al*ia}else{b0=ia;b1=-2*cs*ia;b2=ia}a1=-2*cs*ia;a2=(1-al)*ia}
+   if(smo){cm+=(v.tcm-cm)*K16;qq+=(v.tq-qq)*K16;lamt+=(v.tl-lamt)*K16;if(++smc>120){cm=v.tcm;qq=v.tq;lamt=v.tl;vg=v.tvg;smo=0;smc=0}}
+   if(ft){let cu=c*cm;if(lamt>0){cu*=Math.pow(2,lamt*SIN[(lph*SN)|0]/1200);lph+=linc*16;lph-=Math.floor(lph)}if(cu<20)cu=20;else if(cu>nyq)cu=nyq;const w=TWO*cu/sr,cs=Math.cos(w),sn=Math.sin(w);
+    if(ft===1||ft===2){const al=sn/(2*Math.pow(10,qq/20)),ia=1/(1+al);if(ft===1){b1=(1-cs)*ia;b0=b2=b1*.5}else{b1=-(1+cs)*ia;b0=b2=(1+cs)*.5*ia}a1=-2*cs*ia;a2=(1-al)*ia}
+    else{const al=sn/(2*Math.max(.0001,qq)),ia=1/(1+al);if(ft===3){b0=al*ia;b1=0;b2=-al*ia}else{b0=ia;b1=-2*cs*ia;b2=ia}a1=-2*cs*ia;a2=(1-al)*ia}
     c+=(fc-c)*kc}
    const end=Math.min(N,i+16);
    for(;i<end;i++){const fr=f0+i;
@@ -10982,11 +11003,11 @@ class Grain extends AudioWorkletProcessor{
     if(st<2&&fr>=v.fOff)st=2;
     let xl=vl[i],xr=vr[i];
     if(ft){const yl=b0*xl+z1l;z1l=b1*xl-a1*yl+z2l;z2l=b2*xl-a2*yl;const yr=b0*xr+z1r;z1r=b1*xr-a1*yr+z2r;z2r=b2*xr-a2*yr;xl=yl;xr=yr}
-    let g=e;if(kill){kg-=.007;if(kg<=0){kg=0;v.on=0}g*=kg}
+    if(smo)vg+=(v.tvg-vg)*KS;let g=e*vg;if(kill){kg-=.007;if(kg<=0){kg=0;v.on=0}g*=kg}
     L[i]+=xl*g;R[i]+=xr*g;
     if(!v.on||(st===2&&(fr>=v.fEnd||e<1e-5))){this.drop(v);i=N;break}}}
   if(z1l<1e-30&&z1l>-1e-30)z1l=0;if(z2l<1e-30&&z2l>-1e-30)z2l=0;if(z1r<1e-30&&z1r>-1e-30)z1r=0;if(z2r<1e-30&&z2r>-1e-30)z2r=0;
-  v.e=e;v.st=st;v.c=c;v.z1l=z1l;v.z2l=z2l;v.z1r=z1r;v.z2r=z2r;v.lph=lph;v.kg=kg}}
+  v.e=e;v.st=st;v.c=c;v.z1l=z1l;v.z2l=z2l;v.z1r=z1r;v.z2r=z2r;v.lph=lph;v.kg=kg;v.vg=vg;v.cm=cm;v.q=qq;v.lamt=lamt;v.sm=smo;v.smc=smc}}
 registerProcessor('al-grain',Grain)})();
 `;
 const PWL=`/* ===== AudioLab pooled voice engine (v0.145) =====
@@ -11138,13 +11159,16 @@ const PVN={n:0};let PVTAG=1;
 const GVS=new WeakMap(),GVF={off:0,lowpass:1,highpass:2,bandpass:3,notch:4};
 const gvOK=I=>!!I&&UI.poly!==false&&I.preset==='sampler'&&I.mode==='grain';
 const pvAny=I=>pvOK(I)||gvOK(I)||emOK(I)||vgOK(I)||vfmOK(I)||orbOK(I)||(typeof sbsOK==='function'&&sbsOK(I))||(typeof bbiOK==='function'&&bbiOK(I))||(typeof psbOK==='function'&&psbOK(I))||(typeof crkOK==='function'&&crkOK(I));
+/* the grain engine's parameter set (H21: also built for the live pass; `tn` = the Tune the set was made with, so a waiting or sounding note can be re-pitched) */
+function gvPar(I,bid,rv,og){const ft=I.ftype||'lowpass',A=I.a,DD=I.d??.3,fe=I.fenv||0;og=og??(I.og?Math.pow(10,I.og/20):1);const off0=ft==='off',cut=off0?20000:I.cut;
+  return{buf:bid,rv:rv?1:0,gain:I.gain*og,a:A,dtc:DD/3+.001,s:I.s??1,rtc:I.r/3+.001,rend:I.r*3+.05,tail:I.r*2,ft:GVF[ft]||0,fc:cut,fe:fe>0&&!off0?Math.min(18000,cut*Math.pow(2,fe/100*5)):cut,ftc:DD/3+.001,q:I.res??.7,lfor:I.lfor||4,lfoa:off0?0:(I.lfoa||0)/100*2400,
+   pos:I.pos,scan:I.scan/100,spray:I.spray/100,size:I.size,step:1/I.dens,prand:I.prand,gn:1/Math.sqrt(Math.max(1,I.dens*I.size)),tn:I.tune||0}}
 function gvPlay(c,I,ch,p,w,dur,v,tag){let B=sampleBuf(I.buf);if(!B)return null;const rv=!!I.rev;if(rv)B=sampRev(B);const key=ch.triv?ch.dest:ch.in,st=pvState(c,key,'al-grain',GVS),bid=I.buf+(rv?'~r':'');
   if(!st.bufs)st.bufs=new Set();if(!st.bufs.has(bid)){st.bufs.add(bid);const chs=[];for(let k=0;k<Math.min(2,B.numberOfChannels);k++)chs.push(B.getChannelData(k));pvSend(st,{buf:bid,ch:chs,sr:B.sampleRate})}
   const lite=false&&c===ctx,ft=I.ftype||'lowpass',A=I.a,DD=I.d??.3,fe=I.fenv||0,og=I.og?Math.pow(10,I.og/20):1,
     sig=[bid,I.gain,og,A,DD,I.s,I.r,ft,I.cut,I.res,fe,I.lfor,I.lfoa,I.pos,I.scan,I.spray,I.size,I.dens,I.prand,lite?1:0].join('|');let id=st.ids.get(sig);
   if(!id){if(st.ids.size>40)st.ids.clear();id=st.nid++;st.ids.set(sig,id);const off0=ft==='off',cut=off0?20000:I.cut;
-    pvSend(st,{id,P:{buf:bid,rv:rv?1:0,gain:I.gain*og,a:A,dtc:DD/3+.001,s:I.s??1,rtc:I.r/3+.001,rend:I.r*3+.05,tail:I.r*2,ft:GVF[ft]||0,fc:cut,fe:fe>0&&!off0?Math.min(18000,cut*Math.pow(2,fe/100*5)):cut,ftc:DD/3+.001,q:I.res??.7,lfor:I.lfor||4,lfoa:off0?0:(I.lfoa||0)/100*2400,
-      pos:I.pos,scan:I.scan/100,spray:I.spray/100,size:I.size,step:1/(lite?I.dens*.5:I.dens),prand:I.prand,gn:1/Math.sqrt(Math.max(1,I.dens*I.size))}})}
+    pvSend(st,{id,P:gvPar(I,bid,rv,og)});sndLvGNote(st,id,I)}
   if(!st.nb){st.nb=[];if(c===ctx)queueMicrotask(()=>pvFlush(st))}st.nb.push([w,Math.max(.005,dur),Math.pow(2,(p-60+I.tune)/12),Math.max(0,Math.min(1.5,v)),id,tag||0,PVN.age||0]);
   if(c===ctx){reg(c,st.stub||(st.stub={stop(){st.nb=null;pvSend(st,{x:1})},onended:null}));if(!ch.triv&&!st.tmo)st.tmo=setTimeout(()=>pvDrop(c,st),Math.max(0,(ch.end-c.currentTime)*1000)+20000)}
   PVN.g=(PVN.g||0)+1;hitMark(c,I,w,p,tag?.3:Math.max(dur,A));return st}
