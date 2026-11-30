@@ -8082,3 +8082,4 @@ Test:
 
 ## 30 November 2026, v0.401: task DV-8 (lane I)
 Transient Shaper, De-Esser, Resonance Suppressor, Blur, Convolution Reverb start closed with the dock and On-the-picture anchors; Multiband, Ducker, Timeless delay, Tape Stop stay open by the rule. Lint clean, Chromium start-up 20 s no errors, dock/picture checked on all nine (Electron smoke cannot run in the cloud). Next: DV-9.
+- task NB, 30 Nov run 10, later: no native-app-12 appeared within 95 minutes of the build request (this run cannot see GitHub Actions: no API access to Audio-lab-DAW/Audio-Lab-Pro-Alpha). Either the new path trigger did not start the workflow or a check failed. To get the test app now: GitHub > Actions > "Native Mac app (test build)" > Run workflow; if it fails, the failing step's name is what task NB needs. 'native app complete' waits for a Mac build of v0.400.
