@@ -122,6 +122,7 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
             if (!b.inst && preset == "vst3") {}
             else if (!b.inst && opt.lenient) { if (opt.skipped) opt.skipped->push_back("instrument " + preset + " (track " + b.id + ")"); }
             else if (!b.inst) { err = "no native instrument for the preset '" + preset + "' (track " + b.id + ")"; return false; }
+            b.instByp = n["inst"]["byp"].t == JValue::Bool && n["inst"]["byp"].b;   // task NB, item 5
             if (b.inst) { b.inst->prepare(g.sr); b.inst->setTempo(g.ctx.bpm); b.inst->setJson(n["inst"]);
             const double fpb = g.sr * 60.0 / (g.ctx.bpm > 1 ? g.ctx.bpm : 120);   // frames per beat
             for (auto& c : n["clips"].a) {

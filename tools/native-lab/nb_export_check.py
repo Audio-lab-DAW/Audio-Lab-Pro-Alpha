@@ -118,6 +118,17 @@ while time.time() < deadline and ans is None:
 check(cc.get("ok") and ans and ans.get("cancelled") and not os.path.exists(ol), "a cancel stops it and removes the file", ans)
 check(E.cmd(cmd="play", beat=0).get("ok"), "play works again after the export")
 E.cmd(cmd="stop")
+# task NB, item 5: a bypassed instrument ("byp" in its inst) stays loaded and plays nothing; the others play on
+bs = json.loads(json.dumps(scene)); bs["nodes"] = [n for n in bs["nodes"] if n.get("inst")]
+for n in bs["nodes"]: n["inst"]["byp"] = True
+bp = os.path.join(out, "scene_byp.json"); json.dump(bs, open(bp, "w")); E.cmd(cmd="project", path=bp)
+ob = os.path.join(out, "byp.wav"); f1 = E.cmd(timeout=120, cmd="bounce", out=ob, **{"from": 0}, to=4, tail=0)
+pk_all = max(abs(v) for v in wav_floats(ob)) if f1.get("ok") else -1
+bs["nodes"][0]["inst"]["byp"] = False; json.dump(bs, open(bp, "w")); E.cmd(cmd="project", path=bp)
+f2 = E.cmd(timeout=120, cmd="bounce", out=ob, **{"from": 0}, to=4, tail=0)
+pk_one = max(abs(v) for v in wav_floats(ob)) if f2.get("ok") else -1
+check(f1.get("ok") and f2.get("ok") and pk_all == 0 and pk_one > 0.01, "a bypassed instrument plays nothing, the one switched back on plays", {"allBypassed": pk_all, "oneOn": pk_one})
+E.cmd(cmd="project", path=sp)
 # the speed (the cloud's machine, not the Mac)
 check(a.get("realtime", 0) > 1, "faster than real time", {"realtime": a.get("realtime"), "renderMs": a.get("renderMs")})
 E.cmd(cmd="quit")

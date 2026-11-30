@@ -39,7 +39,7 @@ function nbVals(sc){const P={},J=JSON.stringify,num=o=>{const r={};for(const k i
     if(n.inst&&n.inst.preset!=='vst3')P[n.id+'|inst']=J(num(n.inst))}
   return P}
 function nbSkel(sc){const fx=l=>(l||[]).map(f=>f.type==='vst3'?{type:'vst3',p:Object.assign({},f.p,{state:0})}:{type:f.type,src:f.p&&f.p.src});
-  const inst=o=>{if(!o)return o;if(o.preset==='vst3')return{preset:'vst3',vst3:Object.assign({},o.vst3,{state:0})};const r={};for(const k in o){const v=o[k];if(typeof v!=='number'&&typeof v!=='boolean')r[k]=v}return r};
+  const inst=o=>{if(!o)return o;if(o.preset==='vst3')return{preset:'vst3',byp:!!o.byp,vst3:Object.assign({},o.vst3,{state:0})};const r={};for(const k in o){const v=o[k];if(typeof v!=='number'&&typeof v!=='boolean')r[k]=v}return r};
   return JSON.stringify(Object.assign({},sc,{master:0,masterFx:fx(sc.masterFx),nodes:sc.nodes.map(n=>Object.assign({},n,{vol:0,pan:0,fx:fx(n.fx),inst:inst(n.inst)}))}))}
 /* the values that changed since the engine last got them, as the engine's list; the instruments' knobs one key at a time */
 function nbDiff(P){const L=[];for(const k in P){if(NBP.vals[k]===P[k])continue;const [n,w,i]=k.split('|'),v=JSON.parse(P[k]);
@@ -131,7 +131,7 @@ try{if(typeof ND==='function'&&!FXDEF.vst3)ND('vst3',{name:'VST3 plug-in',p:{},h
   draw:(g,w,h,f)=>{try{g.clearRect(0,0,w,h);g.fillStyle='rgba(255,255,255,.75)';g.font='600 13px system-ui';g.textAlign='center';g.fillText((f&&f.p&&f.p.name)||'VST3 plug-in',w/2,h/2-6);g.font='11px system-ui';g.fillStyle='rgba(255,255,255,.45)';g.fillText(NBE.on?'plays in the native engine':'native engine off: passes the sound through',w/2,h/2+12)}catch(e){}}})}catch(e){console.warn('AudioLab VST3 device',e)}
 try{if(typeof PRESETS!=='undefined'&&!PRESETS.vst3&&PRESETS.sub)PRESETS.vst3=Object.assign(JSON.parse(JSON.stringify(PRESETS.sub)),{name:'VST3 plug-in',cat:'Plug-ins',desc:'A VST3 instrument, played by the native engine (silent in the web engine)',gain:0})}catch(e){}   /* not in the instrument browser (IBG lists its own) */
 /* the web engine keeps a VST3 instrument silent (it has no sound of its own there) */
-try{if(typeof synth0==='function'){const _nbS0=synth0;synth0=function(c,I,dest,p,w,dur,v){if(I&&I.preset==='vst3')return;return _nbS0.apply(this,arguments)}}}catch(e){}
+try{if(typeof synth0==='function'){const _nbS0=synth0;synth0=function(c,I,dest,p,w,dur,v){if(I&&(I.preset==='vst3'||I.nbv))return;return _nbS0.apply(this,arguments)}}}catch(e){}
 function nbVstKey(){return 'v'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function nbVstSpec(pl){return{path:pl.path,uid:pl.uid,name:pl.name,vendor:pl.vendor||'',key:nbVstKey()}}
 async function nbVstScan(){const A=nbApi();if(!A){toast('VST3 plug-ins play in the Mac desktop app only.');return null}if(NBV.scanning)return null;NBV.scanning=true;
@@ -139,7 +139,7 @@ async function nbVstScan(){const A=nbApi();if(!A){toast('VST3 plug-ins play in t
   try{if(!NBE.on){const r=await A.start();if(!r||!r.ok){toast('The native engine did not start: '+((r&&r.error)||'no answer'));return null}started=true}
     const r=await A.cmd('plugins',{});if(!r||!r.ok){toast('The plug-in scan failed: '+((r&&r.error)||'no answer'));return null}
     const L=[],bad=[];for(const b of r.bundles||[]){if(!b.ok){bad.push((b.path||'').split('/').pop()+': '+(b.error||'not loaded'));continue}for(const pl of b.plugins||[])L.push({name:pl.name,vendor:pl.vendor,uid:pl.uid,path:b.path,instrument:!!pl.instrument,effect:!!pl.effect})}
-    L.sort((a,b)=>a.name.localeCompare(b.name));NBV.list={at:Date.now(),plugins:L,bad};try{localStorage.setItem('audiolab-nb-vst3',JSON.stringify(NBV.list))}catch(e){}
+    L.sort((a,b)=>a.name.localeCompare(b.name));NBV.list={at:Date.now(),plugins:L,bad};try{localStorage.setItem('audiolab-nb-vst3',JSON.stringify(NBV.list))}catch(e){}try{nbVbSync()}catch(e){}
     toast(L.length+' VST3 plug-in'+(L.length===1?'':'s')+' found'+(bad.length?' ('+bad.length+' could not be opened)':'')+'.');return NBV.list}
   finally{NBV.scanning=false;if(started&&!NBE.on)try{await A.stop()}catch(e){}}}
 function nbVstAdd(pl,asFx){if(!pl)return;try{pushUndo()}catch(e){}const spec=nbVstSpec(pl);
@@ -348,4 +348,57 @@ try{window.NB_HOOKS=window.NB_HOOKS||{};window.NB_HOOKS.meters=()=>{if(!nbMLive(
   return{peakL:m[0],peakR:m[1],rmsL:m[2],rmsR:m[3],corr:m[4],truePeakDb:Math.max(db(m[5]),db(m[6])),lufsM:m[7],lufsS:m[8],tracks:NBM.t,playing:NBM.playing}};
   const _nbRep=window.NB_HOOKS.report;window.NB_HOOKS.report=function(){let r=_nbRep?_nbRep.apply(this,arguments):'';try{if(NBE.on&&NBM.lines){const sec=(performance.now()-NBM.t0)/1000,mt=NBE.st&&NBE.st.meters||{};
     r+=(r?'; ':'')+'meters from the engine: '+Math.round(NBM.lines/Math.max(1,sec))+' lines/s, page '+Math.round(NBM.ms/NBM.lines*1000)+' µs a line, engine '+(mt.usAvg||0)+' µs a line (hand-over '+(mt.handOverNsAvg||0)+' ns a block)'}}catch(e){}return r}}catch(e){}
+/* task NB, item 4 of the user's VST3 test (30 Nov 17:44: "every scanned VST3 instrument in the instrument browser, every
+   VST3 effect in the effects browser"): the last scan's plug-ins become entries of both browsers, in their own group
+   "VST3 plug-ins" (search finds them by name, maker and "VST3"; the kind column says VST3), added like the built-in ones
+   (double-click, Enter or Add: an instrument a new track or the replacement, an effect into the chain). Each entry is a
+   browser key 'nbv<hash>'; whatever adds it, the next changed() turns it into the project's form (inst.preset 'vst3' /
+   fx type 'vst3' with {path,uid,name,vendor,key}). With the engine off the entry says it plays only through the native
+   engine. Item 5: a VST3 device shows the plug-in's name, maker, Open window, Bypass and the track's level, never the
+   stand-in synth's knobs. */
+const NBVB={inst:[],fx:[],pl:new Map(),grp:'VST3 plug-ins',col:'#8fa6c4',
+  logo:['#5d7391','#2a3446','<rect x="9" y="12" width="30" height="24" rx="3" stroke-width="2.6"/><path d="M17 12V6M31 12V6M24 36v6" stroke-width="2.6"/><path d="M16 24h4l2-5 4 10 2-5h4" stroke-width="2.2"/>','VST3']};
+function nbVbKey(pl){const s=(pl.path||'')+'|'+(pl.uid||pl.name||'');let h=5381;for(let i=0;i<s.length;i++)h=(((h*33)>>>0)^s.charCodeAt(i))>>>0;return'nbv'+h.toString(36)}
+function nbVbEng(){return NBE.on?'Plays in the native engine.':'VST3 plug-ins play only through the native engine: turn it on in View > Play Through the Native Engine.'}
+function nbVbSync(){const L=(NBV.list&&NBV.list.plugins)||[];
+  for(const k of NBVB.inst){delete PRESETS[k];try{delete LOGO[k]}catch(e){}}
+  for(const k of NBVB.fx){for(const o of[FXDEF,NDN,VIZX,FXDESC,FXXTRA,vizHelp])try{delete o[k]}catch(e){}try{delete LOGO[k]}catch(e){}}
+  for(const G of[IBG,FBG]){const i=G.findIndex(g=>g[0]===NBVB.grp);if(i>=0)G.splice(i,1)}
+  NBVB.inst=[];NBVB.fx=[];NBVB.pl=new Map();if(!PRESETS.vst3||!FXDEF.vst3)return;
+  for(const pl of L){if(!pl||!pl.name)continue;const k=nbVbKey(pl);if(NBVB.pl.has(k))continue;NBVB.pl.set(k,pl);const mk=(pl.vendor?pl.vendor+' · ':'')+'VST3';
+    if(pl.instrument){const P=Object.assign(JSON.parse(JSON.stringify(PRESETS.vst3)),{name:pl.name,cat:'VST3',gain:0,nbv:1,vst3:{path:pl.path,uid:pl.uid,name:pl.name,vendor:pl.vendor||''}});
+      Object.defineProperty(P,'desc',{get:()=>mk+' instrument. '+nbVbEng(),enumerable:true,configurable:true});PRESETS[k]=P;LOGO[k]=NBVB.logo;NBVB.inst.push(k)}
+    if(pl.effect||!pl.instrument){FXDEF[k]=Object.assign({},FXDEF.vst3,{name:pl.name,p:{},nbv:1});NDN[k]=NDN.vst3;VIZX[k]=VIZX.vst3;vizHelp[k]=vizHelp.vst3;FXXTRA[k]=()=>{};
+      Object.defineProperty(FXDESC,k,{get:()=>mk+' effect. '+nbVbEng(),enumerable:true,configurable:true});LOGO[k]=NBVB.logo;NBVB.fx.push(k)}}
+  if(NBVB.inst.length)IBG.push([NBVB.grp,NBVB.col,NBVB.inst]);if(NBVB.fx.length)FBG.push([NBVB.grp,NBVB.col,NBVB.fx]);
+  try{DSB.hay.clear()}catch(e){}try{IBLAY=null}catch(e){}}
+try{nbVbSync()}catch(e){console.warn('AudioLab VST3 browser entries',e)}
+/* a browser key in the project becomes the project's VST3 form (a fresh key per instance; the engine finds the plug-in by path and uid) */
+function nbVbFix(){let n=0;const conv=f=>{if(!f||!FXDEF[f.type]||!FXDEF[f.type].nbv)return;const pl=NBVB.pl.get(f.type);if(!pl)return;f.type='vst3';f.p=nbVstSpec(pl);n++};
+  for(const t of S.tracks){const I=t.inst;if(I&&I.nbv&&I.preset!=='vst3'&&I.vst3){const v=I.vst3,b=I.byp;for(const q of Object.keys(I))delete I[q];
+      Object.assign(I,JSON.parse(JSON.stringify(PRESETS.vst3)),{preset:'vst3',gain:0,vst3:{path:v.path,uid:v.uid,name:v.name,vendor:v.vendor||'',key:nbVstKey()}});if(b)I.byp=true;n++}
+    for(const f of t.fx||[])conv(f)}
+  for(const f of S.mfx||[])conv(f);return n}
+try{const _chNB=changed;changed=function(){try{if(NBVB.pl.size)nbVbFix()}catch(e){}return _chNB.apply(this,arguments)}}catch(e){}
+try{const _cbNB=chooseIB;chooseIB=function(){const k=ib&&ib.sel,pl=k&&NBVB.pl.get(k),fx=ib&&ib.mode==='fx';const r=_cbNB.apply(this,arguments);
+  if(pl&&$('#ib').hidden){try{if(nbVbFix())changed(true)}catch(e){}if(!NBE.on)toast(pl.name+(fx?' added as an effect. ':' added. ')+nbVbEng());else nbRun(()=>nbSend(false))}return r}}catch(e){}
+/* the device panel of a VST3 instrument or effect */
+function nbVbPanel(t,sp,fxId,on){const key=sp&&sp.key,inProj=!!(key&&t&&S.tracks.includes(t)),id=esc(String(t&&t.id||'')),fi=esc(String(fxId||'inst'));
+  const st=!nbApi()?'VST3 plug-ins play in the desktop app with the native engine.':NBE.on?(on?'Plays in the native engine.':'Bypassed: the sound goes past it.'):'The native engine is off, so this plug-in is silent (an effect lets the sound through). Turn it on in View > Play Through the Native Engine.';
+  return`<div class="nbvp" style="display:flex;flex-direction:column;gap:6px;padding:8px 10px;min-width:220px;max-width:320px"><b style="font-size:13px">${esc((sp&&sp.name)||'VST3 plug-in')}</b>`
+   +`<small style="opacity:.7">${esc((sp&&sp.vendor)||'Unknown maker')} · VST3 ${fxId?'effect':'instrument'}</small><small style="opacity:.6">${esc(st)}</small>`
+   +`<div style="display:flex;gap:6px;flex-wrap:wrap">${inProj?`<button data-nbvw="${id}" data-nbvf="${fi}" title="Open the plug-in's own window (native engine)"${NBE.on?'':' disabled'}>Open window</button>`:''}`
+   +`${inProj?`<button data-nbvb="${id}" data-nbvf="${fi}" aria-pressed="${!on}" class="${on?'':'on'}" title="Bypass: ${fxId?'the sound goes past the plug-in':'the instrument stays loaded but silent'}">Bypass</button>`:''}</div></div>`}
+try{const _idNB=instDevHtml;instDevHtml=function(t,kn0){const I=t&&t.inst;if(!I||!(I.preset==='vst3'||I.nbv))return _idNB.apply(this,arguments);const sp=I.vst3||{},on=!I.byp;
+  const lv=S.tracks.includes(t)?`<div class="pars">${ctl('kn','fx:nbv:'+t.id+':vol','Level',SPEC_VOL,()=>t.vol,v=>{try{awTouch(t,'vol',v)}catch(e){}t.vol=v;try{paintSel('hd:'+t.id)}catch(e){}changed(false)})}</div>`:'';
+  return`<div class="dev nbvdev${on?'':' off'}" data-d="inst" style="--c:${t.color}"><div class="devh">${logoSvg(I.preset==='vst3'?'nbvst3':I.preset,20)}<span>${esc(sp.name||'VST3 plug-in')}</span><button data-s="browse">Change…</button></div><div class="devb" style="display:flex;align-items:center;gap:10px">${nbVbPanel(t,sp,null,on)}${lv}</div></div>`}}catch(e){}
+try{LOGO.nbvst3=NBVB.logo}catch(e){}
+try{const _fdNB=fxDevHtml;fxDevHtml=function(t,f,kn){const h=_fdNB.apply(this,arguments);if(!f||!(f.type==='vst3'||(FXDEF[f.type]&&FXDEF[f.type].nbv))||typeof h!=='string')return h;
+  const sp=f.type==='vst3'?f.p:(NBVB.pl.get(f.type)||{}),i=h.indexOf('<div class="devb">');if(i<0)return h;const j=i+'<div class="devb">'.length;
+  return h.slice(0,j)+nbVbPanel(t,sp,f.id,f.on!==false)+h.slice(j)}}catch(e){}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-nbvw],[data-nbvb]');if(!b)return;e.stopPropagation();
+  const t=S.tracks.find(x=>String(x.id)===(b.dataset.nbvw||b.dataset.nbvb)),fid=b.dataset.nbvf;if(!t)return;
+  const f=fid==='inst'?null:(t.fx||[]).find(x=>String(x.id)===fid);if(fid!=='inst'&&!f)return;
+  if(b.dataset.nbvw!=null){const sp=f?f.p:t.inst&&t.inst.vst3;if(sp)nbVstWin(sp);return}
+  try{pushUndo()}catch(e){}if(f)f.on=f.on===false;else t.inst.byp=!t.inst.byp;changed(true);try{renderFx()}catch(e){}},true);
 /* ===== end of task NB's block ===== */

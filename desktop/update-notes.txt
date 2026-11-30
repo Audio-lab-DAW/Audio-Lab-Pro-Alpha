@@ -22,3 +22,4 @@ v0.409: native engine (test): every meter, the mixer's stereo fields, Spectrum a
 v0.410: science look on empty states: field lines behind an empty devices panel, baseline with beat ticks in empty lanes, zero line in a clip without audio (task SC-C1)
 v0.411: pan turns into a full dial with the stereo field on very tall tracks (task DS H5)
 v0.412: recording shows a red count of dropouts and input problems on the Record button and names them at Stop; a take past the song end no longer stops (task LT H22 R7, R6)
+v0.413: VST3 plug-ins from the last scan show in the instrument and effects browsers; a VST3 device shows its name, maker, Open window and Bypass instead of stand-in knobs (task NB)

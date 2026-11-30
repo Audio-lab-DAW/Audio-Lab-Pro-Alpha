@@ -54,6 +54,7 @@ struct BusNode {
     std::vector<BusConn> in;                 // the connections into this node's input, in summing order
     // an instrument track (task NB): the instrument makes the source; its notes, sorted (offs before ons on one frame)
     std::unique_ptr<inst::Instrument> inst;
+    bool instByp = false;          // task NB, item 5: a bypassed instrument stays loaded but plays nothing
     std::vector<NoteEv> notes; size_t notePos = 0;
     // sidechain keys (task NB: the Ducker): chain slot -> the node whose output is its key (the trigger track)
     std::vector<std::pair<size_t, std::string>> keyNames; std::vector<std::pair<size_t, int>> keys;
@@ -184,8 +185,10 @@ struct BusGraph {
                 while (!liveOnly && nd.notePos < nd.notes.size() && nd.notes[nd.notePos].frame < (long)(pos + Q)) {
                     const NoteEv& e = nd.notes[nd.notePos++];
                     const int off = (int)std::max(0L, e.frame - (long)pos);
+                    if (nd.instByp) continue;
                     if (e.on) nd.inst->noteOn(off, e.pitch, e.vel, e.len); else nd.inst->noteOff(off, e.pitch);
                 }
+                if (nd.instByp) { for (int i = 0; i < Q; i++) L[i] = R[i] = 0.f; } else
                 nd.inst->process(L, R, Q);
                 mono = false;
             } else if (liveOnly && (nd.hasSrc || !nd.aclips.empty())) {   // task NB, live notes: sources stand still
