@@ -4,10 +4,14 @@
 # A separate app, "AudioLab Pro Native Test <VERSION>" (the user, 30 Nov: "Test" stays until he confirms VST3 on his Mac;
 # appId com.audiolab.nativetest; the settings folder is the one main.js sets, '<appData>/AudioLab Studio');
 # desktop.yml (the real app's releases) is not changed. Published as a pre-release 'native-app-<run number>'.
-# Started by hand (workflow_dispatch); task NB starts it once per batch.
+# Started by hand (workflow_dispatch) or by a pushed tag native-build-*; task NB starts it once per batch.
 name: Native Mac app (test build)
 
 on:
+  # task NB, 30 Nov: a scheduled run may have git but not the GitHub API (no workflow_dispatch from there): pushing a tag
+  # native-build-<anything> starts the same build and publishes it
+  push:
+    tags: ['native-build-*']
   workflow_dispatch:
     inputs:
       publish:
@@ -135,7 +139,7 @@ jobs:
             machine.txt
             selfcheck.json
       - name: Publish the pre-release
-        if: inputs.publish
+        if: inputs.publish || github.event_name == 'push'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
