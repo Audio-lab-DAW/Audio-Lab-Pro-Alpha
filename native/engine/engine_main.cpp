@@ -32,6 +32,12 @@
 //   compensation follows, and {"ev":"pluglatency","changed":[{key,latency}],"latencyFrames":n} is said.
 // alengine 0.10 (task NB, automation in the engine): {"cmd":"auto","list":"[...]"} the project's automation lanes (see setAuto),
 //   evaluated by the device's thread at every quantum while playing; a reloaded project keeps them.
+// alengine 0.11 (task NB, export): {"cmd":"bounce","scene":"/.../bounce.json","out":"/.../x.wav","from":0,"to":64,"tail":2,
+//   "rate":48000,"auto":"[...]"} renders a fresh copy of the project offline (its own graph, its own thread, as fast as
+//   the machine goes) from beat 'from' to 'to' plus 'tail' seconds into a 32-bit float stereo WAV; the delay
+//   compensation's lead is cut off, so the file starts on the beat. Playback stops first; 'play' and 'project' are
+//   refused while it runs ("exporting"); status and the knobs go on. Progress: {"ev":"bounce","done":0.4}. Answered when
+//   the file is written. {"cmd":"bouncecancel"} stops it (the answer then says "cancelled").
 // The source is then "project" (4); "source" with another type leaves it. status says "playing" and "beat".
 // Sound reaches it through a local socket as plain 32-bit float stereo at the device's rate and is handed to
 // the device untouched (see ring.h).
@@ -242,6 +248,8 @@ struct Eng {
     std::string selfExe;   // task NB, N4: the scanner child is this program
     std::mutex cmdM;       // task NB, 0.9: one command at a time, and the latency watcher's project reload between them
     std::atomic<bool> latRun{false}; std::thread latThread;
+    // task NB, export (the 'bounce' command): one at a time, on its own thread
+    std::atomic<bool> bouncing{false}, bounceCancel{false}; std::thread bounceThread; std::atomic<uint64_t> bounces{0};
 };
 static Eng E;
 
@@ -435,12 +443,18 @@ static Eng::AutoSet* resolveAuto(const std::string& list, const BusGraph* g, std
     return S.release();
 }
 // the device's thread, before each quantum while playing: every lane at the quantum's first beat
+static void applyAutoSet(Eng::AutoSet* S, BusGraph* g, long long frame, bool force);
 static void applyAuto(BusGraph* g, long long frame) {
     Eng::AutoSet* nx = E.autoNext.exchange(nullptr);
     if (nx) { Eng::AutoSet* old = E.autoCur; E.autoCur = nx; Eng::AutoSet* o2 = E.autoOld.exchange(old); (void)o2; }   // o2 is almost always empty (the command thread frees before it hands over); if not, it is left, never freed on this thread
     Eng::AutoSet* S = E.autoCur;
     if (!S || !g || S->g != g || S->lanes.empty()) return;
-    const bool force = E.autoDirty.exchange(false);   // a knob from the page landed on an automated value: put the lane's back
+    applyAutoSet(S, g, frame, E.autoDirty.exchange(false));   // force: a knob from the page landed on an automated value: put the lane's back
+    E.autoQuanta++;
+}
+// task NB, export: the same evaluation for a set of lanes on any graph (the live one above, or an export's own copy)
+static void applyAutoSet(Eng::AutoSet* S, BusGraph* g, long long frame, bool force) {
+    if (!S || !g || S->g != g || S->lanes.empty()) return;
     // volume, pan and the master glide over the quantum (BusNode::volNow): their target is the lane at the quantum's end, so
     // the glide draws the lane's own line; effects and instruments take the value at the quantum's middle (a step is then
     // heard at most half a quantum, 1.3 ms, from its beat)
@@ -458,7 +472,6 @@ static void applyAuto(BusGraph* g, long long frame) {
         else if (L.kind == PK_FX) { Chain* c = nd.chain.get(); if (c && L.slot < (int)c->size()) { L.obj.o[0].second.n = v; c->slot(L.slot).dev->proc().set(L.obj); } }
         else if (L.kind == PK_INST && nd.inst) nd.inst->set(L.key, v);
     }
-    E.autoQuanta++;
 }
 // hands a set to the device's thread (command thread; frees what it let go of before)
 static void publishAuto(Eng::AutoSet* S) {
@@ -514,7 +527,87 @@ static std::string loadProject(const std::string& path) {
     return "\"ok\":true,\"nodes\":" + std::to_string(nodes) + ",\"devices\":" + std::to_string(devs) + ",\"instruments\":" + std::to_string(insts) +
            ",\"audioClips\":" + std::to_string(aclips) + ",\"rate\":" + jnum(sr) + ",\"latencyFrames\":" + std::to_string(lat) + ",\"loadMs\":" + jnum(ms) + ",\"skipped\":" + sk + plug;
 }
+static bool numArg(const Msg& m, const char* k, double lo, double hi, bool whole, double& out, std::string& err);
 static double framesPerBeat() { BusGraph* g = E.graph; const double bpm = g && g->ctx.bpm > 1 ? g->ctx.bpm : 120; return (g ? g->sr : E.rate.load()) * 60.0 / bpm; }
+
+// task NB, export (alengine 0.11): see 'bounce' at the top. The scene is loaded here (command thread, tens of ms), the
+// rendering runs on its own thread so status, knobs and the shell's watchdog keep their answers.
+static bool wavFloatHeader(FILE* f, int sr, uint32_t frames) {
+    uint32_t dl = frames * 8, u32; uint16_t u16; bool ok = fseek(f, 0, SEEK_SET) == 0;
+    ok = ok && fwrite("RIFF", 1, 4, f) == 4; u32 = 36 + dl; ok = ok && fwrite(&u32, 4, 1, f) == 1; ok = ok && fwrite("WAVEfmt ", 1, 8, f) == 8;
+    u32 = 16; fwrite(&u32, 4, 1, f); u16 = 3; fwrite(&u16, 2, 1, f); u16 = 2; fwrite(&u16, 2, 1, f);
+    u32 = (uint32_t)sr; fwrite(&u32, 4, 1, f); u32 = (uint32_t)sr * 8; fwrite(&u32, 4, 1, f); u16 = 8; fwrite(&u16, 2, 1, f); u16 = 32; fwrite(&u16, 2, 1, f);
+    ok = ok && fwrite("data", 1, 4, f) == 4; ok = ok && fwrite(&dl, 4, 1, f) == 1;
+    return ok;
+}
+static std::string bounceStart(const Msg& m, const std::string& re) {
+    if (E.bouncing.load()) return "\"ok\":false,\"error\":\"an export is already running\"";
+    const std::string scene = m.str("scene").empty() ? E.projPath : m.str("scene"), outp = m.str("out");
+    if (scene.empty()) return "\"ok\":false,\"error\":\"no project to export\"";
+    if (outp.empty()) return "\"ok\":false,\"error\":\"out (the file to write) is missing\"";
+    double from = 0, to = 0, tail = 0, rate = E.rate.load() > 0 ? E.rate.load() : 48000; std::string e;
+    if ((m.has("from") && !numArg(m, "from", 0, 1e7, false, from, e)) || !numArg(m, "to", 0, 1e7, false, to, e) ||
+        (m.has("tail") && !numArg(m, "tail", 0, 60, false, tail, e)) || (m.has("rate") && !numArg(m, "rate", 8000, 384000, true, rate, e))) return "\"ok\":false,\"error\":" + jstr(e);
+    if (!(to > from)) return "\"ok\":false,\"error\":\"the export's end must be after its start\"";
+    auto t0 = std::chrono::steady_clock::now();
+    std::unique_ptr<BusGraph> g(new BusGraph());
+    std::vector<std::string> skipped; std::string err; size_t sceneFrames = 0;
+    SceneOpts o; o.lenient = true; o.sr = rate; o.quantum = 128; o.skipped = &skipped; o.cache = &E.audioCache;
+    if (!loadScene(scene, *g, sceneFrames, {}, err, o)) return "\"ok\":false,\"error\":" + jstr(err);
+    std::string amiss, aerr; Eng::AutoSet* AS = resolveAuto(m.has("auto") ? m.str("auto") : E.autoText, g.get(), amiss, aerr);
+    if (!AS) return "\"ok\":false,\"error\":" + jstr("auto: " + aerr);
+    const double loadMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    const double fpb = g->sr * 60.0 / (g->ctx.bpm > 1 ? g->ctx.bpm : 120);
+    const long long f0 = std::llround(from * fpb), n = std::llround((to - from) * fpb) + std::llround(tail * g->sr);
+    if (n <= 0 || n > 0x1fffffffLL) { delete AS; return "\"ok\":false,\"error\":\"the export is too long for one WAV file\""; }
+    FILE* f = fopen(outp.c_str(), "wb");
+    if (!f || !wavFloatHeader(f, (int)g->sr, (uint32_t)n)) { if (f) fclose(f); delete AS; return "\"ok\":false,\"error\":" + jstr("cannot write " + outp); }
+    // playback stops (a VST3 plug-in is shared by the playing project and this copy: never both at once): the 5 ms fade,
+    // then the device's thread is taken off the project and put back on it stopped (silence, the graph not touched)
+    if (E.playing.load()) { E.stopReq = true; for (int i = 0; i < 100 && E.playing.load(); i++) std::this_thread::sleep_for(std::chrono::milliseconds(1)); std::this_thread::sleep_for(std::chrono::milliseconds(12)); }
+    E.bouncing = true; E.bounceCancel = false;
+    { const int was = E.source.load(); quiesce(); E.playing = false; E.stopReq = false; E.fade = 0; E.source = was; }
+    if (E.bounceThread.joinable()) E.bounceThread.join();
+    std::string sk = "["; for (size_t i = 0; i < skipped.size(); i++) sk += (i ? "," : "") + jstr(skipped[i]); sk += "]";
+    BusGraph* G = g.release();
+    E.bounceThread = std::thread([G, AS, f, f0, n, re, outp, sk, amiss, loadMs]() {
+        auto t1 = std::chrono::steady_clock::now(), tp = t1;
+        const int Q = G->quantum; const long long lat = G->sourceDelay();
+        std::vector<float> qL(Q), qR(Q), io; io.reserve(8192 * 2);
+        long long skip = lat, done = 0, renderPos = f0; uint64_t nonFinite = 0; float peak = 0; bool ok = true, cancelled = false;
+        G->seek((size_t)f0);   // the graph's sources start 'lat' frames late (delay compensation): that much more is rendered and dropped
+        while (done < n) {
+            if (E.bounceCancel.load()) { cancelled = true; break; }
+            applyAutoSet(AS, G, renderPos, false);
+            G->renderQuantum((size_t)renderPos, qL.data(), qR.data());
+            renderPos += Q;
+            for (int i = 0; i < Q && done < n; i++) {
+                if (skip > 0) { skip--; continue; }
+                float a = qL[i], b = qR[i];
+                if (!std::isfinite(a)) { a = 0; nonFinite++; } if (!std::isfinite(b)) { b = 0; nonFinite++; }
+                const float pa = std::max(std::fabs(a), std::fabs(b)); if (pa > peak) peak = pa;
+                io.push_back(a); io.push_back(b); done++;
+            }
+            if (io.size() >= 8192 * 2) { if (fwrite(io.data(), 4, io.size(), f) != io.size()) { ok = false; break; } io.clear(); }
+            const auto now = std::chrono::steady_clock::now();
+            if (std::chrono::duration<double>(now - tp).count() > 0.2) { tp = now; say("{\"ev\":\"bounce\",\"done\":" + jnum(std::round((double)done / (double)n * 1000) / 1000) + "}"); }
+        }
+        if (ok && !cancelled && !io.empty() && fwrite(io.data(), 4, io.size(), f) != io.size()) ok = false;
+        ok = fclose(f) == 0 && ok;
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t1).count();
+        const double sr = G->sr;
+        delete G; delete AS;
+        E.bounces++;
+        if (cancelled || !ok) unlink(outp.c_str());
+        E.bouncing = false;
+        if (cancelled) say(re + "\"ok\":false,\"cancelled\":true,\"error\":\"cancelled\"}");
+        else if (!ok) say(re + "\"ok\":false,\"error\":" + jstr("could not write " + outp + " (is the disk full?)") + "}");
+        else say(re + "\"ok\":true,\"path\":" + jstr(outp) + ",\"frames\":" + std::to_string(n) + ",\"rate\":" + jnum(sr) + ",\"latencyFrames\":" + std::to_string(lat) +
+                 ",\"peak\":" + jnum(peak) + ",\"nonFinite\":" + std::to_string(nonFinite) + ",\"loadMs\":" + jnum(std::round(loadMs * 10) / 10) + ",\"renderMs\":" + jnum(std::round(ms * 10) / 10) +
+                 ",\"realtime\":" + jnum(ms > 0 ? std::round((double)n / sr * 1000.0 / ms * 10) / 10 : 0) + ",\"skipped\":" + sk + ",\"autoMissing\":[" + amiss + "]}");
+    });
+    return "";   // answered by the thread
+}
 
 static void stopSocket() {
     E.sockRun = false;
@@ -605,7 +698,7 @@ static std::string statusJson() {
         ",\"output\":{\"waiting\":" + std::to_string(out::waiting.load()) + ",\"waitingMax\":" + std::to_string(out::waitingMax.load()) + ",\"eventsDropped\":" + std::to_string(out::dropped.load()) + "}" + ",\"volumeCeiling\":" + jnum(ceilingOf(E.dev)) + ",\"ramping\":" + tf(E.ramping.load()) +
         ",\"callbacks\":" + std::to_string(cb) + ",\"framesPerCallbackMin\":" + std::to_string(cb ? E.stream.minFrames.load() : 0) + ",\"framesPerCallbackMax\":" + std::to_string(E.stream.maxFrames.load()) +
         ",\"overloads\":" + std::to_string(E.stream.overloads.load()) + ",\"renderAvgMicroseconds\":" + jnum(cb ? E.stream.sumNs.load() / 1000.0 / cb : 0) + ",\"renderWorstMicroseconds\":" + jnum(E.stream.worstNs.load() / 1000.0) +
-        ",\"source\":" + std::to_string(E.source.load()) + ",\"playing\":" + tf(E.playing.load()) + ",\"beat\":" + jnum((double)E.playFrame.load() / framesPerBeat()) + ",\"projectQuanta\":" + std::to_string(E.projQuanta.load()) + ",\"paramsDone\":" + std::to_string(E.parDone.load()) + ",\"paramsApplied\":" + std::to_string(E.parApplied.load()) + ",\"autoLanes\":" + std::to_string(E.autoLanes.load()) + ",\"autoQuanta\":" + std::to_string(E.autoQuanta.load()) + ",\"autoSets\":" + std::to_string(E.autoSets.load()) + ",\"projectLoads\":" + std::to_string(E.loads.load()) + ",\"peak\":" + jnum(E.peak.load()) +
+        ",\"source\":" + std::to_string(E.source.load()) + ",\"playing\":" + tf(E.playing.load()) + ",\"beat\":" + jnum((double)E.playFrame.load() / framesPerBeat()) + ",\"projectQuanta\":" + std::to_string(E.projQuanta.load()) + ",\"paramsDone\":" + std::to_string(E.parDone.load()) + ",\"paramsApplied\":" + std::to_string(E.parApplied.load()) + ",\"autoLanes\":" + std::to_string(E.autoLanes.load()) + ",\"autoQuanta\":" + std::to_string(E.autoQuanta.load()) + ",\"autoSets\":" + std::to_string(E.autoSets.load()) + ",\"projectLoads\":" + std::to_string(E.loads.load()) + ",\"exporting\":" + tf(E.bouncing.load()) + ",\"exports\":" + std::to_string(E.bounces.load()) + ",\"peak\":" + jnum(E.peak.load()) +
         ",\"pageRate\":" + jnum(E.pageRate.load()) + ",\"rateOk\":" + tf(E.source.load() != 3 || E.rateOk.load()) + ",\"framesAtWrongRate\":" + std::to_string(E.mismatchFrames.load()) +
         ",\"ring\":{\"fill\":" + std::to_string(E.ring.frames ? E.ring.fill() : 0) + ",\"received\":" + std::to_string(E.sockFrames.load()) + ",\"ranEmpty\":" + std::to_string(E.ring.underruns.load()) +
         ",\"fillMinMs\":" + (E.ring.fillMin.load() == UINT64_MAX || E.ring.fillMinResetReq.load() ? std::string("null") : jnum(std::round(E.ring.fillMin.load() * 10000.0 / E.rate.load()) / 10)) +   // task NB-R5
@@ -762,7 +855,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.9\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.11\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut
@@ -870,13 +963,17 @@ static int run() {
             say(re + "\"ok\":" + tf(ok) + ",\"error\":" + jstr(err) + ",\"type\":" + jstr(t) + extra + "}");
         }
         // task NB, the bridge: the project and its transport
+        else if (c == "project" && E.bouncing.load()) say(re + "\"ok\":false,\"exporting\":true,\"error\":\"exporting\"}");   // task NB, export
         else if (c == "project") say(re + loadProject(m.str("path")) + "}");
+        else if (c == "bounce") { const std::string r = bounceStart(m, re); if (!r.empty()) say(re + r + "}"); }   // task NB, export (answered when the file is written)
+        else if (c == "bouncecancel") { const bool was = E.bouncing.load(); E.bounceCancel = true; say(re + "\"ok\":true,\"wasExporting\":" + tf(was) + "}"); }
         else if (c == "auto") say(re + setAuto(m.str("list")) + "}");   // task NB, automation in the engine
         else if (c == "params") say(re + queueParams(m.str("list"), (uint64_t)std::max(0.0, m.num("seq", 0))) + "}");   // task NB, live knobs
         else if (c == "play") {
             double beat = 0, inMs = 0; std::string e;
             if ((m.has("beat") && !numArg(m, "beat", 0, 1e7, false, beat, e)) || (m.has("inMs") && !numArg(m, "inMs", 0, 2000, false, inMs, e))) { say(re + "\"ok\":false,\"error\":" + jstr(e) + "}"); continue; }
             if (!E.graph) { say(re + "\"ok\":false,\"error\":\"no project loaded\"}"); continue; }
+            if (E.bouncing.load()) { say(re + "\"ok\":false,\"exporting\":true,\"error\":\"exporting\"}"); continue; }   // task NB, export
             E.stopReq = false; E.seekReq = (long long)std::llround(beat * framesPerBeat()); E.waitFrames = (long long)std::llround(inMs * E.rate.load() / 1000.0);
             E.playing = true;
             if (E.source.load() != 4) { stopSocket(); quiesce(); E.source = 4; }
@@ -922,6 +1019,7 @@ static int run() {
     if (E.latThread.joinable()) E.latThread.join();
     vst3CloseAllWindows();
 #endif
+    E.bounceCancel = true; if (E.bounceThread.joinable()) E.bounceThread.join();   // task NB, export: a running export stops
     E.source = 0;
     quiesce(); delete E.graph; E.graph = nullptr;
     stopRamp();

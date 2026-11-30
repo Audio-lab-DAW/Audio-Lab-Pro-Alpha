@@ -85,7 +85,7 @@ function nbAutoSync(force){if(!NBE.on||!NBE.ready||NBA.busy)return;const now=per
   nbRun(()=>A.cmd('auto',{list:js}).then(r=>{if(r&&r.ok){NBA.sent=js;NBA.n=r.lanes|0;NBA.miss=r.missing||[]}else NBA.pre=''})).finally(()=>{NBA.busy=false})}
 /* a change() (a knob let go, a typed value, an undo) goes at once; the 25 ms check catches values set while dragging */
 try{const _chN=changed;changed=function(){const r=_chN.apply(this,arguments);try{if(NBE.on&&NBE.ready){queueMicrotask(nbKnobs);queueMicrotask(()=>nbAutoSync(false))}}catch(e){}return r}}catch(e){}
-function nbSend(force){const A=nbApi();if(!A||!NBE.ready)return Promise.resolve();let sc;try{sc=nbScene()}catch(e){console.warn('AudioLab native scene',e);return Promise.resolve()}
+function nbSend(force){const A=nbApi();if(!A||!NBE.ready||NBX.busy)return Promise.resolve();let sc;try{sc=nbScene()}catch(e){console.warn('AudioLab native scene',e);return Promise.resolve()}
   const sk=nbSkel(sc.scene),P=nbVals(sc.scene);
   if(!force&&NBE.sent&&sk===NBP.sk&&!sc.bufs.length)return nbParams(P).then(ok=>{if(!ok){NBE.sent='';return nbSend(true)}});
   const js=JSON.stringify(sc.scene);if(!force&&js===NBE.sent&&!sc.bufs.length)return Promise.resolve();NBE.sent=js;
@@ -94,7 +94,7 @@ function nbSend(force){const A=nbApi();if(!A||!NBE.ready)return Promise.resolve(
     if(first){const sk=(r.skipped||[]).map(s=>s.replace(/^device /,'').replace(/^instrument /,'').replace(/ \(track [^)]*\)$/,'')),u=[...new Set(sk)];toast('The native engine plays this song'+(u.length?' (not yet native, left out: '+u.slice(0,6).join(', ')+(u.length>6?' and '+(u.length-6)+' more':'')+')':'')+'.')}}
     else{NBE.sent='';toast('The native engine could not take this song: '+((r&&r.error)||'no answer'))}})}
 function nbMute(m){try{if(MON&&MON.out&&ctx)MON.out.gain.setTargetAtTime(m?0:1,ctx.currentTime,.005)}catch(e){}}
-function nbTick(){if(!NBE.on||!NBE.ready||!ctx)return;const A=nbApi();if(!A)return;
+function nbTick(){if(!NBE.on||!NBE.ready||!ctx||NBX.busy)return;const A=nbApi();if(!A)return;
   const on=!!play.on,lo=S.loop?loopA().toFixed(6)+':'+loopB().toFixed(6):'';
   if(lo!==NBE.loop){NBE.loop=lo;nbRun(()=>A.cmd('loop',lo?{on:true,a:Math.max(0,loopA()),b:Math.max(loopA()+1/64,loopB())}:{on:false}))}
   if(on&&(!NBE.last.on||NBE.last.pass!==play.pass)){const ahead=ctx.currentTime<play.t0,beat=ahead?play.b0:Math.max(0,curDisp()),inMs=ahead?Math.min(2000,(play.t0-ctx.currentTime)*1000):0;/* a new Play: its head start; joined late: from where the playhead is */
@@ -191,7 +191,34 @@ try{if(nbApi()&&typeof SCA!=='undefined'&&typeof SCM!=='undefined'&&!SCM.has('nb
 /* the performance report (task LT H14's hook): the engine's own numbers, read every 2 s while it is on */
 NBE.st=null;setInterval(()=>{const A=nbApi();if(NBE.on&&NBE.ready&&A)A.cmd('status').then(r=>{if(r&&r.ok!==false)NBE.st=r}).catch(()=>{});else NBE.st=null},2000);
 try{window.NB_HOOKS=window.NB_HOOKS||{};window.NB_HOOKS.report=()=>{if(!NBE.on)return 'off (the web engine plays)';const s=NBE.st;if(!s)return 'on, no numbers yet';const r=+s.rate||0,b=+s.buffer||0,blk=r&&b?b/r*1e6:0,f=x=>Math.round(x*10)/10;
-  return['on'+(s.playing?', playing':', stopped'),'output '+(s.device||'?')+(s.exclusive?' (exclusive)':''),r+' Hz, buffer '+b+' frames ('+f(blk/1000)+' ms)','render '+f(+s.renderAvgMicroseconds||0)+' µs a block avg, worst '+f(+s.renderWorstMicroseconds||0)+' µs'+(blk?' (load '+f(100*(+s.renderAvgMicroseconds||0)/blk)+' %, worst '+f(100*(+s.renderWorstMicroseconds||0)/blk)+' %)':''),'underruns/overloads '+(+s.overloads||0),'latency '+(+s.latencyFrames||0)+' frames','callbacks '+(+s.callbacks||0),'automation lanes in the engine '+(+s.autoLanes||0)]}}catch(e){}
+  return['on'+(s.playing?', playing':', stopped'),'output '+(s.device||'?')+(s.exclusive?' (exclusive)':''),r+' Hz, buffer '+b+' frames ('+f(blk/1000)+' ms)','render '+f(+s.renderAvgMicroseconds||0)+' µs a block avg, worst '+f(+s.renderWorstMicroseconds||0)+' µs'+(blk?' (load '+f(100*(+s.renderAvgMicroseconds||0)/blk)+' %, worst '+f(100*(+s.renderWorstMicroseconds||0)/blk)+' %)':''),'underruns/overloads '+(+s.overloads||0),'latency '+(+s.latencyFrames||0)+' frames','callbacks '+(+s.callbacks||0),'automation lanes in the engine '+(+s.autoLanes||0)].concat(NBX.last?['last export '+NBX.last.frames+' frames at '+NBX.last.rate+' Hz in '+f(+NBX.last.renderMs||0)+' ms ('+NBX.last.realtime+'× real time)']:[])}}catch(e){}
+/* --- export through the native engine (task NB, alengine 0.11 'bounce'). While the native engine is on, File > Export
+  (the mix; stems stay on the web engine for now) is rendered by the engine: a fresh copy of the project (the scene as it
+  is now, with the automation lanes) offline on its own thread, faster than real time, then handed to the Export dialog's
+  own steps (limiter, dither, normalising, WAV/FLAC/MP3, the report) as an AudioBuffer. Playback stops while it renders.
+  The file starts on the beat (the engine cuts its delay compensation's lead). VST3 plug-ins render at the device's
+  rate (they stay loaded, the same instances): another export rate is then converted by the browser. A tempo map (bpm
+  changes in the song), stems, or an engine error: the web engine renders as before (the error is named). */
+const NBX={busy:false,last:null};
+function nbBounceOk(b0,b1,only){try{return !!(NBE.on&&NBE.ready&&!only&&nbApi()&&nbApi().bounce&&Math.abs(secSpan(b0,b1)-(b1-b0)*60/S.bpm)<1e-3)}catch(e){return false}}
+async function nbBounce(sr,b0,b1,tail,prog){const A=nbApi();await NBE.q;const sc=nbScene();
+  const vst=sc.scene.nodes.some(n=>(n.inst&&n.inst.preset==='vst3')||(n.fx||[]).some(f=>f.type==='vst3'))||(sc.scene.masterFx||[]).some(f=>f.type==='vst3');
+  const rate=vst&&ctx?ctx.sampleRate:sr;let auto='[]';try{auto=JSON.stringify(nbAutoList())}catch(e){}
+  const off=A.on(e=>{if(e&&e.ev==='bounce'&&prog)try{prog(Math.min(.99,+e.done||0),null)}catch(x){}});
+  const cw=setInterval(()=>{if(EXCANCEL)A.cmd('bouncecancel').catch(()=>{})},150);
+  NBX.busy=true;let r;try{r=await A.bounce(sc.scene,sc.bufs,{from:b0,to:b1,tail:tail||0,rate,auto})}finally{clearInterval(cw);off();NBX.busy=false;NBE.last={on:false,pass:-1}}
+  if(r&&r.cancelled||EXCANCEL)throw new Error('cancelled');
+  if(!r||!r.ok)throw new Error('the native engine could not export ('+((r&&r.error)||'no answer')+')');
+  for(const b of sc.bufs)NBE.sentKeys.add(b.key);
+  let buf=new AudioBuffer({numberOfChannels:2,length:Math.max(1,r.L.length),sampleRate:r.rate});buf.copyToChannel(r.L,0);buf.copyToChannel(r.R,1);
+  if(r.rate!==sr){const oc=new OfflineAudioContext(2,Math.max(1,Math.round(r.L.length*sr/r.rate)),sr),x=oc.createBufferSource();x.buffer=buf;x.connect(oc.destination);x.start(0);buf=await oc.startRendering()}
+  NBX.last={at:Date.now(),frames:r.frames,rate:r.rate,renderMs:r.renderMs,realtime:r.realtime,skipped:r.skipped||[],vst};
+  const sk=[...new Set((r.skipped||[]).map(s=>s.replace(/^device /,'').replace(/^instrument /,'').replace(/ \(track [^)]*\)$/,'')))];
+  toast('Rendered by the native engine'+(r.realtime?' ('+r.realtime+'× real time)':'')+(sk.length?'; not yet native, left out: '+sk.slice(0,6).join(', '):'')+'.');
+  return buf}
+try{const _nbRMC=renderMixChunked;renderMixChunked=async function(sr,b0,b1,tail,lim,only,prog,fastMode){
+  if(EXR&&nbBounceOk(b0,b1,only)){try{return await nbBounce(sr,b0,b1,tail,prog)}catch(e){if(e&&e.message==='cancelled')throw e;console.warn('AudioLab native export',e);toast(e.message+'; the web engine renders it instead.')}}
+  return _nbRMC.apply(this,arguments)}}catch(e){}
 /* the app's name and number (the user, 30 Nov 07:36): "AudioLab Pro Developer Release 0.387" (the Electron app) and "AudioLab Pro
    Native Test 0.387" (the native test app; "Test" stays until the user confirms VST3 on his Mac). The shell says which app it is
    (audiolabDesktop.appName, desktop/main.js); the window title, Settings' version line, the About window and the update window

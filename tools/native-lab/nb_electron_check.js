@@ -99,6 +99,12 @@ const res = []; const check = (ok, what, x) => { res.push(!!ok); console.log((ok
     const st2 = await page.evaluate(() => window.audiolabDesktop.nativeEngine.cmd('status'));
     check(st2 && !st2.playing, 'Stop: the engine stops', st2 && { playing: st2.playing });
     check(await R('MON.out.gain.value>0.99?1:0'), 'the web output is back when stopped');
+    // export through the engine (alengine 0.11 'bounce'): the Export dialog's render step, at 48 kHz and at 44.1 kHz
+    for (const sr of [48000, 44100]) {
+      const ex = await R("(async()=>{EXR={};const t0=performance.now();try{const b=await renderMixChunked(" + sr + ",0,8,0.5,false,null,null,false);let pk=0,nan=0;for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++){const v=d[i];if(v!==v)nan++;else pk=Math.max(pk,Math.abs(v))}}return JSON.stringify({len:b.length,sr:b.sampleRate,pk,nan,ms:Math.round(performance.now()-t0),last:NBX.last,want:Math.ceil((secSpan(0,8)+.5)*" + sr + ")})}finally{EXR=null}})()");
+      const x = ex ? JSON.parse(ex) : {}; const est = await page.evaluate(() => window.audiolabDesktop.nativeEngine.cmd('status'));
+      check(x.last && x.sr === sr && Math.abs(x.len - x.want) <= 2 && x.pk > 0.01 && !x.nan && est && !est.exporting && est.exports >= 1, 'Export renders through the native engine at ' + sr + ' Hz', x);
+    }
     await page.evaluate(() => window.nbToggle()); await sleep(1500);
     check(!(await R('NBE.on?1:0')) && !(await R('UI.nbNative?1:0')), 'the switch off: the web engine plays again');
     check(!errs.length, 'no page errors', errs.slice(0, 3));

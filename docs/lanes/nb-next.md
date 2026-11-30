@@ -14,17 +14,19 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
   "AudioLab Pro Developer Release <VER>" (desktop.yml); settings folder '<appData>/AudioLab Studio' for every name.
 - 30 Nov run 7 (v0.390): live knobs: alengine 'params' (applyParams on the device thread), page nbVals/nbSkel/nbKnobs.
   nb_params_check.py 13/13. Engine 2.5 ms; before 0-1000 ms + reload.
-
 - 30 Nov run 8 (v0.391): automation in the engine: alengine 'auto' (lanes resolved per graph, read every quantum,
   vol/pan/master at quantum end, fx/inst at its middle), page nbAutoList/nbAutoSync. nb_auto_check.py 14/14. No native app
   built: this run had no GitHub API (dispatch refused, tag push refused); native-app.yml also takes a 'native-build-*' tag.
 
+- 30 Nov run 9 (v0.394): export: alengine 0.11 'bounce' (fresh graph offline on its own thread, lanes, lead cut, WAV), shell
+  al:native-bounce, page wraps renderMixChunked during EXR (mix only; stems/tempo map -> web). nb_export_check.py 19/19.
+  No native app again (no API, tag refused).
+
 ## Next (one or two per run)
-0. Build the native app for v0.391 (native-app.yml) if nobody did; then its 'Test on your Mac' list is live.
+0. Build the native app (native-app.yml) for v0.394 if nobody did (native-app-11 is v0.390); then the lists are live.
 1. If the user reported on native-app-N (newest: native-app-11, v0.390) (docs/native-mac-picks.md, backlog-log): fix that first; re-run native-app.yml.
 2. Check H20 glides per native instrument (Acid, Psy Bass, Analog: knobs on sounding voices, 4-10 ms smoothing); clip envelopes.
-3. Export: offline render in alengine ('bounce' {path, from, to, rate}: the albus path + plug-in hooks, offline
-   prepare), the page's Export dialog routes to it when the native engine is on.
+3. Export: done (v0.394). Later: stems through the engine (one scene per track), tempo map.
 4. Recording (input device, armed tracks -> WAV files, the page gets clips). Then log 'native app complete'.
 - Bridge gaps: tempo map, VST3 parameter lanes, clip fades/envelopes, pre-fader sends, live keys muted during playback.
 

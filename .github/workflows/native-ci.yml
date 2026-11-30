@@ -93,6 +93,9 @@ jobs:
           # task NB, the bridge: the engine plays a project itself (live equals the offline render, transport, loop, reload)
           python3 tools/native-lab/engine_project_test.py build/alengine build/albus out/project | tee out/engine-project.txt
           python3 tools/native-lab/engine_project_test.py build-asan/alengine build-asan/albus out/project-asan | tee out/engine-project-asan.txt
+          # task NB, export (alengine 0.11 'bounce'): its own thread beside the device's (also under AddressSanitizer)
+          python3 tools/native-lab/nb_export_check.py build/alengine build/albus out/export | tee out/engine-export.txt
+          python3 tools/native-lab/nb_export_check.py build-asan/alengine build-asan/albus out/export-asan | tee out/engine-export-asan.txt
           # task NB-N1c: the deepest integer format on the wire ("bits":"deepest"), kept after a rate change
           python3 tools/native-lab/engine_deepest_test.py build/alengine | tee out/engine-deepest.txt
           python3 tools/native-lab/engine_deepest_test.py build-asan/alengine | tee out/engine-deepest-asan.txt
@@ -272,6 +275,7 @@ jobs:
         run: |
           set -o pipefail
           python3 tools/native-lab/engine_project_test.py build/alengine build/albus out/project | tee out/engine-project.txt
+          python3 tools/native-lab/nb_export_check.py build/alengine build/albus out/export | tee out/engine-export.txt   # task NB, export
       - name: "The mixer's buses against the references made on Linux (task NB-N3d; the Mac's own references below decide)"
         continue-on-error: true
         run: python3 tools/native-lab/run_bus.py build/albus out/bus-linuxref | tee out/bus-linuxref.txt

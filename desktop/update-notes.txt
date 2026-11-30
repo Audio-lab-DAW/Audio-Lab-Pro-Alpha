@@ -8,3 +8,4 @@ Settings, Audio (v0.345): a Signal path card: a light and one sentence say wheth
 Grab and fling (v0.344): drag the arrangement or the overview with the middle mouse button; let go while moving and it glides on, a click stops it.
 Themes: the app icon follows the theme (Settings, Appearance, Icon follows theme; picking an icon by hand turns it off).
 Themes: eight themes in Settings, Appearance (Orbit night, Chart paper, Space Race, Chalkboard, Blueprint, Cutaway nucleus, Rutherford scattering, Patent drawing), switched live, no reload.
+Native engine (test): File > Export renders through the native engine when it is on (v0.394).

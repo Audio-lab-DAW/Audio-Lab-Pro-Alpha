@@ -16,6 +16,10 @@
 //                          not sent before, [{ key, sr, ch: [Float32Array, ...] }], written once as <key>.wav next to
 //                          scene.json in a temporary folder. Then cmd('play', { beat, inMs }), cmd('stop'),
 //                          cmd('loop', { on, a, b }) drive it.
+//   bounce(scene, bufs, o)  task NB, export (alengine 0.11): the engine renders a fresh copy of the project offline;
+//                          o = { from, to (beats), tail (s), rate, auto (the lanes' JSON) }. Answers { ok, rate, frames,
+//                          L, R (Float32Array), skipped, renderMs, ... }; progress comes as 'bounce' events { done };
+//                          cmd('bouncecancel') stops it.
 // Events besides the engine's own: 'restarted' { ok, attempt } after a crash, 'gave-up' when the page should
 // play through the web engine again, 'engine-hung' { missed } when the watchdog killed an engine that stopped
 // answering (a 'restarted' follows), 'feeder-restarted' { ok, why, needPort: true } when the sound feeder was
@@ -68,8 +72,8 @@ function findUtility(given) {
 // the Mac, or any machine when a test asks for it (the engine runs on the null device off the Mac, task NB-R2)
 const osOk = () => process.platform === 'darwin' || process.env.AL_ENGINE_TEST === '1';
 
-const EVENTS = ['volume', 'rate', 'buffer', 'exclusive', 'devices', 'default-output', 'format', 'sound-connected', 'sound-disconnected', 'stopped', 'restarted', 'gave-up', 'editor', 'pluglatency'];   // task NB 0.9: a plug-in window closed, a plug-in's latency changed
-const COMMANDS = new Set(['devices', 'formats', 'open', 'close', 'volume', 'mute', 'status', 'clock', 'play', 'stop', 'loop', 'plugins', 'plugstate', 'pluglist', 'editor', 'params', 'auto']);   // auto: the project's automation lanes (task NB, 30 Nov)   // params: live knobs into the playing project (task NB, 30 Nov)
+const EVENTS = ['volume', 'rate', 'buffer', 'exclusive', 'devices', 'default-output', 'format', 'sound-connected', 'sound-disconnected', 'stopped', 'restarted', 'gave-up', 'editor', 'pluglatency', 'bounce'];   // task NB 0.9: a plug-in window closed, a plug-in's latency changed
+const COMMANDS = new Set(['devices', 'formats', 'open', 'close', 'volume', 'mute', 'status', 'clock', 'play', 'stop', 'loop', 'plugins', 'plugstate', 'pluglist', 'editor', 'params', 'auto', 'bouncecancel']);   // auto: the project's automation lanes (task NB, 30 Nov)   // params: live knobs into the playing project (task NB, 30 Nov)
 // task NB, N4: VST3 scan, states, loaded instances
 const LONG = { plugins: 300000, plugstate: 20000, editor: 20000 };   // editor: a big plug-in's window can take seconds to open   // the scan opens every bundle in a child process: up to minutes
 
@@ -84,7 +88,7 @@ function wavFloat(file, sr, chans) {
   const tmp = file + '.part'; fs.writeFileSync(tmp, Buffer.concat([h, data])); fs.renameSync(tmp, file);
 }
 const safeKey = k => String(k).replace(/[^A-Za-z0-9_.-]/g, '_').slice(0, 80);
-function writeProject(scene, bufs, written) {
+function writeProject(scene, bufs, written, name) {
   fs.mkdirSync(PROJ_DIR, { recursive: true });
   for (const b of Array.isArray(bufs) ? bufs : []) {
     if (!b || !b.key || !Array.isArray(b.ch) || !b.ch.length) continue;
@@ -95,9 +99,19 @@ function writeProject(scene, bufs, written) {
   }
   // clip files by key only: the page never names a path on this computer
   for (const n of (scene && scene.nodes) || []) for (const c of n.aclips || []) c.file = safeKey(c.key || c.file || '') + '.wav';
-  const p = path.join(PROJ_DIR, 'scene.json'), tmp = p + '.part';
+  const p = path.join(PROJ_DIR, name || 'scene.json'), tmp = p + '.part';
   fs.writeFileSync(tmp, JSON.stringify(scene)); fs.renameSync(tmp, p);
   return p;
+}
+
+// task NB, export: the engine's 32-bit float stereo WAV back as two channels (its own header: data at byte 44)
+function readBounce(file) {
+  const b = fs.readFileSync(file);
+  if (b.length < 44 || b.toString('ascii', 0, 4) !== 'RIFF' || b.toString('ascii', 36, 40) !== 'data') throw new Error('not the engine\'s WAV');
+  const n = Math.floor(Math.min(b.readUInt32LE(40), b.length - 44) / 8), L = new Float32Array(n), R = new Float32Array(n);
+  const al = (b.byteOffset + 44) % 4 === 0 ? b : Buffer.from(b), all = new Float32Array(al.buffer, al.byteOffset + 44, n * 2);
+  for (let i = 0; i < n; i++) { L[i] = all[2 * i]; R[i] = all[2 * i + 1]; }
+  return { L, R };
 }
 
 // task NB-R4b (review C6, RN6 1.4): the engine refuses a device volume louder than the device has been unless the
@@ -295,6 +309,22 @@ function setup({ ipcMain, app, utilityProcess, dialog }) {
     if (r.ok) lastProject = p;
     return r;
   });
+  // task NB, export: the page's scene (written fresh, the playing project stays), rendered offline by the engine
+  ipcMain.handle('al:native-bounce', async (e, scene, bufs, o) => {
+    if (!eng) return { ok: false, error: 'the engine is not running' };
+    if (!scene || typeof scene !== 'object' || !Array.isArray(scene.nodes)) return { ok: false, error: 'not a scene' };
+    o = o && typeof o === 'object' ? o : {};
+    let p; try { p = writeProject(scene, bufs, written, 'bounce.json'); } catch (x) { return { ok: false, error: 'could not write the project for the engine: ' + (x && x.message || x) }; }
+    const out = path.join(PROJ_DIR, 'bounce-' + Date.now() + '.wav');
+    const msg = { cmd: 'bounce', scene: p, out, from: Math.max(0, +o.from || 0), to: +o.to || 0, tail: Math.max(0, Math.min(60, +o.tail || 0)) };
+    if (+o.rate > 0) msg.rate = Math.round(+o.rate);
+    if (typeof o.auto === 'string') msg.auto = o.auto;
+    const r = await eng.send(msg, 1800000);
+    if (!r.ok) return r;
+    try { const ch = readBounce(r.path); const a = Object.assign({}, r, ch); delete a.path; return a; }
+    catch (x) { return { ok: false, error: 'could not read the export back: ' + (x && x.message || x) }; }
+    finally { try { fs.unlinkSync(r.path); } catch (x) { /* gone */ } }
+  });
   ipcMain.handle('al:native-silence', async () => { closePort(); lastSound = null; if (eng) { eng.stopSound(); return eng.silence(); } return { ok: true }; });
   ipcMain.handle('al:native-stop', async () => { wanted = false; stopDog(); lastOpen = lastSound = lastProject = null; closePort(); killFeeder(); const e = eng; eng = null; if (e) await e.stop(); return { ok: true }; });
   // the far end of the page's worklet port
@@ -341,4 +371,4 @@ function setup({ ipcMain, app, utilityProcess, dialog }) {
   return { enginePid: () => (eng && eng.proc ? eng.proc.pid : 0) };
 }
 
-module.exports = { setup, enginePath, writeProject, PROJ_DIR };   // writeProject, PROJ_DIR: task NB (tools/native-lab/nb_scene_check.py)
+module.exports = { setup, enginePath, writeProject, readBounce, PROJ_DIR };   // writeProject, PROJ_DIR: task NB (tools/native-lab/nb_scene_check.py)

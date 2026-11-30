@@ -8017,3 +8017,17 @@ Test:
 ## 30 November 2026, v0.393: task LT H15 (finding D)
 - #ovLead (the tooltip leader, lane F) was hidden again on every tipHide call even when already hidden: each write is a DOM change, and the action log showed 'closed #ovLead' about 4 times a second. Now it is written only when it is shown; the report's action log also skips hidden-attribute writes that change nothing (so programme-made non-changes stay out of 'what you did'). Not reproduced in the cloud (it needs the Mac's pointer over the window); the cause is in the code.
 - Test on your Mac: Performance panel > Record 15 seconds with the mouse still over the arrangement: the action log no longer lists 'closed #ovLead'. Paste the report in the scheduling chat.
+
+## 30 November 2026, v0.394: task NB: export through the native engine
+- alengine 0.11, command `bounce`: a fresh copy of the project (the scene as the page has it now, with its automation lanes) is rendered offline on its own thread, faster than real time, into a 32-bit float WAV at any rate; the delay compensation's lead is cut so the file starts on the beat. Playback stops while it renders; play and project wait ("exporting"); status, knobs and the shell's watchdog keep their answers; progress events; cancel. VST3 plug-ins render at the device's rate with the same instances (the browser converts to another export rate).
+- The page (task NB's block): while View > Play Through the Native Engine is on, File > Export (the mix) is rendered by the engine and then goes through the dialog's own limiter, dither, normalising and encoders as before. Stems and songs with tempo changes still render on the web engine (as does an engine error, which is named). desktop/native-engine.js `al:native-bounce`, preload `bounce()`.
+- Measured in the cloud, not on the Mac: `nb_export_check.py` 19/19 (sample for sample the offline reference renderer, two exports byte-identical, 44.1 kHz, lanes given or already in the engine, status answers in 0.1 ms during an export, cancel removes the file; also under ThreadSanitizer); test song 49x real time; Fractals through the real Electron page 8 to 9x real time on a 2-core cloud machine (`nb_electron_check` 23/23). engine_null 52/52, engine_project 13/13, nb_params 13/13, nb_auto 14/14, lint clean, start-up smoke.
+- No new native app this run either: the scheduled run still has no GitHub API for the repository and pushing a `native-build-*` tag is refused. To get native-app-12 (v0.391 automation + v0.394 export): GitHub > Actions > "Native Mac app (test build)" > Run workflow, or give task NB access to Audio-lab-DAW/Audio-Lab-Pro-Alpha again.
+
+### Test on your Mac (task NB: export through the engine, AudioLab Pro Native Test 0.394, once its build is out)
+1. Download the newest pre-release "AudioLab Pro Native Test 0.394" from github.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha/releases, unzip, drag it to Applications, open with right-click > Open > Open.
+2. View > Play Through the Native Engine. Open a song with Kick, Psy Bass, Acid, Drum kit or an Analog pad (and a VST3 instrument if you have one in it).
+3. File > Export, WAV, Export: a message says "Rendered by the native engine (N× real time)". Play the file: it should sound like the song does through the native engine, starting right on the first beat.
+4. Draw a volume automation line on one track, export again: the file follows the line.
+5. Start an export and press Cancel: nothing is saved, and Play works again afterwards.
+6. Tell me what worked, what did not (and the message).
