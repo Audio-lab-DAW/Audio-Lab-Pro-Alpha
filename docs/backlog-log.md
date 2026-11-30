@@ -8200,3 +8200,6 @@ The live session already built the header rows, the half dial with the stereo fi
 2. Play a song: a faint field draws behind the dial, and a dot on its rim shows where the sound sits (green in the centre).
 3. Drag the dial up or down: the pan changes, also in the mixer. Double-click: back to the centre.
 4. Make the tracks small again: the half dial returns, then the small slider; no button is cut off.
+
+## 30 November 2026: task DS H17 pick page (light between tracks, lane A)
+- task DS H17 pick page: 'AudioLab light between tracks' https://claude.ai/artifact/BzTZAoMuDzyNau1vuuKHYu (options L0 to L5: none, edge reflection, soft wash, refraction, dispersion, edge plus lane lines; fixed: selection colour setting, 1 px rounded outline, no inner glow, no glow into the arrangement; paste line `H17 pick: L<n>`). Step 2 (build, on top of v0.385's simple version) waits for the pick.
