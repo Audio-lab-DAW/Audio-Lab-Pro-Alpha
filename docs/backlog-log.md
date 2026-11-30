@@ -8064,3 +8064,18 @@ Test:
 - mixer selection light complete (task IN H11).
 
 - v0.399 task OV5b: the Light mode notice and the update-ready card (fallback path) now go through `notify` (bell log, stack, hover pause); "Turn off" and "Restart now" are the card's button. Not moved: lane B's `#st11Note` and the update flow's `updNote` (lane H's UPD code), left for their lanes. Lint clean, start-up smoke clean.
+
+## 30 November 2026, v0.400: task NB: recording through the native engine
+- alengine 0.12: commands `input` (opens the Mac's input through Core Audio; it must run at the output's rate) and `record` (armed tracks, one input channel for mono or two for stereo). While playing, each armed track records a 32-bit float WAV, one take per play; each take is placed at the beat that was heard when its first sample came in (output latency, input latency and delay compensation taken off). Shell `al:native-record`, preload `record()`.
+- The page (task NB's block): while View > Play Through the Native Engine is on, Record on armed audio tracks records through the engine, using the input and the Left/Right/Stereo choice in Settings; the takes become clips. If the engine cannot record, the browser records as before (the message says why). MIDI recording is unchanged.
+- Measured in the cloud, not on the Mac: `nb_record_check.py` 32/32 (the null device's input is a loop-back cable with a real round trip: each take is what was heard, sample for sample, placed within 0.5 ms; ThreadSanitizer clean), `nb_electron_check` 24/24 (the real page records a take at the play's beat), lint clean, start-up smoke clean. The Core Audio input code is built only on the Mac runner (native-app.yml).
+- native-app.yml now also starts from a push to main that changes `native/app-build-request.txt` (scheduled runs can push to main but not tags or the API); requested for v0.394 and again for v0.400.
+- Not yet: hearing the input through the engine while recording (monitoring), loop recording (a loop gives one long take).
+
+### Test on your Mac (task NB: recording, AudioLab Pro Native Test 0.400, once its build is out)
+1. Download the newest pre-release "AudioLab Pro Native Test 0.400" from github.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha/releases, unzip, drag it to Applications, open with right-click > Open > Open.
+2. Check that the input and output run at the same rate (Audio MIDI Setup, or the same interface for both, for example the AMS-24).
+3. View > Play Through the Native Engine. Add an audio track, arm it (the round button), press Record, play or sing for a few bars, press Stop.
+4. A clip appears on the track, with a message "Recorded 1 audio take through the native engine". Play it back: it should sit in time with the song.
+5. Settings > Recording: choose Left only, record again: the take holds only that channel.
+6. Tell me what worked, what did not (and any message).

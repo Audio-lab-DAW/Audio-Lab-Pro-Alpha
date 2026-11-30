@@ -53,6 +53,7 @@
 #include "ring.h"
 #include "sample_convert.h"
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
