@@ -8039,3 +8039,11 @@ Test:
   2. Settings > Layout (or drag the panels): put the Transport between Tracks and Devices: the tabs get their own bar under the transport.
   3. Put Devices at the top with the tracks right below: the tabs sit below the devices, over the tracks, free.
   4. Put the Transport or Map between the top devices and the tracks: the tabs get their own bar.
+
+## 30 November 2026, v0.396: task DS H10, MIDI notes zoomed out (lane A, heavy list H10)
+- `miniNotes` (used by `drawClipC` through `drawClip`): a note narrower than 3 points is a crisp one-device-pixel tick at its start; wider notes leave a one-device-pixel gap before the next, positions snapped to device pixels. Notes closer than one device pixel (very dense, far out) still merge: nothing can separate them. Edit script `tools/design-lab/ds/ds_h10.py`. lint clean, start-up smoke clean.
+- Test:
+  1. Open the Fractals demo; zoom the arrangement out with the pinch or Ctrl+scroll.
+  2. The kick and bass clips show their notes as separate fine ticks, not one solid bar.
+  3. Zoom in a little: notes grow into short bars with a hairline gap between neighbours.
+  4. Muted notes stay dimmer.

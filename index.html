@@ -5754,7 +5754,8 @@ function miniNotes(g,c,x,y,w,h,col){
   if(!c.notes.length||w<2||h<2)return;let lo=127,hi=0;for(const n of c.notes){lo=Math.min(lo,n.p);hi=Math.max(hi,n.p)}
   const span=hi-lo+1,nh=Math.max(1,Math.min(5,h/span));g.fillStyle=col;
   for(const n of c.notes){if(n.s+n.l<=c.off||n.s>=c.off+c.len)continue;const s=Math.max(n.s,c.off),e=Math.min(n.s+n.l,c.off+c.len);
-    g.globalAlpha=n.m?.3:1;g.fillRect(x+(s-c.off)/c.len*w,y+(span===1?(h-nh)/2:(hi-n.p)/(span-1||1)*(h-nh)),Math.max(1,(e-s)/c.len*w-.5),nh)}
+    /* task DS H10: zoomed out, each note stays its own mark */const px=1/((window.devicePixelRatio||1)*ZOOM),nw=(e-s)/c.len*w,nx=Math.round((x+(s-c.off)/c.len*w)/px)*px,ny=y+(span===1?(h-nh)/2:(hi-n.p)/(span-1||1)*(h-nh));
+    g.globalAlpha=n.m?.3:1;g.fillRect(nx,ny,nw<3?px:Math.max(px,nw-px),nh)}
   g.globalAlpha=1;
 }
 /* live fix: sharp waveforms. Everything is worked out per screen pixel (two per point on a Retina screen) and drawn as one shape, so the
@@ -7726,7 +7727,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.395',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.396',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}

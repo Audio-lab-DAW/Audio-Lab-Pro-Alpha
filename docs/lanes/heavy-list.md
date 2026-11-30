@@ -13,6 +13,7 @@ Handed to the tasks manager chat on 30 Nov and removed here, so nothing is plann
 (empty)
 
 ## Done
+- H10 MIDI notes zoomed out: v0.396 (task DS H10, 30 Nov).
 - H3 device tabs placement: v0.395 (task DS H3, 30 Nov).
 - H20 Morph knob heard late: v0.386, the pooled voice engine (Plant, Acid, Wavetable, basic synths); a knob now reaches sounding and waiting notes in about 2 ms (task SND H20, 30 Nov).
 - H2 glass lag, H4 glass look, H7 live zoom redraw: v0.374 to v0.377 (task GV, landed by lane A, 30 Nov).
