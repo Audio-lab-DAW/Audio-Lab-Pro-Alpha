@@ -6582,8 +6582,8 @@ arr.addEventListener('pointerdown',e=>{if(e.button!==0)return;const{x,y}=arrPt(e
   if(PSEL.id!==H.id){PSEL.id=H.id;PSEL.set=new Set()}if(e.shiftKey){if(PSEL.set.has(q)&&H.i>=0)PSEL.set.delete(q);else PSEL.set.add(q)}else if(!PSEL.set.has(q)){PSEL.set=new Set([q])}
   const grp=[...PSEL.set].filter(o=>(S.pauto[H.id]||[]).includes(o)).map(o=>({o,b:o.b,v:o.v}));
   PD={id:H.id,q,top:H.LA.top,x0:x,y0:y,grp,qb0:q.b};paPrev(H.id,q.v);dirty=true},true);
-addEventListener('pointermove',e=>{if(!PD)return;const{x,y}=arrPt(e),q=PD.q;if(PD.grp.length>1){const db=uvSnapD(PD,x,e),dv=-(y-PD.y0)/(LH-6);for(const o of PD.grp){o.o.b=Math.max(0,o.b+db);o.o.v=clamp(o.v+dv,0,1)}}else{q.b=uvHeld(PD,x)?PD.qb0:Math.max(0,uvSnapB(V.x+(x-X0)/V.ppb,e));q.v=clamp(1-(y-PD.top-3)/(LH-6),0,1)}S.pauto[PD.id].sort((a,z)=>a.b-z.b);paPrev(PD.id,q.v);dirty=true});
-addEventListener('pointerup',()=>{if(PD){PD=null;changed(false)}});
+addEventListener('pointermove',e=>{if(!PD)return;const{x,y}=arrPt(e),q=PD.q;if(PD.grp.length>1){const db=uvSnapD(PD,x,e),dv=-(y-PD.y0)/(LH-6);for(const o of PD.grp){o.o.b=Math.max(0,o.b+db);o.o.v=clamp(o.v+dv,0,1)}}else{q.b=uvHeld(PD,x)?PD.qb0:Math.max(0,uvSnapB(V.x+(x-X0)/V.ppb,e));q.v=clamp(1-(y-PD.top-3)/(LH-6),0,1)}S.pauto[PD.id].sort((a,z)=>a.b-z.b);uvAPrev(PD.id,q.v);uvATouch('p:'+PD.id)});
+addEventListener('pointerup',()=>{if(PD){uvAEnd();PD=null;changed(false)}});
 function paDelSel(){if(!PSEL.id||!PSEL.set.size)return false;const L=(S.pauto||{})[PSEL.id];if(!L)return false;pushUndo();S.pauto[PSEL.id]=L.filter(q=>!PSEL.set.has(q));const n=PSEL.set.size;PSEL.set=new Set();dirty=true;changed(false);toast(n===1?'Point removed':n+' points removed');return true}
 arr.addEventListener('contextmenu',e=>{const{x,y}=arrPt(e);const H=paHit(x,y);if(!H)return;if(H.i>=0&&!(PSEL.id===H.id&&PSEL.set.has(H.pts[H.i]))){PSEL.id=H.id;PSEL.set=new Set([H.pts[H.i]])}if(PSEL.id===H.id&&PSEL.set.size){e.preventDefault();e.stopImmediatePropagation();paDelSel()}},true);
 addEventListener('keydown',e=>{if((e.key==='Delete'||e.key==='Backspace')&&PSEL.set.size&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){if(paDelSel()){e.preventDefault();e.stopImmediatePropagation()}}else if(e.key==='Escape'&&PSEL.set.size){PSEL.set=new Set();dirty=true}},true);
@@ -7737,7 +7737,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.405',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.406',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -8343,8 +8343,8 @@ arr.addEventListener('pointermove',e=>{
     const d=snapS(b-ad.b0),sc=ad.sc;if(!d&&!ad.moved)return;if(!ad.pushed){pushUndo();ad.pushed=true}ad.moved=true;
     if(ad.mode==='move'){ftAmDrag(ad,b,e);return}else if(ad.mode==='l'){const ns=clamp(ad.s0+d,0,ad.s0+ad.l0-1);sc.len=ad.s0+ad.l0-ns;sc.start=ns}else sc.len=Math.max(1,ad.l0+d);
     if(S.loopRange&&S.loopRange.id===sc.id)loopSet({id:sc.id,a:sc.start,b:sc.start+sc.len},!!S.loop);dirty=true;return}
-  if(ad.k==='lcv'){const a=ad.left,z=ad.right,vt=1-(y-ad.LA.top-3)/(LH-6),dv=z.v-a.v;if(Math.abs(dv)>.02)a.c=Math.round(crvC((vt-a.v)/dv)*100)/100;arr.style.cursor='ns-resize';dirty=true;return}
-  if(ad.k==='lpt'){const c=ad.c,b=V.x+(x-X0)/V.ppb;ad.q.b=uvHeld(ad,x)?ad.qb0:clamp(uvSnapB(b,e)-c.start,0,c.len);ad.q.v=clamp(1-(y-ad.LA.top-3)/(LH-6),0,1);ad.pts.sort((a2,z)=>a2.b-z.b);dirty=true;return}
+  if(ad.k==='lcv'){const a=ad.left,z=ad.right,vt=1-(y-ad.LA.top-3)/(LH-6),dv=z.v-a.v;if(Math.abs(dv)>.02)a.c=Math.round(crvC((vt-a.v)/dv)*100)/100;arr.style.cursor='ns-resize';uvATouch(ad.LA.k,ad.LA.t);return}
+  if(ad.k==='lpt'){const c=ad.c,b=V.x+(x-X0)/V.ppb;ad.q.b=uvHeld(ad,x)?ad.qb0:clamp(uvSnapB(b,e)-c.start,0,c.len);ad.q.v=clamp(1-(y-ad.LA.top-3)/(LH-6),0,1);ad.pts.sort((a2,z)=>a2.b-z.b);uvATouch(ad.LA.k,ad.LA.t);return}
   if(ad.k==='block'){const b=V.x+(x-X0)/V.ppb,dB=snapA(b-ad.b0,e.altKey);let dR=trackAt(y-AY+V.y)-ad.r0;ad.moved=true;
     if(!ad.rip){/* task AK: rows are kept; a row that does not exist blocks the whole row move */const nT=S.tracks.length,lo=Math.min(...ad.items.map(i=>i.ti)),hi=Math.max(...ad.items.map(i=>i.ti));if(lo+dR<0||hi+dR>nT-1){if(!ad.blk){ad.blk=1;toast('There is no track there. The clips stay on their rows.')}dR=ad.dR0||0}else{ad.blk=0;ad.dR0=dR}}
     if(ad.rip){const s=ad.R.b0,L=ad.R.b1-ad.R.b0;ad.dst=Math.max(0,s+dB);PREVMAP=ad.dst>s-1e-6&&ad.dst<s+L+1e-6?(q=>q+ (ad.dst-s)*(q>=s-1e-6&&q<s+L-1e-6?1:0)):rippleMap(s,L,ad.dst);dirty=true;return}
@@ -30907,7 +30907,7 @@ function uvR(a,x,y,w,h,D,W,H){const x0=Math.max(0,Math.floor(x*D)),y0=Math.max(0
 function uvArea(rs){let a=0;for(const r of rs)a+=r[2]*r[3];return a}
 function uvDedup(rs){const k=new Set(),o=[];for(const r of rs){const s=r.join(',');if(!k.has(s)){k.add(s);o.push(r)}}return o}
 /* decide, before lane A's drawArr paints: full, shift (the view moved) or edit (clips changed); sets the clip region for the last two */
-function uvPrep(){UVT.last={mode:'full',dx:0,dy:0,rects:null};
+function uvPrep(){const UAL=uvATake();UVT.last={mode:'full',dx:0,dy:0,rects:null};
   DPX=(window.devicePixelRatio||1)*ZOOM;const{g,w,h}=fit(arr);X0=UI.tracksRight?0:HDRW;TY=$('#dockT').offsetHeight;BY=$('#dockB').offsetHeight;AY=TY+RUL+SECH+TMPH();arrW=Math.max(10,w-HDRW);laneH=Math.max(40,h-AY-BY);
   if(!initFit){UVT.why='fit';return null}clampV();layoutRows();
   const D=(window.devicePixelRatio||1)*ZOOM,W=arr.width,H=arr.height,sig=uvSig(w,h),cl=uvClips(w,h,V.x,V.y),pre={X0,AY,TY,BY,arrW,w,h};
@@ -30925,6 +30925,7 @@ function uvPrep(){UVT.last={mode:'full',dx:0,dy:0,rects:null};
     let gt=a[6]&&grpOf(a[6]),k=0;while(gt&&k++<8){const gi=S.tracks.indexOf(gt);if(gi>=0&&!HIDT.has(gt)){const x=a[0]-vx*V.ppb,x0=Math.max(X0,x);uvR(R,x0-2,AY+TRY[gi]-V.y,a[2]+(x0-x)+4,V.th,D,W,H)}gt=grpOf(gt)}};
   for(const[id,a] of cl){const b=B.cl.get(id);if(b&&b[4]===a[4]&&b[0]===a[0]&&b[1]===a[1]&&b[2]===a[2])continue;ch++;box(a,V.x,V.y);if(b)box(b,pvx,pvy)}
   for(const[id,b] of B.cl)if(!cl.has(id)){ch++;box(b,pvx,pvy)}
+  if(UAL)ch+=uvALanes(UAL,R,w,h,D,W,H);/* task UV H8 part 5: automation lanes that changed */
   if(!moved&&!ch){UVT.why='nochange';return null}/* something this cannot see changed: draw in full */
   /* the scrolling area: right of the track headers, under the ruler, above the bottom dock */
   const ax0=X0,ax1=X0+arrW,ay0=AY,ay1=TH.under?h-BY:h;/* under the bottom dock the rows go on, unless the look paints that band over (thUnder) */
@@ -30956,7 +30957,7 @@ function uvPrep(){UVT.last={mode:'full',dx:0,dy:0,rects:null};
   if(moved&&src===arr){UVT.why='nobb';return null}/* no copy kept yet: this frame draws in full and keeps one */
   if(moved&&(dx||dy)){g.save();g.beginPath();g.rect(kx0,ky0,kx1-kx0,ky1-ky0);g.clip();if(!uvOpaque())g.globalCompositeOperation='copy';g.drawImage(src,kx0-dx,ky0-dy,kx1-kx0,ky1-ky0,kx0,ky0,kx1-kx0,ky1-ky0);g.restore()}
   else if(!own){/* the canvas holds last frame's playhead: start from the kept picture */g.save();g.globalCompositeOperation='copy';g.drawImage(src,0,0);g.restore()}
-  g.beginPath();for(const r of R)g.rect(r[0],r[1],r[2],r[3]);g.clip();UVT.clip=1;
+  g.beginPath();for(const r of R)g.rect(r[0],r[1],r[2],r[3]);g.clip();if(!uvOpaque())for(const r of R)g.clearRect(r[0],r[1],r[2],r[3]);UVT.clip=1;
   UVT.last={mode:moved?'shift':'edit',dx,dy,rects:R};
   /* the kept picture is the old one moved by whole device pixels: remember the view its pixels show (the new strips are drawn at V, under half a pixel apart) */
   UVT.next.vx=pvx;UVT.next.vy=pvy;
@@ -32082,6 +32083,74 @@ UV_HOOKS.akeys=()=>UV_AKEYS;UV_HOOKS.snapB=uvSnapB;
 for(const ty of['trans','deess','reson','blur','conv']){DVDOCK.add(ty);DVSTART[ty]={open:false};DVPIC[ty]={lay:dvpAnchored};DVTXT[ty]={skip:[],clear:(w,h)=>[[4,0,130,18],[w-70,0,70,18],[0,h-16,w,16]]}}
 for(const ty of['mband','duck','tdelay','tstop'])DVSTART[ty]={open:true};
 DVANC.trans={attack:0,sustain:1};DVANC.deess={freq:0,q:0,thr:1};DVANC.reson={depth:0,lo:1,hi:2,sel:3};DVANC.blur={size:0,blur:0,hold:1,mix:2};DVANC.conv={pdel:0,decay:1,damp:2,lowcut:3,mix:4};
+/* ---------- task UV H8 part 5 (lane O; heavy list H8, the user's 'drawing lag', 30 Nov 07:42) ----------
+   Moving or drawing an automation point used to draw the whole arrangement on every pointer move (the tile cache saw no clip change, so it drew
+   in full) and, for parameter lanes, ran changed() (overview estimate, warp sync, save timer) and repainted every control in the window.
+   Now a move marks only its lane (uvATouch); the tile cache (uvPrep, UV-2a) paints just that lane's box under a clip region, the rest of the
+   picture is kept. Chromium hands pointer moves to the page once per frame (coalesced), and the drawing waits for the frame (dirty), so a drag
+   costs at most one lane repaint per frame. The value preview sets the parameter on every move and repaints only the controls that show it (found once
+   per drag; else all controls, at most 30 times a second, UVA.paintMs) and leaves changed() to pointerup. Anything else that changes while dragging still draws in full, as before.
+   uvAMeasure(): "Measure automation drawing" in Settings > General > Developer: drags a point on a temporary lane for 4 s, one move per frame,
+   then puts everything back (lane, points, undo, the parameter's value). */
+var UVA=null;
+function uvAInit(){return UVA||(UVA={k:new Map(),pt:0,pend:0,paintMs:33,meas:0})}
+/* a lane's picture changed: key ('p:<id>' or 'vol', 'pan', 'cut', 'res'), optionally only on track t */
+function uvATouch(k,t){const A=uvAInit();if(!A.k.has(k))A.k.set(k,new Set());const s=A.k.get(k);s.add(t||null);dirty=true}
+function uvATake(){if(!UVA||!UVA.k.size)return null;const m=UVA.k;UVA.k=new Map();return m}
+/* the touched lanes' boxes on screen (device px), for the tile cache's edit path; returns how many */
+function uvALanes(M,R,w,h,D,W,H){let n=0;const T=S.tracks;
+  for(let i=0;i<T.length;i++){const t=T[i];if(!t.lanes||!t.lanes.length||HIDT.has(t))continue;
+    t.lanes.forEach((k,j)=>{const s=M.get(k);if(!s||!(s.has(null)||s.has(t)))return;const top=AY+TRY[i]+V.th+j*LH-V.y;if(top>h||top+LH<AY)return;uvR(R,X0,top,w-X0,LH,D,W,H);n++})}
+  return n}
+/* paPrev without changed() and with the controls repainted at most 30 times a second (uvAEnd paints the last value) */
+/* the controls showing this parameter are found once per drag (the ones whose value changes when it is set) and only they are repainted */
+function uvAPrev(id,n){if(play.on)return;const e=PAREG.get(id);if(!e)return;const A=uvAInit(),cv=el=>{const C=CT.get(el.dataset.c);try{return C?C.get():undefined}catch(err){return undefined}};
+  if(A.id!==id){A.id=id;A.els=null;A.snap=[...document.querySelectorAll('[data-c]')].map(el=>[el,cv(el)])}
+  try{e.set(e.spec.v(n))}catch(err){return}PALAST.set(id,n);PASESS.set(id,{b:curDisp(),t:performance.now()});
+  if(!A.els&&A.snap){const ch=A.snap.filter(z=>cv(z[0])!==z[1]).map(z=>z[0]);if(ch.length){A.els=ch;A.snap=null}}
+  if(A.els){for(const el of A.els)if(el.isConnected)paintCtl(el);A.pend=1;return}
+  const t=performance.now();if(t-A.pt>=A.paintMs){A.pt=t;A.pend=0;paintAll(document)}else A.pend=1}
+function uvAEnd(){const A=uvAInit();A.id=null;A.els=null;A.snap=null;if(A.pend){A.pend=0;paintAll(document)}}
+/* the measurement */
+function uvAMeasure(o){o=o||{};const A=uvAInit();if(A.meas)return Promise.resolve('A measurement is already running.');
+  if(play.on)return Promise.resolve('Stop playback first: the measurement drags an automation point.');
+  const T=S.tracks,i0=T.findIndex((t,i)=>i===selT&&!HIDT.has(t)),i=i0>=0?i0:T.findIndex(t=>!HIDT.has(t));if(i<0)return Promise.resolve('Open a song with tracks first.');
+  const t=T[i],E=paEnum(),e=E.find(q=>q.owner===t)||E.find(q=>!q.id.startsWith('x:'))||E[0];if(!e)return Promise.resolve('No parameter to automate in this song.');
+  const p=typeof curP==='function'?curP():null,sv={lanes:t.lanes?t.lanes.slice():undefined,had:S.pauto&&S.pauto[e.id]?S.pauto[e.id].map(q=>Object.assign({},q)):null,hadP:!!S.pauto,
+    V:{x:V.x,y:V.y,th:V.th,ppb:V.ppb},U:UNDO.slice(),Rd:REDO.slice(),dirty:p&&p.dirty,chg:p&&p.chg,sel:{id:PSEL.id,set:PSEL.set},raw:(()=>{try{return e.get()}catch(err){return null}})()};
+  const secs=o.secs||4;let n0={...UVT.n};A.meas=1;
+  S.pauto=S.pauto||{};S.pauto[e.id]=[{b:0,v:.2},{b:8,v:.8},{b:16,v:.3},{b:24,v:.6}];t.lanes=['p:'+e.id];V.th=Math.max(V.th,90);V.x=0;V.ppb=Math.max(V.ppb,24);layoutRows();V.y=Math.max(0,TRY[i]-40);clampV();layoutRows();renderHeaders();dirty=true;
+  const ev=(type,x,y,tg)=>{const r=arr.getBoundingClientRect(),z=ZOOM;(tg||arr).dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,clientX:r.left+x*z,clientY:r.top+y*z,button:0,buttons:type==='pointerup'?0:1,pointerId:1,pointerType:'mouse',isPrimary:true}))};
+  return new Promise(res=>{const fr=[],wk=[],da=[];let last=0,k=0,moved=0,t0=0,x0=0,y0=0,lh=LH;const f0=frame0,d0=drawArr;
+    drawArr=function(ph){const a=performance.now();try{return d0.apply(this,arguments)}finally{if(t0&&!ph)da.push(performance.now()-a)}};
+    frame0=function(now){const a=performance.now();try{return f0.apply(this,arguments)}finally{if(t0)wk.push(performance.now()-a)}};
+    const fin=()=>{try{ev('pointerup',x0,y0,window)}catch(err){}frame0=f0;drawArr=d0;
+      t.lanes=sv.lanes;if(sv.had)S.pauto[e.id]=sv.had;else{delete S.pauto[e.id];if(!sv.hadP&&!Object.keys(S.pauto).length)delete S.pauto}
+      UNDO.splice(0,UNDO.length,...sv.U);REDO=sv.Rd;PSEL.id=sv.sel.id;PSEL.set=sv.sel.set;if(sv.raw!=null)try{e.set(sv.raw);PALAST.set(e.id,e.spec.n(sv.raw))}catch(err){}
+      Object.assign(V,sv.V);clampV();layoutRows();renderHeaders();if(p){p.dirty=sv.dirty;p.chg=sv.chg;try{renderTabs()}catch(err){}}paintAll(document);dirty=true;A.meas=0;
+      const q=a=>{a=a.slice().sort((x,y)=>x-y);return p2=>a.length?a[Math.min(a.length-1,Math.floor(a.length*p2))]:0},F=q(fr),Wq=q(wk),Dq=q(da),dt=secs,f2=v=>v.toFixed(2);
+      const n1=UVT.n,full=n1.full-n0.full,edit=n1.edit-n0.edit,shift=n1.shift-n0.shift;
+      const txt='AudioLab '+VERSION+', Measure automation drawing, '+new Date().toISOString().slice(0,16).replace('T',' ')+' UTC\n'+
+        'Song: '+(S.name||'untitled')+', '+T.length+' tracks. Window '+innerWidth+'x'+innerHeight+' CSS px at '+devicePixelRatio+'x, arrangement canvas '+arr.width+'x'+arr.height+'. Screen updates cap: '+(+UI.fpsCap||'none')+'.\n'+
+        'Dragging one point on a '+Math.round(lh)+' px parameter lane ('+paLabel(e.id)+'), one pointer move per frame, '+dt+' s:\n'+
+        '  '+fr.length+' frames, '+(fr.length/dt).toFixed(0)+' fps; frame interval median '+f2(F(.5))+' ms, worst 1 % '+f2(F(.99))+' ms\n'+
+        '  points moved: '+(moved/dt).toFixed(0)+' a second\n'+
+        '  AudioLab\'s own work per frame: median '+f2(Wq(.5))+' ms, worst 1 % '+f2(Wq(.99))+' ms; arrangement drawing median '+f2(Dq(.5))+' ms\n'+
+        '  arrangement drawn: '+edit+' times only the changed lane, '+full+' times in full'+(shift?', '+shift+' scroll frames':'')+'\n';
+      res(txt)};
+    let phase=0;const step=now=>{if(phase===0){phase=1;requestAnimationFrame(step);return}
+      if(phase===1){const top=AY+TRY[i]+V.th-V.y;lh=LH;x0=X0+(4-V.x)*V.ppb+7;y0=top+LH/2;ev('pointerdown',x0,y0);phase=2;requestAnimationFrame(step);return}
+      if(phase===2){phase=3;t0=now;last=now;n0={...UVT.n};requestAnimationFrame(step);return}
+      if(now-t0>=secs*1000){fin();return}fr.push(now-last);last=now;k++;const ph=k*.11,q=PD&&PD.q,o2=q?q.b+','+q.v:'';
+      ev('pointermove',x0+Math.min(300,arrW/3)+Math.min(260,arrW/4)*Math.sin(ph),y0+(lh/2-8)*Math.sin(ph*.7));if(q&&q.b+','+q.v!==o2)moved++;requestAnimationFrame(step)};
+    requestAnimationFrame(step)})}
+/* the button next to task GV's in Settings > General > Developer; it writes into the same read-out, so Copy copies it */
+function uvAMeasureInit(){const go=document.getElementById('gvGo');if(!go||document.getElementById('uvAGo'))return;const b=document.createElement('button');b.type='button';b.id='uvAGo';b.textContent='Measure automation drawing';go.after(b);
+  b.onclick=async()=>{b.disabled=true;const o=document.getElementById('gvOut');if(o){o.hidden=false;o.textContent='Dragging an automation point for about 4 seconds. Please do not touch the mouse or keyboard.'}
+    const setO=!$('#set').hidden;try{if(setO)$('#set').hidden=true;await new Promise(r=>setTimeout(r,400));const t=await uvAMeasure();if(typeof GVX==='object'){GVX.txt=t;gvShow()}else if(o)o.textContent=t}finally{if(setO)$('#set').hidden=false;b.disabled=false}}}
+try{uvAMeasureInit()}catch(e){console.warn('UV H8.5',e)}
+UV_HOOKS.laneTouch=uvATouch;UV_HOOKS.measureAuto=uvAMeasure;
+/* ===== end of lane O UV H8 part 5 ===== */
 function askChoice(title,text,btns,icon){return new Promise(res=>{ovOpenerSave();const m=$('#cdlg');$('#cdT').textContent=title;$('#cdP').textContent=text;$('#cdI').innerHTML=icon||'';$('#cdI').hidden=!icon;$('#cdI').classList.toggle('del',/M4 7h16/.test(icon||''));
   $('#cdB').innerHTML=btns.map((b,i)=>`<button data-i="${i}" class="${b.cls||''}">${esc(b.label)}</button>`).join('');m.hidden=false;if(!m.querySelector('.ovkh'))$('#cdB').insertAdjacentHTML('afterend','<div class="ovkh cdk"></div>');m.querySelector('.cdk').textContent='Esc cancel · ↵ '+((btns.find(b=>/pri/.test(b.cls||''))||btns[0]).label);
   const done=v=>{m.hidden=true;ovOpenerBack();m.onclick=null;document.removeEventListener('keydown',kd,true);res(v)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null)}};document.addEventListener('keydown',kd,true);
