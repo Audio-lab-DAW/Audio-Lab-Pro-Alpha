@@ -7726,7 +7726,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.394',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.395',BUILD='30 November 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -8873,7 +8873,7 @@ function applyLayout(){
   dB.appendChild($('#pr'));
   if(PANEL.map)PANEL.map.hidden=!!UI.mapOff;document.body.classList.toggle('nomap',!!UI.mapOff);
   O.forEach((k,i)=>{if(k==='arr')return;const outside=k==='map'||(i<ai?mi>i&&mi<ai:mi<i&&mi>ai);(i<ai?(outside?tO:dT):(outside?bO:dB)).appendChild(PANEL[k])});
-  document.body.classList.toggle('tr-right',!!UI.tracksRight);document.body.classList.toggle('map-top',mi>=0&&mi<ai);{const fi=O.indexOf('fx');document.body.classList.toggle('fx-top',fi>=0&&fi<ai)}dirty=true;
+  document.body.classList.toggle('tr-right',!!UI.tracksRight);document.body.classList.toggle('map-top',mi>=0&&mi<ai);{const fi=O.indexOf('fx');document.body.classList.toggle('fx-top',fi>=0&&fi<ai)}dirty=true;try{dsTabMode()}catch(e){}
 }
 const MBH={fx:58,tr:20,map:30};
 function renderMini(dragK,dragY){
@@ -31702,6 +31702,15 @@ UV_HOOKS.ahead=uvAhead;UV_HOOKS.replaying=()=>UVC.rep;
  const place=()=>{const m=bar.querySelector(':scope>.fxmst');if(m&&m.nextElementSibling!==b)m.after(b)};
  b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();UI.tabsOff=!UI.tabsOff;saveUI();sync()});
  place();sync();new MutationObserver(place).observe(bar,{childList:true})})();
+/* task DS H3: the device tabs float free only against the arrangement; with anything between (transport, map, other panel) or the devices outside the docks they get their own bar */
+{const st=document.createElement('style');st.textContent='body.dstabbar #fx:not(.collapsed):not(.popped){margin-top:25px!important}body.dstabbar.fx-top #fx:not(.collapsed):not(.popped){margin-top:0!important;margin-bottom:25px!important}'+
+ 'body.dstabbar #fx:not(.collapsed):not(.popped)>#fxTitle,body.dstabbar #fx.dsh:not(.collapsed):not(.popped)>#fxTitle{translate:none!important;left:0!important;right:0!important;background:rgba(var(--gtr2),.94)!important;border-radius:10px 10px 0 0!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)!important}'+
+ 'body.dstabbar.fx-top #fx:not(.collapsed):not(.popped)>#fxTitle,body.dstabbar.fx-top #fx.dsh:not(.collapsed):not(.popped)>#fxTitle{border-radius:0 0 10px 10px!important;box-shadow:inset 0 -1px 0 rgba(255,255,255,.08)!important}'+
+ 'body.dstabbar #fx:not(.collapsed):not(.popped)>#fxTitle .fxsw.fxall button,body.dstabbar #fx:not(.collapsed):not(.popped)>#fxTitle .fxmst{margin-bottom:0!important}body.dstabbar #fx>#fxTitle{align-items:center!important}';document.head.appendChild(st)}
+function dsTabMode(){const fx=document.getElementById('fx');if(!fx)return;const B=document.body,top=B.classList.contains('fx-top'),dock=document.getElementById(top?'dockT':'dockB');let bar=!fx.parentElement||fx.parentElement!==dock;
+  if(!bar){const k=top?'nextElementSibling':'previousElementSibling';for(let e=fx[k];e;e=e[k]){if(e.id==='pr'||e.id==='fxglass'||e.id==='fxband')continue;if(!e.hidden&&e.offsetHeight>0){bar=true;break}}}
+  if(B.classList.contains('dstabbar')!==bar){B.classList.toggle('dstabbar',bar);dirty=true;try{dispatchEvent(new Event('resize'))}catch(e){}}}
+try{const mo=new MutationObserver(()=>{try{dsTabMode()}catch(e){}});for(const id of['dockT','dockB','topOut','botOut']){const e=document.getElementById(id);if(e)mo.observe(e,{childList:true,attributes:true,attributeFilter:['hidden','class','style']})}for(const id of['tr','mapw']){const e=document.getElementById(id);if(e)mo.observe(e,{attributes:true,attributeFilter:['hidden','class']})}mo.observe(document.body,{attributes:true,attributeFilter:['class']});setTimeout(dsTabMode,200);setTimeout(dsTabMode,1500)}catch(e){console.error('AudioLab tab bar',e)}
 /* live fix: the arrows between devices are drawn again whenever a device changes width (before, one could stay behind inside a device) */
 {let q=0;const again=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;try{drawChain()}catch(e){}})};try{const ro=new ResizeObserver(again),seen=new WeakSet(),watch=()=>{for(const d of fxin.querySelectorAll(':scope>.dev'))if(!seen.has(d)){seen.add(d);ro.observe(d)}};
   new MutationObserver(()=>{watch();again()}).observe(fxin,{childList:true});setTimeout(watch,0);fxin.addEventListener('transitionend',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('dev'))again()},true)}catch(e){console.error('AudioLab device arrows',e)}}

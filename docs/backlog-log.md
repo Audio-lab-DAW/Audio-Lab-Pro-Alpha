@@ -8031,3 +8031,11 @@ Test:
 4. Draw a volume automation line on one track, export again: the file follows the line.
 5. Start an export and press Cancel: nothing is saved, and Play works again afterwards.
 6. Tell me what worked, what did not (and the message).
+
+## 30 November 2026, v0.395: task DS H3, device tabs placement (lane A, heavy list H3)
+- The device tabs float free (no bar) only when the devices panel sits directly against the arrangement: at the bottom nothing between them and the tracks, or at the top nothing between them and the tracks (tabs below, over the arrangement). With the transport, the map or another panel between, or the devices outside the docks, `dsTabMode` sets `body.dstabbar` and the tabs get their own bar (25 px, the panel's surface, nothing under or over it). The hide eye next to Master was already built; skipped. Edit script `tools/design-lab/ds/ds_h3.py`, release helper `tools/design-lab/ds/release.sh`. lint clean, start-up smoke clean.
+- Test:
+  1. Normal layout (Tracks, Devices, Transport, Map): the tabs float just above the devices, over the tracks, no bar.
+  2. Settings > Layout (or drag the panels): put the Transport between Tracks and Devices: the tabs get their own bar under the transport.
+  3. Put Devices at the top with the tracks right below: the tabs sit below the devices, over the tracks, free.
+  4. Put the Transport or Map between the top devices and the tracks: the tabs get their own bar.

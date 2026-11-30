@@ -9,3 +9,4 @@ Grab and fling (v0.344): drag the arrangement or the overview with the middle mo
 Themes: the app icon follows the theme (Settings, Appearance, Icon follows theme; picking an icon by hand turns it off).
 Themes: eight themes in Settings, Appearance (Orbit night, Chart paper, Space Race, Chalkboard, Blueprint, Cutaway nucleus, Rutherford scattering, Patent drawing), switched live, no reload.
 Native engine (test): File > Export renders through the native engine when it is on (v0.394).
+v0.395: the device tabs float free only against the arrangement; with the transport, map or another panel between they get their own bar (task DS H3)
