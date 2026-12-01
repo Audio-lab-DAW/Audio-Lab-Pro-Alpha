@@ -8421,3 +8421,14 @@ Native (NB, NB2): a filter that comes in or goes out on a sounding voice must fa
 
 ## 1 December 2026, v0.431: task DV-10 (lane I)
 Phaser, Chorus / Flanger, Frequency Shifter start closed with the dock and On-the-picture anchors; LFO Shaper closed with the dock only (its curve is the picture); Vocoder, Fractal, Stereo Imager stay open by the rule. Lint clean, Chromium start-up 20 s no page errors, states read back. Next: DV-11.
+
+## 1 December 2026, v0.432: task UV H16 part 3 (lane O): copy automation with Shift; automation selection complete
+- Shift means copy (the user's KEYS rule, `UV_AKEYS.copy`): Shift + drag on selected automation points leaves a copy where they were and the selection moves on (one point or several lanes); a Shift-click without a move still adds or removes a point from the selection. Shift + Left/Right copies the selected points one grid step over (each press one more copy; a held key is one undo step). A range with automation only (Ctrl right-drag over no clips): Shift + drag or Shift + arrows copy its curve and keep the old one (one step over overlaps the range, so the copy is written over it, as a paste). Ranges with clips keep their Shift = ripple drag and the clips' Shift + arrow step (not changed). Cmd+C / Cmd+V came with H8 part 3. `uvACloneAt`, `uvACopyStart`, `ad.uvCopy`; hook `UV_HOOKS.copyAuto(d)`. tools/design-lab/uv/uv_h16c.py.
+- Checked in Chromium: tools/design-lab/uv/uv_h16c_check.py 10/10 (Shift-drag copy and its undo, Shift-click unselects, Shift+Right copies two points, plain Right only moves, range copy by arrow and by drag, plain range drag still moves, no page errors). Measured in the cloud, not on the Mac (uv_h8e_bench, two alternating runs): automation drawing 53 to 57 fps before, 48 to 61 after (noise; only handler checks were added). Lint clean, start-up smoke clean.
+- H16 parts 1 to 3 are all released: automation selection complete.
+### Test: task UV H16
+1. Show a Volume automation lane with a few points. Click a point, hold Shift and drag it sideways: a copy stays where it was and the point you drag lands on the grid.
+2. Right-drag a box around two or three points, hold Shift and press the Right arrow: copies of them appear one grid line later (the originals stay). Press Right without Shift: the copies move on, nothing new appears.
+3. Shift-click a selected point without moving: it leaves the selection (white ring gone).
+4. Ctrl right-drag (Control-drag on the Mac) a range where there are no clips, only automation; hold Shift and drag it later: the curve is copied there and stays where it was.
+5. Cmd+Z undoes each copy.

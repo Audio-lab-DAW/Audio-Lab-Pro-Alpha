@@ -23,3 +23,4 @@ v0.428: Vector FM and Orbit: switching the filter type on a held note fades the 
 v0.429: native engine (test): Analog, Acid and Psy Bass follow pitch bend and the mod wheel (vibrato), played live and from the piano roll's lanes; VST3 plug-ins get the clip's controller lanes too (task NB)
 v0.430: native engine (test): audio clips play their fade in and fade out (with the curve you drew) through the native engine and in its exports (task NB)
 v0.431: devices: Phaser, Chorus / Flanger, Frequency Shifter and LFO Shaper start closed with the hover dock when newly added (task DV-10)
+v0.432: Shift copies automation: Shift + drag drops a copy of selected points, Shift + arrows copy them one grid step over (task UV)

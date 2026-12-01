@@ -18,7 +18,8 @@ Plan: docs/view-build.md (status table at the top). Research: docs/research-ux-s
 - H8.4 v0.407: near the playhead automation wins (`uvOnAuto` in the arr pointerdown `onPh` and the hover `onph`).
 - H8.3 v0.421: ranges (Ctrl right-drag, `UV_AKEYS.withClips`) copy/cut/Delete/drag parameter automation with clips (`uvACollectR`, `uvAClearR`, `uvABlockMove`/`uvABlockEnd`, edges kept by `uvAPut`/`uvAClear`); plain box picks points across lanes (`uvAMarq`, `PSEL.ids`, `uvAInSel`, `uvASelIds`); clipboard `P.auto` or kind 'auto' (`uvACollectP`, `uvAPaste`); `UVAS.pt` = last click was a point. H8 complete.
 - H16.1 covered by H8.3 (logged). H16.2 v0.422: arrows (`UV_AKEYS.nudgeL/R`) move points one `uvGridStep` (`uvAPtsBy`, window keydown capture, needs focusArea 'arr'); ranges follow ajMove (`uvARangeBy`) or move alone; `UVK` undo coalescing.
-- Next run: H16.3 Shift+drag drops a copy (PD group drag and range drag `ad.k==='block'`: Shift is ripple there today, use `uvAk('copy',e)` only on automation-only ranges or ask the log), Shift+arrows copy one step over (my keydown returns on Shift today; ajMove's Shift = 4x for clips); Cmd+C/V done in H8.3. Then log 'automation selection complete', then H19, H23.
+- H16.3 v0.432: Shift copies (`UV_AKEYS.copy`): point drag `PD.cp` (1 waiting, 2 copied; `uvACopyStart`), Shift-click without a move unselects (`PD.uvT`); Shift+arrows `uvACloneAt(null)` then `uvAPtsBy`; automation-only range `ad.uvCopy` (clones `a.uvCl` while dragging, `uvABlockEnd` skips the clear when `copy`). Ranges with clips keep Shift = ripple. Check uv_h16c_check.py. H16 complete.
+- Next run: H19 then H23 (the stored prompt has the user's words). Start: find what v0.415's live fix (CSS 'track headers are see-through', ~line 3213) left; drawArr under the header column; ruler/section titles from the grid edge (live fix ~3883 already moved them). Measure gv_bench.py before/after.
 - Automation code: parameter lanes `paHit`, `PD`, `PSEL` (~line 6560); clip lanes `ad.k==='lpt'`/`'lcv'`; box `RS`/`akMarq`, range `SELR`, `rangeLift`; copy `clipCollect`/`clipPaste`. New moves call `uvATouch(k,t)`.
 - Do not touch drawClipC (lane A builds H9, H10, H17 to H19 there). Each part its own version; Test: list in backlog-log under 'task UV H8'.
 
@@ -28,5 +29,5 @@ Plan: docs/view-build.md (status table at the top). Research: docs/research-ux-s
 - Lint: `node tools/release-gate/lint.js index.html` (needs `npm install --prefix tools/release-gate/.deps acorn@8.14.0`). Quick smoke: `node desktop/scripts/sync-app.js` then `xvfb-run -a node tools/release-gate/smoke_electron.js --desktop desktop --secs 20 --scen none,keyboard,push1-loop` (about 3 min; `npm ci` in desktop/ first).
 - Push to the old name: `git remote set-url origin https://github.com/Audio-lab-DAW/audio-lab-beta` (the proxy refuses the new name in scheduled runs).
 - Tests only where audio, saving or a shared hook changes; each with a `# for: task UV-<n>` line.
-- Never fire this or any other scheduled task (the user's pace rule); the task starts twice a day by itself. Stop when H8 and H16 are released.
+- Never fire this or any other scheduled task (the user's pace rule); the task starts twice a day by itself. Stop when H8, H16, H19 and H23 are released.
 - Check scripts: run a drag in Chromium (Linux: the free key is Ctrl, not Meta).

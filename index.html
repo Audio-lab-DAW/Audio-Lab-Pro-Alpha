@@ -6627,11 +6627,11 @@ arr.addEventListener('pointerdown',e=>{if(e.button!==0)return;const{x,y}=arrPt(e
   if(H.h>0){pushUndo();arr.setPointerCapture(e.pointerId);ad={k:'lcv',left:H.pts[H.h-1],right:H.pts[H.h],LA:H.LA,pushed:true};return}
   pushUndo();let q=H.i>=0?H.pts[H.i]:null;
   if(!q){q={b:Math.max(0,uvSnapB(V.x+(x-X0)/V.ppb,e)),v:clamp(1-(y-H.LA.top-3)/(LH-6),0,1)};S.pauto=S.pauto||{};(S.pauto[H.id]=S.pauto[H.id]||[]).push(q);S.pauto[H.id].sort((a,z)=>a.b-z.b)}
-  if(!uvAInSel(H.id)){PSEL.id=H.id;PSEL.ids=null;PSEL.set=new Set()}if(uvAk('addSel',e)){if(PSEL.set.has(q)&&H.i>=0)PSEL.set.delete(q);else PSEL.set.add(q)}else if(!PSEL.set.has(q)){PSEL.id=H.id;PSEL.ids=null;PSEL.set=new Set([q])}
+  if(!uvAInSel(H.id)){PSEL.id=H.id;PSEL.ids=null;PSEL.set=new Set()}let uvT=0;const uvCp=H.i>=0&&uvAk('copy',e);/* task UV H16 part 3 */if(uvAk('addSel',e)){if(PSEL.set.has(q)&&H.i>=0){if(uvCp)uvT=1;else PSEL.set.delete(q)}else PSEL.set.add(q)}else if(!PSEL.set.has(q)){PSEL.id=H.id;PSEL.ids=null;PSEL.set=new Set([q])}
   const grp=uvAGrp(H.id);
-  PD={id:H.id,q,top:H.LA.top,x0:x,y0:y,grp,qb0:q.b};paPrev(H.id,q.v);dirty=true},true);
-addEventListener('pointermove',e=>{if(!PD)return;const{x,y}=arrPt(e),q=PD.q;if(PD.grp.length>1){const db=uvSnapD(PD,x,e),dv=-(y-PD.y0)/(LH-6);for(const o of PD.grp){o.o.b=Math.max(0,o.b+db);o.o.v=clamp(o.v+dv,0,1)}}else{q.b=uvHeld(PD,x)?PD.qb0:Math.max(0,uvSnapB(V.x+(x-X0)/V.ppb,e));q.v=clamp(1-(y-PD.top-3)/(LH-6),0,1)}uvASortGrp(PD);uvAPrev(PD.id,q.v)});
-addEventListener('pointerup',()=>{if(PD){uvAEnd();PD=null;changed(false)}});
+  PD={id:H.id,q,top:H.LA.top,x0:x,y0:y,grp,qb0:q.b,uvT,cp:uvCp?1:0};paPrev(H.id,q.v);dirty=true},true);
+addEventListener('pointermove',e=>{if(!PD)return;const{x,y}=arrPt(e),q=PD.q;if(PD.cp===1&&Math.hypot(x-PD.x0,y-PD.y0)>=UVAG.nudgePx)uvACopyStart(PD);if(PD.grp.length>1){const db=uvSnapD(PD,x,e),dv=-(y-PD.y0)/(LH-6);for(const o of PD.grp){o.o.b=Math.max(0,o.b+db);o.o.v=clamp(o.v+dv,0,1)}}else{q.b=uvHeld(PD,x)?PD.qb0:Math.max(0,uvSnapB(V.x+(x-X0)/V.ppb,e));q.v=clamp(1-(y-PD.top-3)/(LH-6),0,1)}uvASortGrp(PD);uvAPrev(PD.id,q.v)});
+addEventListener('pointerup',()=>{if(PD){if(PD.cp===1&&PD.uvT){PSEL.set.delete(PD.q);dirty=true}if(PD.cp===2){arr.style.cursor='';toast(PD.grp.length===1?'Point copied':PD.grp.length+' points copied')}uvAEnd();PD=null;changed(false)}});
 function paDelSel(){if(!PSEL.id||!PSEL.set.size)return false;const L=(S.pauto||{})[PSEL.id];if(!L&&!PSEL.ids)return false;pushUndo();for(const id of uvASelIds())if(S.pauto[id])S.pauto[id]=S.pauto[id].filter(q=>!PSEL.set.has(q));const n=PSEL.set.size;PSEL.set=new Set();dirty=true;changed(false);toast(n===1?'Point removed':n+' points removed');return true}
 arr.addEventListener('contextmenu',e=>{if((RS&&!RS.fake)||performance.now()-RSEND<450)return;/* task UV H8 part 3: a right-drag box is not a right-click */const{x,y}=arrPt(e);const H=paHit(x,y);if(!H)return;if(H.i>=0&&!(uvAInSel(H.id)&&PSEL.set.has(H.pts[H.i]))){PSEL.id=H.id;PSEL.ids=null;PSEL.set=new Set([H.pts[H.i]])}if(uvAInSel(H.id)&&PSEL.set.size){e.preventDefault();e.stopImmediatePropagation();paDelSel()}},true);
 addEventListener('keydown',e=>{if((e.key==='Delete'||e.key==='Backspace')&&PSEL.set.size&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){if(paDelSel()&&!SELR&&(UVAS.pt||!(SELCS.size||selC))){e.preventDefault();e.stopImmediatePropagation()}}else if(e.key==='Escape'&&PSEL.set.size){PSEL.set=new Set();dirty=true}},true);
@@ -7786,7 +7786,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.431',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.432',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -8358,7 +8358,7 @@ arr.addEventListener('pointerdown',e=>{
   if(e.button!==0)return;const{x,y}=arrPt(e);
   {const P=loopX(),inBtn=LOOPHIT&&x>=LOOPHIT.x&&x<=LOOPHIT.x+LOOPHIT.w&&y>=LOOPHIT.y&&y<=LOOPHIT.y+LOOPHIT.h,inMid=P&&S.loopRange&&y>=TY&&y<TY+RUL&&x>P.x1+9&&x<P.x2-9,edge=P&&S.loopRange&&y>=TY-2&&y<TY+RUL?(Math.abs(x-P.x1)<=8?'a':Math.abs(x-P.x2)<=8?'b':null):null;
     if(inBtn||inMid||edge){arr.setPointerCapture(e.pointerId);ad={k:'loopmv',btn:inBtn,edge:inBtn||inMid?null:edge,x0:x,a:S.loopRange.a,b:S.loopRange.b,moved:false,beat:V.x+(x-X0)/V.ppb};return}}
-  if(y>=AY&&x>=X0&&SELR&&inSelR(x,y)){const H0=arrHit(x,y);if(!H0.c||H0.zone==='move'){pushUndo();const R={...SELR},items=rangeLift(R);arr.setPointerCapture(e.pointerId);ad={k:'block',items:items.map(({t,c})=>({c,s0:c.start,ti:S.tracks.indexOf(t),t})),b0:V.x+(x-X0)/V.ppb,r0:trackAt(y-AY+V.y),R,rip:e.shiftKey,pushed:true,moved:false};SELCS=new Set(items.map(q=>q.c.id));if(ad.rip)PREVT=new Set(rowsOf(R.r0,R.r1).map(t=>t.id));dirty=true;return}}
+  if(y>=AY&&x>=X0&&SELR&&inSelR(x,y)){const H0=arrHit(x,y);if(!H0.c||H0.zone==='move'){pushUndo();const R={...SELR},items=rangeLift(R);arr.setPointerCapture(e.pointerId);ad={k:'block',items:items.map(({t,c})=>({c,s0:c.start,ti:S.tracks.indexOf(t),t})),b0:V.x+(x-X0)/V.ppb,r0:trackAt(y-AY+V.y),R,rip:e.shiftKey&&!!items.length,uvCopy:!items.length&&uvAk('copy',e),pushed:true,moved:false};if(ad.uvCopy)arr.style.cursor='copy';SELCS=new Set(items.map(q=>q.c.id));if(ad.rip)PREVT=new Set(rowsOf(R.r0,R.r1).map(t=>t.id));dirty=true;return}}
   if(FB&&x>=FB.x&&x<=FB.x+FB.w&&y>=FB.y&&y<=FB.y+FB.h){setFollow(!UI.follow);return}
   if(FBJ&&x>=FBJ.x-2&&x<=FBJ.x+FBJ.w+2&&y>=FBJ.y-2&&y<=FBJ.y+FBJ.h+2){const vis=arrW/V.ppb;lfGlide(Math.max(0,curDisp()-vis*(UI.followMode==='center'?.5:.1)));return}
   if(y>=TY+RUL&&y<TY+RUL+SECH){const b=V.x+(x-X0)/V.ppb,sc=secAt(b);arr.setPointerCapture(e.pointerId);
@@ -32497,7 +32497,7 @@ function uvLaneH(){const want=Math.round(V.th*.6*(UI.laneZ||1)),cap=Math.max(180
 const UVMAC=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent||'');
 const UV_AKEYS={
   free:{l:UVMAC?'Cmd':'Ctrl',d:'move points freely, without the grid',t:e=>UVMAC?e.metaKey:e.ctrlKey},
-  copy:{l:'Shift',d:'drag or arrow a copy of the selection (H16)',t:e=>e.shiftKey},
+  copy:{l:'Shift',d:'Shift + drag drops a copy of the selected points or of an automation-only range; Shift + arrows copy it one grid step over (H16)',t:e=>e.shiftKey},
   addSel:{l:'Shift (click)',d:'click adds a point to the selection, or takes it out',t:e=>e.shiftKey},
   withClips:{l:'Ctrl (right-drag)',d:'box select takes the automation along with the clips (H8.3)',t:e=>e.ctrlKey||e.altKey},
   nudgeL:{l:'Left arrow',d:'move the selection one grid step earlier (H16)',k:'ArrowLeft'},
@@ -32656,11 +32656,11 @@ function uvACut(P){if(!P||!P.auto)return;if(SELR){uvAClearR(SELR);return}for(con
 /* dragging a range: the points inside follow in time while dragging; on release the range's curve is written where it landed (another row:
    the same parameter of that row, when it has it) */
 function uvAGather(R){const o=[];for(const t of rowsOf(R.r0,R.r1))for(const id of uvAOwned(t)){const L=S.pauto[id];if(!L||!L.length)continue;o.push({id,t,L,o:L.filter(q=>q.b>=R.b0-1e-6&&q.b<=R.b1+1e-6).map(q=>({q,b:q.b}))})}return o}
-function uvABlockMove(a,dB,dR){if(!a.R||a.rip)return;if(!a.uvA)a.uvA=uvAGather(a.R);
+function uvABlockMove(a,dB,dR){if(!a.R||a.rip)return;if(!a.uvA){a.uvA=uvAGather(a.R);if(a.uvCopy)a.uvCl=uvACloneAt(a.uvA)}
   a.uvD={dB,dR};for(const g of a.uvA){for(const z of g.o)z.q.b=Math.max(0,z.b+dB);g.L.sort((p,q)=>p.b-q.b)}}
-function uvABlockEnd(a){if(!a||!a.uvA||!a.uvA.length||!a.uvD)return;const R=a.R,len=R.b1-R.b0,{dB,dR}=a.uvD;for(const g of a.uvA){for(const z of g.o)z.q.b=z.b;g.L.sort((p,q)=>p.b-q.b)}
+function uvABlockEnd(a){if(!a||!a.uvA||!a.uvA.length||!a.uvD)return;if(a.uvCl){for(const c of a.uvCl){const i=c.L.indexOf(c.q);if(i>=0)c.L.splice(i,1)}a.uvCl=null}const R=a.R,len=R.b1-R.b0,{dB,dR}=a.uvD;for(const g of a.uvA){for(const z of g.o)z.q.b=z.b;g.L.sort((p,q)=>p.b-q.b)}
   if(Math.abs(dB)<1e-9&&!dR)return;let ok=null;try{ok=new Set(paEnum().map(e=>e.id))}catch(err){ok=new Set()}
-  const G=a.uvA.map(g=>({g,pts:uvAGrab(g.L,R.b0,R.b1,uvADef(g.id))}));for(const{g} of G)uvAClear(g.L,R.b0,R.b1,uvADef(g.id));let lanes=0;
+  const G=a.uvA.map(g=>({g,pts:uvAGrab(g.L,R.b0,R.b1,uvADef(g.id))}));if(!(a.copy||a.uvCopy))for(const{g} of G)uvAClear(g.L,R.b0,R.b1,uvADef(g.id));let lanes=0;
   for(const{g,pts} of G){let id=g.id;if(dR){const tt=S.tracks[S.tracks.indexOf(g.t)+dR];if(tt){const nid=g.id.split(':').map(p=>p===g.t.id?tt.id:p).join(':');if(ok.has(nid)||(S.pauto[nid])){id=nid;tt.lanes=tt.lanes||[];if(!tt.lanes.includes('p:'+id)){tt.lanes.push('p:'+id);lanes++}}}}
     uvAPut(id,R.b0+dB,len,pts,uvADef(id))}if(lanes)renderHeaders()}
 /* a plain right-drag box: the automation points inside it (Shift keeps what was selected) */
@@ -32682,16 +32682,16 @@ function uvAUndo(rep){const now=performance.now();if(!(rep&&now-UVK.t<700&&UNDO.
 function uvADone(rep){dirty=true;clearTimeout(UVK.cT);if(rep)UVK.cT=setTimeout(()=>changed(false),90);else changed(false)}
 /* moves the selected points by d beats (not before 0); returns how many moved */
 function uvAPtsBy(d){let n=0;const ids=uvASelIds();for(const id of ids){const L=(S.pauto||{})[id];if(!L)continue;for(const q of L)if(PSEL.set.has(q)){q.b=Math.max(0,Math.round((q.b+d)*1e6)/1e6);n++}L.sort((a,z)=>a.b-z.b);uvATouch('p:'+id)}return n}
-addEventListener('keydown',e=>{const K=UV_AKEYS,k=e.key;const dir=k===K.nudgeL.k?-1:k===K.nudgeR.k?1:0;if(!dir||e.altKey||e.metaKey||e.ctrlKey||uvAk('copy',e))return;
+addEventListener('keydown',e=>{const K=UV_AKEYS,k=e.key;const dir=k===K.nudgeL.k?-1:k===K.nudgeR.k?1:0;if(!dir||e.altKey||e.metaKey||e.ctrlKey)return;const cp=uvAk('copy',e);/* task UV H16 part 3: Shift copies */
   if(PD||focusArea!=='arr'||(typeof ad!=='undefined'&&ad)||(typeof ajBlock==='function'&&ajBlock(e)))return;
   const st=uvGridStep();
   if(SELR){if(SELCS.size)return;/* the clips' arrow move (ajMove) takes the automation along */
     const g=uvAGather(SELR);if(!g.length)return;e.preventDefault();e.stopImmediatePropagation();const d=dir<0?-Math.min(st,SELR.b0):st;if(d===0)return;
-    uvAUndo(e.repeat);uvABlockEnd({R:{...SELR},uvA:g,uvD:{dB:d,dR:0}});SELR={...SELR,b0:SELR.b0+d,b1:SELR.b1+d};uvADone(e.repeat);return}
+    uvAUndo(e.repeat);uvABlockEnd({R:{...SELR},uvA:g,uvD:{dB:d,dR:0},copy:cp});SELR={...SELR,b0:SELR.b0+d,b1:SELR.b1+d};uvADone(e.repeat);return}
   if(!PSEL.set.size||!(UVAS.pt||!(SELCS.size||selC)))return;/* points clicked last, or no clip selected */
   let has=false;for(const id of uvASelIds()){const L=(S.pauto||{})[id];if(L&&L.some(q=>PSEL.set.has(q))){has=true;break}}if(!has)return;
   e.preventDefault();e.stopImmediatePropagation();let d=dir*st;if(d<0){let m=1e9;for(const id of uvASelIds())for(const q of(S.pauto||{})[id]||[])if(PSEL.set.has(q))m=Math.min(m,q.b);d=Math.max(d,-m)}if(Math.abs(d)<1e-9)return;
-  uvAUndo(e.repeat);uvAPtsBy(d);uvADone(e.repeat)},true);
+  uvAUndo(e.repeat);if(cp)uvACloneAt(null);uvAPtsBy(d);uvADone(e.repeat)},true);
 /* for other lanes (a menu or a controller): move the selected points by d beats as one undo step */
 UV_HOOKS.nudgeAuto=d=>{uvAUndo(false);const n=uvAPtsBy(d);uvADone(false);return n};
 /* ===== end of lane O UV H16 part 2 ===== */
@@ -32704,6 +32704,16 @@ UV_HOOKS.nudgeAuto=d=>{uvAUndo(false);const n=uvAPtsBy(d);uvADone(false);return 
 for(const ty of['phaser','chorus','fshift','shaper']){DVDOCK.add(ty);DVSTART[ty]={open:false};DVTXT[ty]={skip:[],clear:(w,h)=>[[4,0,130,18],[w-70,0,70,18],[0,h-16,w,16]]};if(ty!=='shaper')DVPIC[ty]={lay:dvpAnchored}}
 for(const ty of['vocoder','crk','imager'])if(!DVSTART[ty])DVSTART[ty]={open:true};
 DVANC.phaser={rate:0,depth:0,fb:1,mix:2};DVANC.chorus={rate:0,depth:0,delay:1,mix:2,fb:3};DVANC.fshift={shift:0,fb:1,lfoRate:2,lfoDepth:2};
+/* ---------- task UV H16 part 3 (lane O; heavy list H16): copy an automation selection (Shift means COPY, UV_AKEYS.copy) ----------
+   Points: Shift + drag leaves copies where the selected points were (uvACopyStart) and the selection moves on; Shift + arrows copy one grid step over.
+   Ranges with automation only: Shift + drag or Shift + arrows write the range's curve at the new place and keep the old one (uvABlockEnd copy). */
+/* copies left in place: of a range's gathered points (g = uvAGather) or, with null, of the selected points; returns [{L,q}] */
+function uvACloneAt(g){const o=[];if(g){for(const x of g){for(const z of x.o){const k={...z.q,b:z.b};x.L.push(k);o.push({L:x.L,q:k})}x.L.sort((p,q)=>p.b-q.b);uvATouch('p:'+x.id)}return o}
+  for(const id of uvASelIds()){const L=(S.pauto||{})[id];if(!L)continue;for(const q of L.slice())if(PSEL.set.has(q)){const k={...q};L.push(k);o.push({L,q:k})}L.sort((p,q)=>p.b-q.b);uvATouch('p:'+id)}return o}
+function uvACopyStart(D){D.cp=2;for(const g of D.grp){const L=(S.pauto||{})[g.id||D.id];if(!L)continue;L.push({...g.o,b:g.b,v:g.v});L.sort((p,q)=>p.b-q.b);uvATouch('p:'+(g.id||D.id))}arr.style.cursor='copy'}
+/* for other lanes: copy the selected points d beats over as one undo step */
+UV_HOOKS.copyAuto=d=>{uvAUndo(false);uvACloneAt(null);const n=uvAPtsBy(d);uvADone(false);return n};
+/* ===== end of lane O UV H16 part 3 ===== */
 function askChoice(title,text,btns,icon){return new Promise(res=>{ovOpenerSave();const m=$('#cdlg');$('#cdT').textContent=title;$('#cdP').textContent=text;$('#cdI').innerHTML=icon||'';$('#cdI').hidden=!icon;$('#cdI').classList.toggle('del',/M4 7h16/.test(icon||''));
   $('#cdB').innerHTML=btns.map((b,i)=>`<button data-i="${i}" class="${b.cls||''}">${esc(b.label)}</button>`).join('');m.hidden=false;if(!m.querySelector('.ovkh'))$('#cdB').insertAdjacentHTML('afterend','<div class="ovkh cdk"></div>');m.querySelector('.cdk').textContent='Esc cancel · ↵ '+((btns.find(b=>/pri/.test(b.cls||''))||btns[0]).label);
   const done=v=>{m.hidden=true;ovOpenerBack();m.onclick=null;document.removeEventListener('keydown',kd,true);res(v)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null)}};document.addEventListener('keydown',kd,true);
