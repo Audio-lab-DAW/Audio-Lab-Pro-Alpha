@@ -116,6 +116,13 @@ public:
     virtual void setEventSink(std::function<void(uint32_t kind, uint32_t arg)>) {}
     // task NL7: the parameters the plug-in reported (performEdit) or the host set since the last call
     virtual std::set<uint32_t> takeTouchedParams() { return {}; }
+    // task NB RL1 (Serum 2 said 'Audio processing disabled' when added into an open song): what the host switched on and
+    // whether the plug-in is really being called. active: setActive(true) taken; processing: setProcessing(true) taken (or
+    // not implemented); blocks: process() calls since prepare; lastProcessNs: steady-clock time of the last call (0: never)
+    struct RunState { bool active = false, processing = false; uint64_t blocks = 0; int64_t lastProcessNs = 0; std::string why; };
+    virtual RunState runState() const { return RunState(); }
+    // the plug-in asked the host to reload it (VST3 restartComponent kReloadComponent): deactivate and set up again
+    virtual bool takeReloadAsked() { return false; }
 };
 
 struct ScanResult {

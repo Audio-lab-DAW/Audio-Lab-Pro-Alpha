@@ -19,5 +19,9 @@ std::string vst3ScanJson(const std::string& selfExe, const std::vector<std::stri
 std::string vst3EditorJson(const std::string& key, const std::string& action, std::function<void(const std::string&)> onClosed);
 void vst3CloseAllWindows();
 std::string vst3TakeLatencyJson();
+// task NB RL1: set a plug-in up again (device thread off the graph); plug-ins that asked to be reloaded; how many are loaded
+std::string vst3Renew(const std::string& key);
+std::vector<std::string> vst3TakeReload();
+int vst3Count();
 bool vst3ScannerChild(int argc, char** argv, int& code);
 }  // namespace al

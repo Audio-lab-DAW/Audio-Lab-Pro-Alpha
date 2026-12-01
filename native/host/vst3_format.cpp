@@ -51,7 +51,7 @@ struct Handler : public IComponentHandler {
     std::atomic<int> edits{0}, begins{0}, ends{0}, restarts{0}, valueRestarts{0};
     std::atomic<uint32_t> lastId{0};
     std::atomic<double> lastValue{0};
-    std::atomic<bool> latencyChanged{false};
+    std::atomic<bool> latencyChanged{false}, reloadAsked{false};
     // task NL7: events as they happen, and the parameters reported since the window last asked
     std::function<void(uint32_t, uint32_t)> onEvent;
     std::mutex touchedLock; std::set<uint32_t> touched;
@@ -69,6 +69,7 @@ struct Handler : public IComponentHandler {
         restarts++;
         if (flags & kParamValuesChanged) valueRestarts++;
         if (flags & kLatencyChanged) latencyChanged = true;
+        if (flags & kReloadComponent) reloadAsked = true;   // task NB RL1
         if (onEvent) onEvent(evRestart, (uint32_t)flags);
         return kResultOk;
     }
@@ -169,7 +170,8 @@ public:
     std::mutex transferLock;
     Vst::ProcessContext pctx{};
     HostOptions opt;
-    bool active = false;
+    bool active = false, processingOn = false; std::string runWhy;   // task NB RL1
+    std::atomic<int64_t> lastNs{0};
     int maxBlock = 0;
     int latency = 0;
     int64_t tail = 0;
@@ -260,6 +262,7 @@ public:
             if (mm) for (int16 c = 0; c < 130; c++) { ParamID id = kNoParamId; if (mm->getMidiControllerAssignment(0, 0, (CtrlNumber)c, id) == kResultTrue) { midiMap[c] = id; midiMapped = true; } }
         }
         if (active) { processor->setProcessing(false); component->setActive(false); active = false; }
+        processingOn = false; runWhy = "being set up"; lastNs = 0;
         int nIn = component->getBusCount(kAudio, kInput), nOut = component->getBusCount(kAudio, kOutput);
         int nEvIn = component->getBusCount(kEvent, kInput), nEvOut = component->getBusCount(kEvent, kOutput);
         std::string asked = "buses the plug-in offers:";
@@ -324,9 +327,11 @@ public:
         else { doBuses(); if (!doSetup()) return false; }
         tresult ra = component->setActive(true);
         snprintf(b, sizeof b, "setActive(true) = %s", rc(ra)); L.push_back(b);
-        if (ra != kResultOk) { err = std::string("setActive failed: ") + rc(ra); return false; }
+        if (ra != kResultOk) { err = std::string("setActive failed: ") + rc(ra); runWhy = err; return false; }
         tresult rp = processor->setProcessing(true);
         snprintf(b, sizeof b, "setProcessing(true) = %s%s", rc(rp), rp == kNotImplemented ? " (allowed)" : ""); L.push_back(b);
+        processingOn = rp == kResultOk || rp == kNotImplemented;
+        runWhy = processingOn ? std::string() : std::string("the plug-in refused setProcessing(true): ") + rc(rp);
         active = true; maxBlock = block;
         data.unprepare();
         data.prepare(*component, block, kSample32);    // buffers for every bus (aux buses too, active or not), owned by the host
@@ -401,6 +406,7 @@ public:
         tresult r = processor->process(data);
         // measure what the plug-in wrote, before the host touches it
         dBlocks++; dLastRes = (int)r; if (r != kResultOk) dNotOk++;
+        lastNs.store((int64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(), std::memory_order_relaxed);
         // task NL8 (report 9: HALion 7 with 33 output buses showed 126,176 "blocks with a silence flag" for 3,858 blocks):
         // a block counts once when any bus carries a flag; the main bus and the bus-blocks are counted on their own
         bool anyFlag = false;
@@ -577,6 +583,11 @@ public:
         return true;
     }
     int editsFromEditor() const override { return handler.edits.load(); }
+    RunState runState() const override {   // task NB RL1
+        RunState r; r.active = active; r.processing = active && processingOn; r.blocks = dBlocks.load(); r.lastProcessNs = lastNs.load(std::memory_order_relaxed);
+        r.why = !active ? (runWhy.empty() ? std::string("not switched on (setActive)") : runWhy) : runWhy; return r;
+    }
+    bool takeReloadAsked() override { return handler.reloadAsked.exchange(false); }
     void setEventSink(std::function<void(uint32_t, uint32_t)> f) override { handler.onEvent = std::move(f); }
     std::set<uint32_t> takeTouchedParams() override { std::lock_guard<std::mutex> g(handler.touchedLock); std::set<uint32_t> t; t.swap(handler.touched); return t; }
     EditStats editStats() const override {

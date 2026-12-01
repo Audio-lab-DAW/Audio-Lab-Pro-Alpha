@@ -52,7 +52,9 @@ struct Entry {
     // only when it changed (an edit, a gesture or a restart since the last read), its window is open, or a minute passed;
     // a plug-in serialising a large state can hold its own audio lock meanwhile
     long long stamp = -1; std::chrono::steady_clock::time_point readAt{};
+    int serial = 0;   // task NB RL1: this instance's number (a new one each time a plug-in is made), so the page can tell instances apart
 };
+int gSerial = 0;
 std::mutex gM;
 std::map<std::string, Entry> gCache;
 std::vector<std::string> gLog;
@@ -80,7 +82,7 @@ std::shared_ptr<PluginInstance> obtain(const JValue& spec, double sr, bool instr
             if (p && !started) p.reset();
         });
         if (!p) { if (err.empty()) err = (started ? "could not start " : "could not load ") + plugLabel(spec); return nullptr; }
-        Entry e; e.p = std::shared_ptr<PluginInstance>(p.release()); e.path = path; e.uid = uid; e.sr = sr; e.instrument = instrument;
+        Entry e; e.p = std::shared_ptr<PluginInstance>(p.release()); e.path = path; e.uid = uid; e.sr = sr; e.instrument = instrument; e.serial = ++gSerial;
         it = gCache.emplace(key, e).first;
         gLog.push_back("loaded " + plugLabel(spec) + " (" + key + ")");
     }
@@ -216,14 +218,47 @@ std::string vst3StateJson(const std::string& key, bool all) {
 std::string vst3ListJson() {
     std::lock_guard<std::mutex> g(gM);
     std::string s = "["; bool first = true;
+    const int64_t now = (int64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
     for (auto& kv : gCache) {
         const PluginInfo& i = kv.second.p->info();
+        const PluginInstance::RunState r = kv.second.p->runState();
+        const long long idleMs = r.lastProcessNs > 0 ? (long long)((now - r.lastProcessNs) / 1000000) : -1;
         s += (first ? "" : ",") + std::string("{\"key\":") + jstr(kv.first) + ",\"name\":" + jstr(i.name) + ",\"vendor\":" + jstr(i.vendor) + ",\"instrument\":" + (kv.second.instrument ? "true" : "false") +
-             ",\"latency\":" + std::to_string(kv.second.p->latencySamples()) + ",\"params\":" + std::to_string(kv.second.p->params().size()) + "}";
+             ",\"latency\":" + std::to_string(kv.second.p->latencySamples()) + ",\"params\":" + std::to_string(kv.second.p->params().size()) +
+             // task NB RL1: the instance and whether the host has it switched on and is calling it
+             ",\"instance\":" + std::to_string(kv.second.serial) + ",\"active\":" + (r.active ? "true" : "false") + ",\"processing\":" + (r.processing ? "true" : "false") +
+             ",\"blocks\":" + std::to_string(r.blocks) + ",\"idleMs\":" + std::to_string(idleMs) + ",\"why\":" + jstr(r.why) + "}";
         first = false;
     }
     return s + "]";
 }
+
+// task NB RL1: the plug-in is switched off and set up again (setProcessing(false), setActive(false), then the whole
+// validated set-up and setActive(true), setProcessing(true)) on the main thread. The caller has the device's thread off
+// the graph. Its state and window stay (same object). Answers the JSON fields.
+std::string vst3Renew(const std::string& key) {
+    std::shared_ptr<PluginInstance> p; double sr = 0;
+    {
+        std::lock_guard<std::mutex> g(gM);
+        auto it = gCache.find(key);
+        if (it == gCache.end()) return "\"ok\":false,\"key\":" + jstr(key) + ",\"error\":" + jstr("this plug-in is not in the engine's project");
+        p = it->second.p; sr = it->second.sr;
+    }
+    std::string err; bool ok = false;
+    { BusyMark bm; plugUiSync([&] { ok = p->prepare(sr, kMaxBlockPlug, false, err); }); }
+    const PluginInstance::RunState r = p->runState();
+    { std::lock_guard<std::mutex> g(gM); gLog.push_back(std::string(ok ? "set up again " : "could not set up again ") + p->info().name + " (" + key + ")" + (ok ? "" : ": " + err)); }
+    return std::string("\"ok\":") + (ok ? "true" : "false") + ",\"key\":" + jstr(key) + ",\"active\":" + (r.active ? "true" : "false") + ",\"processing\":" + (r.processing ? "true" : "false") + (ok ? "" : ",\"error\":" + jstr(err));
+}
+
+// task NB RL1: keys of the plug-ins that asked to be reloaded (restartComponent kReloadComponent) since the last call
+std::vector<std::string> vst3TakeReload() {
+    std::lock_guard<std::mutex> g(gM);
+    std::vector<std::string> k;
+    for (auto& kv : gCache) if (kv.second.p->takeReloadAsked()) k.push_back(kv.first);
+    return k;
+}
+int vst3Count() { std::lock_guard<std::mutex> g(gM); return (int)gCache.size(); }
 
 // the scan: every bundle in a separate process (this same program with --al-scan-one), so a bad plug-in cannot take the
 // engine down; one JSON object per bundle

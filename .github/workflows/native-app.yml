@@ -119,6 +119,10 @@ jobs:
           r=0; python3 tools/native-lab/vst3_engine_check.py build/alengine build/VST3/Release "$PWD/out/vst3" > out/vst3.txt 2>&1 || r=$?
           cat out/vst3.txt
           if [ "$r" != 0 ]; then grep -E '^FAIL|Error|Traceback' out/vst3.txt | head -8 | while IFS= read -r l; do echo "::error title=vst3_engine_check::${l:0:300}"; done; err vst3_engine_check "exit code $r (see the log)"; fi
+          # task NB RL1: a plug-in added into an open song is switched on and called at once (blocking on Linux in native-ci; here a warning only, so the build still comes out)
+          r=0; python3 tools/native-lab/nb_vst3_late_add_check.py build/alengine build/VST3/Release "$PWD/out/late" > out/late.txt 2>&1 || r=$?
+          cat out/late.txt
+          if [ "$r" != 0 ]; then grep -E '^FAIL|Error|Traceback' out/late.txt | head -6 | while IFS= read -r l; do echo "::warning title=nb_vst3_late_add_check::${l:0:300}"; done; fi
           [ "$bad" = 0 ] || exit 1
           mkdir -p desktop/bin && cp build/alengine desktop/bin/alengine && codesign --force --sign - desktop/bin/alengine
       - run: npm ci

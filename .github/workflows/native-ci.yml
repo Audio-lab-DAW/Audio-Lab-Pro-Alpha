@@ -217,6 +217,9 @@ jobs:
         run: |
           python3 tools/native-lab/vst3_engine_check.py build/alengine build/VST3/Release out/r | tee vst3.txt
           ASAN_OPTIONS=detect_leaks=0 python3 tools/native-lab/vst3_engine_check.py build-asan/alengine build/VST3/Release out/a | tee -a vst3.txt
+          # task NB RL1: a plug-in added into an open song is switched on and called at once (stopped, playing, saved and reopened, two in a row, Try again)
+          python3 tools/native-lab/nb_vst3_late_add_check.py build/alengine build/VST3/Release out/l | tee -a vst3.txt
+          ASAN_OPTIONS=detect_leaks=0 python3 tools/native-lab/nb_vst3_late_add_check.py build-asan/alengine build/VST3/Release out/la | tail -1 | tee -a vst3.txt
           python3 tools/native-lab/engine_project_test.py build/alengine build/albus out/p | tail -1 | tee -a vst3.txt
       - name: Summary
         if: always()

@@ -208,6 +208,16 @@ const res = []; const check = (ok, what, x) => { res.push(!!ok); console.log((ok
       check(x.instGrp === 1 && x.instRows.includes('Zeta Synth') && /only through the native engine/.test(x.desc) && x.added === 1 && x.preset === 'vst3' && x.key && x.name === 'Zeta Synth', 'VST3: a scanned instrument is in the instrument browser (search by maker) and becomes a VST3 track', x);
       check(x.fxGrp === 1 && x.fxType === 'vst3' && x.fxName === 'Wide Verb', 'VST3: a scanned effect is in the effects browser and goes into the chain', x);
       check(x.panel && !x.stand && x.fxPanel && x.byp && x.skel, 'VST3 device panel: name, maker, Open window, Bypass (sent to the engine), no stand-in synth knobs', x);
+      // task NB RL1: the panel says 'Plays in the native engine' only when the engine reports that instance processing
+      const y = JSON.parse(await R("(()=>{const k={on:NBE.on,ready:NBE.ready,st:NBE.st,info:NBE.info};const o={},sp={name:'Zeta'};NBE.on=NBE.ready=true;"
+        + "NBE.st={plugins:[{key:'a',instance:3,active:true,processing:true,blocks:900,idleMs:20}]};o.ok=nbVbRun('a',sp,true);"
+        + "NBE.st={plugins:[{key:'a',instance:3,active:true,processing:false,blocks:0,idleMs:-1,why:'the plug-in refused setProcessing(true): kResultFalse'}]};o.off=nbVbRun('a',sp,true);"
+        + "NBE.st={plugins:[{key:'a',instance:3,active:true,processing:true,blocks:10,idleMs:5000}]};o.idle=nbVbRun('a',sp,true);"
+        + "NBE.st={plugins:[]};NBE.info={skipped:['plug-in Zeta (track 4): could not load Zeta']};o.miss=nbVbRun('a',sp,true);"
+        + "Object.assign(NBE,k);return JSON.stringify(o)})()"));
+      check(y.ok.t === 'Plays in the native engine.' && !y.ok.bad && /Instance 3/.test(y.ok.tip) && y.off.bad && /^Not processing yet: the plug-in refused/.test(y.off.t)
+        && y.idle.bad && /has not called it for 5 s/.test(y.idle.t) && y.miss.bad && /could not load Zeta/.test(y.miss.t),
+        'VST3 panel (RL1): "Plays in the native engine" only when the engine reports the instance processing, else "Not processing yet: <reason>" with Try again', y);
     }
     check(!errs.length, 'no page errors', errs.slice(0, 3));
   } catch (e) { check(false, 'harness: ' + String(e).slice(0, 300)); }

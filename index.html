@@ -7809,7 +7809,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.443',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.444',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -36949,7 +36949,7 @@ setInterval(()=>{if(NBE.on&&NBE.ready&&!NBE.busy)nbRun(()=>nbVstStates())},5000)
 window.nbVstOpen=nbVstOpen;
 try{if(nbApi()&&typeof SCA!=='undefined'&&typeof SCM!=='undefined'&&!SCM.has('nb.vst3')){SCA.push({id:'nb.vst3',g:'help',l:'VST3 plug-ins…',d:'add a VST3 instrument or effect (played by the native engine)',ic:'M4 4h16v16H4z',run:()=>nbVstOpen()});SCM.set('nb.vst3',SCA[SCA.length-1])}}catch(e){}
 /* the performance report (task LT H14's hook): the engine's own numbers, read every 2 s while it is on */
-NBE.st=null;setInterval(()=>{const A=nbApi();if(NBE.on&&NBE.ready&&A)A.cmd('status').then(r=>{if(r&&r.ok!==false)NBE.st=r}).catch(()=>{});else NBE.st=null},2000);
+NBE.st=null;setInterval(()=>{const A=nbApi();if(NBE.on&&NBE.ready&&A)A.cmd('status').then(r=>{if(r&&r.ok!==false)NBE.st=r;try{nbVbRefresh()}catch(e){}}).catch(()=>{});else NBE.st=null},2000);
 try{window.NB_HOOKS=window.NB_HOOKS||{};window.NB_HOOKS.report=()=>{if(!NBE.on)return 'off (the web engine plays)';const s=NBE.st;if(!s)return 'on, no numbers yet';const r=+s.rate||0,b=+s.buffer||0,blk=r&&b?b/r*1e6:0,f=x=>Math.round(x*10)/10;
   return['on'+(s.playing?', playing':', stopped'),'output '+(s.device||'?')+(s.exclusive?' (exclusive)':''),r+' Hz, buffer '+b+' frames ('+f(blk/1000)+' ms)','render '+f(+s.renderAvgMicroseconds||0)+' µs a block avg, worst '+f(+s.renderWorstMicroseconds||0)+' µs'+(blk?' (load '+f(100*(+s.renderAvgMicroseconds||0)/blk)+' %, worst '+f(100*(+s.renderWorstMicroseconds||0)/blk)+' %)':''),'underruns/overloads '+(+s.overloads||0),'latency '+(+s.latencyFrames||0)+' frames','callbacks '+(+s.callbacks||0),'automation lanes in the engine '+(+s.autoLanes||0)].concat(NBX.last?['last export '+NBX.last.frames+' frames at '+NBX.last.rate+' Hz in '+f(+NBX.last.renderMs||0)+' ms ('+NBX.last.realtime+'× real time)']:[])}}catch(e){}
 /* --- export through the native engine (task NB, alengine 0.11 'bounce'). While the native engine is on, File > Export
@@ -37198,12 +37198,38 @@ function nbVbFix(){let n=0;const conv=f=>{if(!f||!FXDEF[f.type]||!FXDEF[f.type].
 try{const _chNB=changed;changed=function(){try{if(NBVB.pl.size)nbVbFix()}catch(e){}return _chNB.apply(this,arguments)}}catch(e){}
 try{const _cbNB=chooseIB;chooseIB=function(){const k=ib&&ib.sel,pl=k&&NBVB.pl.get(k),fx=ib&&ib.mode==='fx';const r=_cbNB.apply(this,arguments);
   if(pl&&$('#ib').hidden){try{if(nbVbFix())changed(true)}catch(e){}if(!NBE.on)toast(pl.name+(fx?' added as an effect. ':' added. ')+nbVbEng());else nbRun(()=>nbSend(false))}return r}}catch(e){}
+/* task NB RL1 (the user, 1 Dec 13:09: Serum 2 added into an open song said 'Audio processing disabled'): the panel says
+   'Plays in the native engine' only when the engine reports that instance switched on (active, processing) and called
+   in the last second and a half; otherwise what is wrong, in plain words, with Try again (the engine switches it off and
+   on again, and the song is sent again). The status (every 2 s) refreshes the line in place. */
+function nbVbRun(key,sp,on){if(!nbApi())return{t:'VST3 plug-ins play in the desktop app with the native engine.'};
+  if(!NBE.on)return{t:'The native engine is off, so this plug-in is silent (an effect lets the sound through). Turn it on in View > Play Through the Native Engine.'};
+  if(!on)return{t:'Bypassed: the sound goes past it.'};const s=NBE.st;if(!NBE.ready||!s)return{t:'Starting in the native engine…'};
+  const L=Array.isArray(s.plugins)?s.plugins:null;if(!L)return{t:'Plays in the native engine.'};   /* an engine before 0.21 does not report it */
+  const x=L.find(y=>y&&y.key===key),nm=(sp&&sp.name)||'',why=w=>({t:'Not processing yet: '+w,bad:true});
+  if(!x){const sk=((NBE.info&&NBE.info.skipped)||[]).find(y=>nm&&String(y).includes(nm));return why(sk?String(sk).replace(/^plug-in /,''):'the engine has not loaded it yet (the song is sent again within a second).')}
+  const tip='Instance '+x.instance+' in the engine · active '+(x.active?'yes':'no')+' · processing '+(x.processing?'yes':'no')+' · '+x.blocks+' blocks';
+  if(!x.active)return Object.assign(why('the plug-in is not switched on'+(x.why?' ('+x.why+')':'')+'.'),{tip});
+  if(!x.processing)return Object.assign(why(x.why||'the engine has not switched its processing on.'),{tip});
+  if(s.exporting)return{t:'Paused while the export runs.',tip};
+  if(!(x.idleMs>=0))return Object.assign(why('the engine has not called it yet.'),{tip});
+  if(x.idleMs>1500)return Object.assign(why('the engine has not called it for '+Math.round(x.idleMs/1000)+' s.'),{tip});
+  return{t:'Plays in the native engine.',tip}}
+function nbVbRefresh(){try{for(const el of document.querySelectorAll('[data-nbvs]')){const key=el.dataset.nbvs;if(!key)continue;let sp=null,on=true;
+    for(const t of S.tracks){if(t.inst&&t.inst.vst3&&t.inst.vst3.key===key){sp=t.inst.vst3;on=!t.inst.byp}for(const f of t.fx||[])if(f&&f.type==='vst3'&&f.p&&f.p.key===key){sp=f.p;on=f.on!==false}}
+    const r=nbVbRun(key,sp,on);if(el.textContent!==r.t)el.textContent=r.t;el.title=r.tip||'';const b=el.parentElement&&el.parentElement.querySelector('[data-nbvr]');if(b)b.hidden=!r.bad}}catch(e){}}
+async function nbVbRetry(key){const A=nbApi();if(!A||!NBE.on||!NBE.ready){toast('Turn on View > Play Through the Native Engine first.');return}
+  const L=(NBE.st&&NBE.st.plugins)||[];let r=null;if(L.some(y=>y&&y.key===key))r=await nbRun(()=>A.cmd('plugrenew',{key}));
+  NBE.sent='';await nbRun(()=>nbSend(true));try{const s=await A.cmd('status');if(s&&s.ok!==false)NBE.st=s}catch(e){}nbVbRefresh();
+  const x=((NBE.st&&NBE.st.plugins)||[]).find(y=>y&&y.key===key);
+  toast(x&&x.active&&x.processing?'The plug-in is switched on again in the native engine.':'It is still not processing'+((r&&r.error)?': '+r.error:'')+'. Remove it and add it again, or restart the native engine (View > Play Through the Native Engine, off and on).')}
 /* the device panel of a VST3 instrument or effect */
 function nbVbPanel(t,sp,fxId,on){const key=sp&&sp.key,inProj=!!(key&&t&&S.tracks.includes(t)),id=esc(String(t&&t.id||'')),fi=esc(String(fxId||'inst'));
-  const st=!nbApi()?'VST3 plug-ins play in the desktop app with the native engine.':NBE.on?(on?'Plays in the native engine.':'Bypassed: the sound goes past it.'):'The native engine is off, so this plug-in is silent (an effect lets the sound through). Turn it on in View > Play Through the Native Engine.';
+  const rs=nbVbRun(key,sp,on),st=rs.t;
   return`<div class="nbvp" style="display:flex;flex-direction:column;gap:6px;padding:8px 10px;min-width:220px;max-width:320px"><b style="font-size:13px">${esc((sp&&sp.name)||'VST3 plug-in')}</b>`
-   +`<small style="opacity:.7">${esc((sp&&sp.vendor)||'Unknown maker')} · VST3 ${fxId?'effect':'instrument'}</small><small style="opacity:.6">${esc(st)}</small>`
+   +`<small style="opacity:.7">${esc((sp&&sp.vendor)||'Unknown maker')} · VST3 ${fxId?'effect':'instrument'}</small><small style="opacity:.6" data-nbvs="${esc(key||'')}" title="${esc(rs.tip||'')}">${esc(st)}</small>`
    +`<div style="display:flex;gap:6px;flex-wrap:wrap">${inProj?`<button data-nbvw="${id}" data-nbvf="${fi}" title="Open the plug-in's own window (native engine)"${NBE.on?'':' disabled'}>Open window</button>`:''}`
+   +`${inProj&&key?`<button data-nbvr="${esc(key)}" title="Switch the plug-in off and on again in the engine, and send the song again"${rs.bad?'':' hidden'}>Try again</button>`:''}`
    +`${inProj?`<button data-nbvb="${id}" data-nbvf="${fi}" aria-pressed="${!on}" class="${on?'':'on'}" title="Bypass: ${fxId?'the sound goes past the plug-in':'the instrument stays loaded but silent'}">Bypass</button>`:''}</div></div>`}
 try{const _idNB=instDevHtml;instDevHtml=function(t,kn0){const I=t&&t.inst;if(!I||!(I.preset==='vst3'||I.nbv))return _idNB.apply(this,arguments);const sp=I.vst3||{},on=!I.byp;
   const lv=S.tracks.includes(t)?`<div class="pars">${ctl('kn','fx:nbv:'+t.id+':vol','Level',SPEC_VOL,()=>t.vol,v=>{try{awTouch(t,'vol',v)}catch(e){}t.vol=v;try{paintSel('hd:'+t.id)}catch(e){}changed(false)})}</div>`:'';
@@ -37212,6 +37238,7 @@ try{LOGO.nbvst3=NBVB.logo}catch(e){}
 try{const _fdNB=fxDevHtml;fxDevHtml=function(t,f,kn){const h=_fdNB.apply(this,arguments);if(!f||!(f.type==='vst3'||(FXDEF[f.type]&&FXDEF[f.type].nbv))||typeof h!=='string')return h;
   const sp=f.type==='vst3'?f.p:(NBVB.pl.get(f.type)||{}),i=h.indexOf('<div class="devb">');if(i<0)return h;const j=i+'<div class="devb">'.length;
   return h.slice(0,j)+nbVbPanel(t,sp,f.id,f.on!==false)+h.slice(j)}}catch(e){}
+document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('[data-nbvr]');if(!r)return;e.stopPropagation();r.disabled=true;nbVbRetry(r.dataset.nbvr).finally(()=>{r.disabled=false})},true);   /* task NB RL1: Try again */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-nbvw],[data-nbvb]');if(!b)return;e.stopPropagation();
   const t=S.tracks.find(x=>String(x.id)===(b.dataset.nbvw||b.dataset.nbvb)),fid=b.dataset.nbvf;if(!t)return;
   const f=fid==='inst'?null:(t.fx||[]).find(x=>String(x.id)===fid);if(fid!=='inst'&&!f)return;

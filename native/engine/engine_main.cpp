@@ -59,12 +59,16 @@
 //   record's "tracks" may give each a "name"; "project" names the project in the sidecars. Recording goes on past the
 //   song's end (the engine never stops by itself).
 // alengine 0.17 (task NB, picks R3 and R4): {"cmd":"monitor","tracks":"[{\"id\",\"ch\":[0,1],\"mode\":\"in\"|\"auto\",\"armed\"}]"}
-// alengine 0.18 (task NB, lane L's H20 list): the native instruments glide their knobs on sounding notes (native/instruments).
-// alengine 0.19 (task NB): Analog, Acid and Psy Bass take live pitch bend (+-2 st), the mod wheel and pressure (vibrato).
-// alengine 0.20 (task NB): audio clips play their fades (in and out, with the page's curve), live and in exports.
 //   input monitoring per track through its own chain ('in' always, 'auto' when armed and stopped or recording; while
 //   stopped the engine keeps rendering for it); status "monitor":{live,drop,under,skip}. play's inMs (the count-in's head
 //   start) goes up to 30 s (it stopped at 2 s, so a count-in of more than 2 s at a slow tempo started the song early).
+// alengine 0.18 (task NB, lane L's H20 list): the native instruments glide their knobs on sounding notes (native/instruments).
+// alengine 0.19 (task NB): Analog, Acid and Psy Bass take live pitch bend (+-2 st), the mod wheel and pressure (vibrato).
+// alengine 0.20 (task NB): audio clips play their fades (in and out, with the page's curve), live and in exports.
+// alengine 0.21 (task NB RL1): a project holding a VST3 plug-in keeps rendering (muted, live-only) while the transport
+//   stands, so every plug-in is switched on and called as hosts do (Serum 2 said "Audio processing disabled" when added
+//   into a stopped song); status lists per plug-in its instance, active, processing, blocks, idleMs; {"cmd":"plugrenew",
+//   "key":K} switches one off and sets it up again (the page's Try again); restartComponent(kReloadComponent) does the same.
 // alengine 0.14 (task NB, meters): {"ev":"meters",...} about 60 times a second while the project plays (see meterLoop);
 //   {"cmd":"meters","on":false} stops them. status: "meters":{lines,usAvg,usMax,handOverNsAvg}.
 // The source is then "project" (4); "source" with another type leaves it. status says "playing" and "beat".
@@ -321,6 +325,12 @@ struct Eng {
     LiveEv liveQ[LIVEN]; std::atomic<uint64_t> lvW{0}, lvR{0};
     std::atomic<uint64_t> liveIn{0}, liveApplied{0}, liveDropped{0}, liveUnknown{0}, liveWaitMaxUs{0}, liveWaitSumUs{0};
     long long liveIdle = 0; int liveHeldN = 0; bool wasLiveOnly = false, liveStopped = true;
+    // task NB RL1 (the user, 1 Dec 13:09: Serum 2 added into an open song said 'Audio processing disabled' and stayed
+    // silent): plug-ins expect the host to call them all the time, as every DAW does; before, the engine rendered nothing
+    // while the transport stood still and no key was played, so a plug-in added then was never called. Now, while the
+    // project holds a VST3 plug-in, the graph keeps rendering with the transport standing (live-only: no clips), its
+    // sound muted unless a key, a monitored input or a tail is meant to be heard (liveGain glides 0..1 in 64 frames).
+    std::atomic<bool> plugKeep{false}; float liveGain = 0.f; std::atomic<uint64_t> keepQuanta{0};
     // task NB, meters (alengine 0.14): the meter thread raises mtTick about 60 times a second; at its next callback the
     // device's thread copies every node's sums into mt[] (one writer) and starts new sums, so the meter thread reads a
     // whole period without a lock. The master's samples go into mrL/mrR (single producer, mrW counts frames).
@@ -504,19 +514,24 @@ static void renderProject(float* L, float* R, int frames) {
     const bool on = E.playing.load();
     if (g && !on && E.fade == 0) {   // task NB, live notes: the transport stands; render for live keys only
         if (!E.liveStopped) {        // just stopped: the clips' notes end; keys still held sound on
-            E.liveStopped = true; E.qRead = E.qFill = 0;
+            E.liveStopped = true; E.qRead = E.qFill = 0; E.liveGain = E.liveHeldN > 0 ? 1.f : 0.f;   // task NB RL1: after Stop the tails stay muted, as before
             for (auto& n : g->nodes) if (n.inst) { n.inst->allNotesOff(0); for (int k = 0; k < 128; k++) if (n.liveHeld[k]) n.inst->noteOn(0, k, 0.8, -1); }
         }
-        if (E.liveIdle > 0 || E.liveHeldN > 0 || E.monLive.load(std::memory_order_relaxed)) {   // alengine 0.17: or a track listens to the input
+        const bool audible = E.liveIdle > 0 || E.liveHeldN > 0 || E.monLive.load(std::memory_order_relaxed);   // alengine 0.17: or a track listens to the input
+        const bool keep = E.plugKeep.load(std::memory_order_relaxed) && !E.bouncing.load(std::memory_order_relaxed);   // task NB RL1 (an export shares the plug-ins)
+        if (audible || keep) {
             g->liveOnly = true; E.wasLiveOnly = true;
             const long long pf = E.playFrame.load(std::memory_order_relaxed);
+            const float tgt = audible ? 1.f : 0.f;
             for (int i = 0; i < frames; i++) {
-                if (E.qRead >= E.qFill) { monFetch(g); g->renderQuantum((size_t)std::max(0LL, pf), E.qL.data(), E.qR.data()); E.qRead = 0; E.qFill = g->quantum; }
-                L[i] = E.qL[E.qRead]; R[i] = E.qR[E.qRead]; E.qRead++;
+                if (E.qRead >= E.qFill) { monFetch(g); g->renderQuantum((size_t)std::max(0LL, pf), E.qL.data(), E.qR.data()); E.qRead = 0; E.qFill = g->quantum; if (!audible) E.keepQuanta++; }
+                if (E.liveGain != tgt) E.liveGain = tgt > E.liveGain ? std::min(1.f, E.liveGain + 1.f / 64) : std::max(0.f, E.liveGain - 1.f / 64);
+                L[i] = E.qL[E.qRead] * E.liveGain; R[i] = E.qR[E.qRead] * E.liveGain; E.qRead++;
             }
             if (E.liveHeldN == 0 && E.liveIdle > 0) E.liveIdle -= frames;
             return;
         }
+        E.liveGain = 0.f;
     }
     if (!g || (!on && E.fade == 0)) { memset(L, 0, sizeof(float) * frames); memset(R, 0, sizeof(float) * frames); return; }
     const long long sk = E.seekReq.exchange(-1);
@@ -839,6 +854,7 @@ static std::string loadProject(const std::string& path) {
 #ifdef AL_WITH_VST3
     const int freed = vst3Sweep();
     plug = ",\"plugins\":" + vst3TakeLog() + ",\"pluginsFreed\":" + std::to_string(freed);
+    E.plugKeep = vst3Count() > 0;   // task NB RL1: every instance left after the sweep is in this project
 #endif
     std::string sk = "["; for (size_t i = 0; i < skipped.size(); i++) sk += (i ? "," : "") + jstr(skipped[i]); sk += "]";
     return "\"ok\":true,\"nodes\":" + std::to_string(nodes) + ",\"devices\":" + std::to_string(devs) + ",\"instruments\":" + std::to_string(insts) +
@@ -1412,7 +1428,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.20\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.21\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut
@@ -1429,6 +1445,13 @@ static int run() {
             std::this_thread::sleep_for(std::chrono::milliseconds(250));
             std::lock_guard<std::mutex> g(E.cmdM);
             if (!E.latRun.load() || !E.graph || E.projPath.empty()) continue;
+            const std::vector<std::string> rl = vst3TakeReload();   // task NB RL1: restartComponent(kReloadComponent)
+            if (!rl.empty() && !E.bouncing.load()) {
+                const int was = E.source.load(); quiesce(); std::string rs;
+                for (const auto& k : rl) rs += (rs.empty() ? "" : ",") + std::string("{") + vst3Renew(k) + "}";
+                E.source = was;
+                say("{\"ev\":\"plugreload\",\"done\":[" + rs + "]}");
+            }
             const std::string ch = vst3TakeLatencyJson();
             if (ch.empty()) continue;
             const std::string r = loadProject(E.projPath);
@@ -1555,7 +1578,13 @@ static int run() {
             say(re + "\"ok\":true,\"on\":" + tf(on) + "}");
         }
         else if (c == "clock") { std::string mo = m.str("mode"); bool ok = mo == "follow" || mo == "exact"; if (ok) { E.ring.requestSteerReset(); E.ring.follow = mo == "follow"; } say(re + "\"ok\":" + tf(ok) + ",\"mode\":" + jstr(E.ring.follow.load() ? "follow" : "exact") + "}"); }
-        else if (c == "status") { std::lock_guard<std::mutex> g(E.devLock); say(re + statusJson() + "}"); }   // the stream's format text may be rewritten by the format worker (task NB-R4b)
+        else if (c == "status") {
+            std::string pl;
+#ifdef AL_WITH_VST3
+            pl = ",\"plugins\":" + vst3ListJson() + ",\"pluginsKept\":" + tf(E.plugKeep.load()) + ",\"keepQuanta\":" + std::to_string(E.keepQuanta.load());   // task NB RL1: per plug-in: instance, active, processing, blocks, idleMs
+#endif
+            std::lock_guard<std::mutex> g(E.devLock); say(re + statusJson() + pl + "}");
+        }   // the stream's format text may be rewritten by the format worker (task NB-R4b)
         else if (c == "reset") { resetCounters(); say(re + "\"ok\":true}"); }
         else if (c == "selftest") selftest();
 #ifdef AL_WITH_VST3
@@ -1566,6 +1595,10 @@ static int run() {
         }
         else if (c == "plugstate") say(re + "\"ok\":true," + vst3StateJson(m.str("key"), m.flag("all")) + "}");
         else if (c == "pluglist") say(re + "\"ok\":true,\"loaded\":" + vst3ListJson() + "}");
+        else if (c == "plugrenew") {   // task NB RL1: 'Try again' on the device panel: the plug-in is switched off and on again
+            if (E.bouncing.load()) say(re + "\"ok\":false,\"error\":\"an export is running: try again when it is done\"}");
+            else { const int was = E.source.load(); quiesce(); const std::string r = vst3Renew(m.str("key")); E.source = was; say(re + r + "}"); }
+        }
         else if (c == "editor") {   // task NB, 0.9: the plug-in's own window
             const std::string a = m.has("action") ? m.str("action") : std::string("open");
             say(re + vst3EditorJson(m.str("key"), a, [](const std::string& k) { say("{\"ev\":\"editor\",\"key\":" + jstr(k) + ",\"open\":false}"); }) + "}");
