@@ -1490,7 +1490,7 @@ body.fxmin .sbox,body.fxmin .pmhero,body.fxmin .pmfps,body.fxmin .pmlist,body.fx
 .phrow{display:flex;gap:10px;align-items:flex-start}.phrow>span{flex:0 0 70px;font-size:var(--fs2);color:var(--mut);padding-top:6px}
 .phshp,.phcol{display:flex;flex-wrap:wrap;gap:5px;flex:1}.phshp button{display:flex;flex-direction:column;align-items:center;gap:2px;width:78px;padding:4px 2px;font-size:var(--fs1);line-height:14.7px}.phshp canvas{width:40px;height:30px;border-radius:4px}
 .phshp button.on,.phcol button.on{outline:2px solid var(--blue);outline-offset:-1px}.phcol button{min-width:26px;height:26px;padding:0 6px;border-radius:6px;background:var(--c)!important;color:#06140d;font-size:var(--fs1);line-height:14.7px;font-weight:var(--fw6)}.phcus{display:flex;align-items:center;gap:4px;font-size:var(--fs1);color:var(--mut);cursor:pointer}.phcus input{width:26px;height:26px;padding:0;border:0;background:none}.phrst{align-self:flex-start}
-#phFlag>.phl{position:static!important;grid-column:1;display:flex;justify-content:flex-end;align-items:center;gap:3px}#phFlag>s{grid-column:2}#phFlag>u{grid-column:3}#phFlag s{text-decoration:none;width:.62em;text-align:center}#phFlag u{text-decoration:none;text-align:left}#phFlag>*{pointer-events:auto}#hdrcol .cap{text-shadow:0 1px 2px rgba(0,0,0,.7)}
+#phFlag>.phl{position:static!important;grid-column:1;display:flex;justify-content:flex-end;align-items:center;gap:3px}#phFlag>s{grid-column:2}#phFlag>u{grid-column:3}#phFlag s{text-decoration:none;width:1.2em;text-align:center}#phFlag b{color:#a9afbe}/* task DS-A2 */#phFlag u{text-decoration:none;text-align:left}#phFlag>*{pointer-events:auto}#hdrcol .cap{text-shadow:0 1px 2px rgba(0,0,0,.7)}
 /* v0.193: the MIDI panel rework (task Q) */
 #pr.open.prdk{height:var(--prh,262px)!important;transition:none!important;border-bottom:0!important}
 #pr.open.prgap{margin-bottom:25px}
@@ -3652,7 +3652,7 @@ kbd{font:var(--fw6) var(--fs1) var(--ffu);min-width:22px;height:22px;padding:0 6
 #ptabs.drophot{box-shadow:inset 0 0 0 2px rgba(120,180,255,.9)}
 body.split #mapw{display:none!important}
 body.child #ptabs{display:none!important}
-#ptabs>*{position:relative;z-index:1}#ptabs>#phFlag{position:absolute;z-index:0;top:6px;height:18px;min-height:18px;width:112px;padding:0;transform:translateX(-50%);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:0;font-variant-numeric:tabular-nums;pointer-events:none;border:0;background:none;box-shadow:none;color:#7d8292;font:var(--fw5) var(--fs1) var(--fft);letter-spacing:.02em;cursor:pointer;will-change:left}#phFlag[hidden]{display:none!important}#phFlag i{width:4px;height:4px;border-radius:50%;background:transparent;display:block}#phFlag.pend i{background:#a68a3e}#phFlag.bad i{background:#c45a5a}#phFlag:hover{color:#c4c8d2;background:none}#phFlag b{font-weight:var(--fw5)}
+#ptabs>*{position:relative;z-index:1}#ptabs>#phFlag{position:absolute;z-index:0;top:6px;height:18px;min-height:18px;width:176px;padding:0;transform:translateX(-50%);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:0;font-variant-numeric:tabular-nums;pointer-events:none;border:0;background:none;box-shadow:none;color:#7d8292;font:var(--fw5) var(--fs1) var(--fft);letter-spacing:.02em;cursor:pointer;will-change:left}#phFlag[hidden]{display:none!important}#phFlag i{width:4px;height:4px;border-radius:50%;background:transparent;display:block}#phFlag.pend i{background:#a68a3e}#phFlag.bad i{background:#c45a5a}#phFlag:hover{color:#c4c8d2;background:none}#phFlag b{font-weight:var(--fw5)}
 
 /* render freeze overlay */
 #exFz{position:fixed;inset:0;z-index:20000;background:rgba(14,15,19,.88);display:flex;align-items:center;justify-content:center;cursor:progress}#exFz[hidden]{display:none}
@@ -4050,7 +4050,7 @@ var SPLBG=(function(){var W=window,D=document,PI=Math.PI,TAU=PI*2,S=null,
  function stop(){if(!S)return;S.on=false;if(S.raf){try{W.cancelAnimationFrame(S.raf)}catch(e){}S.raf=0}W.removeEventListener('resize',onRs);S.d={}}
  return{attach:attach,stop:stop,pick:pick,KINDS:KINDS,PAL:PAL,FN:FN,BW:BW,SPEC_CHANCE:SPEC_CHANCE,kind:function(){return S&&S.on?S.k:null},state:function(){return S&&S.on?{k:S.k,t0:S.t0,off:S.off,d:S.d}:null},frames:function(){return S?S.fr:0},running:function(){return!!(S&&S.on&&S.raf)}}})();
 (function(){var s=document.getElementById('splash');if(s&&s.classList.contains('sp1')){try{SPLBG.attach(s)}catch(e){}}})();</script>
-<div id="ptabs"><button id="phFlag" type="button" hidden aria-label="Time Machine"><span class="phl"><i></i><b>00</b></span><s>:</s><u>00</u></button><div id="ptl" role="tablist" aria-label="Open projects"></div><button id="pAdd" title="New project" aria-label="New project">＋</button></div>
+<div id="ptabs"><button id="phFlag" type="button" hidden aria-label="Time Machine"><span class="phl"><i></i><b>1.1.1</b></span><s>·</s><u>0:00.000</u></button><div id="ptl" role="tablist" aria-label="Open projects"></div><button id="pAdd" title="New project" aria-label="New project">＋</button></div>
 <div id="topOut" class="zone"></div>
 <div id="stage">
 <main id="main" class="cv">
@@ -6862,7 +6862,7 @@ const TV={
 const TIPS={
  '#mixWin canvas.mxv':'Strip picture|Right-click to change the view|w9v',
  '#bLogo':'AudioLab|Settings and export.',
- '#phFlag':'Playhead time|Shows where the playhead is in the song, right above it. Clicking it opens the Time Machine (earlier versions of the project). The time itself is just the playhead position.|tmclock',
+ '#phFlag':'Playhead position|Shows where the playhead is, right above it: bar, beat and sixteenth, then the time with milliseconds. Clicking it opens the Time Machine (earlier versions of the project). The time itself is just the playhead position.|tmclock',
  '#posBars':'Position in bars|Bar . beat . sixteenth of the playhead. Click to type a position to jump to.',
  '.fxsw':'Track or master|Switch the devices panel between the selected track and the master chain (limiter, meters and effects on the whole mix).',
  '#lufsB':'Loudness|Short-term loudness of the master in LUFS. Green means you are near the loudness target you picked. Click for the full loudness panel.|limiter',
@@ -7817,7 +7817,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.450',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.451',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -9718,7 +9718,11 @@ setTimeout(()=>tmCrashCheck().catch(()=>{}).finally(()=>{TM.ready=true}),1200);
 /* ---- the flag on the playhead and the window ---- */
 const tmTime=b=>{const s=Math.max(0,Math.floor(b*60/S.bpm)),h=Math.floor(s/3600),m=Math.floor(s/60)%60,r=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}`:`${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}`};
 let TMF=null,TMFT='',TMFX=-1;
-function tmFlag(x,w){const f=TMF||(TMF=$('#phFlag'));if(!f)return;if(!(x>=X0&&x<=w)||(UI.ph&&UI.ph.t===false)){if(!f.hidden)f.hidden=true;return}if(f.hidden){f.hidden=false;TMFX=-1e9}const t=tmTime(curDisp());if(t!==TMFT){TMFT=t;const k=t.lastIndexOf(':');f.querySelector('b').textContent=t.slice(0,k);f.querySelector('u').textContent=t.slice(k+1)}if(Math.abs(x-TMFX)>.25){TMFX=x;f.style.left=x.toFixed(1)+'px';tmClip(f,x)}}
+/* task DS-A2 (AP2): the playhead flag, bar.beat.sixteenth and the time with milliseconds ('18.2.3 0:28.759'; the space splits the two halves) */
+function dsA2Txt(b){let bar,bt,six;if(!sigFlat()){const P=barPos(b),u=4/P.sig.d,x=P.inBar/u,fr=x%1;bar=P.bar+1;bt=Math.floor(x)+1;six=Math.floor(fr*4)+1}else{bar=Math.floor(b/4)+1;bt=Math.floor(b%4)+1;six=Math.floor((b%1)*4)+1}
+  const ms=Math.max(0,Math.floor(secOf(b)*1000)),h=Math.floor(ms/3600000),m=Math.floor(ms/60000)%60,sc=Math.floor(ms/1000)%60,r=ms%1000;
+  return bar+'.'+bt+'.'+six+' '+(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(sc).padStart(2,'0')+'.'+String(r).padStart(3,'0')}
+function tmFlag(x,w){const f=TMF||(TMF=$('#phFlag'));if(!f)return;if(!(x>=X0&&x<=w)||(UI.ph&&UI.ph.t===false)){if(!f.hidden)f.hidden=true;return}if(f.hidden){f.hidden=false;TMFX=-1e9}const t=dsA2Txt(curDisp());if(t!==TMFT){TMFT=t;const k=t.indexOf(' ');f.querySelector('b').textContent=t.slice(0,k);f.querySelector('u').textContent=t.slice(k+1)}if(Math.abs(x-TMFX)>.25){TMFX=x;f.style.left=x.toFixed(1)+'px';tmClip(f,x)}}
 function tmFlagPaint(){const f=$('#phFlag');if(!f)return;f.classList.toggle('pend',!!TM.pending&&!TM.err);f.classList.toggle('bad',!!TM.err);f.title=TM.err?'Time Machine problem: '+TM.err:TM.pending?'Changes are waiting for the next automatic save. Click to open the Time Machine.':'Everything is saved to the Time Machine. Click to go back in time.'}
 {const f=$('#phFlag');if(f)f.onclick=()=>tmOpenWin();const l=document.querySelector('#tr .lcd .c-clk');if(l&&l.parentElement){l.parentElement.style.cursor='pointer';l.parentElement.dataset.tip='Song time|Where the playhead is, in hours, minutes and seconds. It counts the song, not the clock. Clicking it is a quick way into the Time Machine, where earlier versions of the project live.|tmclock';l.parentElement.addEventListener('click',()=>tmOpenWin())}}
 
@@ -16624,7 +16628,7 @@ let TMRC=null;function tmRects(){if(TMRC)return TMRC;const bar=$('#ptabs');if(!b
   for(const e of[...document.querySelectorAll('#ptl>*'),...bar.children]){if(e.id==='phFlag'||e.id==='ptl'||!e.offsetWidth)continue;const r=e.getBoundingClientRect();L.push([(r.left-b.left)/z,(r.right-b.left)/z])}
   TMRC=L;return L}
 function tmClip(f,x){const R=tmRects();let lo=-1e9,hi=1e9,inside=false;for(const[a,b] of R){if(x>=a-1&&x<=b+1){inside=true;break}if(b<=x&&b>lo)lo=b;if(a>=x&&a<hi)hi=a}
-  const half=56,cl=Math.max(0,lo-(x-half)),cr=Math.max(0,(x+half)-hi);if(inside||cl+cr>=2*half-8){if(f.style.visibility!=='hidden')f.style.visibility='hidden';return}
+  const half=88,cl=Math.max(0,lo-(x-half)),cr=Math.max(0,(x+half)-hi);if(inside||cl+cr>=2*half-8){if(f.style.visibility!=='hidden')f.style.visibility='hidden';return}
   if(f.style.visibility)f.style.visibility='';const v=cl||cr?`inset(0 ${cr.toFixed(1)}px 0 ${cl.toFixed(1)}px)`:'';if(f.style.clipPath!==v)f.style.clipPath=v}
 {const inv=()=>{TMRC=null;TMFX=-1e9;dirty=true};try{const ro=new ResizeObserver(inv);for(const id of['ptabs','ptl','pAdd'])if(document.getElementById(id))ro.observe(document.getElementById(id));const mo=new MutationObserver(inv);if($('#ptl'))mo.observe($('#ptl'),{childList:true,subtree:true,characterData:true});$('#ptabs')&&$('#ptabs').addEventListener('scroll',inv,{passive:true})}catch(e){}addEventListener('resize',inv)}
 /* Settings, Zoom and playhead: shape, colour, thickness, time read-out, with a small live preview */

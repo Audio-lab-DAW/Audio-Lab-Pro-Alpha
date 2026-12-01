@@ -15,3 +15,4 @@ Devices (v0.445): Arpeggiator, Spectrum, Loudness, Tuner and Meter start closed 
 Native Test app (v0.447): Check for updates and About show the page, engine and app versions, installed and offered, and say PAGE UPDATE or FULL UPDATE.
 v0.448 SC-D2: W7 Split sheet orbit loader, W8 Audio to MIDI waiting picture (task SC-D2)
 v0.450: glass windows show the transport buttons, device dials and values, the device tab row and the track headers behind them, blurred (task UV)
+v0.v0.451: task DS-A2: the playhead flag shows bar position and time with milliseconds (AP2)

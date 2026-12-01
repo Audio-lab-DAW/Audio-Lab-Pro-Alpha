@@ -8610,3 +8610,11 @@ Edit script `tools/design-lab/sc/sc_d2.py` (block `sc_d2_block.js`), test `tools
 4. Move the window around: it stays smooth. Glass transparency 50 % and 0 %: what is behind gets more frosted and darker.
 5. Open the Performance panel (CPU read-out) with and without the window over those parts while playing: the Interface figure should be about the same. Send the numbers.
 6. Glass level Light and Solid: as before (Solid shows no glass).
+
+## 1 December 2026, v0.451: task DS-A2, playhead flag with position and time (lane A, pick AP2)
+- The flag above the playhead (the Time Machine's entry in the tab strip) now reads bar.beat.sixteenth and the time with milliseconds, "18.4.2 · 0:29.532" (`dsA2Txt`, tempo map and time signatures followed; hours shown when needed); it is 176 px wide with the dot at the playhead and still hides where tabs are in the way. Click still opens the Time Machine. The playhead line and its cap are DS-A1's (GL1 P1, per docs/design-grid-lines.md); selection size at rest is not built: selection brackets are the live fix's trim frame already. No new per-frame work (tmFlag already ran on each playhead redraw). Edit script tools/design-lab/ds/ds_a2.py. Lint clean, start-up smoke clean, screenshot at 2194x1139 checked.
+### Test: task DS-A2
+1. Open the Fractals demo and click the ruler: above the playhead, in the tab strip, a flag reads for example "18.4.2 · 0:29.532".
+2. Press Play: both numbers run; the dot between them stays on the playhead.
+3. Settings > Zoom and playhead > uncheck "Show the time above the playhead": the flag goes away.
+4. Click the flag: the Time Machine opens.
