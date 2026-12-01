@@ -18,7 +18,7 @@ Written in step LT-0 (27 November 2026). `index.html`, `desktop/` and `native/` 
 | LT-4 | AE2-5 | L8 | sleep idle tracks | **done**, v0.327 (28 Nov): by notes inside clips; awake per beat 11.9 to 10.8 of 25, Peak load 0.436 to 0.394 |
 | LT-5a | RA1 | L9 | render ahead: the window renderer and playback as buffers | **done**, v0.353 (29 Nov): Fractals Peak 9 of 25 tracks rendered ahead, live load 0.31 to 0.25 (two of three runs); seams exact without delays, about -55 dB with a Tape delay; off by default (`UI.ltRa`) |
 | LT-5b | RA2 | L9 | render ahead: invalidation (edits, automation, tempo, arming) | part 1 **done**, v0.361 (29 Nov): automated devices rendered into the windows (`LTRA_PA`, 17 device types, seams -55 dB or lower), automation edits give the track back; next: the loop, more instruments |
-| LT-5c | RA3 | L9 | render ahead: memory limit, the Settings row, the x4 proof; then "live playing complete" | |
+| LT-5c | RA3 | L9 | render ahead: memory limit, the Settings row, the x4 proof; then "live playing complete" | **done** v0.373 (memory, row) and v0.452 (H26 step 1): x4 measured, not reached in the web engine (5 of 120 tracks rendered, ~900 dropouts in 9 s either way); x4 goes to the native engine (L12) |
 
 Later, on the user's go: L3 (start played notes at once, without the +2 ms), L6 (a lighter main thread while playing, lanes A and E), L11 (cost per track, lane E). Not chosen: L7, L10.
 

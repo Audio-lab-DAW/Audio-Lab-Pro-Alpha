@@ -15,7 +15,6 @@ Plan: docs/latency-build.md (status table at the top). Research: docs/research-e
 - H15 step 1 v0.392 (performance round 1, C and B part 1): `ltTx`, `ltOP`, `LTCB`/`ltCbSkip`/`ltCbAdd` (clip picture budget in lane A's drawClipC), lkOut wrapper; block `/* ===== end of lane J H15a ===== */` from lt_h15a.py. Bench: tools/engine-lab/lt/lt_h15_bench.py (GV's measure + trace: who dirties style, who forces layout).
 
 - H22 part 2 v0.408 recording: worklet `al-lt-rec` (LTR_WL), `LTR`, `ltRecPrep/Go/Seg/In/Draw/End/Build`, `ltRecFull` (lane A/O playhead paths), restartAudio wrapper (auto restarts wait, wd/manual continue), DBUF `!REC.on`. Block after H15a (lt_h22.py). Test taskLT_H22.py 11/11. Research docs/research-recording.md; pick page https://claude.ai/artifact/G58ykSQZc8AcxUvZs7qibW.
-
 - H22 R7+R6 v0.412: `LTRE`, `ltErr*` (count badge #ltRecN on #bRec, ltErrSum in ltRecNote), `LT_HOOKS.recErr`; tick() no stop past the end while REC.on (lt_h22r7.py). R8 already true (pinned). Test taskLT_H22.py 16/16.
 
 - H22 R3+R4 v0.425: `LTM`, `ltMonMode/On/Hear/Sync/Paint/Set` (button.ltmon after the arm button, t.mon off|auto|in, input into NODES.in), `ltMonW` wraps start/stop/recStart/recStop/armTrack/changed (NOT window[nm]: window props differ from bindings); `LTPR`, `ltPreNow`, `ltPreBeats`, nbRecGeo wrapped; #ltPrSeg in metronome menu (lt_h22r3.py). Test taskLT_H22r3.py 16/16.
@@ -24,11 +23,12 @@ Plan: docs/latency-build.md (status table at the top). Research: docs/research-e
 
 - H22 R1 v0.441 disk takes: desktop/lt-rec.js (al:lt-rec-*, NB's Recordings folder and sidecar), preload `audiolabLtRec`, page `LTD`/`ltDisk*` after H22 R2 (lt_h22r1.py). Test taskLT_H22r1.py 13/13. RECORDING COMPLETE.
 
+- H26 v0.452 two buffers: block after H22 R1 (lt_h26.py inserts lt_h26.js). `LT2`, ltPB/ltWant/ltTick redefined (Auto 128->256->heavy, no restart while playing), `ltCanPlay` (live tracks or MIDI in), ltRaOk wrapper (selT renderable when not played 4 s), ltRaRel wrapper (per-window 12 ms fade, now=true opens live path), noteOn wrapper, forced render ahead at Play (`LT2.forced`), rows #ltPbSel (Auto -1) #ltPkSel (mirror of #bufSel) #ltTwoLine, `LT_HOOKS.twoBuf`. Test taskLT_H26.py 21/21. x4 proof: lt_x4.py, not reached in web (5/120 rendered). TWO BUFFERS COMPLETE.
+
 ## Next
-- H26 two buffers (the user's yes 1 Dec 13:00): step 1 finish LT-5c (invalidation rest, x4 proof), then live path at the small buffer while the arrangement plays from render-ahead windows; Settings rows via LT_HOOKS.audioRows. See the task prompt.
 - Then H15 until done: C part 2 (full-canvas copies per scroll frame: uvKeep + shift copy + glass downsample; no canvas resize in zoom), A mixer (1.08 ms, open 208 ms), B part 2 (track meters height -> transform, inmHeaders veil boxShadow, #tr --lfx), E split 'other', F GPU process numbers + Setup switches/windows + PLAYING for the whole window. Then log 'performance round 1 complete'.
 - LT-5b part 2: the loop (now off when S.loop; tick() moves play.t0/b0 at the wrap, windows need a per-pass F and the tail of the last pass mixed into the first window of the next: maybe render loop passes as one piece), measure psyb, venom, reverb with a fixed seed; Tape delay LFO phase from the song time would make delays exact (lane L's device: hook only).
-- LT-5c part 2: the x4 proof (part of H26 step 1). L7 steady timing (S15) if the user wants it; L3, L6, L11 wait for his go.
+- Loop in render ahead (LT-5b part 2) would let two buffers work with Loop on. L7 steady timing (S15) if the user wants it; L3, L6, L11 wait for his go.
 
 ## Rules for this lane
 - Edit scripts in tools/engine-lab/lt/ (lt_<step>.py, asserted anchors; blocks go after `/* ===== end of lane J LT-<prev> ===== */`).

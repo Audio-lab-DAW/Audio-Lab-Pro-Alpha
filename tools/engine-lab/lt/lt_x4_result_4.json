@@ -1,0 +1,47 @@
+[
+ {
+  "ra": false,
+  "armed": false,
+  "buf_samples": 441,
+  "rq": 128,
+  "load_avg": 1.5,
+  "load_peak": 1.5,
+  "dropouts_first5s": 499,
+  "dropouts_last9s": 894,
+  "rendered_tracks": 0,
+  "tracks": 120,
+  "late": 0,
+  "mem_mb": 0,
+  "copies": 4
+ },
+ {
+  "ra": true,
+  "armed": false,
+  "buf_samples": 441,
+  "rq": 128,
+  "load_avg": 1.5,
+  "load_peak": 1.5,
+  "dropouts_first5s": 499,
+  "dropouts_last9s": 1198,
+  "rendered_tracks": 5,
+  "tracks": 120,
+  "late": 0,
+  "mem_mb": 65,
+  "copies": 4
+ },
+ {
+  "ra": true,
+  "armed": true,
+  "buf_samples": 441,
+  "rq": 128,
+  "load_avg": 1.5,
+  "load_peak": 1.5,
+  "dropouts_first5s": 598,
+  "dropouts_last9s": 887,
+  "rendered_tracks": 3,
+  "tracks": 120,
+  "late": 0,
+  "mem_mb": 40,
+  "copies": 4
+ }
+]
