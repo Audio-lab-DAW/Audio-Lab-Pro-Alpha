@@ -36756,7 +36756,7 @@ try{const _rpN=recStop;recStop=async function(){const was=NBR.on;if(!was)return 
   for(const k of r.takes||[]){const t=S.tracks.find(x=>String(x.id)===k.id);if(!t||!k.L||!k.L.length||!(k.rate>0))continue;
     if(first){pushUndo();first=false}const p=nbRecClip(t,k);if(p){made++;passes=Math.max(passes,p)}}
   if(made)changed(true);
-  toast((made?'Recorded '+made+' audio take'+(made>1?'s':'')+' through the native engine.':'Nothing was recorded.')+(passes>1?' '+passes+' loop passes are in one take: the clip plays the last full pass, the earlier ones are kept in its audio.':'')+(r.fromDisk?' The engine had stopped: the takes were read back from the disk.':'')+(cap||''));
+  toast((made?'Recorded '+made+' audio take'+(made>1?'s':'')+' through the native engine.':'Nothing was recorded.')+(passes>1?' '+passes+' loop passes: each is a take lane under the track, the last full pass plays. Drag across a take lane to use that part, click it to use all of it.':'')+(r.fromDisk?' The engine had stopped: the takes were read back from the disk.':'')+(cap||''));
   return res}}catch(e){}
 /* R1: takes a crash left on disk, offered once at start: Put back adds each to its track (same id and name) or a new audio track */
 async function nbRecRecover(){const A=nbApi();if(!A||!A.recList)return;let r;try{r=await A.recList()}catch(e){return}const L=r&&r.takes||[];if(!L.length)return;

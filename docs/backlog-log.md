@@ -8452,3 +8452,23 @@ Test on your Mac:
 2. In an earlier take's row, drag across beat 2 to beat 3: that part lights up in the track colour and plays from that take; the track now shows three clips with no click at the joins.
 3. Click the header of another take row: the whole loop plays that take. Cmd+Z: back to the drag.
 4. Right-click the track's clip > Hide take lanes; again > Show take lanes. Right-click a take row > Flatten: the rows go, the clips stay. Save, reopen: takes and comp are back (before flattening).
+
+## 1 December 2026, v0.435: task NB run 19: native loop recording into lane J's take lanes (R2); recording (item 7) done
+- With the native engine on, loop recording keeps every pass as a take lane under the track (lane J's v0.434 lanes and comp, the same `LT_HOOKS.takeLanes` call as its web side); the clip on the loop plays the last full pass. Found on the way: the page sent the engine a new Play at every loop wrap (it watched `play.pass`, which the scheduler bumps at each wrap), so a loop take was cut into one short take per pass and the song was re-seeked each time; now only a real Play (a `start()`) goes to the engine, which loops by itself.
+- Checks: nb_electron_check 36/36 (new: loop recording through the engine gives 4 take lanes, comp = last full pass), lint clean, start-up smoke (a,c) passed. Engine unchanged (alengine 0.20). native-app-29 (run 18, 0.430) not out yet. Build requested.
+- Item 7 (R1 R2 R3 R4 R6 R7 R8) is done on the native side; glides were done in run 16. Left for 'native app complete': a build with this (native-app-29 or later) on top of the Releases page.
+
+### Test on your Mac (task NB: the next native test build, 0.435 or later; replaces the earlier lists)
+1. Releases page: download the top pre-release "AudioLab Pro Native Test <version> (build N)", unzip, drag to Applications, right-click > Open > Open. (If no new one appears: GitHub > Actions > "Native Mac app (test build)": if the mac job says "not acquired", click "Re-run failed jobs" in the morning.)
+2. View > VST3 Plug-ins… > Scan again once (if not done). Instrument Browser: group "VST3 plug-ins" lists your instruments (Phase Plant…); double-click Phase Plant: a new track. Effects Browser: double-click a VST3 effect: it goes into the chain.
+3. Turn on View > Play Through the Native Engine. Select the Phase Plant track: name, maker, Open window, Bypass and Level. Play the QWERTY keys or a MIDI keyboard on it: it sounds. Play a song with it for a minute.
+4. Help > performance report: "Output device (native engine)" names your output; paste me any "slow blocks in the engine" line.
+5. Knob glides: hold a key on an Analog ("pad") track and turn Cutoff, Detune and Level: the held note changes at once, no click.
+6. Bend and mod wheel: on an Analog, Acid or Psy Bass track hold a key on a MIDI keyboard, move the pitch bend wheel (up to 2 semitones) and the mod wheel (vibrato).
+7. Audio track, arm, press Record: the red take box appears at once and the waveform grows. Record past the end of the song: it goes on. Stop: one clip where you started, in time.
+8. Pre-roll: Metronome menu > Pre-roll > 1 bar. Playhead at bar 5, press Record: the song starts at bar 4, the take at bar 5.
+9. Monitoring, with headphones: the headphones button next to the arm button: Auto, In (put a Reverb on the track: you hear it), Off.
+10. NEW, loop recording: loop on (bars 1 to 2), record 4 passes, Stop: four "Take" rows under the track, the newest on top, the track plays the last full pass. Drag across part of an older take: that part plays, no click at the joins. Also listen: a looped song plays smoothly through the loop end with the engine on.
+11. Clip fades: drag an audio clip's fade handles; play with the engine on and File > Export: it fades as drawn, no click.
+12. Crash test (optional): record 10 s, force-quit (Cmd+Option+Esc), start again: "Put back" brings the take back.
+13. Tell me what worked and what did not.

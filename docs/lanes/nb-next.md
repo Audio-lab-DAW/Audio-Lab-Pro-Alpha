@@ -20,12 +20,12 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
   clip lanes cc/pb -> NoteEv on=2 (scene_load, seek takes the last value); inst_check bend 6/6, nb_bend_check 15/15.
 - Run 18 (v0.430, alengine 0.20): clip fades (AClip fi/fo/ki/ko, level(); page sends fi/fo s + fadeK); nb_fade_check 7/7.
   R2 prep: native loop take has clip.ltLoop {a,L,o,n} (beats) + calls LT_HOOKS.takeLanes(t,clip) if lane J sets it.
+- Run 19 (v0.435): R2 through the engine = lane J's take lanes (nbRecClip -> LT_HOOKS.takeLanes); the page now sends the engine
+  a Play only on start() (NBE.starts), not on loop wraps (play.pass): that had cut loop takes per pass. nb_electron 36/36.
 ## Next (one or two per run; the user's VST3 test list, 30 Nov)
-0. Check a native-app-N >= 29 came out (28 = run 17) (git ls-remote --tags origin 'native-app-*'); none: log what to click.
-4. Recording left (item 7): only R2 take lanes, with lane J's design when it lands (check lt-next.md / 'task LT H22'
-   entries; the engine already keeps every pass in one take, ltPass on the clip): split the passes into lane J's lanes.
-5. 'native app complete' = a build passed + newest on top + R2 + glides (glides and bend done).
-- Bridge gaps: tempo map, VST3 param lanes, pre-fader sends, clip gain envelopes (c.env) (fades done). 'native app complete' only when all is done; keep "Test".
+0. Check a native-app-N newer than 28 came out (run 18 asked 0.430, run 19 0.435) (git ls-remote --tags origin 'native-app-*'); none: log what to click.
+5. 'native app complete' = a native-app with page 0.435+ out and on top (item 7 R1-R8 done run 19, glides run 16): log it and stop.
+- Bridge gaps: tempo map, VST3 param lanes, pre-fader sends, clip gain envelopes (c.env) (fades done). Not needed for 'native app complete'; later, if runs go on.
 
 ## Anchors
 - Engine: engine/engine_main.cpp (renderProject, loadProject), mix/scene_load.h, mix/bus_graph.h, core/device.h.
