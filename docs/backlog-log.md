@@ -8432,3 +8432,12 @@ Phaser, Chorus / Flanger, Frequency Shifter start closed with the dock and On-th
 3. Shift-click a selected point without moving: it leaves the selection (white ring gone).
 4. Ctrl right-drag (Control-drag on the Mac) a range where there are no clips, only automation; hold Shift and drag it later: the curve is copied there and stays where it was.
 5. Cmd+Z undoes each copy.
+
+## 1 December 2026, v0.433: task DS-T1, clock and tempo (lane A, picks TT3 TB3 TL1)
+- AudioLab look only, not the compact transport: the clock is the mission clock (`T+ 00:00:28.759`, two-digit hours) with `bar 18.2.3 · 145 BPM · 4/4` under it; it replaces the separate bar well, and a click on it still asks "Go to bar". The tempo well has the beat orbit (MD1's `mdOrbDraw` plus one tick per beat, once round per bar, the current beat amber) and `beat 413.8 ms` under the number. Hairlines separate the three bays (before the tempo, before the mixer group); bay fills skipped (no wrapper elements, the transport layout list stays as it is). Nothing new per frame: text and orbit are updated from the clock update that already runs, the orbit only when its phase (1/96 bar) changes; in Light mode it stands still. `ds_t1.py`, `dsT1Init`, `dsT1Tick`, `DST1`.
+- Checked at 2194x1139 at 1.75x (playing, stopped, Light), lint clean, start-up smoke clean.
+### Test: task DS-T1
+1. Press Play: the clock reads T+ and hours:minutes:seconds, with the bar and tempo line under it.
+2. Look at the tempo: the small orbit goes round once per bar, one tick per beat; the beat length sits under the number. Change the tempo: both follow.
+3. Click the clock: the Go to bar box appears.
+4. Switch to Light mode: the orbit stands still. Switch to another look: today's transport returns.

@@ -12,6 +12,8 @@ Plan: docs/design-round-2.md section 6, picks at its end (`A5 P4 B3 T3 | AC3 AW3
 
 - 1 Dec run: H24 + H5/H18 mini buttons v0.423 (ds_h24.py, test_h24.py). Next in order: DS-T1, H9, DS-A2, DS-A1, DS-B1b, DS-B2, H17 step 2.
 
+- 2 Dec run: DS-T1 v0.433 released (ds_t1.py). Next in order: H9, DS-A2, DS-A1, DS-B1b, DS-B2, H17 step 2.
+
 ## Next (one per daily run; two if both small)
 - DS-B1b: S3 pop-up browser where you click (focus in search, frecency per word, Enter inserts there); uses lane F's sheet and focus code.
 - DS-B2: BM2 preset menu (what a preset changes).

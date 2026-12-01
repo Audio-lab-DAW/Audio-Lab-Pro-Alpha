@@ -24,3 +24,4 @@ v0.429: native engine (test): Analog, Acid and Psy Bass follow pitch bend and th
 v0.430: native engine (test): audio clips play their fade in and fade out (with the curve you drew) through the native engine and in its exports (task NB)
 v0.431: devices: Phaser, Chorus / Flanger, Frequency Shifter and LFO Shaper start closed with the hover dock when newly added (task DV-10)
 v0.432: Shift copies automation: Shift + drag drops a copy of selected points, Shift + arrows copy them one grid step over (task UV)
+v0.433: task DS-T1, the transport has a mission clock (T+ time with the bar line under it), the tempo has a beat orbit and the beat length, and hairlines between the bays (AudioLab look)
