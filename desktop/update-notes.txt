@@ -17,3 +17,4 @@ v0.448 SC-D2: W7 Split sheet orbit loader, W8 Audio to MIDI waiting picture (tas
 v0.450: glass windows show the transport buttons, device dials and values, the device tab row and the track headers behind them, blurred (task UV)
 v0.v0.451: task DS-A2: the playhead flag shows bar position and time with milliseconds (AP2)
 v0.454: the performance report names gaps (hidden, covered or stalled), missed refreshes and open windows; scroll frames copy less (task LT H15)
+v0.455 live fix: tidier Audio driver settings with Dual buffer and Dual Path Latency switches, a new mixer button, the BAR box and scrolling lines back, hairlines stay while zooming, and Settings stays on top.

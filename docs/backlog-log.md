@@ -8670,3 +8670,15 @@ Check of every device: tools/ui-tests/taskDV_12.py walks all 32 instruments and 
 1. Open Fractals v7, Help > performance report > Record 15 seconds: scroll and zoom for 5 s, open the mixer for 5 s, close it. Paste the whole report.
 2. Same with the native test app: open a VST3 plug-in window over the page while the song plays, record 15 s, paste: the "Gaps over 250 ms" lines should name what happened.
 3. Run "Measure scrolling and zooming" with Fractals v7 open and send the text.
+
+## 1 December 2026, v0.455: live fix
+- Automation hairlines stay on clips while zooming (the two zoom shortcuts in lane O's drawClipC wrappers skipped dsAutoOver).
+- Transport (lane A areas): the BAR box with scrolling lines is back beside T+ (DS-T1 had hidden it); the T+ box's grey line is now "T− time left · next section in N bars" (`lfT1Line`) with scrolling lines fading in after the text; locator section names smaller, grey, not cut off; the playhead label is minutes:seconds only; the play button pulses on every beat (kick only as a right-click choice). In narrow windows the extra box makes the clock go compact sooner.
+- Mixer button, option C: the master meter sits inside it (#mtr moved into #mBtn), accent colour.
+- Settings: strip labels follow the accent; Audio driver tidied (lanes B, J, K): Song buffer, Dual buffer switch + Live buffer (UI.ltPlayBuf, Auto default), Dual Path Latency switch moved here (lane K's card hidden); "larger playback buffer" shows only with Browser default (it does nothing otherwise). Settings stays above other windows (a window opened from a button inside it still goes above; the Mixer never).
+- Beat starter / demo template: "Kick + roll" had two kicks stacked on beat 31 and none on 30 (saved songs keep the old notes).
+- The Map is fed into the floating glass (not seen on real glass).
+- Lane J note: H26's "Playback buffer (arrangement)" row and its latency line do not appear on the Audio page (ST10 moves only #ltPbSel; the new rows stay in the hidden holder).
+- Heavy: H27 (mixer snap with ghost), H28 (everything missing behind the glass).
+- Lint clean. The Electron start-up smoke test was not run (Playwright missing on this Mac); preview start and playback without console errors.
+

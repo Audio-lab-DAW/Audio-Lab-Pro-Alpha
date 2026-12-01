@@ -2283,6 +2283,32 @@ body.lkm1 *,body.lkm1 *::before,body.lkm1 *::after{transition-duration:0s!import
 #st5Strip button:focus-visible{outline:2px solid rgba(var(--bl3),.9);outline-offset:1px}
 #st5Strip button i{font:600 9px/22px Inter,system-ui,sans-serif;font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:#ffb547}
 body.fxmin #st5Strip button{background:rgb(var(--gtr2))!important}
+/* live fix: the buffer rows on Audio line up: name, control, one short note */
+#set .lfbuf .cprow:has(>.lfbn),#set .lfbuf .cprow:has(>#srSel){display:grid;grid-template-columns:96px 222px minmax(0,1fr);align-items:center;column-gap:10px;min-height:30px}
+#set .lfbuf .cprow[hidden],#set .lfbuf label.lfhq[hidden]{display:none!important}
+#set .lfbuf .cprow:has(>.lfbn)>select,#set .lfbuf .cprow>#srSel{width:100%;max-width:none}
+#set .lfbuf .cprow>.st19n{grid-column:3;margin:0;font-size:10.5px;line-height:13px}
+#set .lfbuf .cprow:has(>#bufSel)>.st19n{display:none!important}
+#set .lfbuf .cprow:has(>.lfbn)>.tgl{justify-self:start}
+#set .lfbuf .lfsub>span{padding-left:12px}
+#set .lfbuf p.lfbn{margin:0}
+#set .lfbuf .cprow:has(>.lfbn){position:relative}
+#set .lfbuf .cprow:has(>.lfbn)>.st7rs{position:absolute;right:0;top:50%;transform:translateY(-50%)}
+#mxDplCard{display:none!important} /* its switch lives in Audio driver now */
+#set .lfbuf .lfbn{font-size:10.5px;line-height:13px;color:var(--mut,#8b909c)}
+/* live fix: the mixer button, option C: the button and the master meter are one control. The meter sits inside it; in the compact transport it is two thin bars under the level, so it takes no extra width */
+html body #tr .mgrp #mBtn{position:relative;gap:8px}
+html body #tr .mgrp #mBtn .mbi{color:rgb(var(--bl3));filter:none}
+html body #tr .mgrp #mBtn #mtr{display:block!important;align-self:center;margin:0!important;width:110px!important;height:22px;border:0!important;pointer-events:none}
+html body #tr .mgrp #mBtn #mBtnV{margin-left:0;min-width:6.5ch}
+html body #tr .tmc.mgrp #mBtn{padding:0 8px!important;height:30px;align-items:flex-start;padding-top:4px!important;line-height:14px}
+html body #tr .tmc.mgrp #mBtn #mtr{position:absolute;display:block!important;left:8px;right:8px;bottom:2px;width:calc(100% - 16px)!important;height:9px}
+html body #tr .tmc.mgrp #mBtn .mbi{height:14px;width:14px}
+html body #tr .tmc.mgrp #mBtn>#mBtnV{display:block!important;margin-left:auto}
+html body #tr .mgrp #mBtn.on,html body #tr .mgrp #mBtn:not(.on):hover{background:linear-gradient(rgba(var(--bl3),.28),rgba(var(--bl3),.10))!important;box-shadow:inset 0 0 0 1px rgba(var(--bl3),.7)!important}
+html body #tr .mgrp #mBtn:not(.on):hover{box-shadow:inset 0 0 0 1px rgba(var(--bl3),.4)!important}
+html body #tr .mgrp.mxon{border-color:rgba(var(--bl3),.7)!important;box-shadow:0 0 0 1px rgba(var(--bl3),.3),0 0 12px rgba(var(--bl3),.35)!important}
+html body #st5Strip button i{color:rgb(var(--bl3))} /* live fix: the strip's labels (Engine, Buffer, CPU…) take the accent colour instead of a fixed yellow */
 #setNav{overflow:auto;min-height:0}
 #setNav button[data-tab]{padding:6px 10px}
 #st5Head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:10px 2px 8px}
@@ -3894,6 +3920,14 @@ html body #mixWin .mxf .fsc span{font-size:7.5px!important;color:#6f727d!importa
 html body #mixWin .w9rb{min-width:0}html body #mixWin .w9rb svg{flex:none}html body #mixWin .w9rb span{display:none}html body #mixWin .w9rb em{flex:none;padding-left:4px}
 html body #mixWin svg.cabs .carr{display:none!important}html body #mixWin svg.cabs .clab{font-size:7.5px!important;stroke-width:2.4px}html body #mixWin .cablg em{display:none}#mixWin svg.cabs .cdir{fill:none;stroke-width:1px;stroke-dasharray:1.5 11;opacity:.55;stroke-linecap:round;pointer-events:none;animation:lfCdir 2.4s linear infinite}#mixWin svg.cabs.cstill .cdir{animation:none}#mixWin svg.cabs.hov .cdir{opacity:.1}@keyframes lfCdir{to{stroke-dashoffset:-12.5}}
 html body #tr .lcd.mdtk::after{opacity:1;height:4px;background:linear-gradient(90deg,rgba(255,255,255,.66) 0 1px,transparent 1px) var(--lfx,0px) 100%/40px 4px repeat-x,linear-gradient(90deg,rgba(255,255,255,.43) 0 1px,transparent 1px) var(--lfx,0px) 100%/10px 2.5px repeat-x!important}
+/* live fix: the BAR box and its scrolling lines are back beside the T+ clock (task DS-T1 had hidden it) */
+html body.dst1 #tr .lcd:has(>#posBars):not(.tmc){display:flex}
+html body.dst1 #tr .lcd.mdtk:not(.tmc)::after{display:block!important}
+/* live fix: the T+ box has the scrolling lines too; they fade out where the grey text sits (--lft1 = where the text ends, set by lfT1Fade) */
+html body.dst1 #tr .lcd.mdclk:not(.tmc)::after{-webkit-mask-image:linear-gradient(90deg,transparent var(--lft1,100%),#000 calc(var(--lft1,100%) + 14px));mask-image:linear-gradient(90deg,transparent var(--lft1,100%),#000 calc(var(--lft1,100%) + 14px))}
+html body #ptabs>#phFlag{width:112px}html body #phFlag s{width:.62em}html body #phFlag b{color:inherit} /* live fix: the narrower minutes:seconds playhead label */
+html body #tr .lcd.loc .lsec{font-size:8px;line-height:11px;top:2px;color:#6c7a8c;opacity:1} /* live fix: section names in the locators are smaller, whole (the 7 px line cut them off) and in the clock line's grey */
+html body.dst1 #tr .lcd.mdclk:not(.tmc)>.dst1sub{width:132px;font-size:8px} /* live fix: a fixed width, so the clock box does not resize as the countdown changes */
 html body #ctxm.ovnLogM>button[data-i]{display:block;margin:3px 4px;padding:6px 8px!important;border-radius:6px;background:rgba(255,255,255,.045)!important;border:1px solid rgba(255,255,255,.07)!important;height:auto!important;min-height:0!important;white-space:normal}html body #ctxm.ovnLogM>button[data-i] .mlab{display:block;white-space:normal;line-height:1.35}html body #ctxm.ovnLogM>button[data-i] .msub{display:block!important;margin-top:2px;opacity:.6;font-size:var(--fs1)}html body #ctxm.ovnLogM>button[data-i]>i{display:none}#ctxm.ovnLogM{max-width:320px}
 html body #hdrin .hdr .autb .lnb{width:40px!important;min-width:40px!important;max-width:40px!important;justify-content:center!important;padding:0 2px!important}html body #hdrin .hdr .lnb b{display:inline!important}html body #hdrin .hdr .autb .aar{right:60px!important}
 html body #ctxm.ovnLogM{background:rgba(var(--gtr),var(--ga))!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)!important}
@@ -4050,7 +4084,7 @@ var SPLBG=(function(){var W=window,D=document,PI=Math.PI,TAU=PI*2,S=null,
  function stop(){if(!S)return;S.on=false;if(S.raf){try{W.cancelAnimationFrame(S.raf)}catch(e){}S.raf=0}W.removeEventListener('resize',onRs);S.d={}}
  return{attach:attach,stop:stop,pick:pick,KINDS:KINDS,PAL:PAL,FN:FN,BW:BW,SPEC_CHANCE:SPEC_CHANCE,kind:function(){return S&&S.on?S.k:null},state:function(){return S&&S.on?{k:S.k,t0:S.t0,off:S.off,d:S.d}:null},frames:function(){return S?S.fr:0},running:function(){return!!(S&&S.on&&S.raf)}}})();
 (function(){var s=document.getElementById('splash');if(s&&s.classList.contains('sp1')){try{SPLBG.attach(s)}catch(e){}}})();</script>
-<div id="ptabs"><button id="phFlag" type="button" hidden aria-label="Time Machine"><span class="phl"><i></i><b>1.1.1</b></span><s>·</s><u>0:00.000</u></button><div id="ptl" role="tablist" aria-label="Open projects"></div><button id="pAdd" title="New project" aria-label="New project">＋</button></div>
+<div id="ptabs"><button id="phFlag" type="button" hidden aria-label="Time Machine"><span class="phl"><i></i><b>0</b></span><s>:</s><u>00</u></button><div id="ptl" role="tablist" aria-label="Open projects"></div><button id="pAdd" title="New project" aria-label="New project">＋</button></div>
 <div id="topOut" class="zone"></div>
 <div id="stage">
 <main id="main" class="cv">
@@ -4600,7 +4634,7 @@ function demo(){
   const root=bar=>[30,30,30,30,26,26,28,28][bar%8];
   const kick=T('inst','kick','Kick','#ff6b6b');
   const kn=(len,roll)=>{const n=[];for(let b=0;b<len;b++)n.push({p:36,s:b,l:.25,v:.98});if(roll)for(let k=0;k<8;k++)n.push({p:36,s:len-2+k*.25,l:.2,v:.55+k*.05});return n};
-  clip(kick,0,32,'Kick',kn(32));clip(kick,32,32,'Kick + roll',kn(32,true).filter(n=>!(n.s>=30&&n.s<30.01)));clip(kick,96,64,'Kick',kn(64));clip(kick,160,32,'Kick',kn(32));
+  clip(kick,0,32,'Kick',kn(32));clip(kick,32,32,'Kick + roll',kn(32,true).filter(n=>!(n.v<.98&&n.s%1===0)));/* live fix: where the roll meets a beat only the full kick plays (it had two kicks stacked on beat 31 and none on beat 30) */clip(kick,96,64,'Kick',kn(64));clip(kick,160,32,'Kick',kn(32));
   const bass=T('inst','bass','Rolling bass','#4c8dff',{wave:'sawtooth',det:0,cutoff:820,res:7,a:.002,d:.11,s:.15,r:.04,gain:.42});
   const bn=len=>{const n=[];for(let b=0;b<len;b++){const r=root(Math.floor(b/4));[.25,.5,.75].forEach((o,i)=>n.push({p:r+(i===2&&b%8===7?12:0),s:b+o,l:.2,v:[.9,.72,.8][i]}))}return n};
   clip(bass,32,32,'Bass',bn(32),{envShow:'cut',env:{cut:[{b:0,v:.55},{b:30,v:.95}]}});clip(bass,96,64,'Bass',bn(64));clip(bass,160,16,'Bass',bn(16));
@@ -6862,7 +6896,7 @@ const TV={
 const TIPS={
  '#mixWin canvas.mxv':'Strip picture|Right-click to change the view|w9v',
  '#bLogo':'AudioLab|Settings and export.',
- '#phFlag':'Playhead position|Shows where the playhead is, right above it: bar, beat and sixteenth, then the time with milliseconds. Clicking it opens the Time Machine (earlier versions of the project). The time itself is just the playhead position.|tmclock',
+ '#phFlag':'Playhead time|Shows where the playhead is, right above it, in minutes and seconds. Clicking it opens the Time Machine (earlier versions of the project). The time itself is just the playhead position.|tmclock',
  '#posBars':'Position in bars|Bar . beat . sixteenth of the playhead. Click to type a position to jump to.',
  '.fxsw':'Track or master|Switch the devices panel between the selected track and the master chain (limiter, meters and effects on the whole mix).',
  '#lufsB':'Loudness|Short-term loudness of the master in LUFS. Green means you are near the loudness target you picked. Click for the full loudness panel.|limiter',
@@ -6909,7 +6943,7 @@ const TIPS={
  '.lcd.loc':'Locators|Left and right locators: where the cycle (loop) starts and ends. Clicking a section sets them for you.|loop',
  '#bLoop':'Cycle|Plays the part between the locators over and over. Click a section above the tracks to loop just that part.|loop',
  '#bStop':'Stop|Pauses where the playhead is. Press again to cut ringing reverb and delay tails. Double-click quickly to go back to the start.',
- '#bPlay':'Play|Starts or stops playback. Shortcut: space bar. It flashes with the kick drum (or every beat). Right-click to choose.',
+ '#bPlay':'Play|Starts or stops playback. Shortcut: space bar. It pulses on every beat, brighter on the first beat of a bar. Right-click to choose.',
  '#bRec':'Record|Records on every armed track (the red ● on a track) while the song plays.|arm',
  '#bClick':'Metronome click|Plays a click on the beat while the song runs. Shortcut: C.',
  '#bCount':'Count-in|Plays one or more bars of click before playback starts, so you can get ready.|count',
@@ -7128,7 +7162,8 @@ function renderFx(){if(IBCTX){ibLiveRender();return}
   fxin.innerHTML=(t.kind!=='master'?modColHtml(t)+macDevHtml(t):'')+h;if(t.kind!=='master'){modWire();macWire()}if(t.kind==='master'){const td=fxin.querySelector('.tdev');if(td)td.remove()}paintAll(fxin);requestAnimationFrame(drawChain);{const dw=$('#devWin');if(dw&&!dw.hidden)dw.querySelector('.fwt').textContent=DEVT==='Devices'?'Devices':'Channel · '+t.name;dsDevAuto()}VIZ=[...fxin.querySelectorAll('canvas.viz')];KVIZ=fxin.querySelector('canvas.kviz');IVZ=[...fxin.querySelectorAll('canvas.ivz')];PADEL=[...fxin.querySelectorAll('.pad')];
 }
 /* ---------- floating windows (devices, channel, mixer) ---------- */
-function fwin(id,title,geo,onClose){let w=document.getElementById(id);const ovs=()=>{const st=document.getElementById('set');if(w)w.classList.toggle('ovs',!!(st&&!st.hidden))};if(w){w.hidden=false;w.style.zIndex=++FWZ;ovs();return w}setTimeout(ovs,0);
+let LFSETT=-1e9;document.addEventListener('pointerdown',e=>{LFSETT=e.target.closest&&e.target.closest('#set')?performance.now():-1e9},true);
+function fwin(id,title,geo,onClose){let w=document.getElementById(id);const ovs=()=>{const st=document.getElementById('set');/* live fix: Settings stays on top. Only a window opened by a button inside Settings (Audio devices and the like) goes above it, and the Mixer never does */if(w)w.classList.toggle('ovs',!!(st&&!st.hidden)&&id!=='mixWin'&&(w.classList.contains('ovs')||performance.now()-LFSETT<1500))};if(w){w.hidden=false;w.style.zIndex=++FWZ;ovs();return w}setTimeout(ovs,0);
   w=document.createElement('div');w.id=id;w.className='fwin';w.style.zIndex=++FWZ;w.innerHTML=`<div class="fwh"><b class="fwt">${title}</b><span class="fwx"></span><button class="fwc" aria-label="Close window">✕</button></div><div class="fwb"></div>`;document.body.appendChild(w);
   const g=(UI.win&&UI.win[id])||geo;Object.assign(w.style,{left:g.x+'px',top:g.y+'px',width:g.w+'px',height:g.h+'px'});
   const save=()=>{if(w.hidden)return;UI.win=UI.win||{};UI.win[id]={x:w.offsetLeft,y:w.offsetTop,w:w.offsetWidth,h:w.offsetHeight};saveUI()};
@@ -7817,7 +7852,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.454',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.455',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -9496,7 +9531,7 @@ $('#mBtn').oncontextmenu=e=>{e.preventDefault();if(!mPop.hidden){mPop.hidden=tru
 $('#mpReset').onclick=()=>$('#peakBox').click();
 $('#mBtn').addEventListener('wheel',e=>{e.preventDefault();S.master=SPEC_MASTER.v(clamp(SPEC_MASTER.n(S.master)-e.deltaY*.002,0,1));paintSel('ms');changed(false)},{passive:false});
 document.addEventListener('pointerdown',e=>{if(!mPop.hidden&&!mPop.contains(e.target)&&!e.target.closest('#mBtn'))mPop.hidden=true},true);
-$('#bPlay').onclick=toggle;$('#bPlay').addEventListener('contextmenu',e=>{e.preventDefault();const s=UI.flashSrc||'auto',set=v=>()=>{UI.flashSrc=v;saveUI()};openMenu(e.clientX,e.clientY,[{head:'Play button flash'},{label:'Auto: follow the kick, else the beat',check:s==='auto',dot:'#3ecf8e',act:set('auto')},{label:'Every beat',check:s==='beat',dot:'#3ecf8e',act:set('beat')},{label:'Kick drum only',check:s==='kick',dot:'#3ecf8e',act:set('kick')}])});
+$('#bPlay').onclick=toggle;$('#bPlay').addEventListener('contextmenu',e=>{e.preventDefault();const s=UI.flashSrc==='kick'?'kick':'beat',set=v=>()=>{UI.flashSrc=v;saveUI()};openMenu(e.clientX,e.clientY,[{head:'Play button flash'},{label:'Every beat',check:s==='beat',dot:'#3ecf8e',act:set('beat')},{label:'Kick drum only',check:s==='kick',dot:'#3ecf8e',act:set('kick')}])});
 $('#bRec').onclick=()=>{REC.on?(recStop(),stop()):recStart()};
 let STOPT=0;$('#bStop').onclick=()=>{const now=performance.now(),fast=now-STOPT<320;STOPT=now;if(play.on){pos=Math.max(0,curDisp());stop()}else if(fast){pos=0;V.x=Math.min(V.x,0);dirty=true;toast('Back to the start.')}else{panic();$('#bStop').classList.remove('cur')}dirty=true};
 $('#bHome').onclick=()=>{pos=0;V.x=0;if(play.on){stop();start()}dirty=true};
@@ -9721,7 +9756,7 @@ let TMF=null,TMFT='',TMFX=-1;
 /* task DS-A2 (AP2): the playhead flag, bar.beat.sixteenth and the time with milliseconds ('18.2.3 0:28.759'; the space splits the two halves) */
 function dsA2Txt(b){let bar,bt,six;if(!sigFlat()){const P=barPos(b),u=4/P.sig.d,x=P.inBar/u,fr=x%1;bar=P.bar+1;bt=Math.floor(x)+1;six=Math.floor(fr*4)+1}else{bar=Math.floor(b/4)+1;bt=Math.floor(b%4)+1;six=Math.floor((b%1)*4)+1}
   const ms=Math.max(0,Math.floor(secOf(b)*1000)),h=Math.floor(ms/3600000),m=Math.floor(ms/60000)%60,sc=Math.floor(ms/1000)%60,r=ms%1000;
-  return bar+'.'+bt+'.'+six+' '+(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(sc).padStart(2,'0')+'.'+String(r).padStart(3,'0')}
+  return(h?h+':'+String(m).padStart(2,'0'):m)+' '+String(sc).padStart(2,'0')}/* live fix: minutes and seconds only, no bar position and no milliseconds */
 function tmFlag(x,w){const f=TMF||(TMF=$('#phFlag'));if(!f)return;if(!(x>=X0&&x<=w)||(UI.ph&&UI.ph.t===false)){if(!f.hidden)f.hidden=true;return}if(f.hidden){f.hidden=false;TMFX=-1e9}const t=dsA2Txt(curDisp());if(t!==TMFT){TMFT=t;const k=t.indexOf(' ');f.querySelector('b').textContent=t.slice(0,k);f.querySelector('u').textContent=t.slice(k+1)}if(Math.abs(x-TMFX)>.25){TMFX=x;f.style.left=x.toFixed(1)+'px';tmClip(f,x)}}
 function tmFlagPaint(){const f=$('#phFlag');if(!f)return;f.classList.toggle('pend',!!TM.pending&&!TM.err);f.classList.toggle('bad',!!TM.err);f.title=TM.err?'Time Machine problem: '+TM.err:TM.pending?'Changes are waiting for the next automatic save. Click to open the Time Machine.':'Everything is saved to the Time Machine. Click to go back in time.'}
 {const f=$('#phFlag');if(f)f.onclick=()=>tmOpenWin();const l=document.querySelector('#tr .lcd .c-clk');if(l&&l.parentElement){l.parentElement.style.cursor='pointer';l.parentElement.dataset.tip='Song time|Where the playhead is, in hours, minutes and seconds. It counts the song, not the clock. Clicking it is a quick way into the Time Machine, where earlier versions of the project live.|tmclock';l.parentElement.addEventListener('click',()=>tmOpenWin())}}
@@ -9929,6 +9964,7 @@ function lmEnsure(){if(LM.w&&ctx&&LM.w.node&&LM.w.node.context!==ctx){LM.w=null;
 setInterval(lmEnsure,1500);
 /* shared-memory path (standalone, cross-origin isolated pages only): the meter worklet writes its readings straight into a SharedArrayBuffer and the screen reads them every 50 ms with no messages in between */
 setInterval(()=>{if(!self.crossOriginIsolated||!LM.w||!LM.w.node)return;if(!LM.sab){try{const sab=new SharedArrayBuffer(64);LM.sab=new Float32Array(sab);LM.w.node.port.postMessage({c:'sab',sab})}catch(e){LM.sab=null}return}const b=LM.sab;if(b[9]!==LM.sabL){LM.sabL=b[9];cpuLoad(b[7],b[8])}if(b[15]===LM.sabN)return;LM.sabN=b[15];LM.M=b[0];LM.S=b[1];LM.I=b[2];LM.LRA=b[3];LM.tp=Math.max(b[4],b[5]);LM.tpMax=Math.max(LM.tpMax,LM.tp)},50);
+{const mb=$('#mBtn'),m=$('#mtr'),v=$('#mBtnV');if(mb&&m&&v&&m.parentElement!==mb)mb.insertBefore(m,v)}/* live fix: option C, the master meter moves inside the mixer button */
 {const mb=$('#mBtn');if(mb&&!$('#lufsB'))mb.parentElement.insertAdjacentHTML('beforeend','<button id="lufsB" aria-label="Master loudness"><canvas class="lfmt" aria-hidden="true"></canvas><canvas class="lfgr" aria-hidden="true"></canvas><i class="lfbar"><i></i><b></b></i><span>– LUFS</span></button>')}
 const LMCSS=`#lufsB{display:flex;align-items:center;gap:6px;min-width:96px;padding:0 8px;font:var(--fw6) var(--fs1) var(--ffu);color:#9fb4d6}#lufsB .lfbar{position:relative;width:34px;height:6px;border-radius:3px;background:#20232c;display:block;overflow:visible}#lufsB .lfbar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:#4c8dff;width:0}#lufsB .lfbar b{position:absolute;top:-3px;bottom:-3px;width:2px;background:#e8ecf4;border-radius:1px}
 #lufsB .lfbar{display:none!important}#lufsB .lfmt{width:9px;height:20px;display:block;flex:none}#lufsB .lfgr{width:54px;height:20px;display:block;flex:none;border-radius:3px;background:rgba(255,255,255,.03)}
@@ -16628,7 +16664,7 @@ let TMRC=null;function tmRects(){if(TMRC)return TMRC;const bar=$('#ptabs');if(!b
   for(const e of[...document.querySelectorAll('#ptl>*'),...bar.children]){if(e.id==='phFlag'||e.id==='ptl'||!e.offsetWidth)continue;const r=e.getBoundingClientRect();L.push([(r.left-b.left)/z,(r.right-b.left)/z])}
   TMRC=L;return L}
 function tmClip(f,x){const R=tmRects();let lo=-1e9,hi=1e9,inside=false;for(const[a,b] of R){if(x>=a-1&&x<=b+1){inside=true;break}if(b<=x&&b>lo)lo=b;if(a>=x&&a<hi)hi=a}
-  const half=88,cl=Math.max(0,lo-(x-half)),cr=Math.max(0,(x+half)-hi);if(inside||cl+cr>=2*half-8){if(f.style.visibility!=='hidden')f.style.visibility='hidden';return}
+  const half=56,cl=Math.max(0,lo-(x-half)),cr=Math.max(0,(x+half)-hi);if(inside||cl+cr>=2*half-8){if(f.style.visibility!=='hidden')f.style.visibility='hidden';return}
   if(f.style.visibility)f.style.visibility='';const v=cl||cr?`inset(0 ${cr.toFixed(1)}px 0 ${cl.toFixed(1)}px)`:'';if(f.style.clipPath!==v)f.style.clipPath=v}
 {const inv=()=>{TMRC=null;TMFX=-1e9;dirty=true};try{const ro=new ResizeObserver(inv);for(const id of['ptabs','ptl','pAdd'])if(document.getElementById(id))ro.observe(document.getElementById(id));const mo=new MutationObserver(inv);if($('#ptl'))mo.observe($('#ptl'),{childList:true,subtree:true,characterData:true});$('#ptabs')&&$('#ptabs').addEventListener('scroll',inv,{passive:true})}catch(e){}addEventListener('resize',inv)}
 /* Settings, Zoom and playhead: shape, colour, thickness, time read-out, with a small live preview */
@@ -22839,6 +22875,7 @@ function glfSlow(n){GLF.slowT=n;glfOff();const dock=[],disp=[],vw=innerWidth,vh=
   for(const id of GLFDOCK){const el=document.getElementById(id);if(!el||!el.getClientRects().length)continue;const r=el.getBoundingClientRect();if(r.width<4||r.height<4||r.right<0||r.bottom<0||r.left>vw||r.top>vh)continue;
     const c=gleCol(el.classList.contains('glsol')?getComputedStyle(el).backgroundColor:base),col=[c[0],c[1],c[2],el.classList.contains('glsol')?1:uvPDockA(id)],R=glfR(r);dock.push({k:'d:'+id,R,c:col,s:R.join(',')+'|'+col.join(',')})}
   const cvs=[...document.querySelectorAll('#fxin canvas')];const pr=document.getElementById('prc');if(pr&&!document.body.classList.contains('prfull'))cvs.push(pr);
+  {const mp=document.getElementById('map');if(mp)cvs.push(mp)/* live fix: the expanded Map shows behind glass windows too (part of H23); hidden or collapsed it has no size and is skipped below */}
   for(const cv of cvs){if(!cv.width||!cv.height||!cv.getClientRects().length)continue;const r=cv.getBoundingClientRect();if(r.width<24||r.height<16||r.right<0||r.bottom<0||r.left>vw||r.top>vh)continue;
     const R=glfR(r);if(!cv._glfS)cv._glfS='s:'+(++GLF.seq);disp.push({k:cv._glfS,R,cv,s:R.join(',')+'|'+cv.width+'x'+cv.height,a:R[2]*R[3]})}
   /* at most 12 displays, the largest */
@@ -25679,6 +25716,15 @@ function dsT1Tick(b){if(!DST1.cv)return;const on=dsAC3();if(on!==DST1.on){DST1.o
   if(k===DST1.key)return;DST1.key=k;const{g,w,h}=fit(DST1.cv);g.clearRect(0,0,w,h);const cx=w/2,cy=h/2,cur=Math.floor(q*len+1e-6);
   mdOrbDraw(g,cx,cy,24,q);g.lineCap='round';g.lineWidth=1.2;
   for(let i=0;i<len;i++){const a=-Math.PI/2+i/len*Math.PI*2,c=Math.cos(a),s=Math.sin(a),hit=i<=cur&&!lite||lite&&i===0;g.strokeStyle=hit?(i===cur&&!lite?'#ffd23a':'rgba(159,194,255,.9)'):'rgba(159,194,255,.35)';g.beginPath();g.moveTo(cx+c*10.8,cy+s*10.8);g.lineTo(cx+c*12.6,cy+s*12.6);g.stroke()}}
+/* live fix: the grey line under the T+ clock shows what is not on the transport already: T− (time left to the song end) and the next section with its countdown */
+function lfT1Line(b){b=Math.max(0,b||0);const left=Math.max(0,secOf(songEnd())-secOf(b)),n=Math.ceil(left-1e-6),h=Math.floor(n/3600),p=v=>String(v).padStart(2,'0');
+  let tx='T\u2212 '+(h?h+':':'')+p(Math.floor(n/60)%60)+':'+p(n%60);
+  let nx=null;for(const q of S.sections||[])if(q.start>b+1e-6&&(!nx||q.start<nx.start))nx=q;
+  if(nx){const f=x=>{if(sigFlat())return x/4;const P=barPos(x);return P.bar+P.inBar/P.len},k=Math.max(1,Math.ceil(f(nx.start)-f(b)-1e-6));tx+=' \u00b7 '+nx.name+' in '+k+(k===1?' bar':' bars')}
+  return tx}
+function lfT1Fade(){const e=DST1.sub;if(!e||!e.firstChild)return;const box=e.parentElement,R=box.getBoundingClientRect();if(!R.width||!box.offsetWidth)return;const r=document.createRange();r.selectNodeContents(e);const k=box.offsetWidth/R.width,end=Math.min(r.getBoundingClientRect().right,e.getBoundingClientRect().right);
+  box.style.setProperty('--lft1',Math.max(0,(end-R.left)*k-box.clientLeft-7+2).toFixed(1)+'px')}/* 7 px: where the lines start inside the box; 2 px of air after the text */
+{const _t=dsT1Tick;dsT1Tick=function(b){_t(b);const e=DST1.sub;if(!e||!DST1.on)return;const tx=lfT1Line(b);if(!DST1.ro&&window.ResizeObserver){DST1.ro=new ResizeObserver(()=>requestAnimationFrame(lfT1Fade));DST1.ro.observe(e);DST1.ro.observe(e.parentElement)}if(tx!==DST1.lf||e.textContent!==tx){DST1.lf=tx;e.textContent=tx;e.title=tx;requestAnimationFrame(lfT1Fade)}}}
 dsT1Init();
 /* task DS-P2 (lane A, design round 2, PN3, PV3, PG1): piano roll notes with a crisp edge, lit top and name inside,
    velocity as bars with their value, other tracks' notes as faint outlines. Drawn with the piano roll (only on change). */
@@ -27138,7 +27184,7 @@ document.addEventListener('pointerup',()=>{if(ctx&&!play.on)ltSoon()},true);
 function ltTick(){if(!play.on||!ctx)return;const now=performance.now(),tot=URS.total,dt=CPU.dropT,drop=tot!==LT.tot||dt!==LT.dropT;LT.tot=tot;LT.dropT=dt;
  const ab=UI.abuf||256;if(ab!==LT.abuf){if(ab>LT.abuf&&LT.abuf){LT.stepT=now;LT.down=false;LT.clean=0;if(now-LT.downT<120000)LT.need=Math.min(480000,LT.need*2)}LT.abuf=ab}
  if(LT.cur==='play'){if(drop&&!LT.heavy){LT.heavy=true;URS.n=0;try{DBUF.ev=[]}catch(e){}setTimeout(()=>{if(!play.on||LT.cur!=='play'||REC.on)return;LT.forceMix=true;try{restartAudio(true)}finally{LT.forceMix=false}URS.n=0;
-   toast('The playing buffer crackled with the whole song, so AudioLab went back to the mixing buffer while it plays. Your notes still use the small buffer when the song is stopped.')},0)}return}
+   toast('The live buffer crackled with the whole song, so AudioLab went back to the song buffer while it plays. Your notes still use the live buffer when the song is stopped.')},0)}return}
  if(drop){LT.clean=0;return}LT.clean+=1000;if(UI.buf===-1&&ab>256&&LT.clean>=LT.need&&now-LT.stepT>=60000)LT.down=true}
 function ltStepDown(){if(!LT.down||play.on||UI.buf!==-1)return;const ab=UI.abuf||256,i=ABUF.indexOf(ab);if(ab!==LT.abuf){LT.down=false;return}/* Auto went up at this Stop: no step down */
  if(i<1)return;const now=performance.now();UI.abuf=ABUF[i-1];LT.abuf=UI.abuf;LT.down=false;LT.clean=0;LT.stepT=LT.downT=now;try{saveUI()}catch(e){}
@@ -27708,6 +27754,31 @@ function ltRaMem(){let n=0;for(const st of LTRA.T.values())for(const q of st.q){
  {const oc=document.getElementById('ltOcChk'),row=oc&&oc.closest('label');if(row&&!document.getElementById('ltRaChk')){const l=document.createElement('label');l.className='chk';l.title=R.h;
    l.innerHTML='<input type="checkbox" id="ltRaChk"> Render ahead (tracks nobody plays are rendered a few bars ahead: lighter on the processor; not in a loop yet)';(document.getElementById('ltFmChk')?.closest('label')||row).after(l);const c=l.querySelector('input');c.checked=UI.ltRa===true;
    c.onchange=()=>{UI.ltRa=c.checked;try{saveUI()}catch(e){}try{toast(c.checked?'Render ahead on: it starts the next time you press Play.':'Render ahead off: it stops the next time you press Play.')}catch(e){}}}}}
+/* live fix: the buffer rows on Audio, tidied (lanes B and J keep their handlers and stored keys). "Song buffer" is the one buffer for the song; the Dual buffer switch turns lane J's
+   second, small buffer for live playing on and off (UI.ltPlayBuf, 0 = off), its size under it. Lane B's "larger playback buffer" (UI.hq) only changes anything with "Browser default",
+   so it shows only then. One short line beside each row instead of the paragraphs. */
+const LFBUF={done:false,size:-1};
+function lfBufUi(){const $=id=>document.getElementById(id),bs=$('bufSel'),pb=$('ltPbSel'),hq=$('hqChk');if(!bs||!pb||!ST10.done)return;
+  const row=bs.closest('.cprow'),pr=pb.closest('.cprow'),card=row&&row.parentElement;if(!card||!pr||pr.parentElement!==card)return;
+  if(!LFBUF.done){LFBUF.done=true;card.classList.add('lfbuf');
+    const note=(r,t)=>{const x=document.createElement('small');x.className='lfbn';x.textContent=t;r.appendChild(x)},name=(r,t)=>{const x=r.querySelector(':scope>span');if(x)x.textContent=t},opt=(sel,v,t)=>{const o=sel.querySelector('option[value="'+v+'"]');if(o)o.textContent=t};
+    name(row,'Song buffer');opt(bs,'-1','Auto (recommended)');note(row,'For playing the song');
+    const sr=$('srSel'),srr=sr&&sr.closest('.cprow');
+    const d=document.createElement('div');d.className='cprow lfdual';d.innerHTML='<span>Dual buffer</span><label class="tgl"><input type="checkbox" id="lfDualChk" aria-label="Dual buffer"><i></i></label><small class="lfbn">A second, small buffer for notes you play</small>';
+    row.after(d);d.after(pr);name(pr,'Live buffer');pr.classList.add('lfsub');opt(pb,'-1','Auto (recommended)');opt(pb,'128','128 samples');opt(pb,'256','256 samples');const off=pb.querySelector('option[value="0"]');if(off){off.hidden=true;off.textContent='Off'}note(pr,'For notes you play');{const m=$('ltPbMs');if(m){const x=pr.querySelector('.lfbn');m.style.cssText='white-space:nowrap';x.textContent=' · for notes you play';x.prepend(m)}}
+    if(hq){const l=hq.closest('label'),t=[...l.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());if(t)t.textContent=' Bigger browser buffer: steadier, but live notes sound later';l.classList.add('lfhq');pr.after(l)}
+    for(const p of card.querySelectorAll(':scope>p.hint'))p.textContent='Changes restart the audio engine. A new buffer or sample rate asks “Keep?” and goes back after '+ST10.SEC+' s.';
+    const dh=$('devHint');if(dh)dh.textContent='All inputs and outputs, with their details and tests.';
+    const c=d.querySelector('input');c.onchange=()=>{pb.value=c.checked?String(LFBUF.size):'0';if(pb.onchange)pb.onchange();lfBufUi()};
+    bs.addEventListener('change',()=>setTimeout(lfBufUi,0));pb.addEventListener('change',()=>setTimeout(lfBufUi,0));
+    const set=(id,o)=>{const r=STX.get(id);if(r){const was=r.l;Object.assign(r,o);r.w=((r.w||'')+' '+was).toLowerCase()}};set('buffer',{l:'Song buffer'});set('playBuf',{l:'Dual buffer',w:(((STX.get('playBuf')||{}).w)||'')+' live buffer second buffer double'})}
+  {const k=$('mxDplChk'),ln=$('mxDplLine');if(k&&ln&&!card.querySelector('#mxDplChk')){/* live fix: lane K's Dual Path Latency switch (same element and handler) moves here, under the buffers: all three set how late a note sounds */
+    const d=document.createElement('div');d.className='cprow lfdpl';d.title=($('mxDplCard').querySelector('label.chk')||{}).title||'';d.innerHTML='<span>Dual Path Latency</span><label class="tgl"><i></i></label>';
+    const l=d.querySelector('label');l.insertBefore(k,l.firstChild);ln.className='lfbn';d.appendChild(ln);(hq?hq.closest('label'):pr).after(d);const f=$('mxDplFirst');if(f)d.after(f);
+    const r=STX.get('mxDpl');if(r)r.b='Audio driver'}}
+  if(+pb.value)LFBUF.size=+pb.value;const on=!!+pb.value,c=$('lfDualChk');if(c&&c.checked!==on)c.checked=on;
+  if(pr.hidden===on)pr.hidden=!on;if(hq){const l=hq.closest('label'),h=bs.value!=='0';if(l.hidden!==h)l.hidden=h}}
+{const _t=ST5.tick;ST5.tick=function(){const r=_t.apply(this,arguments);try{lfBufUi()}catch(e){console.warn('AudioLab buffer rows',e)}return r}}
 /* ===== end of lane J LT-5c ===== */
 /* ===== lane J, task LT H15a (lane J): performance round 1, step 1 (findings C and B, part 1). docs/backlog-log.md 'task LT H15' =====
    ltTx(el,s): a text written only when it changed, into its one text node (no node removed and inserted, so no new layout box).
@@ -31010,7 +31081,7 @@ function uvPageTurn(b,vis){return b>V.x+vis*.9&&b<V.x+vis?V.x+vis*.8:b-vis*.05}
 function uvEditing(){return!!(ad||md||pd)}
 /* clip pictures during the hold: the cached picture scaled to the clip's new size (lane A's drawClipC draws it again at rest) */
 {const _uvDc=drawClipC;drawClipC=function(g,t,c,G,w){const d=(window.devicePixelRatio||1)*ZOOM,W=Math.ceil(G.w),cached=!(G.x<X0+.5||(W+8)*d>4096||W<3);
-  if(UV.hold&&cached){const e=CLC.get(c.id);if(e&&e.uvw&&e.uvd===d){const sx=G.w/e.uvw,sy=G.h/e.uvh,P=4;e.u=FRN;g.drawImage(e.cv,G.x-P*sx,G.y-P*sy,e.cv.width/d*sx,e.cv.height/d*sy);return}}
+  if(UV.hold&&cached){const e=CLC.get(c.id);if(e&&e.uvw&&e.uvd===d){const sx=G.w/e.uvw,sy=G.h/e.uvh,P=4;e.u=FRN;g.drawImage(e.cv,G.x-P*sx,G.y-P*sy,e.cv.width/d*sx,e.cv.height/d*sy);dsAutoOver(g,t,c,G);/* live fix: the hairlines are not part of the kept picture */return}}
   const r=_uvDc.apply(this,arguments);if(cached){const e=CLC.get(c.id);if(e){e.uvw=G.w;e.uvh=G.h;e.uvd=d}}return r}}
 /* task OV6a (lane F, overlays, pick T3): tooltips become callouts with a leader. The card hangs from the control by an amber
    hairline with a dot, like a callout on a technical drawing: the name in small mono capitals with its key on the right, the value
@@ -33114,7 +33185,7 @@ const GVZ={ppb:0,t:-1e9,on:false,tm:0,n:0};
 function gvZoomRest(){GVZ.tm=0;if(performance.now()-GVZ.t<150||(typeof UV==='object'&&UV.hold)){GVZ.tm=setTimeout(gvZoomRest,60);return}if(GVZ.on){GVZ.on=false;dirty=true}}
 {const _gvZa=drawArr;drawArr=function(ph){if(!ph){const n=performance.now();if(V.ppb!==GVZ.ppb){if(GVZ.ppb)GVZ.t=n;GVZ.ppb=V.ppb}
     GVZ.on=gvSw('h7')&&((typeof UV==='object'&&UV.hold)||n-GVZ.t<160);if(GVZ.on&&!GVZ.tm)GVZ.tm=setTimeout(gvZoomRest,170)}return _gvZa.apply(this,arguments)}}
-{const _gvZc=drawClipC;drawClipC=function(g,t,c,G,w){if(GVZ.on&&!(G.x<X0+.5)){GVZ.n++;drawClip(g,t,c,G,w);return}return _gvZc.apply(this,arguments)}}
+{const _gvZc=drawClipC;drawClipC=function(g,t,c,G,w){if(GVZ.on&&!(G.x<X0+.5)){GVZ.n++;drawClip(g,t,c,G,w);dsAutoOver(g,t,c,G);/* live fix: hairlines stay while zooming */return}return _gvZc.apply(this,arguments)}}
 GVX_APPLY.h7=on=>{GVZ.on=false};
 /* task GV H4: the switch for the glass look (Gaussian blur, stronger edge with a colour split) on every engine */
 GVX_APPLY.h4=on=>{if(GLE.g)GLE.g.setLook(on?1:0);for(const L of GLF.L)if(L&&L.g)L.g.setLook(on?1:0)};
@@ -33803,10 +33874,10 @@ let KDET=null,KLAST=-9;
 function kickDetect(){if(!ctx||!limiter)return 0;if(!KDET){const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=140;lp.Q.value=.5;const an=ctx.createAnalyser();an.fftSize=512;try{(outBus||limiter).connect(lp)}catch(e){return 0}lp.connect(an);KDET={an,buf:new Float32Array(512),avg:.001,prev:0}}
   const K=KDET;K.an.getFloatTimeDomainData(K.buf);let s=0;for(let i=0;i<K.buf.length;i++)s+=K.buf[i]*K.buf[i];const r=Math.sqrt(s/K.buf.length);K.avg+=(r-K.avg)*.04;const hit=r>K.avg*1.6&&r>.02&&r>K.prev*1.25&&ctx.currentTime-KLAST>.12;K.prev=r;if(hit)KLAST=ctx.currentTime;return hit}
 function playGlow(){const b=$('#bPlay');if(!play.on){if(b.style.boxShadow){b.style.boxShadow='';b.style.filter='';b.style.background=''}return}
-  let dt,acc=1;const spb=60/S.bpm,src=UI.flashSrc||'auto';
+  let dt,acc=1;const spb=60/S.bpm,src=UI.flashSrc==='kick'?'kick':'beat';/* live fix: the button pulses on every beat; following the kick is only a choice in the right-click menu */
   if(play.counting){dt=(((ctx.currentTime-(play.t0-1e9))*S.bpm/60)%1)*spb}
   else{const bd=curDisp(),beatDt=(((bd%1)+1)%1)*spb;acc=Math.floor(bd)%4===0?1:.7;
-    if(src!=='beat'){kickDetect();const kd=ctx.currentTime-KLAST;dt=(src==='kick'||kd<spb*2.2)?kd:beatDt}else dt=beatDt}
+    if(src==='kick'){kickDetect();dt=ctx.currentTime-KLAST}else dt=beatDt}
   const i=Math.exp(-dt/.045)*acc,j=i.toFixed(2);if(b._ltG===j&&b.style.boxShadow)return;b._ltG=j;
   b.style.boxShadow=`0 0 0 1px rgba(190,255,225,${(.25+.75*i).toFixed(2)}),0 0 3px 0 rgba(170,255,215,${(.9*i).toFixed(2)}),0 0 9px 0 rgba(62,207,142,${(.55*i).toFixed(2)}),inset 0 1px 0 rgba(255,255,255,${(.35+.5*i).toFixed(2)}),inset 0 0 6px rgba(255,255,255,${(.45*i).toFixed(2)})`;
   b.style.filter=`brightness(${(1+.55*i).toFixed(2)}) saturate(${(1+.3*i).toFixed(2)})`}
