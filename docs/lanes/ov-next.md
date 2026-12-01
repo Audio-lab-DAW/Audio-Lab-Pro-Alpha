@@ -16,6 +16,8 @@ OV5 rest v0.424: stem split Keep working card inside notify (ov5c.py); keep card
 OV7 part a v0.446: arrangement drop targets, start line, read-out (ov7.py; `#ov7`, `ov7*`). Left of OV7: keyboard pick-up (Space/arrows), mixer reference slot, device racks.
 ## Done later (1 Dec, run 3)
 S18 v0.456: progress line `ovProg` (ov_s18.py), wired to export and project open. H12/H13 released earlier.
+## Done later (2 Dec)
+H27 v0.467: Mixer window snap + ghost (ov_h27.py, `ovH27*`, `#mixWin .ovGh`, h27_test.py). H12/H13 already released (v0.380/381): skip.
 ## Next (one per daily run; two if small)
 - OV7 left: keyboard pick-up, mixer reference slot, device racks. E20 switch needs lane B hook.
 - OV4 rest: "Keep working" sends a job to notify; read-outs.

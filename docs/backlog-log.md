@@ -8816,3 +8816,13 @@ Edit script `tools/engine-lab/snd/snd6_edit.py`, test `tools/ui-tests/taskSND_6.
 2. Type "bass", Enter: the first match is added at that place. Do it again and pick another with the arrows: next time that one is first for "bass".
 3. Open it with the keyboard (command palette): it is centred. Drag it once: it stays where you put it.
 4. Effects browser: type "comp", Enter adds the Compressor.
+
+## 2 December 2026, v0.467: task OV H27 (Mixer window snaps while resizing, with a ghost)
+- Dragging an edge or the corner of the Mixer window: near the full mixer's smallest size (50 points before it, 10 after, so it cannot flip at the edge) the window goes compact and snaps to the compact size; near the compact size it holds there; pulled out again it snaps to the full mixer's smallest size. A ghost (dashed edge, faint strips, its name) shows while it is held, and is gone on release. The size you let go at is kept.
+- How: the resize handler's `_rzFit` hook (`ovH27Fit`, set on the pointer-down of `#mixWin>.rzh`); `lfMxAuto` keeps the thresholds (`w._ovT`) and leaves the decision to the drag until the button is up, then checks once. Compact size is worked out, not measured (46-point strips, six of them, plus the master). Nothing is drawn per frame; `#mixWin .ovGh` is hidden when not dragging. The manual Compact switch (`mxsSet`), `s1PanBuild`, `s1Pin` and the cable tab are untouched. Room left for lane J's timing nudge (H29): the compact strip width is read from the CSS, not hard-coded in the drag.
+- Headless (tools/design-lab/ov/h27_test.py, 1600x1000, Fractals): wide to narrow in 10-point steps: one flip, held at 786, compact below 736; back out: one flip at 786; 60 jiggles across the threshold: 0 flips; edge up: compact at the lowest height; manual switch on and off works. Lint clean, start-up smoke clean.
+### Test: task OV H27
+1. Open the Mixer. Drag its right edge slowly to the left: near 12 channels' width it jumps to the compact mixer with a dashed ghost; let go: it stays.
+2. Drag the right edge out again: before the full size it snaps to the full mixer's smallest size with the ghost; let go: it stays; no flicker at the edge.
+3. Drag the bottom-right corner up: it snaps to compact at the lowest height.
+4. Settings > Mixer and meters > Compact mixer still switches by hand; the pan controls and the pinned master look right in both.

@@ -3905,6 +3905,7 @@ body.fxzero .ovn,body.fxmin .ovn{background:rgb(36,36,46)}
 html body #ptabs{height:27px!important}html body #ptabs .ptab{height:23px!important;min-height:23px!important}html body #ptabs svg,html body #ptabs .cb button svg{width:15px!important;height:15px!important}
 #ctxm.ovnLogM .mh{display:flex;align-items:center;justify-content:space-between;gap:8px}#ctxm.ovnLogM .lfClr{width:20px;height:20px;min-height:20px;padding:0;margin:0;display:grid;place-items:center;border:0;background:none;border-radius:4px;color:inherit;opacity:.7;cursor:pointer}#ctxm.ovnLogM .lfClr:hover{opacity:1;background:rgba(255,255,255,.1)}#ctxm.ovnLogM .lfClr svg{width:13px;height:13px}
 #ctxm.ovnLogM .lfSeen{opacity:.5}#ctxm.ovnLogM .lfSeen:hover{opacity:.8}
+#mixWin .ovGh{position:absolute;inset:0;pointer-events:none;z-index:49;border-radius:inherit;border:1.5px dashed rgba(255,224,138,.7);opacity:0;transition:opacity .14s ease;background:linear-gradient(rgba(255,255,255,.05),rgba(255,255,255,.02))}#mixWin .ovGh.on{opacity:1}#mixWin .ovGh i{position:absolute;left:10px;right:calc(var(--ovgs,46px) + 24px);top:34px;bottom:12px;border-radius:6px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.13) 0 var(--ovgs,46px),transparent var(--ovgs,46px) calc(var(--ovgs,46px) + 6px));box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}#mixWin .ovGh b{position:absolute;right:10px;top:6px;font:var(--fw6) var(--fs1) var(--ffu);color:#ffe08a;background:rgba(0,0,0,.55);padding:2px 8px;border-radius:5px;backdrop-filter:blur(6px)}
 #mixWin .lfThr{position:absolute;inset:0;pointer-events:none;z-index:50;overflow:hidden}#mixWin .lfThr i{position:absolute;display:block}#mixWin .lfThr i.v{top:0;bottom:0;width:0;border-left:1px dashed rgba(255,224,138,.85)}#mixWin .lfThr i.h{left:0;right:0;height:0;border-top:1px dashed rgba(255,224,138,.85)}#mixWin .lfThr b{position:absolute;font:var(--fw6) var(--fs1) var(--ffu);color:#ffe08a;background:rgba(0,0,0,.6);padding:2px 6px;border-radius:4px;white-space:nowrap}
 /* task IN H11: the selected mixer channel is a slightly raised card with a rim light; the two neighbours reflect it on the edge that faces it (1px at the middle, fading out to the top and bottom). Static CSS, nothing per frame.
    Tokens on #mixWin: --mx-rim (side rim at the middle), --mx-ring (the hairline all round), --mx-g1/--mx-g2 (glow), --mx-hi (specular hairline under the colour bar), --mx-sh (drop shadow), --mx-rf/--mx-wash (neighbour reflection and wash).
@@ -7330,6 +7331,7 @@ function mxFit(){const w=$('#mixWin');if(!w||w.hidden)return;const ms=w.querySel
 /* live fix: compact channels come on by themselves. The window cannot be made smaller than the master needs. Compact comes on when you make
    it too narrow for a few full channels, or too low for the channels' effect rows; it goes off again with a little room to spare. */
 let lfMxDrag=false;addEventListener('pointerdown',()=>{lfMxDrag=true},true);addEventListener('pointerup',()=>{lfMxDrag=false;const m=document.querySelector('#mixWin .lfThr');if(m)m.hidden=true},true);
+function chrome0(w,ms){return w.offsetWidth-ms.clientWidth}
 function lfMxAuto(){const w=document.getElementById('mixWin');if(!w||w.hidden)return;const ms=w.querySelector('.mxs'),M=ms&&ms.querySelector('.mx.master');if(!M||!ms.clientHeight)return;
   const cs=getComputedStyle(ms),chrome=w.offsetHeight-ms.clientHeight,pad=(parseFloat(cs.paddingTop)||0)+(parseFloat(cs.paddingBottom)||0),hOf=(el,q)=>{const e=el.querySelector(q);return e&&getComputedStyle(e).display!=='none'?e.offsetHeight:0};
   /* the master's full height, with its meters and monitor buttons, whether or not they show right now (name 15, meters 103, monitor 20, buttons 43) */
@@ -7342,6 +7344,7 @@ function lfMxAuto(){const w=document.getElementById('mixWin');if(!w||w.hidden)re
      before the window reaches the lowest it can go, so pushing the bottom edge up always ends in compact. Compact channels need less width, so
      it goes off when the window is back at the width it came on at, or as wide as compact goes; the window then takes its full width again */
   const on=!!UI.mxCompact,user=!!(UI.winSized&&UI.winSized.mixWin),natW=ms.scrollWidth+w.offsetWidth-ms.clientWidth,lim=on&&UI.mxCmpAt?UI.mxCmpAt:{w:Math.min(needW+24,natW-4),nat:natW,h:Math.max(needH,minH)+36};
+  w._ovT={lim,on,natW,minH,n,cw:chrome0(w,ms)+M.offsetWidth+Math.min(n,6)*52,sw:mxsO().w};if(OVH27.on){const m=w.querySelector('.lfThr');if(m)m.hidden=true;return}
   const narrow=user&&(on?w.offsetWidth<Math.min(lim.w+12,natW-1):w.offsetWidth<lim.w),low=user&&w.offsetHeight<lim.h+(on?12:0),want=narrow||low||w.offsetHeight<needH+(on?24:0);
   try{const tW=on?Math.min(lim.w+12,natW-1):lim.w,tH=lim.h+(on?12:0),dW=w.offsetWidth-tW,dH=w.offsetHeight-tH,near=user&&lfMxDrag&&(Math.abs(dW)<56||Math.abs(dH)<56);let m=w.querySelector('.lfThr');if(!m){m=document.createElement('div');m.className='lfThr';m.innerHTML='<i class="v"></i><i class="h"></i><b></b>';w.appendChild(m)}
     m.hidden=!near||want!==on;if(near){const v=m.querySelector('.v'),h=m.querySelector('.h');v.hidden=!(Math.abs(dW)<56);h.hidden=!(Math.abs(dH)<56);v.style.left=tW+'px';h.style.top=tH+'px';m.querySelector('b').textContent=on?'Full mixer':'Compact mixer';m.querySelector('b').style.left=Math.max(8,Math.min(tW,w.offsetWidth)-110)+'px';m.querySelector('b').style.top=Math.max(30,Math.min(tH,w.offsetHeight)-22)+'px'}}catch(e){}
@@ -7350,6 +7353,25 @@ function lfMxAuto(){const w=document.getElementById('mixWin');if(!w||w.hidden)re
 {const st=document.createElement('style');st.textContent='#mxCmp{display:none!important}';document.head.appendChild(st)}
 {const _rmA=renderMixer;renderMixer=function(){const r=_rmA.apply(this,arguments);setTimeout(()=>{try{lfMxAuto();mxFit()}catch(e){console.error('AudioLab mixer size',e)}},80);return r}}
 {let rt=0;const ro=new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{try{lfMxAuto()}catch(e){console.error('AudioLab mixer size',e)}mxFit()},30)});const iv=setInterval(()=>{const w=document.getElementById('mixWin');if(w){ro.observe(w);clearInterval(iv)}},300)}
+/* task OV H27 (lane F, the user's live session 1 Dec): the Mixer window snaps while it is resized. Two sizes pull the edge: the full mixer's smallest
+   size (where the channels still have their effect rows) and the compact mixer's size. Near one, the window takes that layout at that size before the
+   button is let go, and a ghost (a faint picture of the strips, dashed edge, its name) shows it. A band of 40 points between going compact and going full
+   (hysteresis) stops it flipping at the edge. Runs only on pointer moves of a dragged edge of #mixWin: nothing is drawn per frame, nothing when not dragging. */
+var OVH27={on:false,cur:null,hold:false,T:null};
+function ovH27Ghost(w){let g=w.querySelector('.ovGh');if(!g){g=document.createElement('div');g.className='ovGh';g.innerHTML='<i></i><b></b>';w.appendChild(g)}return g}
+function ovH27Set(w,cmp){const T=OVH27.T;UI.mxCompact=cmp;UI.mxCmpMan=null;if(cmp&&T)UI.mxCmpAt=T.lim;w.classList.toggle('mxcmp',cmp);try{mxsApply();s1PanBuild(w);s1Pin(w);mxFit()}catch(e){console.error('AudioLab mixer snap',e)}try{mxsSync()}catch(e){}dirty=true}
+function ovH27Fit(w,rw,rh,k){const T=OVH27.T;if(!T||!OVH27.on)return[rw,rh];const dW=/[ew]/.test(k),dH=/[ns]/.test(k),Z=36,B=50;
+  let m=OVH27.cur;if(m==='full'){if(rw<T.fw-B||rh<T.dh)m='cmp'}else if(rw>=T.fw-10&&rh>=T.fh-10)m='full';
+  if(m!==OVH27.cur){OVH27.cur=m;ovH27Set(w,m==='cmp')}
+  let ow=rw,oh=rh;
+  if(m==='full'){if(dW)ow=Math.max(rw,T.fw);if(dH)oh=Math.max(rh,T.fh)}
+  else{if(dW&&T.cw>0&&Math.abs(rw-T.cw)<Z)ow=T.cw;if(dH&&Math.abs(rh-T.minH)<Z)oh=T.minH}
+  const hold=ow!==rw||oh!==rh,g=ovH27Ghost(w);g.hidden=false;g.dataset.m=m;g.querySelector('b').textContent=m==='cmp'?'Compact mixer':'Full mixer';
+  const sw=m==='cmp'?46:T.sw;g.style.setProperty('--ovgs',sw+'px');g.classList.toggle('on',hold);OVH27.hold=hold;return[ow,oh]}
+document.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.closest('#mixWin>.rzh');if(!h||e.button!==0)return;const w=document.getElementById('mixWin');if(!w)return;
+  try{lfMxAuto()}catch(x){}const T=w._ovT;if(!T)return;const fw=T.on?Math.min(T.lim.w+12,T.natW-1):T.lim.w+12,fh=T.lim.h+12;
+  OVH27.T={lim:T.lim,fw,fh,dh:T.minH+Math.max(6,Math.min(fh-50-T.minH,(fh-T.minH)/2)),cw:T.cw<fw-70?T.cw:-1,minH:T.minH,sw:T.sw};OVH27.cur=T.on?'cmp':'full';OVH27.on=true;w._rzFit=(a,b,k)=>ovH27Fit(w,a,b,k)},true);
+document.addEventListener('pointerup',()=>{if(!OVH27.on)return;OVH27.on=false;const w=document.getElementById('mixWin');if(w){const g=w.querySelector('.ovGh');if(g){g.classList.remove('on');setTimeout(()=>{if(!OVH27.on)g.hidden=true},200)}delete w._rzFit;saveUI();setTimeout(()=>{try{lfMxAuto()}catch(e){}},40)}},true);
 function fxAddPop(x,y,t){let pop=document.getElementById('fxpop');if(!pop){pop=document.createElement('div');pop.id='fxpop';pop.className='lg';document.body.appendChild(pop);
     document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!pop.contains(e.target)&&!e.target.closest('[data-add]'))pop.hidden=true},true);document.addEventListener('keydown',e=>{if(e.key==='Escape')pop.hidden=true})}
   pop.innerHTML=`<div class="fph">Add effect to <b>${esc(t.name)}</b></div>`+(DEVCLIP?`<button class="fpp" data-paste="1">Paste ${esc(FXDEF[DEVCLIP.type].name)}</button>`:'')+FXCAT.map(([c,ks])=>`<div class="fpc">${c}</div><div class="fpg">${ks.filter(k=>FXDEF[k]).map(k=>`<button data-fx="${k}" title="${esc(FXDEF[k].name)}"><i>${fxIcon(k)}</i><span>${esc(FXDEF[k].name)}</span></button>`).join('')}</div>`).join('');
@@ -7896,7 +7918,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.466',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.467',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
