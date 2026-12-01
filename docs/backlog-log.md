@@ -8394,3 +8394,22 @@ Not live by design: Balls / Voices count (the balls are made when the note start
 Test:
 1. Vector FM or Orbit: hold a key with Filter type 'No filter'. Switch it to Low pass and turn Cutoff down: the sound darkens smoothly, no dropout and no click. Switch back to 'No filter': it opens smoothly.
 Native (NB, NB2): a filter that comes in or goes out on a sounding voice must fade (3 to 4 ms), never start from empty or cut.
+
+## 1 December 2026, v0.429: task NB run 17: native instruments take pitch bend and the mod wheel (alengine 0.19)
+- Analog, Acid and Psy Bass in the native engine follow pitch bend (+-2 semitones) and the mod wheel (vibrato 5.5 Hz, up to half a semitone; channel pressure adds to it), both gliding over 5 ms (no clicks), played live (keyboard, MIDI, Push strip) and from the piano roll's Pitch bend and controller lanes (the page sends a clip's 'pb' and numbered lanes; the engine plays each point at its frame, after a jump it takes the last value, at the clip's end bend and wheel go back). VST3 plug-ins get the clip's controller lanes too. Kick and Drum kit do not bend (drums). Panic resets bend and wheel.
+- Checks: inst_check bend 6/6 (full bend = x1.1225 within 1 %, vibrato, no click) and glide 26/26; new tools/native-lab/nb_bend_check.py 15/15 (clip lanes, byte-identical renders); nb_electron_check 35/35, nb_record 45/45, live 17/17, export 20/20, auto 14/14, params 14/14, scene 7/7; lint clean, start-up smoke (a,c) passed. native-app-27 (run 16, page 0.425) came out. Build requested.
+- Recording left: R2 take lanes, still waiting for lane J's design (its lt-next.md lists R2 next).
+
+### Test on your Mac (task NB: the next native test build, 0.429 or later; replaces the earlier lists)
+1. Releases page: download the top pre-release "AudioLab Pro Native Test <version> (build N)", unzip, drag to Applications, right-click > Open > Open. (If no new one appears: GitHub > Actions > "Native Mac app (test build)": if the mac job says "not acquired", click "Re-run failed jobs" in the morning.)
+2. View > VST3 Plug-ins… > Scan again once (if not done). Instrument Browser: group "VST3 plug-ins" lists your instruments (Phase Plant…); double-click Phase Plant: a new track. Effects Browser: VST3 effects; double-click one: it goes into the chain.
+3. Turn on View > Play Through the Native Engine. Select the Phase Plant track: name, maker, Open window, Bypass and Level. Play the QWERTY keys or a MIDI keyboard on it: it sounds. Play a song with it for a minute.
+4. Help > performance report: "Output device (native engine)" names your output; paste me any "slow blocks in the engine" line.
+5. Knob glides: hold a key on an Analog ("pad") track and turn Cutoff, Detune and Level: the held note changes at once, no click. On a Psy Bass track turn Sub up from 0 while a note holds: the sub comes in.
+6. NEW, bend and mod wheel: on an Analog, Acid or Psy Bass track hold a key on a MIDI keyboard and move the pitch bend wheel: the note bends up to 2 semitones, smoothly; move the mod wheel up: vibrato. In the piano roll draw a Pitch bend lane on a long note and play: it bends; Phase Plant follows its lanes too.
+7. Audio track, arm, press Record: the red take box appears at once and the waveform grows. Record past the end of the song: it goes on. Stop: one clip where you started, in time, no red number on the Record button.
+8. Pre-roll: Metronome menu > Pre-roll > 1 bar. Playhead at bar 5, press Record: the song starts at bar 4, the take at bar 5.
+9. Monitoring, with headphones: the headphones button next to the arm button: Auto, In (put a Reverb on the track: you hear it), Off.
+10. Loop on (bars 1 to 5), record 3 passes, Stop: one clip on the loop playing your last full pass.
+11. Crash test (optional): record 10 s, force-quit (Cmd+Option+Esc), start again: "Put back" brings the take back.
+12. Tell me what worked and what did not.
