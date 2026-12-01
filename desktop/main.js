@@ -612,7 +612,7 @@ app.on('web-contents-created', (e, wc) => wc.on('page-title-updated', (ev, t) =>
 ipcMain.handle('al:program-version', () => liveVer || app.getVersion());
 /* task NB H25 (the Native Test app's full updater): the feed of native builds and the three versions (page, engine, shell); the page's update
    window and About read 'al:nu-check'. The Developer Release gets { nativeTest: false } and keeps its own updates. */
-try { let NU = null; try { NU = require('./native-update'); } catch (e) { NU = require('./app/native-update.js'); } NU.setup({ ipcMain, app, pageVersion: () => liveVer, name: () => relName() }); } catch (e) { console.warn('native update', e && e.message); }
+try { let NU = null; try { NU = require('./native-update'); } catch (e) { NU = require('./app/native-update.js'); } NU.setup({ ipcMain, app, pageVersion: () => liveVer, name: () => relName(), quit: () => askQuit(() => { quitOK = true; quitting = true; app.quit(); }) }); } catch (e) { console.warn('native update', e && e.message); }
 
 /* ---------- DAC hardware volume (macOS Core Audio helper) ---------- */
 const { execFile } = require('child_process');

@@ -14,6 +14,11 @@ contextBridge.exposeInMainWorld('audiolabDesktop', {
   updateStatus: () => ipcRenderer.invoke('al:update-status'),
   // task NB H25: the Native Test app's full updater: { nativeTest, installed: {page, engineVersion, protocol, shell}, feed, offered, decision: {kind, label, sub}, lines }
   nativeUpdateCheck: (o) => ipcRenderer.invoke('al:nu-check', o || {}),
+  // H25 step 3: install the offered full build ({ tag, sha256, busy }), progress events, cancel the download, go back to the previous app
+  nativeUpdateInstall: (o) => ipcRenderer.invoke('al:nu-install', o || {}),
+  nativeUpdateCancel: () => ipcRenderer.invoke('al:nu-cancel'),
+  nativeUpdateRollback: (o) => ipcRenderer.invoke('al:nu-rollback', o || {}),
+  onNativeUpdate: (cb) => { const f = (e, x) => { try { cb(x); } catch (err) { /* ignore */ } }; ipcRenderer.on('al:nu-ev', f); return () => ipcRenderer.removeListener('al:nu-ev', f); },
   updateApp: () => ipcRenderer.invoke('al:update-app'),
   installApp: () => ipcRenderer.invoke('al:install-app'),   // v0.207: Windows, install a downloaded new app now
   // torn-off projects in their own windows

@@ -37610,18 +37610,46 @@ try{const _upNB=updPaint;updPaint=function(){const ret=_upNB.apply(this,argument
     if(!UPD.busy&&NBU.seq!==UPD.seq&&UPD.r){NBU.seq=UPD.seq;nbuGet(true).then(()=>{try{updPaint()}catch(e){}})}
     const r=NBU.r;let box=dl.querySelector('.nbup');if(!r||!r.nativeTest){if(box)box.remove();return ret}
     nbuStyle();if(!box){box=document.createElement('div');box.className='nbup';const s=dl.querySelector('.upds');s.parentNode.insertBefore(box,s)}
-    box.innerHTML=NBU.busy?'<div class="nbupk">Looking for a newer native build…</div>':nbuHtml(r);
+    box.innerHTML=NBU.busy?'<div class="nbupk">Looking for a newer native build…</div>':nbuHtml(r)+nbuIstHtml(r);
     const d=r.decision||{},cb=dl.querySelector('.cdb');if(UPD.busy||!cb)return ret;
+    const B0=(k,t,p,ti)=>'<button data-up="'+k+'"'+(p?' class="pri"':'')+(ti?' title="'+esc(ti)+'"':'')+'>'+t+'</button>';
+    const I=NBU.ist;if(I){cb.innerHTML=I.stage==='download'?B0('nbcancel','Cancel'):I.stage==='failed'?B0('x','Close')+B0('nbfull','Try again',1):'';return ret}
+    const back=r.previous&&r.previous.path?B0('nbback','Go back to the previous app','','Opens the kept app '+(r.previous.engine?'(engine '+r.previous.engine+') ':'')+'in place of this one; this one is kept as the previous app.'):'';
     const go=cb.querySelector('[data-up="go"]');
     if(d.kind==='full'){const sp=dl.querySelector('.upds>span:last-child'),o=r.offered||{},lat=UPD.r&&UPD.r.latest?updV(UPD.r.latest):'';if(sp&&!UPD.msg)sp.textContent='Full update: engine '+o.engineVersion+', app '+String(o.shell||'').replace(/\.0$/,'')+' and page '+o.page+(d.pageOnly&&lat?'. Or only the page '+lat+', without the new engine.':'.')+' Settings and projects stay.';
       const B=(k,t,p,ti)=>'<button data-up="'+k+'"'+(p?' class="pri"':'')+(ti?' title="'+esc(ti)+'"':'')+'>'+t+'</button>';
-      cb.innerHTML=B('x','Later')+(d.pageOnly&&go?B('go','Page update only','', 'Smaller: only the page changes. It does not bring the new engine '+(r.offered&&r.offered.engineVersion||'')+'.'):'')+B('nbfull','Full update (restarts)',1,'New native engine, app and page; the app reinstalls itself and restarts. Settings and projects stay.')}
-    else if(d.kind==='page'&&go)go.textContent='Page update now'}catch(e){}return ret}}catch(e){}
-try{const _uaNB=updAct;updAct=async function(k){if(k!=='nbfull')return _uaNB.apply(this,arguments);const D=window.audiolabDesktop,r=NBU.r||{},b=r.offered;
+      cb.innerHTML=B('x','Later')+(d.pageOnly&&go?B('go','Page update only','', 'Smaller: only the page changes. It does not bring the new engine '+(r.offered&&r.offered.engineVersion||'')+'.'):'')+B('nbfull','Full update (restarts)',1,'New native engine, app and page; the app reinstalls itself and restarts. Settings and projects stay.')+back}
+    else{if(d.kind==='page'&&go)go.textContent='Page update now';if(back&&!cb.querySelector('[data-up="nbback"]'))cb.insertAdjacentHTML('afterbegin',back)}}catch(e){}return ret}}catch(e){}
+/* H25 step 3: the full update installs inside the app (desktop/native-update.js al:nu-install): download with progress, size and sha256
+   checked, unpacked and checked again; the app then quits (asking to save first), a small script swaps the apps and opens the new one;
+   the old app is kept as '<name> (previous)' and 'Go back to the previous app' swaps them again. */
+function nbuIstHtml(r){const I=NBU.ist,L=r&&r.lastInstall;let h='';
+  if(I){const pc=I.size?Math.min(100,Math.round(100*(I.got||0)/I.size)):0;
+    h=I.stage==='download'?'Downloading the full update: '+pc+'% ('+((I.got||0)/1048576).toFixed(0)+' of '+((I.size||0)/1048576).toFixed(0)+' MB). Your projects stay open.'
+     :I.stage==='unpack'?'Checking and unpacking the new app…'
+     :I.stage==='restart'?'Ready. The app now quits (save your changes if it asks), puts the new app in place, keeps this one as the previous app and opens the new one.'
+     :I.stage==='failed'?'The full update stopped: '+(I.why==='checksum'?'the download does not match its checksum (nothing was installed)':I.why==='space'?'not enough free disk space':I.why==='cancelled'?'you cancelled it':I.why==='playing'?'stop playback, recording or the export first':I.why==='http'?'GitHub could not deliver the file':'')+(I.error&&I.why!=='cancelled'?' ('+I.error+')':'')+'. This app is unchanged.':'';
+    return h?'<small class="nbuist" style="font-weight:600">'+esc(h)+'</small>'+(I.stage==='download'?'<progress max="100" value="'+pc+'" style="width:100%"></progress>':''):''}
+  if(L&&L.at&&Date.now()-L.at<36e5*24&&!NBU.lastSeen){if(L.result==='ok')h=L.kind==='back'?'You went back to the previous app.':'Updated to engine '+(L.to&&L.to.engineVersion||'?')+'. The app you had before is kept as the previous app (Go back is below).';
+    else if(/^fail/.test(L.result||''))h='The last update could not be put in place ('+L.result.replace(/^fail: /,'')+'); this app is unchanged.'}
+  return h?'<small>'+esc(h)+'</small>':''}
+let nbuOff=null;
+async function nbuInstall(back){const D=window.audiolabDesktop,r=NBU.r||{},b=r.offered,busy=!!(play.on||REC.on||(typeof BUSYN!=='undefined'&&BUSYN>0));
+  if(busy){toast('Stop playback, recording or the export first, then update.');return}
+  if(!nbuOff&&D.onNativeUpdate)nbuOff=D.onNativeUpdate(x=>{if(!x||!x.stage)return;if(x.stage==='failed'&&NBU.ist&&NBU.ist.stage==='failed')return;NBU.ist=Object.assign({},NBU.ist,x);try{updPaint()}catch(e){}});
+  NBU.lastSeen=true;
+  if(back){const a=await D.nativeUpdateRollback({busy});if(a&&a.ok){NBU.ist={stage:'restart'};updPaint()}else toast((a&&a.error)||'Going back did not work.');return}
+  NBU.ist={stage:'download',got:0,size:b.size};updPaint();
+  let a=null;try{a=await D.nativeUpdateInstall({tag:b.tag,sha256:b.sha256,busy})}catch(e){a={ok:false,why:'install',error:String(e&&e.message||e)}}
+  NBU.ist=a&&a.ok?{stage:'restart'}:{stage:'failed',why:a&&a.why,error:a&&a.error};updPaint()}
+try{const _uaNB=updAct;updAct=async function(k){if(k==='x'&&NBU.ist&&/failed|restart/.test(NBU.ist.stage))NBU.ist=null;
+  if(k==='nbcancel'){try{await window.audiolabDesktop.nativeUpdateCancel()}catch(e){}return}
+  if(k==='nbback'){if(window.audiolabDesktop&&window.audiolabDesktop.nativeUpdateRollback)nbuInstall(true);return}
+  if(k!=='nbfull')return _uaNB.apply(this,arguments);const D=window.audiolabDesktop,r=NBU.r||{},b=r.offered;
   if(play.on||REC.on||(typeof BUSYN!=='undefined'&&BUSYN>0)){toast('Stop playback, recording or the export first, then update.');return}
-  if(!b)return;if(D&&D.nativeUpdateInstall){try{await D.nativeUpdateInstall({tag:b.tag,sha256:b.sha256})}catch(e){}return}
+  if(!b)return;if(D&&D.nativeUpdateInstall&&r.canInstall){nbuInstall(false);return}
   window.open('https://github.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha/releases/tag/'+encodeURIComponent(b.tag),'_blank');
-  UPD.msg='The full update opens on GitHub: download '+(b.file||'the zip')+', unzip it and put the app in place of this one (right-click, Open). Installing it inside the app comes in the next build.';updPaint()}}catch(e){}
+  UPD.msg='The full update opens on GitHub: download '+(b.file||'the zip')+', unzip it and put the app in place of this one (right-click, Open). This app build cannot install it by itself; the next one does.';updPaint()}}catch(e){}
 /* About and Settings > General: the three versions of the running Native Test app */
 function nbuVers(){const r=NBU.r;if(!r||!r.nativeTest||!r.installed)return null;const I=r.installed;return[['Page',I.page],['Engine','alengine '+(I.engineVersion||'?')+(I.protocol?' · protocol '+I.protocol:'')],['App shell',String(I.shell||'').replace(/\.0$/,'')]]}
 setInterval(()=>{try{const D=window.audiolabDesktop;if(!D||!D.nativeUpdateCheck)return;

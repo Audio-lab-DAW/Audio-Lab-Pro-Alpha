@@ -114,12 +114,163 @@ function engineInstalled() {
   }
   return { engineVersion: '', protocol: 0 };
 }
+
+// ---------- H25 step 3 (1 Dec 2026): install a full update, keep the previous app, go back ----------
+// The new build is downloaded into '<userData>/native-update', its size and sha256 checked against the manifest, unpacked (ditto on the
+// Mac, unzip elsewhere) and checked again (an app named 'Native Test' that holds the engine the manifest names). Nothing is replaced while
+// this app runs: a small script waits until this app has quit (the usual "save your changes?" question first), then renames this app to
+// '<name> (previous).app', puts the new one in its place (or puts the old one back if that fails), removes the quarantine mark from the
+// copy it wrote itself, and opens the new app. So the two never run at once. 'Go back' swaps the two the same way.
+// Tests (Linux): AL_UPDATE_BASE, AL_NU_SELF (the 'own bundle' folder), AL_NU_DIR (work folder), AL_NU_FREE (free bytes), AL_NU_NOLAUNCH=1.
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), cp = require('child_process');
+let job = null, H = null, lastInstall = null;
+const env = (k) => process.env[k] || '';
+function nuDir() { return env('AL_NU_DIR') || path.join(H.app.getPath('userData'), 'native-update'); }
+function ownBundle() { if (env('AL_NU_SELF')) return env('AL_NU_SELF'); const m = /^(.*?\.app)(\/|$)/.exec(process.execPath); return m ? m[1] : ''; }
+function prevOf(own) { return path.join(path.dirname(own), path.basename(own).replace(/\.app$/i, '') + ' (previous).app'); }
+function freeBytes(dir) { if (env('AL_NU_FREE')) return +env('AL_NU_FREE'); try { const s = fs.statfsSync(dir); return s.bavail * s.bsize; } catch (e) { return Infinity; } }
+const err = (why, msg) => Object.assign(new Error(msg), { why });
+function run(cmd, args) { return new Promise((res, rej) => cp.execFile(cmd, args, { timeout: 300000, maxBuffer: 8 << 20 }, (e, so, se) => (e ? rej(Object.assign(e, { out: String(se || so || '') })) : res(String(so || ''))))); }
+function findApp(dir, depth) {
+  let L = []; try { L = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return null; }
+  const hit = L.find((d) => d.isDirectory() && /\.app$/i.test(d.name));
+  if (hit) return path.join(dir, hit.name);
+  if ((depth || 0) < 2) for (const d of L) if (d.isDirectory() && !d.name.startsWith('.') && d.name !== '__MACOSX') { const r = findApp(path.join(dir, d.name), (depth || 0) + 1); if (r) return r; }
+  return null;
+}
+function bundleEngine(app) {
+  for (const f of [['Contents', 'Resources', 'bin'], ['Contents', 'Resources', 'app', 'bin'], ['bin']]) {
+    try { const j = JSON.parse(fs.readFileSync(path.join(app, ...f, 'alengine-version.json'), 'utf8')); if (j && j.engineVersion) return String(j.engineVersion); } catch (e) { /* next */ }
+  }
+  return '';
+}
+async function download(b, file, signal, prog) {
+  const doFetch = (() => { try { const { net } = require('electron'); if (net && net.fetch && !env('AL_UPDATE_BASE')) return net.fetch.bind(net); } catch (e) { /* plain node (tests) */ } return fetch; })();
+  if (fs.existsSync(file) && fs.statSync(file).size === b.size && (await shaFile(file)) === b.sha256) { prog({ stage: 'download', got: b.size, size: b.size }); return file; }
+  const r = await doFetch(b.url, { cache: 'no-store', signal });
+  if (!r.ok) throw err('http', 'the server answered HTTP ' + r.status);
+  const h = crypto.createHash('sha256'), part = file + '.part', out = fs.createWriteStream(part);
+  let got = 0, stall = null, t0 = 0; const reader = r.body.getReader();
+  const kick = () => { clearTimeout(stall); stall = setTimeout(() => { try { reader.cancel(); } catch (e) { /* ignore */ } }, 60000); };
+  try {
+    kick();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      kick(); got += value.length;
+      if (got > b.size) throw err('size', 'the download is larger than the manifest says');
+      h.update(value);
+      if (!out.write(Buffer.from(value.buffer, value.byteOffset, value.byteLength))) await new Promise((res) => out.once('drain', res));
+      if (Date.now() - t0 > 150) { t0 = Date.now(); prog({ stage: 'download', got, size: b.size }); }
+    }
+  } catch (e) { clearTimeout(stall); await new Promise((res) => out.end(res)); fs.rmSync(part, { force: true }); throw signal.aborted ? err('cancelled', 'cancelled') : e; }
+  clearTimeout(stall); await new Promise((res) => out.end(res));
+  if (signal.aborted) { fs.rmSync(part, { force: true }); throw err('cancelled', 'cancelled'); }
+  prog({ stage: 'download', got, size: b.size });
+  if (got !== b.size) { fs.rmSync(part, { force: true }); throw err('size', 'the download stopped at ' + got + ' of ' + b.size + ' bytes'); }
+  const sha = h.digest('hex');
+  if (sha !== b.sha256) { fs.rmSync(part, { force: true }); throw err('checksum', 'the checksum does not match (got ' + sha.slice(0, 12) + '…, the manifest says ' + b.sha256.slice(0, 12) + '…); nothing was installed'); }
+  fs.renameSync(part, file);
+  return file;
+}
+function shaFile(f) { return new Promise((res) => { const h = crypto.createHash('sha256'); fs.createReadStream(f).on('data', (d) => h.update(d)).on('end', () => res(h.digest('hex'))).on('error', () => res('')); }); }
+async function unpack(file, work) {
+  const to = path.join(work, 'unpacked'); fs.rmSync(to, { recursive: true, force: true }); fs.mkdirSync(to, { recursive: true });
+  if (/\.dmg$/i.test(file)) {
+    const mnt = path.join(work, 'mnt'); fs.mkdirSync(mnt, { recursive: true });
+    await run('/usr/bin/hdiutil', ['attach', '-nobrowse', '-readonly', '-noautoopen', '-mountpoint', mnt, file]);
+    try { const a = findApp(mnt); if (!a) return null; const d = path.join(to, path.basename(a)); await run('/usr/bin/ditto', [a, d]); return d; }
+    finally { try { await run('/usr/bin/hdiutil', ['detach', mnt, '-force']); } catch (e) { /* ignore */ } }
+  }
+  if (process.platform === 'darwin') await run('/usr/bin/ditto', ['-x', '-k', file, to]); else await run('unzip', ['-q', '-o', file, '-d', to]);
+  return findApp(to);
+}
+// the script that runs after this app has quit: swap 'own' and 'next' (next may be the previous app: Go back), keep the other as previous
+function swapScript(own, next, keepAs, log) {
+  const q = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'";
+  return ['#!/bin/sh', 'PID=' + process.pid, 'OWN=' + q(own), 'NEXT=' + q(next), 'KEEP=' + q(keepAs), 'LOG=' + q(log),
+    'n=0; while kill -0 "$PID" 2>/dev/null; do sleep 0.3; n=$((n+1)); [ $n -gt 6000 ] && exit 1; done',   // waits until the app has quit (30 min at most)
+    'sleep 0.5', 'TMP="$OWN.swap.$$"',
+    'if [ "$NEXT" = "$KEEP" ]; then mv "$OWN" "$TMP" || { echo "fail: own busy" > "$LOG"; exit 1; }; if mv "$KEEP" "$OWN"; then mv "$TMP" "$KEEP"; else mv "$TMP" "$OWN"; echo "fail: put back" > "$LOG"; exit 1; fi',
+    'else rm -rf "$KEEP"; mv "$OWN" "$KEEP" || { echo "fail: own busy" > "$LOG"; exit 1; }; if mv "$NEXT" "$OWN"; then :; else mv "$KEEP" "$OWN"; echo "fail: put back" > "$LOG"; exit 1; fi; fi',
+    '[ -x /usr/bin/xattr ] && /usr/bin/xattr -dr com.apple.quarantine "$OWN" 2>/dev/null',
+    'echo "ok" > "$LOG"',
+    env('AL_NU_NOLAUNCH') ? 'exit 0' : '[ -x /usr/bin/open ] && /usr/bin/open -n "$OWN"', ''].join('\n');
+}
+function startSwap(own, next, keepAs, kind, b) {
+  const dir = nuDir(), log = path.join(dir, 'swap.log'), sh = path.join(dir, 'swap.sh');
+  fs.mkdirSync(dir, { recursive: true }); fs.rmSync(log, { force: true });
+  fs.writeFileSync(sh, swapScript(own, next, keepAs, log), { mode: 0o755 });
+  fs.writeFileSync(path.join(dir, 'state.json'), JSON.stringify({ kind, from: { shell: H.app.getVersion(), engine: engineInstalled().engineVersion }, to: b || null, own, at: Date.now() }));
+  const p = cp.spawn('/bin/sh', [sh], { detached: true, stdio: 'ignore' }); p.unref();
+  return { script: sh, log };
+}
+// Install the offered full build: { tag, sha256, busy } -> events 'al:nu-ev' { stage, got, size } and the answer
+// { ok, stage: 'restart', target, previous } or { ok:false, why: busy|playing|none|space|http|size|checksum|bundle|engine|same|cancelled|install, error }
+async function install(o, send) {
+  if (job) return { ok: false, why: 'busy', error: 'an update is already being prepared' };
+  if (o && o.busy) return { ok: false, why: 'playing', error: 'Stop playback, recording or the export first, then update.' };
+  const b = last && last.offered;
+  if (!b || (o && o.sha256 && o.sha256 !== b.sha256) || (o && o.tag && o.tag !== b.tag)) return { ok: false, why: 'none', error: 'no full update is on offer now; check for updates again' };
+  const own = ownBundle();
+  if (!own) return { ok: false, why: 'same', error: 'this app is not an installed .app, so it cannot replace itself' };
+  const ac = new AbortController(); job = { stage: 'download', abort: () => ac.abort() };
+  const prog = (x) => { try { send(Object.assign({ type: 'progress' }, x)); } catch (e) { /* window gone */ } };
+  const dir = nuDir(), work = path.join(dir, 'work');
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    const need = b.size * 3 + 50e6, free = Math.min(freeBytes(dir), freeBytes(path.dirname(own)));
+    if (free < need) throw err('space', 'not enough free disk space: the update needs about ' + Math.ceil(need / 1048576) + ' MB, ' + Math.floor(free / 1048576) + ' MB are free');
+    const file = path.join(dir, (b.file || path.basename(new URL(b.url).pathname) || 'native-test.zip').replace(/[^\w.+-]/g, '_'));
+    await download(b, file, ac.signal, prog);
+    job.stage = 'unpack'; prog({ stage: 'unpack' });
+    const app = await unpack(file, work);
+    if (ac.signal.aborted) throw err('cancelled', 'cancelled');
+    if (!app) throw err('bundle', 'no app inside the download');
+    if (!/native test/i.test(path.basename(app))) throw err('bundle', 'the download holds "' + path.basename(app) + '", not a Native Test app; nothing was installed');
+    const eng = bundleEngine(app);
+    if (eng && eng !== b.engineVersion) throw err('engine', 'the download holds engine ' + eng + ', the manifest says ' + b.engineVersion + '; nothing was installed');
+    // next to this app (same disk, so the swap is a rename)
+    const next = own + '.next'; fs.rmSync(next, { recursive: true, force: true });
+    if (process.platform === 'darwin') await run('/usr/bin/ditto', [app, next]); else { try { fs.renameSync(app, next); } catch (x) { fs.cpSync(app, next, { recursive: true, verbatimSymlinks: true }); } }
+    fs.rmSync(work, { recursive: true, force: true });
+    job.stage = 'restart';
+    const sw = startSwap(own, next, prevOf(own), 'full', { version: b.version, engineVersion: b.engineVersion, shell: b.shell, tag: b.tag });
+    prog({ stage: 'restart' });
+    job = null;
+    if (H.quit) setTimeout(() => { try { H.quit(); } catch (e) { /* ignore */ } }, env('AL_NU_QUIT_MS') ? +env('AL_NU_QUIT_MS') : 600);
+    return { ok: true, stage: 'restart', target: own, previous: prevOf(own), script: sw.script };
+  } catch (e) {
+    job = null; try { fs.rmSync(work, { recursive: true, force: true }); } catch (x) { /* ignore */ }
+    const r = { ok: false, why: e.why || (ac.signal.aborted ? 'cancelled' : 'install'), error: String(e.message || e) + (e.out ? ' (' + e.out.trim().slice(0, 200) + ')' : '') };
+    prog({ stage: 'failed', why: r.why, error: r.error });
+    return r;
+  }
+}
+// Go back to the previous app (kept next to this one for one version)
+function previous() { const own = ownBundle(); if (!own) return null; const p = prevOf(own); return fs.existsSync(p) ? { path: p, engine: bundleEngine(p) } : null; }
+function rollback(o) {
+  if (job) return { ok: false, why: 'busy' };
+  if (o && o.busy) return { ok: false, why: 'playing', error: 'Stop playback, recording or the export first.' };
+  const own = ownBundle(), p = previous();
+  if (!own || !p) return { ok: false, why: 'none', error: 'no previous app is kept next to this one' };
+  const sw = startSwap(own, p.path, p.path, 'back', null);
+  if (H.quit) setTimeout(() => { try { H.quit(); } catch (e) { /* ignore */ } }, env('AL_NU_QUIT_MS') ? +env('AL_NU_QUIT_MS') : 600);
+  return { ok: true, stage: 'restart', target: own, script: sw.script };
+}
+// after a restart: what the last swap did (shown once in the update window)
+function readLast() {
+  try { const dir = nuDir(), st = JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8')); let log = ''; try { log = fs.readFileSync(path.join(dir, 'swap.log'), 'utf8').trim(); } catch (e) { /* not run */ }
+    lastInstall = { kind: st.kind, from: st.from, to: st.to, at: st.at, result: log || 'waiting' }; } catch (e) { lastInstall = null; }
+  return lastInstall;
+}
 const isNativeTest = (name) => /Native Test/.test(String(name || ''));
 
 // main.js: setup({ ipcMain, app, pageVersion: () => liveVer, name: () => relName() }). Only the Native Test app looks at the feed; the
 // Developer Release answers { nativeTest: false } and keeps its own page and installer updates.
 let last = null;
 function setup(h) {
+  H = h;
   h.ipcMain.handle('al:nu-check', async (e, o) => {
     const eng = engineInstalled();
     const installed = { page: String((h.pageVersion && h.pageVersion()) || h.app.getVersion()).replace(/\.0$/, ''), engineVersion: (o && o.engineVersion) || eng.engineVersion,
@@ -130,9 +281,14 @@ function setup(h) {
     const page = o && o.page && o.page.version ? { version: String(o.page.version), needsProtocol: +o.page.needsProtocol || 0, minShell: String(o.page.minShell || '') } : null;
     const build = f.status === 'ok' ? f.build : null;
     const d = decide(installed, build, page);
-    last = { nativeTest: true, at: Date.now(), installed, feed: f, offered: build, decision: d, lines: lines(installed, build, page) };
+    let prev = null, li = null; try { prev = previous(); li = readLast(); } catch (x) { /* ignore */ }
+    last = { nativeTest: true, at: Date.now(), installed, feed: f, offered: build, decision: d, lines: lines(installed, build, page), canInstall: !!ownBundle(), previous: prev, lastInstall: li };
     return last;
   });
+  const ok = () => isNativeTest(h.name ? h.name() : '');
+  h.ipcMain.handle('al:nu-install', (e, o) => (ok() ? install(o || {}, (x) => e.sender.send('al:nu-ev', x)) : { ok: false, why: 'none', error: 'only the Native Test app installs native builds' }));
+  h.ipcMain.handle('al:nu-cancel', () => { if (job && job.stage === 'download') { job.abort(); return true; } return false; });
+  h.ipcMain.handle('al:nu-rollback', (e, o) => (ok() ? rollback(o || {}) : { ok: false, why: 'none' }));
 }
 
-module.exports = { feed, decide, lines, valid, cmpV, engineInstalled, setup, MANIFEST, LIMIT_MS };
+module.exports = { feed, decide, lines, valid, cmpV, engineInstalled, setup, MANIFEST, LIMIT_MS, _t: { install, rollback, previous, readLast, swapScript, prevOf, setLast: (x) => { last = x; }, setH: (x) => { H = x; } } };
