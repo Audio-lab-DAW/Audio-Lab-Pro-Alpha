@@ -8713,3 +8713,14 @@ Check of every device: tools/ui-tests/taskDV_12.py walks all 32 instruments and 
 2. Look at the ruler: bar numbers and ticks on top, minutes:seconds along the bottom edge.
 3. Zoom far in: beat numbers like 2.3 appear; drag a clip with Snap on Auto: it snaps to the finest line you can see.
 4. Look at the playhead: crisp line with its cap; open a piano roll clip: same fading grid.
+
+## 1 December 2026, v0.459: task SC-E (lane G, science look): W12 idle Visualizer, W13 drag field
+Edit script `tools/design-lab/sc/sc_e.py` (block `sc_e_block.js`). No audio change; no test file (streamlining). Lint clean; headless 2194x1139 at 1.75x, dark and Light, looked at; Electron smoke cannot run in the cloud box (the gate runs it).
+- **W12 (faint):** while nothing plays, the open Visualizer shows a slowly drifting Lissajous fifth in the spectrogram pane, the harmonics of A (55 Hz x 1 to 12) as amber ticks on its log frequency axis, and a dashed zero line with +1/-1 ticks in the waveform pane. Gone on the next picture after Play. Drawn inside the Visualizer's own frame (panes wrapped after load; lane E's code untouched), so no extra timer. Nothing in Light mode or with Science drawings off; still unless Motion is Ambient.
+- **W13 (faint):** while files are dragged over the arrangement, faint field lines run from the pointer to the start of the target track row (lane F's drop target OV7 marks it). A canvas exists only during the drag.
+- Next: SC-E2 W9 freeze stamp, then SC-F W4, SC-G W10, then the X details.
+### Test (task SC-E, for the user)
+1. View > Visualizer open, nothing playing: a thin Lissajous figure drifts in the spectrogram pane, small amber ticks stand on its left edge, a dashed line crosses the waveform pane.
+2. Press Play: the figure and ticks disappear; Stop: they come back.
+3. Drag an audio file from Finder over the arrangement: next to the amber drop marker, faint curved lines join your pointer and the start of the track row; let go or leave: they vanish.
+4. Switch to Light mode: none of these show.
