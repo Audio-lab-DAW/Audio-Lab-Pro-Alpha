@@ -21,3 +21,4 @@ v0.425: recording: a headphones button on audio tracks for input monitoring (Off
 v0.427: Emit follows its knobs without clicks: level, grains, rate, filter width and Q glide in about 4 ms on sounding particles (task SND H21c)
 v0.428: Vector FM and Orbit: switching the filter type on a held note fades the filter in or out instead of stepping (task SND H21d)
 v0.429: native engine (test): Analog, Acid and Psy Bass follow pitch bend and the mod wheel (vibrato), played live and from the piano roll's lanes; VST3 plug-ins get the clip's controller lanes too (task NB)
+v0.430: native engine (test): audio clips play their fade in and fade out (with the curve you drew) through the native engine and in its exports (task NB)

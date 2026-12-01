@@ -61,6 +61,7 @@
 // alengine 0.17 (task NB, picks R3 and R4): {"cmd":"monitor","tracks":"[{\"id\",\"ch\":[0,1],\"mode\":\"in\"|\"auto\",\"armed\"}]"}
 // alengine 0.18 (task NB, lane L's H20 list): the native instruments glide their knobs on sounding notes (native/instruments).
 // alengine 0.19 (task NB): Analog, Acid and Psy Bass take live pitch bend (+-2 st), the mod wheel and pressure (vibrato).
+// alengine 0.20 (task NB): audio clips play their fades (in and out, with the page's curve), live and in exports.
 //   input monitoring per track through its own chain ('in' always, 'auto' when armed and stopped or recording; while
 //   stopped the engine keeps rendering for it); status "monitor":{live,drop,under,skip}. play's inMs (the count-in's head
 //   start) goes up to 30 s (it stopped at 2 s, so a count-in of more than 2 s at a slow tempo started the song early).
@@ -1411,7 +1412,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.19\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.20\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut

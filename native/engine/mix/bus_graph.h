@@ -36,7 +36,16 @@ namespace al {
 struct NoteEv { long frame = 0; int on = 1; int pitch = 60; double vel = 0.8; long len = -1; int ctl = 0; };
 
 // an audio clip on a track (task NB, the bridge): a decoded buffer placed at a frame, from an offset, for a length
-struct AClip { long at = 0, off = 0, len = 0; float gain = 1; std::shared_ptr<const std::vector<float>> L, R; };
+struct AClip { long at = 0, off = 0, len = 0; float gain = 1; std::shared_ptr<const std::vector<float>> L, R;
+    long fi = 0, fo = 0; float ki = 1, ko = 1;   // task NB, clip fades: lengths in frames, curve exponents (the page's fadeK)
+    // the clip's level at frame r from its start: the fade in and the fade out, the lower one wins (as the web engine)
+    float level(long r) const {
+        float g = 1.f;
+        if (fi > 0 && r < fi) { const float x = (float)r / (float)fi; g = ki == 1.f ? x : std::pow(x, ki); }
+        if (fo > 0 && r > len - fo) { const float x = std::max(0.f, (float)(len - r) / (float)fo); const float h = ko == 1.f ? x : std::pow(x, ko); if (h < g) g = h; }
+        return g * gain;
+    }
+};
 
 // task NB, live knobs: a gain that moves from a to b over n frames (a straight line, reaching b on the last frame)
 inline void gainGlide(float a, float b, const float* in, float* out, int n) { for (int i = 0; i < n; i++) out[i] = in[i] * (a + (b - a) * (float)(i + 1) / n); }
@@ -227,10 +236,12 @@ struct BusGraph {
                     if (c.at >= p1 || c.at + c.len <= p0) continue;
                     const long a = std::max(p0, c.at), b = std::min(p1, c.at + c.len);
                     const std::vector<float>& cl = *c.L; const std::vector<float>& cr = *c.R;
+                    const bool fd = (c.fi > 0 && a < c.at + c.fi) || (c.fo > 0 && b > c.at + c.len - c.fo);
                     for (long f = a; f < b; f++) {
                         const long k = c.off + (f - c.at);
                         if (k < 0 || k >= (long)cl.size()) continue;
-                        L[f - p0] += cl[k] * c.gain; R[f - p0] += cr[k] * c.gain;
+                        const float g = fd ? c.level(f - c.at) : c.gain;
+                        L[f - p0] += cl[k] * g; R[f - p0] += cr[k] * g;
                     }
                 }
                 mono = false;
