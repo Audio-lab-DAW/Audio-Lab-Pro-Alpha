@@ -101,6 +101,15 @@ window.addEventListener('message', (e) => {
 });
 // task LT-3a: fast MIDI notes (desktop/lt-midi.js): the page posts { ltMidiPort: true } with one end of a MessageChannel whose other end is in its AudioWorklet
 contextBridge.exposeInMainWorld('audiolabLtMidi', true);
+// task LT H22 R1: the web engine's takes written to disk while they record (desktop/lt-rec.js)
+contextBridge.exposeInMainWorld('audiolabLtRec', {
+  open: (o) => ipcRenderer.invoke('al:lt-rec-open', o || {}),
+  write: (key, data) => ipcRenderer.invoke('al:lt-rec-write', String(key || ''), data),
+  close: (key) => ipcRenderer.invoke('al:lt-rec-close', String(key || '')),
+  recList: () => ipcRenderer.invoke('al:lt-rec-list'),
+  recLoad: (wav) => ipcRenderer.invoke('al:lt-rec-load', String(wav || '')),
+  recForget: (wav) => ipcRenderer.invoke('al:lt-rec-forget', String(wav || ''))
+});
 window.addEventListener('message', (e) => {
   if (e.data && e.data.ltMidiPort === true && e.ports && e.ports[0]) ipcRenderer.postMessage('al:lt-port', null, [e.ports[0]]);
 });

@@ -22,12 +22,13 @@ Plan: docs/latency-build.md (status table at the top). Research: docs/research-e
 
 - H22 R2 v0.434 take lanes: `LTK`, `ltTkFrom` (= LT_HOOKS.takeLanes, clip.ltLoop from both engines), `ltTkSet/Apply/Use/Flat/Show/Draw`, lanes 'tk:<k>' in t.lanes (laneInfo, drawLanes wrapped; lane A header `/^(p|tk):/`), t.tk saved. Block after H22 R3 (lt_h22r2.py). Test taskLT_H22r2.py 16/16.
 
+- H22 R1 v0.441 disk takes: desktop/lt-rec.js (al:lt-rec-*, NB's Recordings folder and sidecar), preload `audiolabLtRec`, page `LTD`/`ltDisk*` after H22 R2 (lt_h22r1.py). Test taskLT_H22r1.py 13/13. RECORDING COMPLETE.
+
 ## Next
-- H22 pick left: R1 disk WAV in the desktop app for the web engine (32-bit float WAV every second in the project/settings folder, recovery at start; NB's native one exists: reuse its folder and Put back card if possible). Then log 'recording complete'.
+- H26 two buffers (the user's yes 1 Dec 13:00): step 1 finish LT-5c (invalidation rest, x4 proof), then live path at the small buffer while the arrangement plays from render-ahead windows; Settings rows via LT_HOOKS.audioRows. See the task prompt.
 - Then H15 until done: C part 2 (full-canvas copies per scroll frame: uvKeep + shift copy + glass downsample; no canvas resize in zoom), A mixer (1.08 ms, open 208 ms), B part 2 (track meters height -> transform, inmHeaders veil boxShadow, #tr --lfx), E split 'other', F GPU process numbers + Setup switches/windows + PLAYING for the whole window. Then log 'performance round 1 complete'.
 - LT-5b part 2: the loop (now off when S.loop; tick() moves play.t0/b0 at the wrap, windows need a per-pass F and the tail of the last pass mixed into the first window of the next: maybe render loop passes as one piece), measure psyb, venom, reverb with a fixed seed; Tape delay LFO phase from the song time would make delays exact (lane L's device: hook only).
-- LT-5c part 2: the x4 proof (render ahead on a heavy song: engine load with and without), then say "live playing complete" (after LT-5b part 2).
-- L7 steady timing (S15) after LT-5 if the user wants it; L3, L6, L11 wait for the user's go.
+- LT-5c part 2: the x4 proof (part of H26 step 1). L7 steady timing (S15) if the user wants it; L3, L6, L11 wait for his go.
 
 ## Rules for this lane
 - Edit scripts in tools/engine-lab/lt/ (lt_<step>.py, asserted anchors; blocks go after `/* ===== end of lane J LT-<prev> ===== */`).
