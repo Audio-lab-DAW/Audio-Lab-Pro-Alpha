@@ -8386,3 +8386,11 @@ Test:
 2. Turn Angle, Width, Force: the new particles go the new way within a fraction of a second; the ones in flight finish their path.
 3. Vector Grain, Vector FM, Orbit: hold a key and turn Gain, Pitch, Sustain, Scale, Speed, Gravity, Centre: all follow within a few milliseconds (Vector Grain's grain knobs at the next grain). Release is heard when you let go.
 Native (NB, NB2): glide a particle or grain engine's level and filter in about 4 ms when any knob that feeds them changes (Emit's Level also scales with Grains, Rate, Burst, Lifetime and Flt width); a filter that was off must fade in.
+
+## 1 December 2026, v0.428: task SND H21d (Vector FM and Orbit: filter type on a held note) - H21 done
+Cause: the carrier filter of Vector FM and Orbit started from empty when the Filter type went from No filter to a filter (its coefficients are made in `tick`, up to 64 samples later, and its state was zero): the sound dropped out and then rose; switching it off cut it at once. Orbit measured a step of 0.24 against 0.05.
+Fix (tools/engine-lab/snd/snd_h21d_edit.py): each carrier has a weight that moves 0 to 1 (or back) in about 3.6 ms per sample, the filter runs while the weight is above 0, and it waits for its first coefficients. While the type does not change the output is the same (checked: FM and Orbit with a low-pass, same hash before and after). After: Orbit step 0.03, Vector FM 0.09 (unchanged note 0.05 and 0.10), heard after 2.1 ms. Test: tools/ui-tests/taskSND_H21c.py (every knob of Emit, Vector Grain, Vector FM and Orbit, PASS).
+Not live by design: Balls / Voices count (the balls are made when the note starts), Start speed (read when a ball or particle is made), Release (acts when the note ends).
+Test:
+1. Vector FM or Orbit: hold a key with Filter type 'No filter'. Switch it to Low pass and turn Cutoff down: the sound darkens smoothly, no dropout and no click. Switch back to 'No filter': it opens smoothly.
+Native (NB, NB2): a filter that comes in or goes out on a sounding voice must fade (3 to 4 ms), never start from empty or cut.

@@ -7785,7 +7785,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.427',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.428',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -13610,7 +13610,7 @@ class VFm extends AudioWorkletProcessor{
   else for(let s=0;s<P.n;s++){F.ref[s]++;sl.push(s)}
   const pair=P.pn||P.ops<2,L=pair?2:P.ops,n=pair?sl.length*2:sl.length,A=()=>new Float64Array(n),
    v={P:P,hz:q[2],vel:q[3],tag:q[5]||0,born:this.cnt++,off:off,go:0,fOff:f0+off+Math.round(q[1]*sampleRate),kill:0,kg:1,t:0,lv:0,e:0,de:0,done:0,on:0,sl:sl,pair:pair,L:L,n:n,
-    os:new Uint8Array(n),cr:new Uint8Array(n),tb:new Array(n),ph:A(),inc:A(),ix:A(),dx:A(),l:A(),r:A(),dl:A(),dr:A(),s1:A(),s2:A(),fa:A(),fb:A(),fc:A(),fk:A()};
+    os:new Uint8Array(n),cr:new Uint8Array(n),tb:new Array(n),ph:A(),inc:A(),ix:A(),dx:A(),l:A(),r:A(),dl:A(),dr:A(),s1:A(),s2:A(),fa:A(),fb:A(),fc:A(),fk:A(),fwk:A(),ft0:0,fcv:0,wT:0};
   for(let k=0;k<n;k++){v.os[k]=pair?sl[k>>1]:sl[k];v.tb[k]=TB[0][0];v.ph[k]=hsh(v.os[k]*2+(pair?k&1:0))}
   this.vo.push(v)}
  tick(fr,i){const sr=sampleRate,dt=CK/sr,FP=this.P,F=this.F,av=this.av,o=this.o,lv=this.lv;C.step(F,FP,dt);for(let s=0;s<NS;s++)lv[s]=0;
@@ -13624,23 +13624,23 @@ class VFm extends AudioWorkletProcessor{
    for(let k=0;k<n;k++){const s=v.os[k],cr=v.cr[k];let tl=0,tr=0,tx=0;
     if(F.on[s]){C.attr(F,FP,s,av);M.calc(P,av,o);let f=v.hz*o[0];if(!cr)f*=o[1];if(f>sr*.45)f=sr*.45;v.inc[k]=f/sr;v.tb[k]=TB[cr?P.cw:P.mw][f<180?0:f<700?1:2];
      if(cr){const amp=gn*o[4],x=(o[3]+1)*Math.PI/4;tl=amp*Math.cos(x);tr=amp*Math.sin(x);
-      if(P.ft){let fc=o[5];if(fc>sr*.45)fc=sr*.45;const g=Math.tan(Math.PI*fc/sr),kq=1/P.q,a1=1/(1+g*(g+kq));v.fa[k]=a1;v.fb[k]=g*a1;v.fc[k]=g*g*a1;v.fk[k]=kq}
+      if(P.ft){if(!v.on)v.fwk[k]=1;v.ft0=P.ft;v.fcv=1;let fc=o[5];/* H21d: a filter that comes in on a held note fades in */if(fc>sr*.45)fc=sr*.45;const g=Math.tan(Math.PI*fc/sr),kq=1/P.q,a1=1/(1+g*(g+kq));v.fa[k]=a1;v.fb[k]=g*a1;v.fc[k]=g*g*a1;v.fk[k]=kq}
       const q=en*o[4];if(q>lv[s])lv[s]=q;this.fq[s]=f;if(!v.pair){this.xi[s]=0;this.fm[s]=0}}
      else{tx=o[2]*(v.pair?1:o[4])*sh/TAU;if(v.pair){this.xi[s]=o[2]*sh;this.fm[s]=f}else{this.xi[s]=o[2]*o[4]*sh;this.fq[s]=f;this.fm[s]=0;if(en>lv[s])lv[s]=en}}}
     if(!v.on){v.l[k]=tl;v.r[k]=tr;v.ix[k]=tx;v.dl[k]=v.dr[k]=v.dx[k]=0}else{v.dl[k]=(tl-v.l[k])/CK;v.dr[k]=(tr-v.r[k])/CK;v.dx[k]=(tx-v.ix[k])/CK}}
    v.on=1}}
  mo(v,k,pm){let p=v.ph[k]+pm;p-=Math.floor(p);const f=p*TS,ii=f|0,t=v.tb[k],y=t[ii]+(t[ii+1]-t[ii])*(f-ii);p=v.ph[k]+v.inc[k];v.ph[k]=p>=1?p-1:p;v.ix[k]+=v.dx[k];return y*v.ix[k]}
  ca(v,k,pm,ft,env,L,R,j){let p=v.ph[k]+pm;p-=Math.floor(p);const f=p*TS,ii=f|0,t=v.tb[k];let y=t[ii]+(t[ii+1]-t[ii])*(f-ii);p=v.ph[k]+v.inc[k];v.ph[k]=p>=1?p-1:p;
-  if(ft){const kq=v.fk[k],v3=y-v.s2[k],v1=v.fa[k]*v.s1[k]+v.fb[k]*v3,v2=v.s2[k]+v.fb[k]*v1+v.fc[k]*v3;v.s1[k]=2*v1-v.s1[k];v.s2[k]=2*v2-v.s2[k];y=ft===1?v2:ft===2?kq*v1:ft===3?y-kq*v1-v2:y-kq*v1}
+  let fw=v.fwk[k];const wT=v.wT;if(ft&&(wT||fw>0)){const kq=v.fk[k],v3=y-v.s2[k],v1=v.fa[k]*v.s1[k]+v.fb[k]*v3,v2=v.s2[k]+v.fb[k]*v1+v.fc[k]*v3;v.s1[k]=2*v1-v.s1[k];v.s2[k]=2*v2-v.s2[k];const yf=ft===1?v2:ft===2?kq*v1:ft===3?y-kq*v1-v2:y-kq*v1;if(fw===wT)y=yf;else{fw+=wT>fw?1/160:-1/160;if(fw>1)fw=1;else if(fw<0)fw=0;v.fwk[k]=fw;y+=(yf-y)*fw}}
   y*=env;v.l[k]+=v.dl[k];v.r[k]+=v.dr[k];L[j]+=y*v.l[k];R[j]+=y*v.r[k]}
- render(v,L,R,i0,n){const P=v.P,nn=v.n,L0=v.L,alg=v.pair?0:P.alg,ft=P.ft,e0=v.e,de=v.de;
+ render(v,L,R,i0,n){const P=v.P,nn=v.n,L0=v.L,alg=v.pair?0:P.alg,wT=P.ft&&v.fcv?1:0,ft=(wT?P.ft:0)||v.ft0,e0=v.e,de=v.de,RW=1/160;v.wT=wT;
   if(v.pair){/* the usual case, a modulator and a carrier per particle, written out for speed */
    for(let b=0;b<nn;b+=2){const m=b+1,tc=v.tb[b],tm=v.tb[m],ic=v.inc[b],im=v.inc[m],dx=v.dx[m],dl=v.dl[b],dr=v.dr[b],a1=v.fa[b],a2=v.fb[b],a3=v.fc[b],kq=v.fk[b];
-    let pc=v.ph[b],pq=v.ph[m],ix=v.ix[m],l=v.l[b],r=v.r[b],s1=v.s1[b],s2=v.s2[b];
+    let pc=v.ph[b],pq=v.ph[m],ix=v.ix[m],l=v.l[b],r=v.r[b],s1=v.s1[b],s2=v.s2[b];let fw=v.fwk[b];
     for(let j=0;j<n;j++){let f=pq*TS,ii=f|0;const md=tm[ii]+(tm[ii+1]-tm[ii])*(f-ii);pq+=im;if(pq>=1)pq-=1;ix+=dx;let p=pc+md*ix;p-=Math.floor(p);f=p*TS;ii=f|0;let y=tc[ii]+(tc[ii+1]-tc[ii])*(f-ii);pc+=ic;if(pc>=1)pc-=1;
-     if(ft){const v3=y-s2,v1=a1*s1+a2*v3,v2=s2+a2*v1+a3*v3;s1=2*v1-s1;s2=2*v2-s2;y=ft===1?v2:ft===2?kq*v1:ft===3?y-kq*v1-v2:y-kq*v1}
+     if(ft&&(wT||fw>0)){const v3=y-s2,v1=a1*s1+a2*v3,v2=s2+a2*v1+a3*v3;s1=2*v1-s1;s2=2*v2-s2;const yf=ft===1?v2:ft===2?kq*v1:ft===3?y-kq*v1-v2:y-kq*v1;if(fw===wT)y=yf;else{fw+=wT>fw?RW:-RW;if(fw>1)fw=1;else if(fw<0)fw=0;y+=(yf-y)*fw}}
      y*=e0+de*(j+1);l+=dl;r+=dr;L[i0+j]+=y*l;R[i0+j]+=y*r}
-    v.ph[b]=pc;v.ph[m]=pq;v.ix[m]=ix;v.l[b]=l;v.r[b]=r;v.s1[b]=s1;v.s2[b]=s2}
+    v.ph[b]=pc;v.ph[m]=pq;v.ix[m]=ix;v.l[b]=l;v.r[b]=r;v.s1[b]=s1;v.s2[b]=s2;v.fwk[b]=fw}
    v.e=e0+de*n;return}
   for(let b=0;b<nn;b+=L0){const Lc=Math.min(L0,nn-b),top=b+Lc-1;
    if(alg===0)for(let j=0;j<n;j++){let pm=0;for(let k=top;k>b;k--)pm=this.mo(v,k,pm);this.ca(v,b,pm,ft,e0+de*(j+1),L,R,i0+j)}
@@ -13907,7 +13907,7 @@ class OrbV extends AudioWorkletProcessor{
   else for(let s=0;s<P.n;s++){F.ref[s]++;sl.push(s)}
   const pair=P.pn||P.ops<2,L=pair?2:P.ops,n=pair?sl.length*2:sl.length,A=()=>new Float64Array(n),
    v={P:P,hz:q[2],vel:q[3],tag:q[5]||0,born:this.cnt++,off:off,go:0,fOff:f0+off+Math.round(q[1]*sampleRate),kill:0,kg:1,t:0,lv:0,e:0,de:0,done:0,on:0,sl:sl,pair:pair,L:L,n:n,
-    os:new Uint8Array(n),cr:new Uint8Array(n),tb:new Array(n),ph:A(),inc:A(),ix:A(),dx:A(),l:A(),r:A(),dl:A(),dr:A(),s1:A(),s2:A(),fa:A(),fb:A(),fc:A(),fk:A()};
+    os:new Uint8Array(n),cr:new Uint8Array(n),tb:new Array(n),ph:A(),inc:A(),ix:A(),dx:A(),l:A(),r:A(),dl:A(),dr:A(),s1:A(),s2:A(),fa:A(),fb:A(),fc:A(),fk:A(),fwk:A(),ft0:0,fcv:0,wT:0};
   for(let k=0;k<n;k++){v.os[k]=pair?sl[k>>1]:sl[k];v.tb[k]=TB[0][0];v.ph[k]=hsh(v.os[k]*2+(pair?k&1:0))}
   this.vo.push(v)}
  tick(fr,i){const sr=sampleRate,dt=CK/sr,FP=this.P,F=this.F,av=this.av,o=this.o,lv=this.lv;C.step(F,FP,dt);for(let s=0;s<NS;s++)lv[s]=0;
@@ -13921,23 +13921,23 @@ class OrbV extends AudioWorkletProcessor{
    for(let k=0;k<n;k++){const s=v.os[k],cr=v.cr[k];let tl=0,tr=0,tx=0;
     if(F.on[s]){C.attr(F,FP,s,av);M.calc(P,av,o);let f=v.hz*o[0];if(!cr)f*=o[1];if(f>sr*.45)f=sr*.45;v.inc[k]=f/sr;v.tb[k]=TB[cr?P.cw:P.mw][f<180?0:f<700?1:2];
      if(cr){const amp=gn*o[4],x=(o[3]+1)*Math.PI/4;tl=amp*Math.cos(x);tr=amp*Math.sin(x);
-      if(P.ft){let fc=o[5];if(fc>sr*.45)fc=sr*.45;const g=Math.tan(Math.PI*fc/sr),kq=1/P.q,a1=1/(1+g*(g+kq));v.fa[k]=a1;v.fb[k]=g*a1;v.fc[k]=g*g*a1;v.fk[k]=kq}
+      if(P.ft){if(!v.on)v.fwk[k]=1;v.ft0=P.ft;v.fcv=1;let fc=o[5];/* H21d: a filter that comes in on a held note fades in */if(fc>sr*.45)fc=sr*.45;const g=Math.tan(Math.PI*fc/sr),kq=1/P.q,a1=1/(1+g*(g+kq));v.fa[k]=a1;v.fb[k]=g*a1;v.fc[k]=g*g*a1;v.fk[k]=kq}
       const q=en*o[4];if(q>lv[s])lv[s]=q;this.fq[s]=f;if(!v.pair){this.xi[s]=0;this.fm[s]=0}}
      else{tx=o[2]*(v.pair?1:o[4])*sh/TAU;if(v.pair){this.xi[s]=o[2]*sh;this.fm[s]=f}else{this.xi[s]=o[2]*o[4]*sh;this.fq[s]=f;this.fm[s]=0;if(en>lv[s])lv[s]=en}}}
     if(!v.on){v.l[k]=tl;v.r[k]=tr;v.ix[k]=tx;v.dl[k]=v.dr[k]=v.dx[k]=0}else{v.dl[k]=(tl-v.l[k])/CK;v.dr[k]=(tr-v.r[k])/CK;v.dx[k]=(tx-v.ix[k])/CK}}
    v.on=1}}
  mo(v,k,pm){let p=v.ph[k]+pm;p-=Math.floor(p);const f=p*TS,ii=f|0,t=v.tb[k],y=t[ii]+(t[ii+1]-t[ii])*(f-ii);p=v.ph[k]+v.inc[k];v.ph[k]=p>=1?p-1:p;v.ix[k]+=v.dx[k];return y*v.ix[k]}
  ca(v,k,pm,ft,env,L,R,j){let p=v.ph[k]+pm;p-=Math.floor(p);const f=p*TS,ii=f|0,t=v.tb[k];let y=t[ii]+(t[ii+1]-t[ii])*(f-ii);p=v.ph[k]+v.inc[k];v.ph[k]=p>=1?p-1:p;
-  if(ft){const kq=v.fk[k],v3=y-v.s2[k],v1=v.fa[k]*v.s1[k]+v.fb[k]*v3,v2=v.s2[k]+v.fb[k]*v1+v.fc[k]*v3;v.s1[k]=2*v1-v.s1[k];v.s2[k]=2*v2-v.s2[k];y=ft===1?v2:ft===2?kq*v1:ft===3?y-kq*v1-v2:y-kq*v1}
+  let fw=v.fwk[k];const wT=v.wT;if(ft&&(wT||fw>0)){const kq=v.fk[k],v3=y-v.s2[k],v1=v.fa[k]*v.s1[k]+v.fb[k]*v3,v2=v.s2[k]+v.fb[k]*v1+v.fc[k]*v3;v.s1[k]=2*v1-v.s1[k];v.s2[k]=2*v2-v.s2[k];const yf=ft===1?v2:ft===2?kq*v1:ft===3?y-kq*v1-v2:y-kq*v1;if(fw===wT)y=yf;else{fw+=wT>fw?1/160:-1/160;if(fw>1)fw=1;else if(fw<0)fw=0;v.fwk[k]=fw;y+=(yf-y)*fw}}
   y*=env;v.l[k]+=v.dl[k];v.r[k]+=v.dr[k];L[j]+=y*v.l[k];R[j]+=y*v.r[k]}
- render(v,L,R,i0,n){const P=v.P,nn=v.n,L0=v.L,alg=v.pair?0:P.alg,ft=P.ft,e0=v.e,de=v.de;
+ render(v,L,R,i0,n){const P=v.P,nn=v.n,L0=v.L,alg=v.pair?0:P.alg,wT=P.ft&&v.fcv?1:0,ft=(wT?P.ft:0)||v.ft0,e0=v.e,de=v.de,RW=1/160;v.wT=wT;
   if(v.pair){/* the usual case, a modulator and a carrier per ball, written out for speed */
    for(let b=0;b<nn;b+=2){const m=b+1,tc=v.tb[b],tm=v.tb[m],ic=v.inc[b],im=v.inc[m],dx=v.dx[m],dl=v.dl[b],dr=v.dr[b],a1=v.fa[b],a2=v.fb[b],a3=v.fc[b],kq=v.fk[b];
-    let pc=v.ph[b],pq=v.ph[m],ix=v.ix[m],l=v.l[b],r=v.r[b],s1=v.s1[b],s2=v.s2[b];
+    let pc=v.ph[b],pq=v.ph[m],ix=v.ix[m],l=v.l[b],r=v.r[b],s1=v.s1[b],s2=v.s2[b];let fw=v.fwk[b];
     for(let j=0;j<n;j++){let f=pq*TS,ii=f|0;const md=tm[ii]+(tm[ii+1]-tm[ii])*(f-ii);pq+=im;if(pq>=1)pq-=1;ix+=dx;let p=pc+md*ix;p-=Math.floor(p);f=p*TS;ii=f|0;let y=tc[ii]+(tc[ii+1]-tc[ii])*(f-ii);pc+=ic;if(pc>=1)pc-=1;
-     if(ft){const v3=y-s2,v1=a1*s1+a2*v3,v2=s2+a2*v1+a3*v3;s1=2*v1-s1;s2=2*v2-s2;y=ft===1?v2:ft===2?kq*v1:ft===3?y-kq*v1-v2:y-kq*v1}
+     if(ft&&(wT||fw>0)){const v3=y-s2,v1=a1*s1+a2*v3,v2=s2+a2*v1+a3*v3;s1=2*v1-s1;s2=2*v2-s2;const yf=ft===1?v2:ft===2?kq*v1:ft===3?y-kq*v1-v2:y-kq*v1;if(fw===wT)y=yf;else{fw+=wT>fw?RW:-RW;if(fw>1)fw=1;else if(fw<0)fw=0;y+=(yf-y)*fw}}
      y*=e0+de*(j+1);l+=dl;r+=dr;L[i0+j]+=y*l;R[i0+j]+=y*r}
-    v.ph[b]=pc;v.ph[m]=pq;v.ix[m]=ix;v.l[b]=l;v.r[b]=r;v.s1[b]=s1;v.s2[b]=s2}
+    v.ph[b]=pc;v.ph[m]=pq;v.ix[m]=ix;v.l[b]=l;v.r[b]=r;v.s1[b]=s1;v.s2[b]=s2;v.fwk[b]=fw}
    v.e=e0+de*n;return}
   for(let b=0;b<nn;b+=L0){const Lc=Math.min(L0,nn-b),top=b+Lc-1;
    if(alg===0)for(let j=0;j<n;j++){let pm=0;for(let k=top;k>b;k--)pm=this.mo(v,k,pm);this.ca(v,b,pm,ft,e0+de*(j+1),L,R,i0+j)}

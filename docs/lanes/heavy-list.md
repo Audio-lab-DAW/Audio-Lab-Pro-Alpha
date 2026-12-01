@@ -9,3 +9,4 @@ On 1 Dec all entries were cleared: H23 and H24 went to the tasks manager chat (e
 ## Done
 - H8 automation editing: done (task UV, lane O, parts 1 to 5, last part v0.421). Automation editing complete.
 - H5, H18, H24 track header grid and mini buttons: done (task DS, v0.423).
+- H21 the other built-in instruments follow knobs live: done (task SND, v0.402, v0.403, v0.427, v0.428). Not live by design: Balls / Voices, Start speed, Release.

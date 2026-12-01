@@ -39,7 +39,7 @@ with sync_playwright() as p:
     NOW['vgrain'] = ('kick',); NOW['vfm'] = ('kick',)  # kick = start speed: read when a ball is made. flow, det, dri: Orbit has no flow mode, num: balls are made when the note starts
     LATE_OK = ('rel',)  # Release acts when the note ends
     LEVEL = ('grn1', 'life1')  # Emit's level follows these on purpose (x3 and a few more particles): the step is the louder sound, not a click
-    OPEN = {'orb:ft'}  # Orbit: Filter type No filter -> Low pass on a held note starts the filter from empty (a step): open, next H21 run
+    OPEN = set()
     for e in ENG:
         pg.evaluate("()=>{window.__r=null}")
         pg.evaluate("c=>AudioLab.run(c)", "(%s)(%s).then(r=>{window.__r=JSON.stringify(r)}).catch(e=>{window.__r=JSON.stringify({ERR:{err:String(e)}})})" % (JS, json.dumps(e)))
