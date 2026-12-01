@@ -8285,3 +8285,6 @@ Bounce Delay (dock only, no handles), Low-pass filter, Drive, Pitch & Formant, P
 9. Crash test (optional): record 10 s, force-quit (Cmd+Option+Esc), start again: "Put back" brings the take back.
 10. Tell me what worked and what did not.
 
+
+## 1 December 2026, v0.420: settings step S16, quick routes (task ST-S16)
+- Eight read-outs and buttons now open the setting behind them (CPU click and right-click, latency click, metronome, level meters incl. a link in the mixer meter's menu, clock right-click, empty transport bar, Capture); each can be switched off in General > Quick routes. A plain click on the clock still types a bar. Edit script `tools/edits/taskST_S16.py`, block `ST16`. Lint clean, start-up smoke clean; routes checked in Chromium. Next: S17.

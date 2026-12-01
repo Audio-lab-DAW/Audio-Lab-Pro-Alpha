@@ -13,3 +13,4 @@ v0.416: native engine (test): a recording shows at once and its waveform grows w
 v0.417: new Bounce Delay, Low-pass filter, Drive, Pitch & Formant and Pitch Correction start with the glass rail closed (controls on hover or on the picture); Vector Delay, Auto Filter and Bitcrusher keep it open.
 Live fix (v0.418): a smooth, whiter ruler under BAR and T+; a readable playhead menu; sun and moon switch on themes; a new map view box and resize tab; devices reopened with the eye keep their layout; a Track icon editor that matches your tracks; moving level meter pictures; Done glows on hover.
 v0.419: native engine (test): armed audio tracks can hear their input through the engine and their devices (input monitoring); a count-in longer than 2 seconds now plays whole before the song and the take start (task NB)
+v0.420: Settings quick routes: read-outs open their setting; on/off in General
