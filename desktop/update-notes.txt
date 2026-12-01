@@ -19,3 +19,4 @@ v0.v0.451: task DS-A2: the playhead flag shows bar position and time with millis
 v0.454: the performance report names gaps (hidden, covered or stalled), missed refreshes and open windows; scroll frames copy less (task LT H15)
 v0.455 live fix: tidier Audio driver settings with Dual buffer and Dual Path Latency switches, a new mixer button, the BAR box and scrolling lines back, hairlines stay while zooming, and Settings stays on top.
 v0.457: Settings, windows and the device panels follow Glass transparency; track names stay readable in light themes (task UV)
+v0.458 task DS-A1: the grid as bar bands with faded line levels, the dual ruler (bars on top, min:sec below), engraved separators, crisp playhead, Auto snap follows the lines
