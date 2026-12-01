@@ -107,9 +107,12 @@ protected:
     void reset() override {
         hits_.clear();
         for (DV& v : dv_) v.on = false;
+        gS_.init(5, sr_); gS_.snap(p("gain"));
         for (int i = 0; i < 16; i++) { pad_[i].dirty = true; renderPad(i); }
     }
+    void settle() override { gS_.snap(p("gain")); }
     void changed(const std::string& key) override {
+        if (key == "gain") { gS_.t = p("gain"); return; }
         int i; char f[16];
         if (std::sscanf(key.c_str(), "p%d.%15s", &i, f) != 2 || i < 0 || i >= 16) return;
         Pad& d = pad_[i]; const std::string s = f; const double v = get(key);
@@ -123,7 +126,7 @@ protected:
         Pad& d = pad_[i];
         if (d.type == tOff || d.mute) return;
         double gl, gr; dsp::panGains(d.pan, gl, gr);
-        const double g = d.lvl * vel * p("gain");
+        const double g = d.lvl * vel;   // x the kit's Level at the output (it glides, task NB H20)
         gl *= g; gr *= g;
         if (d.type == tKick || d.type == tKd) {
             if (d.dirty) renderPad(i);   // a setting moved one by one: render now
@@ -143,7 +146,9 @@ protected:
         for (int i = 0; i < n; i++) L[i] = R[i] = 0;
         for (DV& v : dv_) if (v.on) run(v, L, R, n);
         hits_.add(L, R, n);
+        for (int i = 0; i < n; i++) { const double g = gS_.tick(); L[i] = (float)(L[i] * g); R[i] = (float)(R[i] * g); }
     }
+    dsp::Smooth gS_;
 
 private:
     // one sounding pad

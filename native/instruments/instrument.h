@@ -55,6 +55,7 @@ public:
             else if (kv.second.t == JValue::Bool) set(kv.first, kv.second.b ? 1 : 0);
             else if (kv.second.t == JValue::String) setText(kv.first, kv.second.s);
         }
+        settle();
     }
     void setTempo(double bpm) { bpm_ = bpm > 1 ? bpm : 120; }
 
@@ -89,6 +90,8 @@ public:
 
 protected:
     virtual void reset() {}
+    // task NB (H20): the knobs that glide jump to their values (a whole project's settings, before it plays)
+    virtual void settle() {}
     virtual void changed(const std::string& key) { (void)key; }
     virtual void setExtra(const std::string& key, double v) { (void)key; (void)v; }
     virtual void onNoteOn(int pitch, double vel) = 0;

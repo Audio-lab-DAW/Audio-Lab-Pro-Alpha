@@ -5,7 +5,9 @@
 // The filter opens Opening octaves at each note and closes in Close time, with a 3 ms Tick on top.
 // Gate to the kick (go, on by default): a note sounds Gate % of its 16th steps and never runs into the next step;
 // a clip note's length is known (noteOn with its length), a note played live is gated when it is let go.
-// Mono with two voices: a new note chokes the one before in 1.5 ms. Settings are read at each note's start.
+// Mono with two voices: a new note chokes the one before in 1.5 ms. Cutoff, Resonance, Square, Sub, Drive, Saturate
+// and Level glide on the sounding note (task NB, lane L's H20 list: one-pole, about 5 ms; Sub, Drive and Saturate
+// can start from 0 on a held note); the envelope settings reach the next note.
 // Not yet (next week, N9): the roll pattern (pon, pat, poc, pdv). Licences: no third-party code.
 #include <cmath>
 #include "inst_dsp.h"
@@ -49,6 +51,22 @@ protected:
         for (V& v : v_) v.on = false;
         hb_.reset();
         phase_ = 0;
+        const double fs = 2 * sr_;
+        Smooth* S[] = {&cutS_, &resS_, &mixS_, &subS_, &lvS_, &drvS_, &satS_};
+        const char* K[] = {"cut", "res", "mix", "sub", "lv", "drv", "sat"};
+        for (int i = 0; i < 7; i++) { S[i]->init(5, fs); S[i]->snap(p(K[i])); }
+        shared(true);
+    }
+    void settle() override {
+        Smooth* S[] = {&cutS_, &resS_, &mixS_, &subS_, &lvS_, &drvS_, &satS_};
+        const char* K[] = {"cut", "res", "mix", "sub", "lv", "drv", "sat"};
+        for (int i = 0; i < 7; i++) S[i]->snap(p(K[i]));
+        shared(true);
+    }
+    void changed(const std::string& key) override {
+        if (key == "cut") cutS_.t = p(key); else if (key == "res") resS_.t = p(key); else if (key == "mix") mixS_.t = p(key);
+        else if (key == "sub") subS_.t = p(key); else if (key == "lv") lvS_.t = p(key); else if (key == "drv") drvS_.t = p(key);
+        else if (key == "sat") satS_.t = p(key);
     }
     void onNoteOn(int pitch, double vel) override { onNoteOnLen(pitch, vel, -1); }
     void onNoteOnLen(int pitch, double vel, long len) override {
@@ -66,15 +84,10 @@ protected:
         s.o.ph = rt_ ? std::fmod(p("ph") / 360.0 + .5, 1.0) : prevPh;
         s.subInc = (so_ ? .5 : 1) * f / fs;
         vel = std::min(1.5, vel);
-        s.lev = 1.18 * dsp::dbToGain(p("lv")) * (1 - p("vl") / 100 + p("vl") / 100 * vel);
-        s.cut = p("cut") * std::pow(f / 55, p("kt") / 100) * std::pow(2.0, p("vc") * (vel - 1));
+        s.lev = 1.18 * (1 - p("vl") / 100 + p("vl") / 100 * vel);   // x Level (glides)
+        s.cut = std::pow(f / 55, p("kt") / 100) * std::pow(2.0, p("vc") * (vel - 1));   // x Cutoff (glides)
         s.fe = p("fe"); s.tk6 = p("tk") / 100 * 6;
-        const double res = p("res") / 100;
         s.ladder = !ft12_;
-        s.kr = s.ladder ? res * 3.9 : 1.41421356 * (1 - .96 * res);
-        s.sq = p("mix") / 100; s.sub = p("sub") / 100;
-        const double drv = p("drv") / 100; s.dk = drv > 0 ? 1 + 7 * drv * drv : 0; s.dn = s.dk > 0 ? 1 / std::tanh(s.dk) : 1;
-        const double sat = p("sat") / 100; s.sk = 1 + 9 * sat * sat; s.sn = sat > 0 ? 1 / std::tanh(s.sk) : 0; s.sat = sat > 0;
         s.lc.set(p("lc"), .7071, fs);
         s.A.start(p("aa") * fs, p("ad") * fs, p("as"), p("ac") / 100 * 8);
         s.F.start(p("fa") * fs, p("fd") * fs, p("fs"), p("fc") / 100 * 8);
@@ -97,6 +110,7 @@ protected:
         const double fs = 2 * sr_;
         for (int i = 0; i < n; i++) {
             for (int o = 0; o < 2; o++) {
+                shared(false);
                 double x = 0;
                 for (V& s : v_) if (s.on) x += tick(s, fs);
                 hb_.push(x);
@@ -107,10 +121,27 @@ protected:
     }
 
 private:
+    using Smooth = dsp::Smooth;
+    // the knobs that glide, at the oversampled rate, and what follows from them (shared by the two voices)
+    Smooth cutS_, resS_, mixS_, subS_, lvS_, drvS_, satS_;
+    struct Sh { double cut = 420, krL = 0, krS = 1.41, sq = 0, sub = 0, lvG = 1, dk = 1, dn = 1, dw = 0, sk = 1, sn = 1, sw = 0; } G_;
+    double last_[7] = {-1, -1, -1, -1, -1, -1, -1};
+    void shared(bool force) {
+        Smooth* S[] = {&cutS_, &resS_, &mixS_, &subS_, &lvS_, &drvS_, &satS_};
+        bool moved = force;
+        for (int i = 0; i < 7; i++) { const double v = S[i]->tick(); if (v != last_[i]) { last_[i] = v; moved = true; } }
+        if (!moved) return;
+        const double res = last_[1] / 100, drv = last_[5] / 100, sat = last_[6] / 100;
+        G_.cut = last_[0]; G_.krL = res * 3.9; G_.krS = 1.41421356 * (1 - .96 * res);
+        G_.sq = last_[2] / 100; G_.sub = last_[3] / 100; G_.lvG = dsp::dbToGain(last_[4]);
+        // drive and saturation fade in over their first 10 %, so they can start from 0 without a step
+        G_.dk = 1 + 7 * drv * drv; G_.dn = 1 / std::tanh(G_.dk); G_.dw = std::min(1.0, drv * 10);
+        G_.sk = 1 + 9 * sat * sat; G_.sn = 1 / std::tanh(G_.sk); G_.sw = std::min(1.0, sat * 10);
+    }
     struct V {
-        bool on = false, ladder = true, sat = false; int pitch = 0;
-        dsp::Osc o; double sq = 0, sub = 0, subPh = 0, subInc = 0, dk = 0, dn = 1, sk = 1, sn = 0;
-        double lev = 1, cut = 420, fe = 2, tk6 = 1.5, kr = 0, lastFc = -1, g = 0;
+        bool on = false, ladder = true; int pitch = 0;
+        dsp::Osc o; double subPh = 0, subInc = 0;
+        double lev = 1, cut = 1, fe = 2, tk6 = 1.5, lastFc = -1, lastKr = -1, g = 0;
         double s1 = 0, s2 = 0, s3 = 0, s4 = 0;   // ladder
         dsp::Svf svf, lc;
         dsp::Adsr A, F, T;
@@ -140,30 +171,33 @@ private:
         const double dt = s.o.dt, t = s.o.ph;
         double saw = 2 * t - 1 - dsp::blep(t, dt);
         double sqr = 0;
-        if (s.sq > 0) { double t2 = t + .5; if (t2 >= 1) t2 -= 1; sqr = (t < .5 ? 1 : -1) + dsp::blep(t, dt) - dsp::blep(t2, dt); }
+        const Sh& G = G_;
+        const double kr = s.ladder ? G.krL : G.krS;
+        if (G.sq > 0) { double t2 = t + .5; if (t2 >= 1) t2 -= 1; sqr = (t < .5 ? 1 : -1) + dsp::blep(t, dt) - dsp::blep(t2, dt); }
         s.o.ph += dt; if (s.o.ph >= 1) s.o.ph -= 1;
-        double x = (1 - s.sq) * saw + s.sq * sqr;
-        if (s.dk > 0) x = std::tanh(s.dk * x) * s.dn;
+        double x = (1 - G.sq) * saw + G.sq * sqr;
+        if (G.dw > 0) x += G.dw * (std::tanh(G.dk * x) * G.dn - x);
         // the cutoff for this sample
-        double fc = s.cut * std::exp2(s.fe * fe + s.tk6 * tk);
+        double fc = G.cut * s.cut * std::exp2(s.fe * fe + s.tk6 * tk);
         fc = dsp::clamp(fc, 16.0, std::min(20000.0, .45 * fs));
-        if (fc != s.lastFc) { s.lastFc = fc; s.g = std::tan(dsp::PI * fc / fs); if (!s.ladder) s.svf.set(fc, 1 / s.kr, fs); }
+        if (fc != s.lastFc || kr != s.lastKr) { s.lastFc = fc; s.lastKr = kr; s.g = std::tan(dsp::PI * fc / fs); if (!s.ladder) s.svf.set(fc, 1 / kr, fs); }
         if (s.ladder) {
-            const double g = s.g, G = g / (1 + g), m = 1 - G, k = s.kr;
-            const double S = G * G * G * m * s.s1 + G * G * m * s.s2 + G * m * s.s3 + m * s.s4, G4 = G * G * G * G;
+            const double g = s.g, Gz = g / (1 + g), m = 1 - Gz, k = kr;
+            const double S = Gz * Gz * Gz * m * s.s1 + Gz * Gz * m * s.s2 + Gz * m * s.s3 + m * s.s4, G4 = Gz * Gz * Gz * Gz;
             const double u = (x - k * S) / (1 + k * G4);
-            double w = (u - s.s1) * G, y = w + s.s1; s.s1 = dsp::flush(y + w);
-            w = (y - s.s2) * G; y = w + s.s2; s.s2 = dsp::flush(y + w);
-            w = (y - s.s3) * G; y = w + s.s3; s.s3 = dsp::flush(y + w);
-            w = (y - s.s4) * G; y = w + s.s4; s.s4 = dsp::flush(y + w);
+            double w = (u - s.s1) * Gz, y = w + s.s1; s.s1 = dsp::flush(y + w);
+            w = (y - s.s2) * Gz; y = w + s.s2; s.s2 = dsp::flush(y + w);
+            w = (y - s.s3) * Gz; y = w + s.s3; s.s3 = dsp::flush(y + w);
+            w = (y - s.s4) * Gz; y = w + s.s4; s.s4 = dsp::flush(y + w);
             x = y * (1 + k);
         } else {
             x = s.svf.tick(x);
         }
-        if (s.sat) x = std::tanh(s.sk * x) * s.sn;
+        if (G.sw > 0) x += G.sw * (std::tanh(G.sk * x) * G.sn - x);
         s.lc.tick(x); x = s.lc.hp;   // the low cut (and any DC), before the amp so the note ends at zero
-        if (s.sub > 0) { x += s.sub * std::sin(dsp::TAU * s.subPh); s.subPh += s.subInc; if (s.subPh >= 1) s.subPh -= 1; }
-        x *= a * s.lev;
+        x += G.sub * std::sin(dsp::TAU * s.subPh);   // runs always: Sub from 0 comes in on a held note
+        s.subPh += s.subInc; if (s.subPh >= 1) s.subPh -= 1;
+        x *= a * s.lev * G.lvG;
         if (s.fade) { const long q = ++s.fi; if (q >= s.fade) { s.on = false; return 0; } x *= .5 + .5 * std::cos(dsp::PI * q / s.fade); }
         if (!s.on) return 0;
         phase_ = s.o.ph;

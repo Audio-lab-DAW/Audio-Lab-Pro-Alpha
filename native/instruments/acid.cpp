@@ -4,6 +4,8 @@
 // Cutoff x 2^(Env x 5 octaves) and falls back to Cutoff with time Decay / 3; an accent (velocity above .88) opens
 // it further by Accent %, falls faster, rings 15 % more and plays louder. A note that starts while the one before
 // still sounds (or within 12 ms of its end) slides to its pitch in Slide seconds and does not restart the amp.
+// Cutoff, Resonance, Dist and Level glide on the sounding note (task NB, lane L's H20 list: one-pole, about 5 ms);
+// Env mod, Decay, Accent and Slide reach the next note.
 // Mono. Runs at twice the rate (the drive and the resonance stay clean) and comes down through a halfband.
 // Licences: no third-party code.
 #include <cmath>
@@ -29,7 +31,11 @@ public:
     int latency() const override { return 20; }
 
 protected:
-    void reset() override { cutNow_ = p("cut"); on_ = false; held_.clear(); hb_.reset(); amp_ = 0; }
+    void reset() override {
+        const double fs = 2 * sr_;
+        cutS_.init(5, fs); cutS_.snap(p("cut")); resS_.init(5, fs); resS_.snap(p("res"));
+        distS_.init(5, fs); distS_.snap(p("dist")); gainS_.init(5, fs); gainS_.snap(p("gain"));
+        on_ = false; on_ = false; held_.clear(); hb_.reset(); amp_ = 0; }
     void onNoteOn(int pitch, double vel) override {
         const double fs = 2 * sr_;
         const bool acc = vel > .88;
@@ -46,13 +52,15 @@ protected:
         target_ = f;
         on_ = true; rel_ = false; sinceOff_ = 0;
         const double ea = 1 + (acc ? p("acc") / 100 : 0);
-        fcStart_ = std::min(16000.0, p("cut") * std::pow(2.0, p("env") / 100 * 5 * ea));
+        fcStart_ = std::min(16000.0, cutS_.v * std::pow(2.0, p("env") / 100 * 5 * ea));
         fcNow_ = fcStart_;
         fcC_ = std::exp(-1.0 / (p("dec") / (acc ? 1.6 : 3) * fs));
-        q1_ = std::max(.7071, dsp::dbToGain(p("res") * (acc ? 1.15 : 1)));
-        const double g = 1 + p("dist") / 100 * 12;
-        dg_ = g; dn_ = 1 / std::tanh(g);
-        levT_ = p("gain") * (acc ? 1.35 : .85) * vel * .7;
+        accR_ = acc ? 1.15 : 1;
+        q1_ = std::max(.7071, dsp::dbToGain(resS_.v * accR_));
+        const double g = 1 + distS_.v / 100 * 12;
+        dg_ = g; dn_ = 1 / std::tanh(g); distNow_ = distS_.v;
+        levK_ = (acc ? 1.35 : .85) * vel * .7;
+        levT_ = gainS_.v * levK_;
         attackStep_ = 1.0 / (.003 * fs);
         if (!slide) amp_ = 0;
         coef_ = 0;
@@ -73,7 +81,13 @@ protected:
         for (int i = 0; i < n; i++) {
             for (int o = 0; o < 2; o++) {
                 double y = 0;
+                const double cut = cutS_.tick(), res = resS_.tick(), dist = distS_.tick(), gain = gainS_.tick();
                 if (on_) {
+                    cutNow_ = cut; levT_ = gain * levK_;
+                    if ((coef_ & 7) == 0) {   // the knobs that glide: Resonance and Dist on the coefficient grid
+                        q1_ = std::max(.7071, dsp::dbToGain(res * accR_));
+                        if (std::fabs(dist - distNow_) > 1e-9) { distNow_ = dist; dg_ = 1 + dist / 100 * 12; dn_ = 1 / std::tanh(dg_); }
+                    }
                     if (glideC_ > 0) { freq_ = target_ + (freq_ - target_) * glideC_; if (std::fabs(freq_ - target_) < 1e-4) { freq_ = target_; glideC_ = 0; } }
                     fcNow_ = p_cut() + (fcNow_ - p_cut()) * fcC_;
                     if ((coef_++ & 7) == 0) { f1_.set(fcNow_, q1_, fs); f2_.set(fcNow_, .75, fs); osc_.setFreq(freq_, fs); }
@@ -82,7 +96,7 @@ protected:
                     x = std::tanh(dsp::clamp(x, -1, 1) * dg_) * dn_;
                     if (rel_) { amp_ -= relStep_; if (amp_ <= 0) { amp_ = 0; on_ = false; } }
                     else if (amp_ < levT_) amp_ = std::min(levT_, amp_ + levT_ * attackStep_);
-                    else amp_ = levT_ + (amp_ - levT_) * .999;   // a new level after a slide, without a step
+                    else amp_ = levT_ + (amp_ - levT_) * .998;   // a new level (a slide, Level turned down), without a step
                     y = x * amp_;
                 } else sinceOff_++;
                 if (rel_ && on_) sinceOff_++;
@@ -94,7 +108,13 @@ protected:
 
 private:
     double p_cut() const { return cutNow_; }
-    void changed(const std::string& key) override { if (key == "cut") cutNow_ = p("cut"); }
+    void settle() override { cutS_.snap(p("cut")); resS_.snap(p("res")); distS_.snap(p("dist")); gainS_.snap(p("gain")); }
+    void changed(const std::string& key) override {
+        if (key == "cut") cutS_.t = p("cut"); else if (key == "res") resS_.t = p("res");
+        else if (key == "dist") distS_.t = p("dist"); else if (key == "gain") gainS_.t = p("gain");
+    }
+    dsp::Smooth cutS_, resS_, distS_, gainS_;
+    double accR_ = 1, levK_ = 0, distNow_ = -1;
     dsp::Osc osc_;
     dsp::Osc::Wave wave_ = dsp::Osc::Saw;
     dsp::Svf f1_, f2_;

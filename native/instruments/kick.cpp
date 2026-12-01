@@ -1,8 +1,11 @@
 // Kick designer (preset "kick"), native (task NB2). The hit itself is NB-N3j's port of the app's kickRender
 // (engine/core/inst_kick.h), kept as it is; this file plays it: one hit per note at velocity x Level, the hit
 // before it choked in 4 ms, key tracking (Key track on: the hit follows the note, C1 = 36 is the set pitch).
+// task NB (H20): Level glides on the sounding hit (5 ms); a sound knob turned while a hit sounds renders the new hit
+// and crossfades the sounding one into it at the same place (6 ms, at most every 25 ms while a knob keeps moving).
 #include <map>
 #include "hits.h"
+#include "inst_dsp.h"
 #include "instrument.h"
 
 namespace al {
@@ -24,18 +27,26 @@ public:
     void setJson(const JValue& o) override { Instrument::setJson(o); rebuild(); }   // control side: render the hit now
 
 protected:
-    void reset() override { hp_.clear(); rebuild(); }
-    void changed(const std::string& key) override { if (key != "gain") dirty_ = true; }
+    void reset() override { hp_.clear(); rebuild(); gS_.init(5, sr_); gS_.snap(p("gain")); morph_ = false; since_ = 1L << 30; }
+    void settle() override { gS_.snap(p("gain")); morph_ = false; }
+    void changed(const std::string& key) override { if (key != "gain") { dirty_ = true; morph_ = true; } else gS_.t = p("gain"); }
     void onNoteOn(int pitch, double vel) override {
+        pitch_ = pitch;
         const double tr = p("kt") >= .5 ? pitch - 36 : 0;
-        const double g = vel * p("gain");
-        hp_.start(hitFor(tr), g, g, (int)(.004 * sr_));
+        hp_.start(hitFor(tr), vel, vel, (int)(.004 * sr_));   // x Level at the output (it glides)
+        morph_ = false;
     }
     void onNoteOff(int) override {}   // a hit plays to its end
     void onAllOff() override { for (auto& x : hp_.v) if (x.on && !x.fade) { x.fade = x.fadeN = (int)(.005 * sr_); } }
     void renderSpan(float* L, float* R, int n) override {
         for (int i = 0; i < n; i++) L[i] = R[i] = 0;
+        if (morph_ && since_ >= (long)(.025 * sr_)) {
+            morph_ = false;
+            if (hp_.active()) { hp_.morph(hitFor(p("kt") >= .5 ? pitch_ - 36 : 0), (int)(.006 * sr_)); since_ = 0; }
+        }
+        since_ += n;
         hp_.add(L, R, n);
+        for (int i = 0; i < n; i++) { const double g = gS_.tick(); L[i] = (float)(L[i] * g); R[i] = (float)(R[i] * g); }
     }
 
 private:
@@ -56,7 +67,10 @@ private:
     }
     std::string ctype_ = "tick";
     std::map<int, Hit> cache_;
-    bool dirty_ = true;
+    bool dirty_ = true, morph_ = false;
+    int pitch_ = 36;
+    long since_ = 1L << 30;
+    dsp::Smooth gS_;
     HitPlayer hp_;
 };
 

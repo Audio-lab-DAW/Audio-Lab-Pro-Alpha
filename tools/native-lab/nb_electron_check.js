@@ -159,6 +159,17 @@ const res = []; const check = (ok, what, x) => { res.push(!!ok); console.log((ok
       check(made && x.clips === 1 && x.dur > 2 && Math.abs(x.start - 8) < 0.5 && (x.pk > 0.01 || !x.buf) && est && !est.recArmed && est.takes >= 1, 'Record: an armed audio track records a take through the native engine, at the play\'s beat', Object.assign(x, { takes: est && est.takes, recFrames: est && est.recFrames }));
       await R("(()=>{S.tracks=S.tracks.filter(t=>t.id!==window.__nbRec);changed(true);return 1})()");
     }
+    // R4 pre-roll (lane J's setting, v0.425): Record from a stopped song at bar 3 with 1 bar of pre-roll: the engine plays
+    // from a bar earlier, the take's clip starts exactly at the record point, and Stop returns the playhead there
+    {
+      await R("(()=>{if(play.on)stop();const t=mkTrack('audio',null,'NB pre');S.tracks.push(t);t.arm=true;window.__nbPre=t.id;UI.preRoll=1;changed(true);return 1})()"); await sleep(800);
+      await R("(()=>{pos=8;recStart();return 1})()"); await sleep(600);
+      const st = JSON.parse(await R("JSON.stringify({from:LTPR.from,at:LTPR.at,on:NBR.on})"));
+      await sleep(4000); await R('stop()'); await sleep(1500);   // the Stop button (it ends the take too)
+      const x = JSON.parse(await R("(()=>{const t=S.tracks.find(t=>t.id===window.__nbPre);const c=t&&t.clips[0];return JSON.stringify({clips:t?t.clips.length:-1,start:c&&c.start,dur:c&&c.dur,pos,playing:play.on})})()"));
+      check(st.on && st.at === 8 && st.from < 8 - 1 && x.clips === 1 && Math.abs(x.start - 8) < 1e-6 && x.dur > 0.5 && !x.playing && Math.abs(x.pos - 8) < 1e-6, 'Pre-roll (R4): the engine plays a bar earlier, the take starts at the record point, Stop returns there', Object.assign(x, st));
+      await R("(()=>{UI.preRoll=0;S.tracks=S.tracks.filter(t=>t.id!==window.__nbPre);changed(true);return 1})()");
+    }
     // alengine 0.17 (R3): input monitoring through the engine (the track at volume 0: the null input is a loop-back)
     {
       await R("(()=>{const t=mkTrack('audio',null,'NB mon');t.vol=0;t.mon='in';S.tracks.push(t);window.__nbMon=t.id;changed(true);return 1})()");

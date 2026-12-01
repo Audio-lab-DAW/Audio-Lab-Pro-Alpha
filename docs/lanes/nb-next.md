@@ -24,11 +24,13 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
 - Run 15 (v0.419, alengine 0.17): R3 monitoring ('monitor' cmd, monRing, BusNode monOn/monG, monApply/monFetch; page
   NBMO, nbMonMode: t.mon 'in'|'auto'|'off', else UI.inMon+arm = in; inWire wrapper; shell al:native-monitor), R4 inMs to 30 s.
   nb_record 45/45 (AL_NULL_INPUT_TONE), nb_electron 34/34. native-app-25 = v0.416.
+- Run 16 (alengine 0.18, page v0.425): R4 pre-roll works as is (lane J's nbRecGeo wrapper; nb_electron 35/35); H20 glides
+  in all 5 instruments (Smooth, settle(), Kick: HitPlayer.morph; inst_check glide 26/26). Build requested.
 ## Next (one or two per run; the user's VST3 test list, 30 Nov)
 0. Check a native-app-N >= 15 came out (git ls-remote --tags origin 'native-app-*'); none: log what to click.
-4. Recording left (item 7): R2 take lanes per pass and R4 pre-roll (both with lane J's design when it lands: check
-   lt-next.md / 'task LT H22' log entries; ltPass already on clips; pre-roll = play earlier, clip from the record point).
-5. Then H20 glides per native instrument; native instruments take bend/mod (live notes).
+4. Recording left (item 7): only R2 take lanes, with lane J's design when it lands (check lt-next.md / 'task LT H22'
+   entries; the engine already keeps every pass in one take, ltPass on the clip): split the passes into lane J's lanes.
+5. Native instruments take bend/mod (live notes). 'native app complete' = a build passed + newest on top + R2 + glides.
 - Bridge gaps: tempo map, VST3 param lanes, clip fades, pre-fader sends. 'native app complete' only when all is done; keep "Test".
 
 ## Anchors

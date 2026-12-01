@@ -8329,3 +8329,24 @@ Test on your Mac:
 1. Arm an audio track with headphones on: next to the red arm button there is a small headphones button. Click it once (orange outline = Auto): you hear yourself while stopped; press Play: you no longer hear the input; press Record: you hear it again.
 2. Click again (filled orange = In): you hear the input always, also with the track disarmed. Put a Reverb on the track: you hear the reverb on your voice. Click again: Off, silent.
 3. Metronome menu (click the click pattern) > Pre-roll > 1 bar. Put the playhead at bar 5, press Record: the song starts at bar 4, the red take box starts at bar 5. Stop: the clip starts exactly at bar 5 and the playhead goes back there.
+
+## 1 December 2026, run 16: task NB: knob glides in the native instruments (H20), pre-roll through the engine (alengine 0.18)
+- Build check: native-app-26 is the newest native test build.
+- H20 (lane L's list): every native instrument now glides its knobs on notes that are already sounding, one-pole 5 to 10 ms, no click. Analog: Cutoff, Resonance, Detune (from 0 the second oscillator comes in on a held note), Sustain, Level. Acid: Cutoff, Resonance, Dist, Level. Psy Bass: Cutoff, Resonance, Square, Sub, Drive, Saturate (Sub, Drive and Saturate can start from 0), Level. Kick: Level glides; a sound knob (Pitch, Punch, Sweep, Curve, Length, Body, Drive) renders the new hit and crossfades the sounding one into it at the same place (6 ms, at most every 25 ms while a knob keeps moving); Click reaches the next hit. Drum kit: the kit's Level glides; pad knobs reach the next hit. Envelope times reach the next note. A loaded project's settings start without a glide.
+- R4 pre-roll: lane J's setting (v0.425) works through the native engine as it is: the engine plays a bar earlier, the take's clip starts exactly at the record point, Stop returns there (no page change).
+- Checks: inst_check glide 26/26 (new: each knob reaches the sounding note in 0 to 5 ms, the biggest step after the turn within the unchanged sound's), the other instrument checks pass; nb_electron_check 35/35 (new: Pre-roll), nb_record 45/45, params 14/14, auto 14/14, export 20/20, meters 19/19, live, song and engine project checks pass. Page unchanged (v0.425). Build requested.
+- Recording left: R2 take lanes, after lane J's design lands.
+
+### Test on your Mac (task NB: the next native test build, 0.425 or later; replaces the earlier lists)
+1. Releases page: download the top pre-release "AudioLab Pro Native Test <version> (build N)", unzip, drag to Applications, right-click > Open > Open. (If no new one appears: GitHub > Actions > "Native Mac app (test build)": if the mac job says "not acquired", click "Re-run failed jobs" in the morning.)
+2. View > VST3 Plug-ins… > Scan again once (if not done). Instrument Browser: group "VST3 plug-ins" lists your instruments (Phase Plant…); double-click Phase Plant: a new track. Effects Browser: VST3 effects; double-click one: it goes into the chain.
+3. Turn on View > Play Through the Native Engine. Select the Phase Plant track: name, maker, Open window, Bypass and Level. Play the QWERTY keys or a MIDI keyboard on it: it sounds. Play a song with it for a minute.
+4. Help > performance report: "Output device (native engine)" names your output; paste me any "slow blocks in the engine" line.
+5. Knob glides: hold a key on an Analog ("pad") track and turn Cutoff, Detune and Level: the held note changes at once, no click. On a Psy Bass track turn Sub up from 0 while a note holds: the sub comes in. Play a long Kick (Length up) and turn Pitch while it rings: it moves smoothly.
+6. Audio track, arm, press Record: the red take box appears at once and the waveform grows. Record past the end of the song: it goes on. Stop: one clip where you started, in time, no red number on the Record button.
+7. Pre-roll: Metronome menu > Pre-roll > 1 bar. Playhead at bar 5, press Record: the song starts at bar 4, the take at bar 5. Stop: the clip starts exactly at bar 5, the playhead goes back there.
+8. Monitoring, with headphones: the headphones button next to the arm button: Auto (hear yourself while stopped and recording), In (always, also disarmed; put a Reverb on the track: you hear it), Off (silent).
+9. Loop on (bars 1 to 5), record 3 passes, Stop: one clip on the loop playing your last full pass.
+10. Count-in: Metronome menu > Count-in on, 4 bars, tempo 60. Press Record: 4 bars of clicks, then the song and the take start together.
+11. Crash test (optional): record 10 s, force-quit (Cmd+Option+Esc), start again: "Put back" brings the take back.
+12. Tell me what worked and what did not.

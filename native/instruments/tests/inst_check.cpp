@@ -12,6 +12,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
 #include <string>
 #include <vector>
 #include "../instrument.h"
@@ -197,6 +198,63 @@ int main(int argc, char** argv) {
             std::printf("json     %s %s from the project's object\n", ok ? "ok  " : "FAIL", c[0]);
             if (!ok) fails++;
         }
+    }
+    // task NB (H20, lane L's list): a knob turned while a note sounds reaches the sounding voice within 10 ms (plus
+    // the instrument's latency) and without a click (the biggest step in the 30 ms after the turn stays within 1.6 x the
+    // biggest of the unchanged note and of the changed sound 40 to 90 ms later)
+    {
+        struct G { const char* inst; const char* setup; const char* key; double to; };
+        const G cases[] = {
+            {"analog", "", "cutoff", 600}, {"analog", "", "res", 10}, {"analog", "", "det", 25}, {"analog", "det=0", "det", 20},
+            {"analog", "", "gain", .2}, {"analog", "", "s", .2},
+            {"acid", "", "cut", 1500}, {"acid", "", "res", 4}, {"acid", "", "dist", 90}, {"acid", "", "gain", .1},
+            {"psyb", "as=.8", "cut", 1500}, {"psyb", "as=.8", "res", 60}, {"psyb", "as=.8", "mix", 80}, {"psyb", "as=.8", "sub", 60},
+            {"psyb", "as=.8", "lv", -8}, {"psyb", "as=.8", "drv", 60}, {"psyb", "as=.8;sat=0", "sat", 70},
+            {"kick", "len=1.5", "tune", 36}, {"kick", "len=1.5", "start", 2000}, {"kick", "len=1.5", "sweep", .15}, {"kick", "len=1.5", "bend", 20},
+            {"kick", "len=1.5", "len", 2}, {"kick", "len=1.5", "tail", 80}, {"kick", "len=1.5", "drive", 70},
+            {"kick", "len=1.5", "gain", .3}, {"drums", "", "gain", .3}};
+        // (the Kick's Click sounds only at the hit's start: it reaches the next hit; a drum pad's own knobs too)
+        int gOk = 0, gN = 0;
+        for (const G& c : cases) {
+            if (!makeInstrument(c.inst)) continue;
+            gN++;
+            auto setup = [&](Instrument& I) {
+                std::string st = c.setup; size_t a = 0;
+                while (a < st.size()) { size_t b = st.find(';', a); if (b == std::string::npos) b = st.size(); const std::string kv = st.substr(a, b - a);
+                    const size_t e = kv.find('='); if (e != std::string::npos) I.set(kv.substr(0, e), std::atof(kv.c_str() + e + 1)); a = b + 1; }
+            };
+            const std::string in = c.inst;
+            const long blk = 128, t0 = (long)(.5 * SR) / blk * blk, total = (long)(1.0 * SR);
+            auto run = [&](bool turn) {
+                auto I = fresh(in); setup(*I);
+                Render r; r.L.assign(total, 0); r.R.assign(total, 0);
+                for (long pos = 0; pos < total; pos += blk) {
+                    if (pos == 0) {
+                        if (in == "drums") { for (int k = 36; k < 52; k++) I->noteOn(0, k, .9); }
+                        else if (in == "kick") I->noteOn(0, 36, 1);
+                        else I->noteOn(0, 45, .8);
+                    }
+                    if (turn && pos == t0) I->set(c.key, c.to);
+                    I->process(&r.L[pos], &r.R[pos], (int)std::min(blk, total - pos));
+                }
+                return std::make_pair(r, I->latency());
+            };
+            const auto A = run(false), B = run(true);
+            const Render& a = A.first; const Render& b = B.first;
+            const double ref = std::max(1e-6, peakOf(a, t0 - (long)(.05 * SR), t0));
+            long reach = -1;
+            for (long i = t0; i < total; i++) if (std::fabs(b.L[i] - a.L[i]) > .01 * ref) { reach = i - t0; break; }
+            auto step = [](const Render& r, long x, long y) { double m = 0; for (long i = x + 1; i < y; i++) m = std::max(m, (double)std::fabs(r.L[i] - r.L[i - 1])); return m; };
+            const long w = (long)(.03 * SR);
+            const double sTurn = step(b, t0, t0 + w), sRef = std::max(step(a, t0, t0 + w), step(b, t0 + (long)(.04 * SR), t0 + (long)(.09 * SR)));
+            const double ms = reach < 0 ? -1 : reach * 1000 / SR, lim = 10 + B.second * 1000 / SR;
+            const bool ok = finite(b) && reach >= 0 && ms <= lim && sTurn <= 1.6 * sRef + 1e-4;
+            if (ok) gOk++;
+            std::printf("glide    %s %-6s %-6s %s-> %-6g reaches the sounding note in %.1f ms, step %.3f (unchanged %.3f)\n", ok ? "ok  " : "FAIL", c.inst, c.key,
+                        c.setup[0] ? (std::string(c.setup) + " ").c_str() : "", c.to, ms, sTurn, sRef);
+        }
+        if (gOk != gN) fails++;
+        std::printf("glide    %d of %d knobs glide on sounding notes\n", gOk, gN);
     }
     std::printf("%s: %d of %zu instruments work\n", fails ? "FAIL" : "PASS", (int)only.size() - fails, only.size());
     return fails ? 1 : 0;

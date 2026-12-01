@@ -59,6 +59,7 @@
 //   record's "tracks" may give each a "name"; "project" names the project in the sidecars. Recording goes on past the
 //   song's end (the engine never stops by itself).
 // alengine 0.17 (task NB, picks R3 and R4): {"cmd":"monitor","tracks":"[{\"id\",\"ch\":[0,1],\"mode\":\"in\"|\"auto\",\"armed\"}]"}
+// alengine 0.18 (task NB, lane L's H20 list): the native instruments glide their knobs on sounding notes (native/instruments).
 //   input monitoring per track through its own chain ('in' always, 'auto' when armed and stopped or recording; while
 //   stopped the engine keeps rendering for it); status "monitor":{live,drop,under,skip}. play's inMs (the count-in's head
 //   start) goes up to 30 s (it stopped at 2 s, so a count-in of more than 2 s at a slow tempo started the song early).
