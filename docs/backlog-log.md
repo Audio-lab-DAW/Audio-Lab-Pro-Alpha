@@ -8826,3 +8826,15 @@ Edit script `tools/engine-lab/snd/snd6_edit.py`, test `tools/ui-tests/taskSND_6.
 2. Drag the right edge out again: before the full size it snaps to the full mixer's smallest size with the ghost; let go: it stays; no flicker at the edge.
 3. Drag the bottom-right corner up: it snaps to compact at the lowest height.
 4. Settings > Mixer and meters > Compact mixer still switches by hand; the pan controls and the pinned master look right in both.
+
+## 2 December 2026, v0.468: task OV, checks from the live session of 1 and 2 Dec
+Headless, 2194x1139 at 1.75x, Fractals, Orbit night (dark) and Chart paper (Light); tools/design-lab/ov/h27_checks.py.
+| Checked | Result |
+|---|---|
+| Mixer button, wide layout: idle, hover, open, corners, dB scale, meter, both looks | looks right (ring on hover, full ring and blue label when open; Light same) |
+| 62 % black layer (`--lf-mxdark`) on the master and on 4 to 5 selected strips, both looks | looks right: selected strips keep their blue ring and colours, the others and the master are calm and readable |
+| Tooltip bar: keys with plus (Hide devices: Shift + D), picture tip (Time Machine, picture full height, cropped), very short tip ("Kick & Bass"), long one-line tip, click keeps the tip | looks right. No tip is taller than one line (30 px at most); no tip had two lines to check |
+| Tooltip bar over busy content with the blur off (Light mode, Map hidden): text showed the transport through the bar | fixed: `body.lite`/`body.fxzero` give the bar a denser tint (.92); with blur on it is unchanged |
+| Fading end on very short tips | looks right (name fully readable); the fade is subtle on a short tip |
+| 1 s delay and the 0.5 s warm delay, with real hover | needs the Mac (the headless run could not separate the timing from the earlier tip) |
+| Mixer at a low window height (509): the cable area covers the M/S/record row | not part of these checks, seen only: the cable overlay sits over the buttons when the window is low; lane K's cable area; the M/S row is reachable when the window is taller |

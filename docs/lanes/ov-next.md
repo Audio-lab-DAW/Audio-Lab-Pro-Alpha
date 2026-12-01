@@ -17,7 +17,7 @@ OV7 part a v0.446: arrangement drop targets, start line, read-out (ov7.py; `#ov7
 ## Done later (1 Dec, run 3)
 S18 v0.456: progress line `ovProg` (ov_s18.py), wired to export and project open. H12/H13 released earlier.
 ## Done later (2 Dec)
-H27 v0.467: Mixer window snap + ghost (ov_h27.py, `ovH27*`, `#mixWin .ovGh`, h27_test.py). H12/H13 already released (v0.380/381): skip.
+H27 v0.467: Mixer window snap + ghost (ov_h27.py, `ovH27*`, `#mixWin .ovGh`, h27_test.py). H12/H13 already released (v0.380/381): skip. v0.468: live-session checks of the Mixer button, strip black layer and tooltip bar (h27_checks.py; tip bar tint without blur, ov_h27b.py). Next run: OV7 left first (keyboard pick-up, mixer reference slot, device racks); after that 'overlays complete'.
 ## Next (one per daily run; two if small)
 - OV7 left: keyboard pick-up, mixer reference slot, device racks. E20 switch needs lane B hook.
 - OV4 rest: "Keep working" sends a job to notify; read-outs.
