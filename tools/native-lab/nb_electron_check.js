@@ -159,6 +159,18 @@ const res = []; const check = (ok, what, x) => { res.push(!!ok); console.log((ok
       check(made && x.clips === 1 && x.dur > 2 && Math.abs(x.start - 8) < 0.5 && (x.pk > 0.01 || !x.buf) && est && !est.recArmed && est.takes >= 1, 'Record: an armed audio track records a take through the native engine, at the play\'s beat', Object.assign(x, { takes: est && est.takes, recFrames: est && est.recFrames }));
       await R("(()=>{S.tracks=S.tracks.filter(t=>t.id!==window.__nbRec);changed(true);return 1})()");
     }
+    // alengine 0.17 (R3): input monitoring through the engine (the track at volume 0: the null input is a loop-back)
+    {
+      await R("(()=>{const t=mkTrack('audio',null,'NB mon');t.vol=0;t.mon='in';S.tracks.push(t);window.__nbMon=t.id;changed(true);return 1})()");
+      await sleep(1500);
+      const m1 = JSON.parse(await R("JSON.stringify({hook:NB_HOOKS.monitors(S.tracks.find(t=>t.id===window.__nbMon)),ms:NBMO.ms})"));
+      const s1 = await page.evaluate(() => window.audiolabDesktop.nativeEngine.cmd('status'));
+      await R("(()=>{S.tracks.find(t=>t.id===window.__nbMon).mon='off';return 1})()"); await sleep(1200);
+      const m2 = JSON.parse(await R("JSON.stringify({hook:NB_HOOKS.monitors(S.tracks.find(t=>t.id===window.__nbMon))})"));
+      const s2 = await page.evaluate(() => window.audiolabDesktop.nativeEngine.cmd('status'));
+      check(m1.hook && m1.ms > 0 && s1 && s1.monitor && s1.monitor.live && !m2.hook && s2 && s2.monitor && !s2.monitor.live, 'Monitoring (R3): a track set to In hears its input through the engine; Off ends it', { on: m1, live1: s1 && s1.monitor, off: m2, live2: s2 && s2.monitor });
+      await R("(()=>{S.tracks=S.tracks.filter(t=>t.id!==window.__nbMon);changed(true);return 1})()");
+    }
     await page.evaluate(() => window.nbToggle()); await sleep(1500);
     check(!(await R('NBE.on?1:0')) && !(await R('UI.nbNative?1:0')), 'the switch off: the web engine plays again');
     // task NB, items 4 and 5 (engine off here): the last scan's VST3 plug-ins are entries of the instrument and effects

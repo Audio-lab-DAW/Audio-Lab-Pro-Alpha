@@ -13,6 +13,8 @@ refused while recording.
 alengine 0.16 (R1 R6 R7 R8, the user's H22 picks): each take has a sidecar (open while recording, closed after) and its WAV
 is valid on disk while it records; 'rec' events bring the takes' peak blocks while recording; a stall of the input is
 counted and filled with silence (the take keeps its length); recording goes on past the song's end.
+alengine 0.17 (R3, R4): a count-in head start longer than 2 s; input monitoring In / Auto / Off per track (the null
+device's input a 1 kHz tone: AL_NULL_INPUT_TONE).
 """
 import json, os, struct, subprocess, sys, tempfile, time
 
@@ -177,6 +179,58 @@ o = E.cmd(timeout=10, cmd="record", off=True); tk = o.get("takes", [])
 check(s.get("playing") is True and s.get("beat", 0) > endb + 1 and len(tk) == 1 and tk[0]["frames"] > 48000 * 1.5, "R6: playing and recording go on past the song's end", {"beat": s.get("beat"), "end": endb, "frames": tk[0]["frames"] if tk else None})
 E.cmd(cmd="input", on=False)
 E.cmd(cmd="quit")
+
+# alengine 0.17, R4: a count-in longer than 2 s (4 bars at a slow tempo) keeps the song waiting for all of it
+E = Engine(); time.sleep(0.2)
+E.cmd(cmd="open", rate=48000, buffer=128); E.cmd(cmd="project", path=sp)
+a = E.cmd(cmd="play", beat=0, inMs=4000); time.sleep(3.0); s1 = E.cmd(cmd="status"); time.sleep(1.6); s2 = E.cmd(cmd="status")
+E.cmd(cmd="stop"); E.cmd(cmd="quit")
+check(a.get("ok") and s1.get("beat", 9) < 0.01 and s2.get("beat", 0) > 0.2, "R4: a 4 s count-in head start is taken whole (the song starts after it, not after 2 s)", {"ok": a.get("ok"), "at3s": s1.get("beat"), "at4.6s": s2.get("beat")})
+
+# alengine 0.17, R3: input monitoring per track (the null device's input is a 1 kHz tone here: no feedback loop)
+import math
+MREC = os.path.join(out, "monitor_out.wav"); g["REC"] = MREC
+os.environ["AL_NULL_INPUT_TONE"] = "1000"
+ms = {"sr": 48000, "quantum": 128, "bpm": 120, "master": 1, "masterFx": [], "frames": 48000 * 120,
+      "nodes": [{"id": "mon1", "kind": "audio", "vol": 1, "pan": 0, "fx": []}, {"id": "other", "kind": "audio", "vol": 1, "pan": 0, "fx": []}],
+      "inputs": {"@master": [{"from": "mon1"}, {"from": "other"}]}}
+msp = os.path.join(out, "monitor.json"); json.dump(ms, open(msp, "w"))
+E = Engine(); time.sleep(0.2)
+E.cmd(cmd="open", rate=48000, buffer=128); t0 = time.time(); E.cmd(cmd="project", path=msp)
+marks = []
+def phase(name, secs=1.2):
+    a = time.time() - t0; time.sleep(secs); marks.append((name, a + 0.35, time.time() - t0 - 0.15))
+d3 = os.path.join(out, "takes3"); os.makedirs(d3, exist_ok=True)
+phase("none")
+r_in = E.cmd(cmd="monitor", tracks=json.dumps([{"id": "mon1", "ch": [0], "mode": "in"}]))
+phase("in, stopped"); st_in = E.cmd(cmd="status")
+E.cmd(cmd="play", beat=0); phase("in, playing")
+E.cmd(cmd="stop")
+r_au = E.cmd(cmd="monitor", tracks=json.dumps([{"id": "mon1", "ch": [0], "mode": "auto", "armed": True}]))
+phase("auto armed, stopped")
+E.cmd(cmd="play", beat=0); phase("auto armed, playing")
+E.cmd(cmd="stop"); time.sleep(0.1)
+E.cmd(cmd="record", dir=d3, tracks=json.dumps([{"id": "mon1", "ch": [0]}]))
+E.cmd(cmd="play", beat=0); phase("auto armed, recording")
+E.cmd(cmd="stop"); time.sleep(0.1); E.cmd(timeout=10, cmd="record", off=True)
+E.cmd(cmd="monitor", tracks=json.dumps([{"id": "mon1", "ch": [0], "mode": "auto", "armed": False}]))
+phase("auto not armed, stopped")
+r_off = E.cmd(cmd="monitor", tracks="[]"); phase("off"); st_off = E.cmd(cmd="status")
+E.cmd(cmd="close"); E.cmd(cmd="quit"); E.p.wait(5)
+os.environ.pop("AL_NULL_INPUT_TONE", None)
+mo = wav_floats(MREC) if os.path.exists(MREC) else []
+def tone(a, b):   # the 1 kHz level (Goertzel, left channel) between seconds a and b
+    i0, i1 = int(a * 48000), int(b * 48000); x = mo[2 * i0:2 * i1:2]
+    if len(x) < 4800: return -1
+    c = 2 * math.cos(2 * math.pi * 1000 / 48000); s0 = s1 = 0.0
+    for v in x: s0, s1 = v + c * s0 - s1, s0
+    return math.sqrt(max(0.0, s0 * s0 + s1 * s1 - c * s0 * s1)) * 2 / len(x)
+lv = {n: round(tone(a, b), 4) for n, a, b in marks}
+want = {"none": 0, "in, stopped": 1, "in, playing": 1, "auto armed, stopped": 1, "auto armed, playing": 0, "auto armed, recording": 1, "auto not armed, stopped": 0, "off": 0}
+check(r_in.get("ok") and r_in.get("monitoring") == 1 and 0 < r_in.get("latencyMs", 99) < 30, "R3: 'monitor' opens the input and answers the latency (under 30 ms here)", r_in)
+check(all((lv.get(n, -1) > 0.15) if w else (0 <= lv.get(n, -1) < 0.01) for n, w in want.items()), "R3: In is heard stopped and playing; Auto is heard armed when stopped or recording, not on playback or unarmed; Off and before: silence", lv)
+check(st_in.get("monitor", {}).get("live") is True and st_in.get("monitor", {}).get("under", 9) <= 2 and st_in.get("monitor", {}).get("drop", 9) == 0, "R3: while stopped the engine renders for the listening track, without gaps", st_in.get("monitor"))
+check(r_off.get("ok") and st_off.get("inputOn") is False and st_off.get("monitor", {}).get("live") is False, "R3: an empty list ends monitoring and closes the input (nothing records)", {"inputOn": st_off.get("inputOn"), "monitor": st_off.get("monitor")})
 bad = [w for ok, w in results if not ok]
 print(json.dumps({"checks": len(results), "failed": bad}))
 sys.exit(1 if bad else 0)

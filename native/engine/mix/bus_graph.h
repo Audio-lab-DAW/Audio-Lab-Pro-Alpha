@@ -66,6 +66,9 @@ struct BusNode {
     std::vector<float> oL, oR;
     // task NB, meters: sums since the meter thread last asked (device's thread only; engine_main.cpp publishes them)
     float mtPkL = 0, mtPkR = 0; double mtSsL = 0, mtSsR = 0, mtSlr = 0; uint32_t mtN = 0;
+    // task NB, input monitoring (alengine 0.17, the user's H22 pick R3): the engine sets monOn (device's thread) from the
+    // track's mode; the input's channels monC0/monC1 replace the track's source, crossfaded over 64 frames (monG)
+    bool monOn = false; int monC0 = 0, monC1 = 0; float monG = 0;
 };
 
 struct BusGraph {
@@ -169,6 +172,8 @@ struct BusGraph {
     // task NB, live notes: while the transport stands still the engine renders the graph for live playing only: no clip
     // notes, no audio clips, no delay compensation (nothing to line up with), so a key is heard as soon as possible
     bool liveOnly = false;
+    // task NB, input monitoring: this quantum's input frames (stride monStride floats a frame), null when none is open
+    const float* monIn = nullptr; int monCh = 0, monStride = 8;
 
     // one quantum (quantum frames) at the absolute frame pos, into outL/outR (task NB: the live engine calls this
     // at any position; render() below calls it from 0, giving exactly the same bits as before)
@@ -212,6 +217,16 @@ struct BusGraph {
                 }
                 mono = false;
             } else { bool none; mono = sumInputs(nd.in, L, R, sL, sR, Q, none); }
+            if (monIn && (nd.monOn || nd.monG > 0.f) && !nd.inst) {   // task NB, input monitoring: the input in place of the source
+                if (mono) { for (int i = 0; i < Q; i++) R[i] = L[i]; mono = false; }
+                const float tg = nd.monOn ? 1.f : 0.f; float gm = nd.monG; const bool k0 = nd.monC0 < monCh, k1 = nd.monC1 < monCh;
+                for (int i = 0; i < Q; i++) {
+                    gm = tg > gm ? std::min(tg, gm + 1.f / 64) : std::max(tg, gm - 1.f / 64);
+                    const float* f = monIn + (size_t)i * monStride; const float a = k0 ? f[nd.monC0] : 0.f, b = k1 ? f[nd.monC1] : 0.f;
+                    L[i] = L[i] * (1.f - gm) + a * gm; R[i] = R[i] * (1.f - gm) + b * gm;
+                }
+                nd.monG = gm;
+            }
             for (auto& k : nd.keys) { Processor& pr = nd.chain->slot(k.first).dev->proc(); pr.keyL = nodes[k.second].oL.data(); pr.keyR = nodes[k.second].oR.data(); }
             if (nd.chain && nd.chain->size()) {
                 bool anyOn = false; for (size_t k = 0; k < nd.chain->size(); k++) anyOn |= nd.chain->slot(k).on;

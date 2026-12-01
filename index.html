@@ -7759,7 +7759,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.418',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.419',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -36508,6 +36508,30 @@ try{if(typeof ST5==='object'&&ST5.tick){const _tkNB=ST5.tick;ST5.tick=function()
 try{const _rpSl=window.NB_HOOKS.report;window.NB_HOOKS.report=function(){let r=_rpSl?_rpSl.apply(this,arguments):'';try{const s=NBE.on&&NBE.st;if(s&&Array.isArray(s.slow)){
   const L=s.slow.slice(-4).map(x=>Math.round(x.us/100)/10+' ms of '+Math.round(x.budgetUs/100)/10+' ms'+(x.why&&x.why.length?' during '+x.why.join(' + '):' (nothing else going on: the plug-ins or the system)')+', '+Math.round(x.agoMs/1000)+' s ago');
   r+=(r?'; ':'')+'slow blocks in the engine: '+(s.slowBlocks||0)+(L.length?' (last: '+L.join('; ')+')':'')}}catch(e){}return r}}catch(e){}
+/* task NB, input monitoring (alengine 0.17, the user's H22 pick R3, 30 Nov 21:35): with the native engine on, audio tracks
+   hear their input through the engine and their own devices. A track's mode is lane J's per-track Auto / In / Off
+   (t.mon 'auto' | 'in' | 'off') once it lands; until then Settings' Input monitoring (UI.inMon) means In for armed audio
+   tracks, as in the web engine. Auto (tape style): heard when armed and stopped or recording, the take on playback (the
+   engine decides at the sample). The browser's own monitoring of those tracks is held off meanwhile (no doubled sound).
+   NB_HOOKS.monitors(t): true while the engine monitors t (for lane J's web monitoring). */
+const NBMO={sig:'',ids:new Set(),busy:false,ms:0,err:''};
+function nbMonMode(t){if(!t||t.kind!=='audio')return'off';const m=t.mon;if(m==='in'||m==='auto'||m==='off')return m;if(m===true)return'in';return UI.inMon&&t.arm?'in':'off'}
+async function nbMonSync(force){const A=nbApi();if(!A||!A.monitor||NBMO.busy)return;const on=!!(NBE.on&&NBE.ready);
+  if(!on&&!NBMO.ids.size&&!NBMO.sig)return;
+  const ch=UI.inCh==='r'?[1]:UI.inCh==='l'?[0]:[0,1];
+  const L=on?S.tracks.map(t=>[t,nbMonMode(t)]).filter(x=>x[1]!=='off').map(([t,m])=>({id:String(t.id),ch,mode:m,armed:!!t.arm})):[];
+  const sig=on?JSON.stringify(L)+'|'+(UI.inDev||''):'';if(!force&&sig===NBMO.sig)return;
+  NBMO.busy=true;NBMO.sig=sig;const was=NBMO.ids.size;
+  try{const name=L.length?await nbInName():'';const r=await A.monitor({tracks:L,name});const ok=!!(r&&r.ok);
+    NBMO.ids=new Set(ok?L.map(x=>x.id):[]);NBMO.ms=ok?+r.latencyMs||0:0;
+    if(L.length&&!ok){const e=(r&&r.error)||'no answer';if(e!==NBMO.err)toast('The native engine could not play the input ('+e+').');NBMO.err=e}else NBMO.err=''}
+  catch(e){NBMO.ids=new Set()}finally{NBMO.busy=false}
+  if(was||NBMO.ids.size){try{if(typeof inWireAll==='function')inWireAll()}catch(e){}}}
+setInterval(()=>{try{nbMonSync(false)}catch(e){}},300);
+try{const _iwNB=inWire;inWire=function(t){if(t&&NBMO.ids.has(String(t.id))){const s=UI.inMon;UI.inMon=false;try{return _iwNB.apply(this,arguments)}finally{UI.inMon=s}}return _iwNB.apply(this,arguments)}}catch(e){}
+try{window.NB_HOOKS=window.NB_HOOKS||{};window.NB_HOOKS.monitors=t=>!!(t&&NBMO.ids.has(String(t.id)));
+  const _rpMo=window.NB_HOOKS.report;window.NB_HOOKS.report=function(){let r=_rpMo?_rpMo.apply(this,arguments):'';try{if(NBE.on&&NBMO.ids.size){const m=NBE.st&&NBE.st.monitor||{};
+    r+=(r?'; ':'')+'input monitoring in the engine: '+NBMO.ids.size+' track'+(NBMO.ids.size>1?'s':'')+', about '+NBMO.ms+' ms'+(m.under||m.drop?' ('+(m.under||0)+' late inputs, '+(m.drop||0)+' frames dropped)':'')}}catch(e){}return r}}catch(e){}
 /* ===== end of task NB's block ===== */
 
 }

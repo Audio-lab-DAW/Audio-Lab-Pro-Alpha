@@ -8266,3 +8266,22 @@ Bounce Delay (dock only, no handles), Low-pass filter, Drive, Pitch & Formant, P
 - Track controls (lane A): Track icon editor in one box with Drag and drop; its track is a copy of a real header (`lfHczLive`; hczEdSync, hczDropAt, hczOpen, hczClose wrapped); tracks open at 96 px and return on close.
 - Level meter options are moving close-ups (`lfMeterArt`); filled .pri buttons keep their fill with a ring and glow on hover.
 - Heavy list: H23 and H24 handed to the tasks manager and cleared.
+
+## 1 December 2026, run 15: task NB: native recording part 2 (v0.419, H22 picks R3 and R4)
+- Build check: native-app-25 came out (v0.416, recording part 1): it is the newest native test build.
+- v0.419 (alengine 0.17). R3 input monitoring through the native engine: a monitored audio track hears its input through its own devices, volume and pan, replacing its clips while it listens (64-sample crossfade, no click); while stopped the engine keeps rendering for it; about 13 to 20 ms here (the input, a 384-frame safety margin, the output). Modes per track: In (always) and Auto (tape style: heard when armed and stopped or recording, the take on playback; the engine decides at the sample). Until lane J's per-track Auto / In / Off button lands (it should set `t.mon` to 'auto', 'in' or 'off'), Settings > Inputs > Input monitoring means In for armed audio tracks, as in the web engine; the browser's own monitoring of those tracks is held off while the engine monitors them (`NB_HOOKS.monitors(t)` tells lane J which). The performance report names it. R4: a count-in head start longer than 2 s was cut at 2 s (4 bars at a slow tempo started the song and the take early); now up to 30 s. Pre-roll waits for lane J's R4 setting (the engine side needs nothing new: the play starts earlier, the clip from the record point).
+- Checks: nb_record_check 45/45 (new: a 4 s count-in taken whole; In heard stopped and playing, Auto heard armed when stopped or recording and not on playback or unarmed, Off silent, no gaps, the input closed after; the null device's input a 1 kHz tone for these: AL_NULL_INPUT_TONE), nb_electron_check 34/34 (new: Monitoring), lint clean, start-up smoke clean. Build requested.
+- Next: R2 take lanes (with lane J's design), pre-roll when lane J's setting lands, then the instruments' knob glides (H20).
+
+### Test on your Mac (task NB: the next native test build, 0.419 or later; replaces the earlier lists)
+1. Releases page: download the top pre-release "AudioLab Pro Native Test <version> (build N)", unzip, drag to Applications, right-click > Open > Open. (If no new one appears: GitHub > Actions > "Native Mac app (test build)": if the mac job says "not acquired", click "Re-run failed jobs" in the morning.)
+2. View > VST3 Plug-ins… > Scan again once (if not done). Instrument Browser: group "VST3 plug-ins" lists your instruments (Phase Plant…); double-click Phase Plant: a new track. Effects Browser: VST3 effects; double-click one: it goes into the chain.
+3. Turn on View > Play Through the Native Engine. Select the Phase Plant track: name, maker, Open window, Bypass and Level. Play the QWERTY keys or a MIDI keyboard on it: it sounds. Play a song with it for a minute.
+4. Help > performance report: "Output device (native engine)" names your output; paste me any "slow blocks in the engine" line.
+5. Audio track, arm, press Record: the red take box appears at once and the waveform grows. Record past the end of the song: it goes on. Stop: one clip where you started, in time, no red number on the Record button.
+6. Loop on (bars 1 to 5), record 3 passes, Stop: one clip on the loop playing your last full pass.
+7. Monitoring, with headphones: Settings > Inputs > Input monitoring on, arm an audio track and put a Reverb on it: you hear yourself with the reverb, stopped and while playing. Turn it off: silence. Help > performance report says "input monitoring in the engine: 1 track, about N ms"; tell me if the delay feels too long.
+8. Count-in: Metronome menu > Count-in on, 4 bars, tempo 60. Press Record: the clicks count 4 bars, then the song and the take start together, in time.
+9. Crash test (optional): record 10 s, force-quit (Cmd+Option+Esc), start again: "Put back" brings the take back.
+10. Tell me what worked and what did not.
+

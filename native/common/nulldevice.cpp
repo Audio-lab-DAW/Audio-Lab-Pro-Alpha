@@ -10,6 +10,7 @@
 // nullExternal() changes a device as another program would (rate, volume, unplug): the watcher then tells the
 // engine on its own thread, like a HAL listener. The engine's "null" command reaches it (Linux builds only).
 #ifndef __APPLE__
+#include <cmath>
 #include "coreaudio.h"
 #include "json.h"
 #include "nulldevice.h"
@@ -219,6 +220,10 @@ static void nullLoop(uint32_t dev, const float* L, const float* R, uint32_t n) {
     if (!s || s->dev != dev || !s->fn || gTap.dl[0].empty() || n > s->scratch.size() / 2) return;
     const size_t D = gTap.dl[0].size(), cap = s->scratch.size() / 2; float* o0 = s->scratch.data(); float* o1 = o0 + cap;
     for (uint32_t i = 0; i < n; i++) { size_t w = gTap.w; o0[i] = gTap.dl[0][w]; o1[i] = gTap.dl[1][w]; gTap.dl[0][w] = L[i]; gTap.dl[1][w] = R[i]; gTap.w = (w + 1) % D; }
+    // task NB, alengine 0.17 (input monitoring tests): AL_NULL_INPUT_TONE=<Hz> makes the input a sine at -12 dBFS on the
+    // first channel (the second silent), so monitoring can be heard without a feedback loop
+    static const double toneHz = getenv("AL_NULL_INPUT_TONE") ? atof(getenv("AL_NULL_INPUT_TONE")) : 0.0; static double ph = 0;
+    if (toneHz > 0) for (uint32_t i = 0; i < n; i++) { o0[i] = (float)(0.25 * std::sin(ph * 6.283185307179586)); o1[i] = 0.f; ph += toneHz / s->rate; if (ph >= 1) ph -= 1; }
     s->fn(s->user, s->ptrs.data(), 2, (int)n);
     s->callbacks++; s->framesTotal += n;
 }

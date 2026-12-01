@@ -406,6 +406,21 @@ function setup({ ipcMain, app, utilityProcess, dialog }) {
     if (!r || !r.ok) { recDir = null; try { fs.rmdirSync(dir); } catch (x) { /* not empty */ } }
     return r;
   });
+  // alengine 0.17 (task NB, the user's H22 pick R3): input monitoring per track through the engine. o = { tracks:
+  // [{ id, ch: [0, 1] | [0], mode: 'in' | 'auto', armed }], name (the page's input, matched by name like record's) }
+  ipcMain.handle('al:native-monitor', async (e, o) => {
+    o = o && typeof o === 'object' ? o : {};
+    if (!eng) return { ok: false, error: 'the engine is not running' };
+    const tracks = (Array.isArray(o.tracks) ? o.tracks : []).slice(0, 64).map(t => ({ id: String(t && t.id || '').slice(0, 47), mode: t && t.mode === 'auto' ? 'auto' : 'in', armed: !!(t && t.armed), ch: (Array.isArray(t && t.ch) ? t.ch : [0, 1]).slice(0, 2).map(c => Math.max(0, Math.min(63, Math.floor(+c || 0)))) })).filter(t => t.id);
+    const msg = { cmd: 'monitor', tracks: JSON.stringify(tracks) };
+    const want = String(o.name || '').trim().toLowerCase();
+    if (want && tracks.length) {
+      const d = await eng.send({ cmd: 'devices' });
+      const hit = (d && d.devices || []).find(x => x.inChannels > 0 && x.name && (want.includes(x.name.toLowerCase()) || x.name.toLowerCase().includes(want)));
+      if (hit && hit.uid) msg.uid = hit.uid;
+    }
+    return eng.send(msg, 10000);
+  });
   ipcMain.handle('al:native-silence', async () => { closePort(); lastSound = null; if (eng) { eng.stopSound(); return eng.silence(); } return { ok: true }; });
   ipcMain.handle('al:native-stop', async () => { wanted = false; stopDog(); lastOpen = lastSound = lastProject = null; closePort(); killFeeder(); const e = eng; eng = null; if (e) await e.stop(); return { ok: true }; });
   // the far end of the page's worklet port
