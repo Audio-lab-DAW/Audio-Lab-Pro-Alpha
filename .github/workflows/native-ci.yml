@@ -192,6 +192,7 @@ jobs:
           TSAN_OPTIONS=halt_on_error=1 python3 tools/native-lab/engine_deepest_test.py build-tsan/alengine | tee -a engine-null-tsan.txt
           cmake --build build-tsan --target albus -j 4 2>&1 | grep -E ' error' || true
           TSAN_OPTIONS=halt_on_error=1 python3 tools/native-lab/engine_project_test.py build-tsan/alengine build-tsan/albus out-tsan/project | tee -a engine-null-tsan.txt
+          TSAN_OPTIONS=halt_on_error=1 AL_TEST_SLOW=3 python3 tools/native-lab/nb_twobuf_check.py build-tsan/alengine build-tsan/albus out-tsan/twobuf | tee -a engine-null-tsan.txt   # task NB H26: the two paths, race-free
           { echo '```'; cat engine-null-tsan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: failure()

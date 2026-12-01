@@ -69,6 +69,13 @@
 //   stands, so every plug-in is switched on and called as hosts do (Serum 2 said "Audio processing disabled" when added
 //   into a stopped song); status lists per plug-in its instance, active, processing, blocks, idleMs; {"cmd":"plugrenew",
 //   "key":K} switches one off and sets it up again (the page's Try again); restartComponent(kReloadComponent) does the same.
+// alengine 0.22 (task NB H26, two buffers, step 1): {"cmd":"twobuf","on":true,"aheadMs":40,"live":"[ids]"} splits the render in
+//   two: the playback path (tracks nobody plays) rendered ahead on its own thread into a queue of aheadMs, the live path
+//   (the page's live tracks, armed or listening ones, tracks keyed in the last 4 s, and all they feed: groups, returns,
+//   the master) on the device's thread at the device's buffer. Off by default. Sample for sample the same sound as one
+//   path; a played track joins the live path at the queue's frontier (its first key waits for that, at most aheadMs);
+//   it goes back at the next Play or jump. status "twoBuf": on, state, live_ms, playback_ms, liveNodes, rendered, late,
+//   liveRuns, handovers, keysWaited. Exports never use it.
 // alengine 0.14 (task NB, meters): {"ev":"meters",...} about 60 times a second while the project plays (see meterLoop);
 //   {"cmd":"meters","on":false} stops them. status: "meters":{lines,usAvg,usMax,handOverNsAvg}.
 // The source is then "project" (4); "source" with another type leaves it. status says "playing" and "beat".
@@ -342,18 +349,51 @@ struct Eng {
     std::mutex mtIdM; std::string mtIds = "[]"; uint64_t mtGen = 0;
     std::atomic<bool> mtRun{false}, mtWanted{true}; std::thread mtThread;
     std::atomic<uint64_t> mtMsgs{0}, mtUsSum{0}, mtUsMax{0}, mtPubNs{0}, mtPubs{0};
+    // task NB H26, two buffers (the user's yes, 1 Dec 13:00): a LIVE PATH on the device's thread at the device's small buffer
+    // (tracks armed, monitored or played, and what they feed) and a PLAYBACK PATH, everything else, rendered ahead on its own
+    // thread (tbThread) into a queue of tbD quanta. tbState: 0 off (one path, as before), 1 idle (the device's thread owns
+    // every node: stopped, or playing until the next Play or jump), 2 run (the playback thread owns the playback nodes),
+    // 3 halting (asked to stop; the playback thread answers by setting 1). A node moves to the live path at the playback
+    // thread's frontier: the slot that first marks it live is the first quantum the device's thread renders it, so the hand-over
+    // is sample-exact (no rewind, no fade needed). It goes back to the playback path at the next Play or jump.
+    static constexpr int TBN = 512;
+    std::atomic<int> tbState{0}; std::atomic<bool> tbOn{false}, tbThRun{false}; std::thread tbThread;
+    std::atomic<double> tbAheadMs{40}; std::atomic<int> tbD{8}; int tbK = 0; int tbNodes = 0;
+    struct TbSlot { long long frame = 0; int n = 0; std::vector<uint8_t> live; std::vector<float> data; };
+    std::vector<TbSlot> tbQ; std::atomic<uint64_t> tbW{0}, tbR{0}; std::atomic<long long> tbStart{0};
+    std::atomic<uint8_t> tbDecl[TBN] = {}, tbDyn[TBN] = {};          // the page's live tracks; the device's thread's (keys, monitoring)
+    int64_t tbLastNote[TBN] = {};                                    // device's thread: the last key per node (ns)
+    std::vector<uint8_t> cbLive; std::vector<const float*> cbSrcL, cbSrcR; bool tbPrime = false;
+    LiveEv tbDef[256]; int tbDefN = 0;                               // keys for a node still on the playback path (device's thread)
+    std::mutex tbDeclM; std::string tbDeclIds = "[]";
+    std::atomic<uint64_t> tbLate{0}, tbPrimes{0}, tbPrimeFrames{0}, tbHandovers{0}, tbQuanta{0}, tbDeferred{0}, tbRuns{0};
+    std::atomic<int> tbLiveN{0}, tbPlayN{0};
+    std::atomic<AutoSet*> autoW{nullptr}, autoWUse{nullptr}; AutoSet* autoDefer = nullptr;   // the playback thread's lanes (hazard pointer)
 };
 static Eng E;
+static int64_t steadyNs();
+static void applyAutoSet(Eng::AutoSet* S, BusGraph* g, long long frame, bool force, int own = 0, const uint8_t* live = nullptr);   // task NB H26: own, live
+// task NB H26: whether the device's thread may touch node i now (every node unless the playback path runs)
+static inline bool cbOwns(int i) { const int st = E.tbState.load(std::memory_order_acquire); return (st != 2 && st != 3) || (i >= 0 && i < (int)E.cbLive.size() && E.cbLive[i]); }
 
 // task NB, live knobs: the queued values into the playing project (on the device's thread; try_lock, so a command
 // that is queueing never makes the sound wait: the values then come one callback later)
 enum { PK_VOL, PK_PAN, PK_FX, PK_INST, PK_MASTER };
-static void applyParams(BusGraph* g) {
+// task NB H26: each path applies the values of its own nodes (owns); the others stay queued for the other path
+static void applyParamsOwn(BusGraph* g, bool playbackPath, const uint8_t* live);
+static void applyParams(BusGraph* g) { applyParamsOwn(g, false, nullptr); }
+static void applyParamsOwn(BusGraph* g, bool playbackPath, const uint8_t* live) {
     std::unique_lock<std::mutex> l(E.parM, std::try_to_lock);
     if (!l.owns_lock() || E.parQ.empty()) return;
-    uint64_t last = 0, n = 0;
-    for (auto& m : E.parQ) {
-        last = m.seq;
+    uint64_t last = 0, n = 0; size_t keep = 0;
+    for (size_t qi = 0; qi < E.parQ.size(); qi++) {
+        auto& m = E.parQ[qi];
+        if (g && m.gen == E.gen) {
+            const bool master = m.kind == PK_MASTER || (m.kind == PK_FX && m.node == -2);
+            const bool mine = playbackPath ? (!master && m.node >= 0 && m.node < (int)g->nodes.size() && !live[m.node]) : (master || cbOwns(m.node));
+            if (!mine) { if (keep != qi) E.parQ[keep] = std::move(m); keep++; continue; }
+        }
+        last = std::max(last, m.seq);
         if (!g || m.gen != E.gen) continue;
         if (m.kind == PK_MASTER) { g->master = (float)m.v; n++; continue; }
         if (m.kind == PK_FX && m.node == -2) { Chain* c = g->masterChain.get(); if (c && m.slot >= 0 && m.slot < (int)c->size()) { c->slot(m.slot).dev->proc().set(m.p); n++; } continue; }
@@ -367,8 +407,8 @@ static void applyParams(BusGraph* g) {
         } else continue;
         n++;
     }
-    E.parQ.clear();
-    E.parApplied += n; if (last) E.parDone = last;
+    E.parQ.resize(keep);   // never grows: no allocation
+    E.parApplied += n; if (last > E.parDone.load(std::memory_order_relaxed)) E.parDone = last;
     if (n) E.autoDirty = true;   // task NB, automation: an automated value the page set gets the lane's value back at the next quantum
 }
 
@@ -376,17 +416,47 @@ static void applyAuto(BusGraph* g, long long frame);   // task NB, automation in
 
 // task NB, live notes: the queued keys and controllers into the playing (or standing) project, on the device's thread
 enum { LV_ON, LV_OFF, LV_CC, LV_BEND, LV_PRESS, LV_PANIC };
+static void applyLiveOne(BusGraph* g, int ni, const Eng::LiveEv& e, int64_t now);
 static void applyLive(BusGraph* g) {
     uint64_t r = E.lvR.load(std::memory_order_relaxed); const uint64_t w = E.lvW.load(std::memory_order_acquire);
     if (r == w) return;
     const int64_t now = (int64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
     for (; r < w; r++) {
         const Eng::LiveEv& e = E.liveQ[r % Eng::LIVEN];
-        const uint64_t us = (uint64_t)std::max<int64_t>(0, (now - e.ns) / 1000);
-        E.liveWaitSumUs += us; if (us > E.liveWaitMaxUs.load(std::memory_order_relaxed)) E.liveWaitMaxUs.store(us, std::memory_order_relaxed);
         int ni = -1;
         if (g) for (size_t i = 0; i < g->nodes.size(); i++) if (std::strcmp(g->nodes[i].id.c_str(), e.id) == 0) { ni = (int)i; break; }
         if (ni < 0 || !g->nodes[ni].inst) { E.liveUnknown++; continue; }
+        if (ni < Eng::TBN) E.tbLastNote[ni] = now;
+        // task NB H26: a key for a track on the playback path takes it to the live path; the key waits for the hand-over
+        bool waitsBefore = false; for (int d = 0; d < E.tbDefN; d++) if (std::strcmp(E.tbDef[d].id, e.id) == 0) { waitsBefore = true; break; }
+        if (!cbOwns(ni) || waitsBefore) {
+            if (ni < Eng::TBN) E.tbDyn[ni].store(1, std::memory_order_relaxed);
+            if (E.tbDefN < 256) { E.tbDef[E.tbDefN++] = e; E.tbDeferred++; } else E.liveDropped++;
+            continue;
+        }
+        applyLiveOne(g, ni, e, now);
+    }
+    E.lvR.store(r, std::memory_order_release);
+    if (E.liveHeldN < 0) E.liveHeldN = 0;
+}
+// task NB H26: the waiting keys whose track is now on the live path (device's thread, after each new slot)
+static void applyLiveDeferred(BusGraph* g) {
+    if (!E.tbDefN || !g) return;
+    const int64_t now = (int64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    int k = 0;
+    for (int d = 0; d < E.tbDefN; d++) {
+        const Eng::LiveEv e = E.tbDef[d]; int ni = -1;
+        for (size_t i = 0; i < g->nodes.size(); i++) if (std::strcmp(g->nodes[i].id.c_str(), e.id) == 0) { ni = (int)i; break; }
+        bool earlier = false; for (int j = 0; j < k; j++) if (std::strcmp(E.tbDef[j].id, e.id) == 0) { earlier = true; break; }
+        if (ni >= 0 && cbOwns(ni) && !earlier) applyLiveOne(g, ni, e, now);
+        else if (ni >= 0) E.tbDef[k++] = e;
+    }
+    E.tbDefN = k;
+}
+static void applyLiveOne(BusGraph* g, int ni, const Eng::LiveEv& e, int64_t now) {
+    {
+        const uint64_t us = (uint64_t)std::max<int64_t>(0, (now - e.ns) / 1000);
+        E.liveWaitSumUs += us; if (us > E.liveWaitMaxUs.load(std::memory_order_relaxed)) E.liveWaitMaxUs.store(us, std::memory_order_relaxed);
         BusNode& nd = g->nodes[ni]; inst::Instrument& I = *nd.inst;
         const int p = std::max(0, std::min(127, e.a));
         switch (e.kind) {
@@ -399,7 +469,6 @@ static void applyLive(BusGraph* g) {
         }
         E.liveApplied++;
     }
-    E.lvR.store(r, std::memory_order_release);
     if (E.liveHeldN < 0) E.liveHeldN = 0;
     E.liveIdle = (long long)(E.rate.load() * 10);   // ten seconds of tail after the last key
 }
@@ -459,7 +528,7 @@ static void monApply(BusGraph* g) {
     const uint32_t gen = E.monGen.load(std::memory_order_acquire);
     if (gen != E.monSeen || (const void*)g != E.monGraph) {
         E.monSeen = gen; E.monGraph = g;
-        for (auto& nd : g->nodes) nd.monOn = false;
+        for (size_t k = 0; k < g->nodes.size(); k++) if (cbOwns((int)k)) g->nodes[k].monOn = false;
         const int b = (int)(gen & 1); E.monMapN = std::min(E.monCnt[b], 64);
         for (int i = 0; i < E.monMapN; i++) { E.monMap[i] = -1; for (size_t k = 0; k < g->nodes.size(); k++) if (g->nodes[k].id == E.monCfg[b][i].id) { E.monMap[i] = (int)k; break; } }
         E.monAck.store(gen, std::memory_order_release);
@@ -469,7 +538,10 @@ static void monApply(BusGraph* g) {
     for (int i = 0; i < E.monMapN; i++) {
         const int k = E.monMap[i]; if (k < 0 || k >= (int)g->nodes.size()) continue;
         const Eng::MonSlot& m = E.monCfg[b][i]; BusNode& nd = g->nodes[k];
-        nd.monOn = in && (m.mode == 1 || (m.mode == 2 && m.armed && (!play || rec))); nd.monC0 = m.c0; nd.monC1 = m.c1;
+        const bool on = in && (m.mode == 1 || (m.mode == 2 && m.armed && (!play || rec)));
+        if (k < Eng::TBN && (on || m.armed)) E.tbDyn[k].store(1, std::memory_order_relaxed);   // task NB H26: armed or listening: the live path
+        if (!cbOwns(k)) continue;
+        nd.monOn = on; nd.monC0 = m.c0; nd.monC1 = m.c1;
         any = any || nd.monOn || nd.monG > 0.f;
     }
     E.monLive.store(any, std::memory_order_relaxed);
@@ -512,6 +584,13 @@ static void renderProject(float* L, float* R, int frames) {
         }
     }
     const bool on = E.playing.load();
+    applyLiveDeferred(g);   // task NB H26
+    {   // task NB H26: stopped, or a jump asked while the playback path runs: it stops first (silence until it has, well under a quantum)
+        const int st = E.tbState.load(std::memory_order_acquire);
+        const bool jump = E.seekReq.load(std::memory_order_relaxed) >= 0;
+        if (st == 2 && ((!on && E.fade == 0) || jump)) { int x = 2; E.tbState.compare_exchange_strong(x, 3); }
+        if (E.tbState.load(std::memory_order_acquire) == 3) { E.outPub.store(-1); memset(L, 0, sizeof(float) * frames); memset(R, 0, sizeof(float) * frames); return; }
+    }
     if (g && !on && E.fade == 0) {   // task NB, live notes: the transport stands; render for live keys only
         if (!E.liveStopped) {        // just stopped: the clips' notes end; keys still held sound on
             E.liveStopped = true; E.qRead = E.qFill = 0; E.liveGain = E.liveHeldN > 0 ? 1.f : 0.f;   // task NB RL1: after Stop the tails stay muted, as before
@@ -540,16 +619,57 @@ static void renderProject(float* L, float* R, int frames) {
         E.liveStopped = false;
         g->seek((size_t)sk); E.playFrame = sk; E.qRead = E.qFill = 0; E.fade = 0;
         for (auto& n : g->nodes) if (n.inst) for (int k = 0; k < 128; k++) if (n.liveHeld[k]) n.inst->noteOn(0, k, 0.8, -1);   // a held key goes on sounding
+        // task NB H26: from here the playback thread renders the playback nodes ahead (the device's thread has just set every
+        // node to the jump, so both start from the same place). Live: the page's tracks, armed or listening ones, and keys
+        // played in the last 4 s; the rest goes (back) to the playback path.
+        if (E.tbState.load(std::memory_order_acquire) == 1 && E.tbOn.load() && E.tbNodes == (int)g->nodes.size() && E.tbK > 0) {
+            const int64_t nowNs = steadyNs();
+            for (int i = 0; i < Eng::TBN; i++) {
+                bool keep = false;
+                if (i < (int)g->nodes.size()) { const BusNode& nd = g->nodes[i]; keep = (E.tbLastNote[i] && nowNs - E.tbLastNote[i] < 4000000000LL) || nd.monOn || nd.monG > 0.f; if (nd.inst) for (int k = 0; k < 128 && !keep; k++) keep = nd.liveHeld[k]; }
+                E.tbDyn[i].store(keep ? 1 : 0, std::memory_order_relaxed);
+            }
+            std::fill(E.cbLive.begin(), E.cbLive.end(), (uint8_t)0);   // until the first slot says which are live, the device's thread touches none
+            E.tbStart.store(sk); E.tbW.store(0); E.tbR.store(0); E.tbPrime = true; E.tbPrimes++; E.tbRuns++;
+            E.tbState.store(2, std::memory_order_release);
+        }
     }
     // task NB, recording: the graph frame of the next sample handed to the device, and now
-    if (on) { E.outPub.store(E.playFrame.load(std::memory_order_relaxed) - (E.qFill - E.qRead) - E.waitFrames.load(std::memory_order_relaxed)); E.outFpb.store(g->sr * 60.0 / (g->ctx.bpm > 1 ? g->ctx.bpm : 120));
+    if (on && !E.tbPrime) { E.outPub.store(E.playFrame.load(std::memory_order_relaxed) - (E.qFill - E.qRead) - E.waitFrames.load(std::memory_order_relaxed)); E.outFpb.store(g->sr * 60.0 / (g->ctx.bpm > 1 ? g->ctx.bpm : 120));
               E.outPubNs.store((int64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count()); }
     else E.outPub.store(-1);
+    const bool two = E.tbState.load(std::memory_order_acquire) == 2;   // task NB H26
     const int FADE = 240;                   // 5 ms at 48 kHz
     if (E.stopReq.exchange(false)) { E.fade = FADE; E.playing = false; }
     for (int i = 0; i < frames; i++) {
         if (!E.playing.load(std::memory_order_relaxed) && E.fade == 0) { L[i] = R[i] = 0.f; continue; }
         if (E.waitFrames.load(std::memory_order_relaxed) > 0) { E.waitFrames--; L[i] = R[i] = 0.f; continue; }
+        if (E.qRead >= E.qFill && two) {   // task NB H26: the next quantum from the playback path's queue, the live nodes rendered now
+            const uint64_t r = E.tbR.load(std::memory_order_relaxed), w = E.tbW.load(std::memory_order_acquire);
+            if (E.tbPrime) {   // the first quanta are in hand before the sound starts (a few ms after Play)
+                if (w - r < (uint64_t)std::max(1, std::min(E.tbD.load(std::memory_order_relaxed), 4))) { E.tbPrimeFrames++; L[i] = R[i] = 0.f; continue; }
+                E.tbPrime = false;
+            }
+            if (r >= w) { E.tbLate++; for (; i < frames; i++) L[i] = R[i] = 0.f; break; }   // the playback path ran out: a gap, counted (R7)
+            Eng::TbSlot& sl = E.tbQ[r % (uint64_t)E.tbK];
+            const long long pf = sl.frame; const int Q = g->quantum; const size_t N = g->nodes.size();
+            if (pf != E.playFrame.load(std::memory_order_relaxed)) g->seekSome((size_t)pf, E.cbLive.data(), 1);   // the loop's wrap, for the live nodes
+            int nl = 0;
+            for (size_t k = 0; k < N; k++) {
+                if (sl.live[k] && !E.cbLive[k] && r > 0) E.tbHandovers++;   // the first slot after Play is no hand-over
+                E.cbLive[k] = sl.live[k]; nl += sl.live[k];
+                if (sl.live[k]) { E.cbSrcL[k] = g->ownL[k]; E.cbSrcR[k] = g->ownR[k]; }
+                else { E.cbSrcL[k] = sl.data.data() + k * 2 * (size_t)Q; E.cbSrcR[k] = E.cbSrcL[k] + Q; }
+            }
+            E.tbLiveN.store(nl, std::memory_order_relaxed); E.tbPlayN.store((int)N - nl, std::memory_order_relaxed);
+            applyLiveDeferred(g);
+            applyAuto(g, pf);
+            monFetch(g);
+            g->renderLive((size_t)pf, E.cbLive.data(), E.cbSrcL.data(), E.cbSrcR.data(), E.qL.data(), E.qR.data());
+            E.tbR.store(r + 1, std::memory_order_release);
+            E.qRead = 0; E.qFill = sl.n;
+            E.playFrame.store(pf + E.qFill, std::memory_order_relaxed); E.projQuanta++;
+        }
         if (E.qRead >= E.qFill) {
             long long pf = E.playFrame.load(std::memory_order_relaxed);
             const long long la = E.loopA.load(std::memory_order_relaxed), lb = E.loopB.load(std::memory_order_relaxed);
@@ -667,11 +787,76 @@ static void meterLoop() {
     }
 }
 
+// task NB H26: the playback path's thread. Renders the playback nodes quantum by quantum ahead of the device, keeps the
+// loop's wrap itself, applies its own nodes' knobs and automation, and copies each playback node's output into the slot.
+static void tbWorker() {
+    std::vector<uint8_t> want(Eng::TBN, 0), clo(Eng::TBN, 0), live(Eng::TBN, 0);
+    long long pos = 0; bool started = false;
+    while (E.tbThRun.load()) {
+        const int st = E.tbState.load(std::memory_order_acquire);
+        if (st == 3) { E.autoWUse.store(nullptr); int x = 3; E.tbState.compare_exchange_strong(x, 1, std::memory_order_acq_rel); started = false; continue; }
+        if (st != 2) { started = false; std::this_thread::sleep_for(std::chrono::microseconds(500)); continue; }
+        BusGraph* g = E.graph;
+        if (!g || E.tbK == 0) { std::this_thread::sleep_for(std::chrono::microseconds(500)); continue; }
+        const int Q = g->quantum; const size_t N = std::min<size_t>(g->nodes.size(), Eng::TBN);
+        if (!started) { pos = E.tbStart.load(); std::fill(live.begin(), live.end(), (uint8_t)0); started = true; }
+        const uint64_t w = E.tbW.load(std::memory_order_relaxed), r = E.tbR.load(std::memory_order_acquire);
+        if (w - r >= (uint64_t)E.tbD.load(std::memory_order_relaxed)) { std::this_thread::sleep_for(std::chrono::microseconds((int64_t)(Q * 250000.0 / g->sr))); continue; }
+        const long long la = E.loopA.load(std::memory_order_relaxed), lb = E.loopB.load(std::memory_order_relaxed);
+        if (la >= 0 && lb > la && pos >= lb) { g->seekSome((size_t)la, live.data(), 0); pos = la; }
+        for (size_t k = 0; k < N; k++) want[k] = (uint8_t)(E.tbDecl[k].load(std::memory_order_relaxed) | E.tbDyn[k].load(std::memory_order_relaxed));
+        g->liveClosure(want.data(), clo.data());
+        for (size_t k = 0; k < N; k++) live[k] |= clo[k];   // grows only: a node goes back at the next Play or jump
+        applyParamsOwn(g, true, live.data());
+        {   // its own automation lanes (hazard pointer: the command thread frees a set only when this one has let it go)
+            Eng::AutoSet* S = E.autoW.load(std::memory_order_acquire); E.autoWUse.store(S);
+            if (S == E.autoW.load(std::memory_order_acquire) && S) applyAutoSet(S, g, pos, false, 2, live.data());
+        }
+        g->renderPlayback((size_t)pos, live.data());
+        Eng::TbSlot& sl = E.tbQ[w % (uint64_t)E.tbK];
+        sl.frame = pos; sl.n = Q; if (la >= 0 && lb > la && pos < lb && pos + Q > lb) sl.n = (int)(lb - pos);   // the loop's end, to the frame
+        std::memcpy(sl.live.data(), live.data(), N);
+        for (size_t k = 0; k < N; k++) if (!live[k]) { float* d = sl.data.data() + k * 2 * (size_t)Q; std::memcpy(d, g->nodes[k].oL.data(), sizeof(float) * Q); std::memcpy(d + Q, g->nodes[k].oR.data(), sizeof(float) * Q); }
+        pos += sl.n;
+        E.tbW.store(w + 1, std::memory_order_release); E.tbQuanta++;
+    }
+}
+// the command thread: stop the playback path and wait until it has (the device's thread then owns every node)
+static void tbHalt() {
+    int x = 2; E.tbState.compare_exchange_strong(x, 3);
+    for (int i = 0; E.tbState.load() == 3 && i < 40000; i++) std::this_thread::sleep_for(std::chrono::microseconds(50));
+    if (!E.cbLive.empty()) std::fill(E.cbLive.begin(), E.cbLive.end(), (uint8_t)1);
+}
+// the command thread, with the device's thread off the graph and the playback path stopped: the queue for this graph
+static void tbAlloc() {
+    BusGraph* g = E.graph; E.tbK = 0; E.tbNodes = 0;
+    if (!g || !E.tbOn.load() || g->nodes.size() > (size_t)Eng::TBN) { E.cbLive.assign(g ? g->nodes.size() : 0, 1); return; }
+    const size_t N = g->nodes.size(); const int Q = g->quantum;
+    const int dmax = std::max(2, (int)std::ceil(0.25 * g->sr / Q));   // up to 250 ms ahead
+    E.tbD = std::max(2, std::min(dmax, (int)std::ceil(E.tbAheadMs.load() * g->sr / 1000.0 / Q)));
+    E.tbQ.assign((size_t)dmax + 1, Eng::TbSlot());
+    for (auto& sl : E.tbQ) { sl.live.assign(N, 0); sl.data.assign(N * 2 * (size_t)Q, 0.f); }
+    E.cbLive.assign(N, 1); E.cbSrcL.assign(N, nullptr); E.cbSrcR.assign(N, nullptr);
+    E.tbK = dmax + 1; E.tbNodes = (int)N; E.tbDefN = 0;
+    for (int i = 0; i < Eng::TBN; i++) { E.tbDyn[i].store(0); E.tbLastNote[i] = 0; }
+}
+// the page's live tracks by id, against the playing graph (command thread)
+static int tbResolveDecl() {
+    BusGraph* g = E.graph; int n = 0;
+    for (int i = 0; i < Eng::TBN; i++) E.tbDecl[i].store(0);
+    if (!g) return 0;
+    JValue v; std::string ids; { std::lock_guard<std::mutex> l(E.tbDeclM); ids = E.tbDeclIds; }
+    std::string perr; if (!parseJson(ids, v, perr) || v.t != JValue::Array) return 0;
+    for (auto& x : v.a) if (x.t == JValue::String) { const int k = g->find(x.str()); if (k >= 0 && k < Eng::TBN) { E.tbDecl[k].store(1); n++; } }
+    return n;
+}
+
 // Takes the device's thread off every source and waits until it has left render (review C1). Sequentially
 // consistent on both sides: either render saw source 0, or this sees inRender 1 and waits. No sleep guesses.
 static void quiesce() {
     E.source = 0;
     for (int i = 0; E.inRender.load() && i < 200000; i++) std::this_thread::sleep_for(std::chrono::microseconds(50));
+    tbHalt();   // task NB H26: and the playback path's thread off the graph
 }
 
 // task NB, live knobs: {"cmd":"params","seq":N,"list":"[...]"} (the list as JSON text: commands are flat objects). Each entry:
@@ -770,23 +955,25 @@ static Eng::AutoSet* resolveAuto(const std::string& list, const BusGraph* g, std
     return S.release();
 }
 // the device's thread, before each quantum while playing: every lane at the quantum's first beat
-static void applyAutoSet(Eng::AutoSet* S, BusGraph* g, long long frame, bool force);
 static void applyAuto(BusGraph* g, long long frame) {
     Eng::AutoSet* nx = E.autoNext.exchange(nullptr);
-    if (nx) { Eng::AutoSet* old = E.autoCur; E.autoCur = nx; Eng::AutoSet* o2 = E.autoOld.exchange(old); (void)o2; }   // o2 is almost always empty (the command thread frees before it hands over); if not, it is left, never freed on this thread
+    if (nx) { Eng::AutoSet* old = E.autoCur; E.autoCur = nx; E.autoW.store(nx, std::memory_order_release); Eng::AutoSet* o2 = E.autoOld.exchange(old); (void)o2; }   // o2 is almost always empty (the command thread frees before it hands over); if not, it is left, never freed on this thread
     Eng::AutoSet* S = E.autoCur;
     if (!S || !g || S->g != g || S->lanes.empty()) return;
-    applyAutoSet(S, g, frame, E.autoDirty.exchange(false));   // force: a knob from the page landed on an automated value: put the lane's back
+    const int st = E.tbState.load(std::memory_order_acquire);
+    applyAutoSet(S, g, frame, E.autoDirty.exchange(false), st == 2 || st == 3 ? 1 : 0, E.cbLive.empty() ? nullptr : E.cbLive.data());   // force: a knob from the page landed on an automated value: put the lane's back
     E.autoQuanta++;
 }
 // task NB, export: the same evaluation for a set of lanes on any graph (the live one above, or an export's own copy)
-static void applyAutoSet(Eng::AutoSet* S, BusGraph* g, long long frame, bool force) {
+// own (task NB H26): 0 every lane; 1 the live path's (live[i] and the master); 2 the playback path's (!live[i])
+static void applyAutoSet(Eng::AutoSet* S, BusGraph* g, long long frame, bool force, int own, const uint8_t* live) {
     if (!S || !g || S->g != g || S->lanes.empty()) return;
     // volume, pan and the master glide over the quantum (BusNode::volNow): their target is the lane at the quantum's end, so
     // the glide draws the lane's own line; effects and instruments take the value at the quantum's middle (a step is then
     // heard at most half a quantum, 1.3 ms, from its beat)
     const double bpf = (g->ctx.bpm > 1 ? g->ctx.bpm : 120) / (60.0 * g->sr), bEnd = (double)(frame + g->quantum) * bpf, bMid = ((double)frame + 0.5 * g->quantum) * bpf;
     for (auto& L : S->lanes) {
+        if (own && live) { const bool m = L.node < 0; const bool lv = m || (L.node < (int)g->nodes.size() && live[L.node]); if ((own == 1) != lv) continue; }
         const double v = autoValue(L, L.kind == PK_FX || L.kind == PK_INST ? bMid : bEnd);
         if (!force && std::fabs(v - L.last) <= 1e-9 * std::max(1.0, std::fabs(v))) continue;
         L.last = v;
@@ -802,7 +989,11 @@ static void applyAutoSet(Eng::AutoSet* S, BusGraph* g, long long frame, bool for
 }
 // hands a set to the device's thread (command thread; frees what it let go of before)
 static void publishAuto(Eng::AutoSet* S) {
-    delete E.autoOld.exchange(nullptr);
+    {   // task NB H26: a set the playback thread may still read is freed next time
+        Eng::AutoSet* o = E.autoOld.exchange(nullptr);
+        if (E.autoDefer && E.autoDefer != E.autoWUse.load() && E.autoDefer != E.autoW.load()) { delete E.autoDefer; E.autoDefer = nullptr; }
+        if (o && (o == E.autoWUse.load() || o == E.autoW.load())) { if (!E.autoDefer) E.autoDefer = o; } else delete o;
+    }
     Eng::AutoSet* prev = E.autoNext.exchange(S);
     delete prev;   // never seen by the device's thread
     E.autoLanes = S ? (int)S->lanes.size() : 0; E.autoSets++;
@@ -846,7 +1037,9 @@ static std::string loadProject(const std::string& path) {
         std::string ids = "["; for (size_t i = 0; i < E.graph->nodes.size() && i < (size_t)Eng::MTN; i++) ids += (i ? "," : "") + jstr(E.graph->nodes[i].id);
         std::lock_guard<std::mutex> l(E.mtIdM); E.mtIds = ids + "]"; E.mtGen = E.gen;
     }
-    delete E.autoNext.exchange(nullptr); delete E.autoOld.exchange(nullptr); delete E.autoCur; E.autoCur = AS; E.autoLanes = AS ? (int)AS->lanes.size() : 0;   // the device's thread is off (quiesce)
+    E.autoW.store(nullptr); delete E.autoDefer; E.autoDefer = nullptr;   // task NB H26: the playback thread is off too (quiesce)
+    delete E.autoNext.exchange(nullptr); delete E.autoOld.exchange(nullptr); delete E.autoCur; E.autoCur = AS; E.autoW.store(AS); E.autoLanes = AS ? (int)AS->lanes.size() : 0;   // the device's thread is off (quiesce)
+    tbAlloc(); tbResolveDecl();   // task NB H26
     E.source = 4;
     (void)was;
     delete old;
@@ -1253,6 +1446,22 @@ static std::string recordCmd(const Msg& m) {
     E.recArmed = true;
     return "\"ok\":true,\"armed\":" + std::to_string(tr.size()) + ",\"channels\":" + std::to_string(E.input.channels) + ",\"rate\":" + jnum(E.input.rate) + ",\"inputLatencyFrames\":" + std::to_string(E.input.latencyFrames) + ",\"outputLatencyFrames\":" + jnum(E.outLat.load());
 }
+// task NB H26: the two paths for the page (lane J's names: live_ms, playback_ms, rendered, late, liveRuns)
+static std::string tbJson() {
+    static const char* sn[] = {"off", "idle", "run", "halting"};
+    BusGraph* g = E.graph; const double sr = g ? g->sr : E.rate.load(); const int Q = g ? g->quantum : 128;
+    const uint32_t fmax = E.stream.maxFrames.load();
+    const double liveMs = (fmax && fmax < 1000000 ? fmax : 0) * 1000.0 / std::max(1.0, sr) + Q * 1000.0 / std::max(1.0, sr);
+    const int st = E.tbState.load();
+    return ",\"twoBuf\":{\"on\":" + std::string(tf(E.tbOn.load())) + ",\"state\":\"" + sn[st & 3] + "\",\"aheadMs\":" + jnum(E.tbAheadMs.load()) +
+           ",\"queueQuanta\":" + std::to_string(E.tbK ? E.tbD.load() : 0) + ",\"queued\":" + std::to_string(st == 2 ? E.tbW.load() - E.tbR.load() : 0) +
+           ",\"live_ms\":" + jnum(std::round(liveMs * 10) / 10) + ",\"playback_ms\":" + jnum(E.tbK ? std::round(E.tbD.load() * Q * 10000.0 / sr) / 10 : 0) +
+           ",\"liveNodes\":" + std::to_string(st == 2 ? E.tbLiveN.load() : 0) + ",\"rendered\":" + std::to_string(st == 2 ? E.tbPlayN.load() : 0) +
+           ",\"late\":" + std::to_string(E.tbLate.load()) + ",\"liveRuns\":" + std::to_string(E.stream.overloads.load()) + ",\"handovers\":" + std::to_string(E.tbHandovers.load()) +
+           ",\"keysWaited\":" + std::to_string(E.tbDeferred.load()) + ",\"quanta\":" + std::to_string(E.tbQuanta.load()) + ",\"runs\":" + std::to_string(E.tbRuns.load()) +
+           ",\"primeMs\":" + jnum(E.tbPrimes.load() ? std::round(E.tbPrimeFrames.load() * 1000.0 / std::max(1.0, E.rate.load()) / E.tbPrimes.load() * 10) / 10 : 0) +
+           ",\"why\":" + jstr(!E.tbOn.load() ? "off" : (g && g->nodes.size() > (size_t)Eng::TBN) ? "over 512 tracks and buses: one path" : st == 1 ? "starts at the next Play or jump" : "") + "}";
+}
 static std::string statusJson() {
     DeviceInfo d = E.dev ? deviceInfo(E.dev) : DeviceInfo();
     uint64_t cb = E.stream.callbacks.load();
@@ -1270,7 +1479,7 @@ static std::string statusJson() {
         ",\"output\":{\"waiting\":" + std::to_string(out::waiting.load()) + ",\"waitingMax\":" + std::to_string(out::waitingMax.load()) + ",\"eventsDropped\":" + std::to_string(out::dropped.load()) + "}" + ",\"volumeCeiling\":" + jnum(ceilingOf(E.dev)) + ",\"ramping\":" + tf(E.ramping.load()) +
         ",\"callbacks\":" + std::to_string(cb) + ",\"framesPerCallbackMin\":" + std::to_string(cb ? E.stream.minFrames.load() : 0) + ",\"framesPerCallbackMax\":" + std::to_string(E.stream.maxFrames.load()) +
         ",\"overloads\":" + std::to_string(E.stream.overloads.load()) + ",\"renderAvgMicroseconds\":" + jnum(cb ? E.stream.sumNs.load() / 1000.0 / cb : 0) + ",\"renderWorstMicroseconds\":" + jnum(E.stream.worstNs.load() / 1000.0) +
-        ",\"source\":" + std::to_string(E.source.load()) + ",\"playing\":" + tf(E.playing.load()) + ",\"beat\":" + jnum((double)E.playFrame.load() / framesPerBeat()) + ",\"projectQuanta\":" + std::to_string(E.projQuanta.load()) + ",\"paramsDone\":" + std::to_string(E.parDone.load()) + ",\"paramsApplied\":" + std::to_string(E.parApplied.load()) + ",\"autoLanes\":" + std::to_string(E.autoLanes.load()) + ",\"autoQuanta\":" + std::to_string(E.autoQuanta.load()) + ",\"autoSets\":" + std::to_string(E.autoSets.load()) + ",\"projectLoads\":" + std::to_string(E.loads.load()) + ",\"inputOn\":" + tf(E.inOn.load()) + ",\"recording\":" + tf(E.recOn.load()) + ",\"recArmed\":" + tf(E.recArmed.load()) + ",\"recFrames\":" + std::to_string(E.recFrames.load()) + ",\"inPeak\":" + jnum(E.inPeak.exchange(0)) + ",\"takes\":" + std::to_string(E.takesDone.load()) + ",\"live\":{\"in\":" + std::to_string(E.liveIn.load()) + ",\"applied\":" + std::to_string(E.liveApplied.load()) + ",\"unknown\":" + std::to_string(E.liveUnknown.load()) + ",\"dropped\":" + std::to_string(E.liveDropped.load()) + ",\"waitMaxUs\":" + std::to_string(E.liveWaitMaxUs.load()) + ",\"waitAvgUs\":" + std::to_string(E.liveApplied.load() ? E.liveWaitSumUs.load() / E.liveApplied.load() : 0) + "}" + ",\"monitor\":{\"live\":" + tf(E.monLive.load()) + ",\"want\":" + tf(E.monWant.load()) + ",\"drop\":" + std::to_string(E.monDrop.load()) + ",\"under\":" + std::to_string(E.monUnder.load()) + ",\"skip\":" + std::to_string(E.monSkip.load()) + ",\"marginFrames\":" + std::to_string(E.monMargin.load()) + "}" + ",\"meters\":{\"on\":" + tf(E.mtWanted.load()) + ",\"lines\":" + std::to_string(E.mtMsgs.load()) + ",\"usAvg\":" + jnum(E.mtMsgs.load() ? std::round(E.mtUsSum.load() * 10.0 / E.mtMsgs.load()) / 10 : 0) + ",\"usMax\":" + std::to_string(E.mtUsMax.load()) + ",\"handOverNsAvg\":" + std::to_string(E.mtPubs.load() ? E.mtPubNs.load() / E.mtPubs.load() : 0) + "}" + ",\"exporting\":" + tf(E.bouncing.load()) + ",\"exports\":" + std::to_string(E.bounces.load()) + ",\"peak\":" + jnum(E.peak.load()) +
+        ",\"source\":" + std::to_string(E.source.load()) + ",\"playing\":" + tf(E.playing.load()) + ",\"beat\":" + jnum((double)E.playFrame.load() / framesPerBeat()) + ",\"projectQuanta\":" + std::to_string(E.projQuanta.load()) + ",\"paramsDone\":" + std::to_string(E.parDone.load()) + ",\"paramsApplied\":" + std::to_string(E.parApplied.load()) + ",\"autoLanes\":" + std::to_string(E.autoLanes.load()) + ",\"autoQuanta\":" + std::to_string(E.autoQuanta.load()) + ",\"autoSets\":" + std::to_string(E.autoSets.load()) + ",\"projectLoads\":" + std::to_string(E.loads.load()) + ",\"inputOn\":" + tf(E.inOn.load()) + ",\"recording\":" + tf(E.recOn.load()) + ",\"recArmed\":" + tf(E.recArmed.load()) + ",\"recFrames\":" + std::to_string(E.recFrames.load()) + ",\"inPeak\":" + jnum(E.inPeak.exchange(0)) + ",\"takes\":" + std::to_string(E.takesDone.load()) + ",\"live\":{\"in\":" + std::to_string(E.liveIn.load()) + ",\"applied\":" + std::to_string(E.liveApplied.load()) + ",\"unknown\":" + std::to_string(E.liveUnknown.load()) + ",\"dropped\":" + std::to_string(E.liveDropped.load()) + ",\"waitMaxUs\":" + std::to_string(E.liveWaitMaxUs.load()) + ",\"waitAvgUs\":" + std::to_string(E.liveApplied.load() ? E.liveWaitSumUs.load() / E.liveApplied.load() : 0) + "}" + ",\"monitor\":{\"live\":" + tf(E.monLive.load()) + ",\"want\":" + tf(E.monWant.load()) + ",\"drop\":" + std::to_string(E.monDrop.load()) + ",\"under\":" + std::to_string(E.monUnder.load()) + ",\"skip\":" + std::to_string(E.monSkip.load()) + ",\"marginFrames\":" + std::to_string(E.monMargin.load()) + "}" + ",\"meters\":{\"on\":" + tf(E.mtWanted.load()) + ",\"lines\":" + std::to_string(E.mtMsgs.load()) + ",\"usAvg\":" + jnum(E.mtMsgs.load() ? std::round(E.mtUsSum.load() * 10.0 / E.mtMsgs.load()) / 10 : 0) + ",\"usMax\":" + std::to_string(E.mtUsMax.load()) + ",\"handOverNsAvg\":" + std::to_string(E.mtPubs.load() ? E.mtPubNs.load() / E.mtPubs.load() : 0) + "}" + tbJson() + ",\"exporting\":" + tf(E.bouncing.load()) + ",\"exports\":" + std::to_string(E.bounces.load()) + ",\"peak\":" + jnum(E.peak.load()) +
         ",\"pageRate\":" + jnum(E.pageRate.load()) + ",\"rateOk\":" + tf(E.source.load() != 3 || E.rateOk.load()) + ",\"framesAtWrongRate\":" + std::to_string(E.mismatchFrames.load()) +
         ",\"ring\":{\"fill\":" + std::to_string(E.ring.frames ? E.ring.fill() : 0) + ",\"received\":" + std::to_string(E.sockFrames.load()) + ",\"ranEmpty\":" + std::to_string(E.ring.underruns.load()) +
         ",\"fillMinMs\":" + (E.ring.fillMin.load() == UINT64_MAX || E.ring.fillMinResetReq.load() ? std::string("null") : jnum(std::round(E.ring.fillMin.load() * 10000.0 / E.rate.load()) / 10)) +   // task NB-R5
@@ -1428,7 +1637,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.21\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.22\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut
@@ -1570,6 +1779,22 @@ static int run() {
             say(re + "\"ok\":true,\"beat\":" + jnum(beat) + "}");
         }
         else if (c == "stop") { if (E.playing.load()) E.stopReq = true; say(re + "\"ok\":true}"); }
+        else if (c == "twobuf") {   // task NB H26: {"cmd":"twobuf","on":true,"aheadMs":40,"live":"[\"<track id>\",...]"}
+            double ah = E.tbAheadMs.load(); std::string e;
+            if (m.has("aheadMs") && !numArg(m, "aheadMs", 3, 250, false, ah, e)) { say(re + "\"ok\":false,\"error\":" + jstr(e) + "}"); continue; }
+            const bool on = m.has("on") ? m.flag("on") : E.tbOn.load();
+            if (on != E.tbOn.load() || ah != E.tbAheadMs.load()) {
+                const int was = E.source.load(); quiesce();
+                E.tbOn = on; E.tbAheadMs = ah; E.tbState = on ? 1 : 0;
+                tbAlloc();
+                if (on && !E.tbThRun.load()) { E.tbThRun = true; E.tbThread = std::thread(tbWorker); }
+                E.source = was;
+                if (E.playing.load() && E.graph) E.seekReq = E.playFrame.load();   // the playback nodes were ahead: every node to where the sound is
+            }
+            int nd = -1;
+            if (m.has("live")) { { std::lock_guard<std::mutex> l(E.tbDeclM); E.tbDeclIds = m.str("live").empty() ? "[]" : m.str("live"); } nd = tbResolveDecl(); }
+            say(re + "\"ok\":true" + (nd >= 0 ? ",\"liveTracks\":" + std::to_string(nd) : std::string()) + tbJson() + "}");
+        }
         else if (c == "loop") {
             double a = 0, b = 0; std::string e; const bool on = m.flag("on");
             if (on && (!numArg(m, "a", 0, 1e7, false, a, e) || !numArg(m, "b", 0, 1e7, false, b, e) || b <= a)) { say(re + "\"ok\":false,\"error\":" + jstr(e.empty() ? "the loop's end must be after its start" : e) + "}"); continue; }
@@ -1625,7 +1850,8 @@ static int run() {
     if (E.recRun.load()) { Msg off; off.v["off"] = "true"; recordCmd(off); }   // task NB, recording: the takes are closed
     E.input.stop();
     E.source = 0;
-    quiesce(); delete E.graph; E.graph = nullptr;
+    quiesce(); E.tbThRun = false; if (E.tbThread.joinable()) E.tbThread.join();   // task NB H26
+    delete E.graph; E.graph = nullptr;
     stopRamp();
     stopSocket();
     E.watcher.stop();

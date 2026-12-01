@@ -5,19 +5,10 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
 17:44): bridge, packaged Mac app, VST3, export, recording; log 'native Mac build ready' when the Mac app plays a song.
 
 ## Done
-- Before 30 Nov: effects, mixer, toolkit, NB2 instruments, bridge N2c, VST3 parts 1-3; NB_HOOKS.report filled; insert script
-  tools/native-lab/edits/nb_page_insert.py [VERSION].
-- 30 Nov runs 7-11: bridge packaged (sync-app.js -> desktop/app/; native-app.yml linux-packaged + Mac selfcheck; a line in
-  native/app-build-request.txt requests a build); names "AudioLab Pro Native Test <VER>" (drop "Test" only on 'VST3
-  confirmed by the user'), settings '<appData>/AudioLab Studio'; params v0.390, auto v0.391, bounce v0.394, record v0.400
-  (alengine 0.12, null input = loop-back), live notes v0.404 (0.13), Settings on top v0.405; releases are pre-releases.
-- Runs 12-15: v0.409 meters (NBM, nbMUse), v0.413 VST3 browsers + device panel, v0.414 slow-block log, v0.416 recording R1 R6
-  R7 R8 (Recordings sidecars, nbRecRecover, NBR.k tiles), v0.419 R3 monitoring (NBMO, nbMonMode), R4 inMs to 30 s.
-- Run 16 (alengine 0.18, page v0.425): R4 pre-roll works as is (lane J's nbRecGeo wrapper; nb_electron 35/35); H20 glides
-  in all 5 instruments (Smooth, settle(), Kick: HitPlayer.morph; inst_check glide 26/26). Build requested.
-- Run 17 (v0.429, alengine 0.19): bend +-2 st, mod wheel/pressure vibrato in Analog/Acid/Psy Bass (Instrument::pitchMod),
-  clip lanes cc/pb -> NoteEv on=2 (scene_load, seek takes the last value); inst_check bend 6/6, nb_bend_check 15/15.
-- Run 18-19 (v0.430/0.435, 0.20): clip fades (nb_fade_check 7/7); R2 loop takes -> LT_HOOKS.takeLanes; Play only on start(). Item 7 done.
+- 30 Nov - 1 Dec runs 7-19: bridge packaged (sync-app.js; native-app.yml; a line in native/app-build-request.txt requests a build;
+  pre-releases "AudioLab Pro Native Test <VER>", drop "Test" only on 'VST3 confirmed by the user'; settings '<appData>/AudioLab
+  Studio'); params, auto, bounce, record (null input = loop-back), live notes, meters (NBM), VST3 browsers + panel, slow-block log,
+  recording R1-R8 (NBR, NBMO), H20 glides, bend/mod wheel (0.19), clip fades (0.20), R2 take lanes. Item 7 done.
 - Run 20 (v0.444, alengine 0.21): RL1 fixed: the graph keeps rendering muted while stopped when it holds a VST3 plug-in
   (plugKeep, liveGain; paused while bouncing); status "plugins" [{key,instance,active,processing,blocks,idleMs,why}];
   cmd plugrenew; kReloadComponent renews; page nbVbRun/nbVbRefresh/nbVbRetry (Try again). nb_vst3_late_add_check 17/17.
@@ -26,9 +17,16 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
   preload nativeUpdateCheck; bin/alengine-version.json); feed test 13/13; v0.447 window+About (NBU, nbuGet, updPaint wrap).
 - Run 22 (v0.453): H25 step 3: al:nu-install/cancel/rollback in native-update.js (download, sha, space, unpack, check app name +
   engine, swap.sh after quit keeps '(previous).app', Go back); page nbuInstall/nbuIstHtml; tests 12/12 + nu_window_check 9/9. ITEM 8 DONE.
+- Run 23 (alengine 0.22, no page): H26 step 1: cmd twobuf {on,aheadMs,live:"[ids]"}; tbState 0 off/1 idle/2 run/3 halting; tbWorker
+  renders !live nodes ahead into tbQ slots (frame,n,live mask,outputs); callback renderLive reads them (cbSrcL); BusGraph renderNode/
+  liveClosure/renderPlayback/renderLive/seekSome; ctx.currentFrame per thread; parQ/auto/mon/live keys owned per path (cbOwns,
+  tbDef waits). Live->playback only at Play/jump. nb_twobuf_check 22/22 (+TSan); status twoBuf.
 ## Next (one or two per run)
 0. Check a native-app-N newer than 28 came out (git ls-remote --tags origin 'native-app-*'); none: log what to click.
-1. Item 9, H26 two buffers in the engine (lane J's web side v0.452: match names/rows; LT_HOOKS?) (live path small, playback path ahead in a queue; Settings rows; Auto; checks).
+1. H26 step 2: page (page-nb.js block): send twobuf on/aheadMs from the web rows (v0.455 live fix: 'Dual buffer' switch + Live buffer
+   UI.ltPlayBuf; 'Song buffer'), live = keyboard/MIDI target + armed tracks (resend after each project send); the line "Live N ms ·
+   Playback N ms" from status twoBuf (LT_HOOKS.twoBuf fields). Step 3: Auto (late/liveRuns), 4 s return while playing, worker on
+   the Mac audio workgroup / more threads. Step 4: the Mac list.
 3. native app complete = RL1 + items 7 8 9 + glides + a build on top: log and stop. Later: tempo map, VST3 lanes, SND-4 EQ port.
 
 ## Anchors

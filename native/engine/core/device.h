@@ -51,7 +51,13 @@ struct NodeFloatState {
 struct RenderContext {
     double sampleRate = 48000;
     WorkletRandom random;  // Math.random of the worklet scope: one per audio context
-    double currentFrame = 0;  // first frame of the block being rendered; currentTime = currentFrame / sampleRate
+    // first frame of the block being rendered; currentTime = currentFrame / sampleRate. task NB H26 (two buffers): one value
+    // per thread, so the device's thread (the live path) and the playback path's thread each see their own block's frame
+    struct ThreadFrame {
+        static double& v() { static thread_local double x = 0; return x; }
+        operator double() const { return v(); }
+        ThreadFrame& operator=(double d) { v() = d; return *this; }
+    } currentFrame;
     // The web engine's render quantum, the grid its worklet bundle keeps its rules on: 128 while playing,
     // 512 in the app's export (renderSizeHint in renderMix). Up to 4096.
     int quantum = 128;

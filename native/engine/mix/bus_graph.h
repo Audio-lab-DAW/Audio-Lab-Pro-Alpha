@@ -80,6 +80,7 @@ struct BusNode {
     // task NB, input monitoring (alengine 0.17, the user's H22 pick R3): the engine sets monOn (device's thread) from the
     // track's mode; the input's channels monC0/monC1 replace the track's source, crossfaded over 64 frames (monG)
     bool monOn = false; int monC0 = 0, monC1 = 0; float monG = 0;
+    bool fresh = true;                       // task NB H26: this node's first quantum since prepare() (pans set, not glided)
 };
 
 struct BusGraph {
@@ -134,8 +135,10 @@ struct BusGraph {
             auto rk = [](const NoteEv& e) { return e.on == 0 ? 0 : e.on == 2 ? 1 : 2; };
             std::stable_sort(n.notes.begin(), n.notes.end(), [&](const NoteEv& a, const NoteEv& b) { return a.frame != b.frame ? a.frame < b.frame : rk(a) < rk(b); });
         }
-        for (auto& n : nodes) { n.oL.assign(quantum, 0); n.oR.assign(quantum, 0); if (n.delay > 0) { n.dlL.assign(n.delay, 0); n.dlR.assign(n.delay, 0); n.dlPos = 0; } }
+        for (auto& n : nodes) { n.fresh = true; n.oL.assign(quantum, 0); n.oR.assign(quantum, 0); if (n.delay > 0) { n.dlL.assign(n.delay, 0); n.dlR.assign(n.delay, 0); n.dlPos = 0; } }
         for (auto* w : {&wL, &wR, &wtL, &wtR, &wvL, &wvR, &wsL, &wsR}) w->assign(quantum, 0.f);
+        for (auto* w : {&pL, &pR, &ptL, &ptR, &pvL, &pvR, &psL, &psR}) w->assign(quantum, 0.f);
+        ownL.resize(nodes.size()); ownR.resize(nodes.size()); for (size_t i = 0; i < nodes.size(); i++) { ownL[i] = nodes[i].oL.data(); ownR[i] = nodes[i].oR.data(); }
         fresh = true;
         return true;
     }
@@ -148,14 +151,15 @@ struct BusGraph {
     // device's thread.
     // task NB, live notes: the delay lines are skipped while only live notes play; what they held is old, so it goes
     void clearDelays() { for (auto& n : nodes) { std::fill(n.dlL.begin(), n.dlL.end(), 0.f); std::fill(n.dlR.begin(), n.dlR.end(), 0.f); n.dlPos = 0; } }
-    void seek(size_t frame) {
-        for (auto& n : nodes) {
-            if (!n.inst) continue;
+    void seek(size_t frame) { for (auto& n : nodes) seekNode(n, frame); }
+    static void seekNode(BusNode& n, size_t frame) {
+        {
+            if (!n.inst) return;
             size_t k = 0; while (k < n.notes.size() && n.notes[k].frame < (long)frame) k++;
             n.notePos = k; n.inst->allNotesOff(0);
             // alengine 0.19: the clip lanes' bend and controllers as they stand at the frame (the last value of each)
             bool any = false; for (auto& e : n.notes) if (e.on == 2) { any = true; break; }
-            if (!any) continue;
+            if (!any) return;
             int seen[16][2]; int ns = 0;
             for (size_t j = k; j-- > 0;) {
                 const NoteEv& e = n.notes[j]; if (e.on != 2) continue;
@@ -171,13 +175,13 @@ struct BusGraph {
     }
 
     // sums the connections into L/R; returns whether the result is mono (one mono connection, or none)
-    bool sumInputs(const std::vector<BusConn>& in, float* L, float* R, float* tmpL, float* tmpR, int Q, bool& silentNone) {
+    // task NB H26: srcL/srcR[i] is node i's output for this quantum (its own oL/oR, or the playback path's queue)
+    bool sumInputs(const std::vector<BusConn>& in, float* L, float* R, float* tmpL, float* tmpR, int Q, bool& silentNone, const float* const* srcL, const float* const* srcR) {
         silentNone = in.empty();
         if (in.empty()) { for (int i = 0; i < Q; i++) L[i] = R[i] = 0.f; return true; }
         auto connOut = [&](const BusConn& c, const float*& cl, const float*& cr) {
-            const BusNode& f = nodes[c.from];
-            if (!c.send) { cl = f.oL.data(); cr = f.oR.data(); return; }
-            gainFixed(c.level, f.oL.data(), tmpL, Q); gainFixed(c.level, f.oR.data(), tmpR, Q);
+            if (!c.send) { cl = srcL[c.from]; cr = srcR[c.from]; return; }
+            gainFixed(c.level, srcL[c.from], tmpL, Q); gainFixed(c.level, srcR[c.from], tmpR, Q);
             cl = tmpL; cr = tmpR;
         };
         if (in.size() == 1) { const float *cl, *cr; connOut(in[0], cl, cr); for (int i = 0; i < Q; i++) { L[i] = cl[i]; R[i] = cr[i]; } return false; }
@@ -202,96 +206,152 @@ struct BusGraph {
     // task NB, input monitoring: this quantum's input frames (stride monStride floats a frame), null when none is open
     const float* monIn = nullptr; int monCh = 0, monStride = 8;
 
+    // task NB, meters: the sums the page's track meters read (after the fader and the pan)
+    static void meterAdd(BusNode& nd, const float* a, const float* b, int Q) {
+        float pl = nd.mtPkL, pr = nd.mtPkR; double sl = 0, sr2 = 0, slr = 0;
+        for (int i = 0; i < Q; i++) { const float x = a[i], y = b[i]; pl = std::max(pl, std::fabs(x)); pr = std::max(pr, std::fabs(y)); sl += (double)x * x; sr2 += (double)y * y; slr += (double)x * y; }
+        nd.mtPkL = pl; nd.mtPkR = pr; nd.mtSsL += sl; nd.mtSsR += sr2; nd.mtSlr += slr; nd.mtN += (uint32_t)Q;
+    }
+    // one node's quantum (task NB H26: split out of renderQuantum so the live path and the playback path each run their own
+    // nodes). w: eight scratch blocks; srcL/srcR: every node's output this quantum; monIn: the input for monitoring or null
+    void renderNode(int ni, size_t pos, float* const* w, const float* const* srcL, const float* const* srcR, const float* monIn, bool meter) {
+        const int Q = quantum;
+        float *L = w[0], *R = w[1], *tL = w[2], *tR = w[3], *vL = w[4], *vR = w[5], *sL = w[6], *sR = w[7];
+        (void)tL; (void)tR;
+        BusNode& nd = nodes[ni];
+        const bool first = nd.fresh; nd.fresh = false;
+        bool mono;
+        if (nd.inst) {                   // an instrument: this quantum's notes at their frames, then its block
+            while (!liveOnly && nd.notePos < nd.notes.size() && nd.notes[nd.notePos].frame < (long)(pos + Q)) {
+                const NoteEv& e = nd.notes[nd.notePos++];
+                const int off = (int)std::max(0L, e.frame - (long)pos);
+                if (nd.instByp) continue;
+                if (e.on == 2) nd.inst->control(e.ctl, e.pitch, e.vel); else if (e.on) nd.inst->noteOn(off, e.pitch, e.vel, e.len); else nd.inst->noteOff(off, e.pitch);
+            }
+            if (nd.instByp) { for (int i = 0; i < Q; i++) L[i] = R[i] = 0.f; } else
+            nd.inst->process(L, R, Q);
+            mono = false;
+        } else if (liveOnly && (nd.hasSrc || !nd.aclips.empty())) {   // task NB, live notes: sources stand still
+            for (int i = 0; i < Q; i++) L[i] = R[i] = 0.f;
+            mono = false;
+        } else if (nd.hasSrc) {                 // a buffer straight into the track's input: one connection, passed on as it is
+            for (int i = 0; i < Q; i++) { size_t k = pos + i; L[i] = k < nd.srcL.size() ? nd.srcL[k] : 0.f; R[i] = nd.srcMono ? L[i] : (k < nd.srcR.size() ? nd.srcR[k] : 0.f); }
+            mono = nd.srcMono;
+        } else if (!nd.aclips.empty()) {        // audio clips (task NB, the bridge): each one where it overlaps this quantum
+            for (int i = 0; i < Q; i++) L[i] = R[i] = 0.f;
+            const long p0 = (long)pos, p1 = p0 + Q;
+            for (const AClip& c : nd.aclips) {
+                if (c.at >= p1 || c.at + c.len <= p0) continue;
+                const long a = std::max(p0, c.at), b = std::min(p1, c.at + c.len);
+                const std::vector<float>& cl = *c.L; const std::vector<float>& cr = *c.R;
+                const bool fd = (c.fi > 0 && a < c.at + c.fi) || (c.fo > 0 && b > c.at + c.len - c.fo);
+                for (long f = a; f < b; f++) {
+                    const long k = c.off + (f - c.at);
+                    if (k < 0 || k >= (long)cl.size()) continue;
+                    const float g = fd ? c.level(f - c.at) : c.gain;
+                    L[f - p0] += cl[k] * g; R[f - p0] += cr[k] * g;
+                }
+            }
+            mono = false;
+        } else { bool none; mono = sumInputs(nd.in, L, R, sL, sR, Q, none, srcL, srcR); }
+        if (monIn && (nd.monOn || nd.monG > 0.f) && !nd.inst) {   // task NB, input monitoring: the input in place of the source
+            if (mono) { for (int i = 0; i < Q; i++) R[i] = L[i]; mono = false; }
+            const float tg = nd.monOn ? 1.f : 0.f; float gm = nd.monG; const bool k0 = nd.monC0 < monCh, k1 = nd.monC1 < monCh;
+            for (int i = 0; i < Q; i++) {
+                gm = tg > gm ? std::min(tg, gm + 1.f / 64) : std::max(tg, gm - 1.f / 64);
+                const float* f = monIn + (size_t)i * monStride; const float a = k0 ? f[nd.monC0] : 0.f, b = k1 ? f[nd.monC1] : 0.f;
+                L[i] = L[i] * (1.f - gm) + a * gm; R[i] = R[i] * (1.f - gm) + b * gm;
+            }
+            nd.monG = gm;
+        }
+        for (auto& k : nd.keys) { Processor& pr = nd.chain->slot(k.first).dev->proc(); pr.keyL = srcL[k.second]; pr.keyR = srcR[k.second]; }
+        if (nd.chain && nd.chain->size()) {
+            bool anyOn = false; for (size_t k = 0; k < nd.chain->size(); k++) anyOn |= nd.chain->slot(k).on;
+            if (anyOn) nd.chain->process(L, R, Q, &mono);   // a worklet device gives two channels, the Pro EQ keeps one
+        }
+        if (nd.delay > 0 && !liveOnly) {              // an exact whole-sample delay (DelayNode at d/sr, measured)
+            const size_t D = (size_t)nd.delay;
+            for (int i = 0; i < Q; i++) {
+                float xl = L[i], xr = R[i];
+                L[i] = nd.dlL[nd.dlPos]; R[i] = nd.dlR[nd.dlPos];
+                nd.dlL[nd.dlPos] = xl; nd.dlR[nd.dlPos] = xr;
+                if (++nd.dlPos == D) nd.dlPos = 0;
+            }
+        }
+        if (nd.volNow == nd.vol || first) { gainFixed(nd.vol, L, vL, Q); if (!mono) gainFixed(nd.vol, R, vR, Q); }
+        else { gainGlide(nd.volNow, nd.vol, L, vL, Q); if (!mono) gainGlide(nd.volNow, nd.vol, R, vR, Q); }
+        nd.volNow = nd.vol;
+        if (nd.panNow == nd.pan || first) panFixed(nd.pan, vL, vR, mono, nd.oL.data(), nd.oR.data(), Q, first);   // pan.value set at the start: the first quantum is sample-accurate
+        else {                           // a live pan change: the old and the new pan crossfaded over the quantum, no step
+            panFixed(nd.panNow, vL, vR, mono, tL, tR, Q, false);
+            panFixed(nd.pan, vL, vR, mono, nd.oL.data(), nd.oR.data(), Q, false);
+            for (int i = 0; i < Q; i++) { const float k = (float)(i + 1) / Q; nd.oL[i] = tL[i] + (nd.oL[i] - tL[i]) * k; nd.oR[i] = tR[i] + (nd.oR[i] - tR[i]) * k; }
+        }
+        nd.panNow = nd.pan;
+        if (meter) {   // task NB, meters: after the fader and the pan, where the page's track meters listen
+            const float* a = nd.oL.data(); const float* b = nd.oR.data(); float pl = nd.mtPkL, pr = nd.mtPkR; double sl = 0, sr2 = 0, slr = 0;
+            for (int i = 0; i < Q; i++) { const float x = a[i], y = b[i]; pl = std::max(pl, std::fabs(x)); pr = std::max(pr, std::fabs(y)); sl += (double)x * x; sr2 += (double)y * y; slr += (double)x * y; }
+            nd.mtPkL = pl; nd.mtPkR = pr; nd.mtSsL += sl; nd.mtSsR += sr2; nd.mtSlr += slr; nd.mtN += (uint32_t)Q;
+        }
+    }
+
     // one quantum (quantum frames) at the absolute frame pos, into outL/outR (task NB: the live engine calls this
     // at any position; render() below calls it from 0, giving exactly the same bits as before)
     void renderQuantum(size_t pos, float* outL, float* outR) {
         const int Q = quantum;
-        float *L = wL.data(), *R = wR.data(), *tL = wtL.data(), *tR = wtR.data(), *vL = wvL.data(), *vR = wvR.data(), *sL = wsL.data(), *sR = wsR.data();
-        (void)tL; (void)tR;
+        float* w[8] = {wL.data(), wR.data(), wtL.data(), wtR.data(), wvL.data(), wvR.data(), wsL.data(), wsR.data()};
         ctx.currentFrame = (double)pos;
+        for (int ni : topo) renderNode(ni, pos, w, ownL.data(), ownR.data(), monIn, true);
+        mixMaster(Q, ownL.data(), ownR.data(), outL, outR);
+    }
+    void mixMaster(int Q, const float* const* srcL, const float* const* srcR, float* outL, float* outR) {
+        float *L = wL.data(), *R = wR.data(), *sL = wsL.data(), *sR = wsR.data();
         const bool first = fresh; fresh = false;
-        for (int ni : topo) {
-            BusNode& nd = nodes[ni];
-            bool mono;
-            if (nd.inst) {                   // an instrument: this quantum's notes at their frames, then its block
-                while (!liveOnly && nd.notePos < nd.notes.size() && nd.notes[nd.notePos].frame < (long)(pos + Q)) {
-                    const NoteEv& e = nd.notes[nd.notePos++];
-                    const int off = (int)std::max(0L, e.frame - (long)pos);
-                    if (nd.instByp) continue;
-                    if (e.on == 2) nd.inst->control(e.ctl, e.pitch, e.vel); else if (e.on) nd.inst->noteOn(off, e.pitch, e.vel, e.len); else nd.inst->noteOff(off, e.pitch);
-                }
-                if (nd.instByp) { for (int i = 0; i < Q; i++) L[i] = R[i] = 0.f; } else
-                nd.inst->process(L, R, Q);
-                mono = false;
-            } else if (liveOnly && (nd.hasSrc || !nd.aclips.empty())) {   // task NB, live notes: sources stand still
-                for (int i = 0; i < Q; i++) L[i] = R[i] = 0.f;
-                mono = false;
-            } else if (nd.hasSrc) {                 // a buffer straight into the track's input: one connection, passed on as it is
-                for (int i = 0; i < Q; i++) { size_t k = pos + i; L[i] = k < nd.srcL.size() ? nd.srcL[k] : 0.f; R[i] = nd.srcMono ? L[i] : (k < nd.srcR.size() ? nd.srcR[k] : 0.f); }
-                mono = nd.srcMono;
-            } else if (!nd.aclips.empty()) {        // audio clips (task NB, the bridge): each one where it overlaps this quantum
-                for (int i = 0; i < Q; i++) L[i] = R[i] = 0.f;
-                const long p0 = (long)pos, p1 = p0 + Q;
-                for (const AClip& c : nd.aclips) {
-                    if (c.at >= p1 || c.at + c.len <= p0) continue;
-                    const long a = std::max(p0, c.at), b = std::min(p1, c.at + c.len);
-                    const std::vector<float>& cl = *c.L; const std::vector<float>& cr = *c.R;
-                    const bool fd = (c.fi > 0 && a < c.at + c.fi) || (c.fo > 0 && b > c.at + c.len - c.fo);
-                    for (long f = a; f < b; f++) {
-                        const long k = c.off + (f - c.at);
-                        if (k < 0 || k >= (long)cl.size()) continue;
-                        const float g = fd ? c.level(f - c.at) : c.gain;
-                        L[f - p0] += cl[k] * g; R[f - p0] += cr[k] * g;
-                    }
-                }
-                mono = false;
-            } else { bool none; mono = sumInputs(nd.in, L, R, sL, sR, Q, none); }
-            if (monIn && (nd.monOn || nd.monG > 0.f) && !nd.inst) {   // task NB, input monitoring: the input in place of the source
-                if (mono) { for (int i = 0; i < Q; i++) R[i] = L[i]; mono = false; }
-                const float tg = nd.monOn ? 1.f : 0.f; float gm = nd.monG; const bool k0 = nd.monC0 < monCh, k1 = nd.monC1 < monCh;
-                for (int i = 0; i < Q; i++) {
-                    gm = tg > gm ? std::min(tg, gm + 1.f / 64) : std::max(tg, gm - 1.f / 64);
-                    const float* f = monIn + (size_t)i * monStride; const float a = k0 ? f[nd.monC0] : 0.f, b = k1 ? f[nd.monC1] : 0.f;
-                    L[i] = L[i] * (1.f - gm) + a * gm; R[i] = R[i] * (1.f - gm) + b * gm;
-                }
-                nd.monG = gm;
-            }
-            for (auto& k : nd.keys) { Processor& pr = nd.chain->slot(k.first).dev->proc(); pr.keyL = nodes[k.second].oL.data(); pr.keyR = nodes[k.second].oR.data(); }
-            if (nd.chain && nd.chain->size()) {
-                bool anyOn = false; for (size_t k = 0; k < nd.chain->size(); k++) anyOn |= nd.chain->slot(k).on;
-                if (anyOn) nd.chain->process(L, R, Q, &mono);   // a worklet device gives two channels, the Pro EQ keeps one
-            }
-            if (nd.delay > 0 && !liveOnly) {              // an exact whole-sample delay (DelayNode at d/sr, measured)
-                const size_t D = (size_t)nd.delay;
-                for (int i = 0; i < Q; i++) {
-                    float xl = L[i], xr = R[i];
-                    L[i] = nd.dlL[nd.dlPos]; R[i] = nd.dlR[nd.dlPos];
-                    nd.dlL[nd.dlPos] = xl; nd.dlR[nd.dlPos] = xr;
-                    if (++nd.dlPos == D) nd.dlPos = 0;
-                }
-            }
-            if (nd.volNow == nd.vol || first) { gainFixed(nd.vol, L, vL, Q); if (!mono) gainFixed(nd.vol, R, vR, Q); }
-            else { gainGlide(nd.volNow, nd.vol, L, vL, Q); if (!mono) gainGlide(nd.volNow, nd.vol, R, vR, Q); }
-            nd.volNow = nd.vol;
-            if (nd.panNow == nd.pan || first) panFixed(nd.pan, vL, vR, mono, nd.oL.data(), nd.oR.data(), Q, first);   // pan.value set at the start: the first quantum is sample-accurate
-            else {                           // a live pan change: the old and the new pan crossfaded over the quantum, no step
-                panFixed(nd.panNow, vL, vR, mono, tL, tR, Q, false);
-                panFixed(nd.pan, vL, vR, mono, nd.oL.data(), nd.oR.data(), Q, false);
-                for (int i = 0; i < Q; i++) { const float k = (float)(i + 1) / Q; nd.oL[i] = tL[i] + (nd.oL[i] - tL[i]) * k; nd.oR[i] = tR[i] + (nd.oR[i] - tR[i]) * k; }
-            }
-            nd.panNow = nd.pan;
-            {   // task NB, meters: after the fader and the pan, where the page's track meters listen
-                const float* a = nd.oL.data(); const float* b = nd.oR.data(); float pl = nd.mtPkL, pr = nd.mtPkR; double sl = 0, sr2 = 0, slr = 0;
-                for (int i = 0; i < Q; i++) { const float x = a[i], y = b[i]; pl = std::max(pl, std::fabs(x)); pr = std::max(pr, std::fabs(y)); sl += (double)x * x; sr2 += (double)y * y; slr += (double)x * y; }
-                nd.mtPkL = pl; nd.mtPkR = pr; nd.mtSsL += sl; nd.mtSsR += sr2; nd.mtSlr += slr; nd.mtN += (uint32_t)Q;
-            }
-        }
-        bool none; sumInputs(masterIn, L, R, sL, sR, Q, none);
+        bool none; sumInputs(masterIn, L, R, sL, sR, Q, none, srcL, srcR);
         if (masterNow == master || first) { gainFixed(master, L, L, Q); gainFixed(master, R, R, Q); }
         else { gainGlide(masterNow, master, L, L, Q); gainGlide(masterNow, master, R, R, Q); }
         masterNow = master;
         if (masterChain && masterChain->size()) masterChain->process(L, R, Q);
         for (int i = 0; i < Q; i++) { outL[i] = L[i]; outR[i] = R[i]; }
+    }
+
+    // ---- task NB H26, two buffers (the user's yes, 1 Dec 13:00): a LIVE PATH, the device's thread at the device's small
+    // buffer, for the tracks that are armed, monitored or played, and everything they feed (groups, returns, the master);
+    // a PLAYBACK PATH, everything else, rendered ahead on its own thread into a queue. live[i] = 1: node i is on the live
+    // path. A node's inputs on the playback path are always on it too (closure below), so the playback thread never reads
+    // a live node; the live path reads a playback node's output from the queue (srcL/srcR).
+    std::vector<const float*> ownL, ownR;    // every node's own oL/oR (the single path, and the playback path)
+    std::vector<float> pL, pR, ptL, ptR, pvL, pvR, psL, psR;   // the playback path's own scratch
+    // want -> the live set: a wanted node, anything it feeds (connections and sends) and any device keyed by it
+    void liveClosure(const uint8_t* want, uint8_t* live) const {
+        for (int ni : topo) {
+            const BusNode& nd = nodes[ni]; uint8_t v = want[ni] ? 1 : 0;
+            for (auto& c : nd.in) if (live[c.from]) { v = 1; break; }
+            if (!v) for (auto& k : nd.keys) if (live[k.second]) { v = 1; break; }
+            live[ni] = v;
+        }
+    }
+    // the playback path's quantum: its nodes only (live[i] == 0), each into its own oL/oR (no meters: the live path sums
+    // them when it plays them, so the meters stay in time with the sound)
+    void renderPlayback(size_t pos, const uint8_t* live) {
+        float* w[8] = {pL.data(), pR.data(), ptL.data(), ptR.data(), pvL.data(), pvR.data(), psL.data(), psR.data()};
+        ctx.currentFrame = (double)pos;
+        for (int ni : topo) if (!live[ni]) renderNode(ni, pos, w, ownL.data(), ownR.data(), nullptr, false);
+    }
+    // the live path's quantum: srcL/srcR already point at the queue for playback nodes and at oL/oR for live ones
+    void renderLive(size_t pos, const uint8_t* live, const float* const* srcL, const float* const* srcR, float* outL, float* outR) {
+        const int Q = quantum;
+        float* w[8] = {wL.data(), wR.data(), wtL.data(), wtR.data(), wvL.data(), wvR.data(), wsL.data(), wsR.data()};
+        ctx.currentFrame = (double)pos;
+        for (int ni : topo) {
+            if (live[ni]) renderNode(ni, pos, w, srcL, srcR, monIn, true);
+            else meterAdd(nodes[ni], srcL[ni], srcR[ni], Q);
+        }
+        mixMaster(Q, srcL, srcR, outL, outR);
+    }
+    // seek only the nodes one path owns (own[i] == want)
+    void seekSome(size_t frame, const uint8_t* live, uint8_t which) {
+        for (size_t i = 0; i < nodes.size(); i++) if ((live[i] ? 1 : 0) == which) seekNode(nodes[i], frame);
     }
 
     void render(size_t n, float* outL, float* outR) {

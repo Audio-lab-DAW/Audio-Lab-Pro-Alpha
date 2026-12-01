@@ -4,6 +4,7 @@
 // JavaScript and C++ differ (Math.max with NaN and signed zero, Math.round, the >> operator, % on doubles).
 // Build with -ffp-contract=off (no fused multiply-add).
 #pragma once
+#include <atomic>
 #include <cmath>
 #include <cstdint>
 #ifndef LIBC_NAMESPACE
@@ -109,7 +110,14 @@ inline float f32(double v) { return (float)v; }
 // context: every worklet of one render shares it.
 struct WorkletRandom {
     uint32_t a = 0x9e3779b9u, b = 0x243f6a88u, c = 0xb7e15162u, d = 0x7f4a7c15u;
+    // task NB H26 (two buffers): the live path and the playback path may draw at once; a short guard keeps the state whole
+    std::atomic<bool> lk{false};
+    WorkletRandom() = default;
+    WorkletRandom(const WorkletRandom& o) : a(o.a), b(o.b), c(o.c), d(o.d) {}
+    WorkletRandom& operator=(const WorkletRandom& o) { a = o.a; b = o.b; c = o.c; d = o.d; return *this; }
     double next() {
+        while (lk.exchange(true, std::memory_order_acquire)) {}
+        struct U { std::atomic<bool>& l; ~U() { l.store(false, std::memory_order_release); } } u{lk};
         uint32_t t = a + b;
         a = b ^ (b >> 9);
         b = c + (c << 3);
