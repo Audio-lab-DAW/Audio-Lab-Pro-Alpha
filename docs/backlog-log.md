@@ -8301,3 +8301,13 @@ Bounce Delay (dock only, no handles), Low-pass filter, Drive, Pitch & Formant, P
 4. Draw a range again and drag it sideways with the mouse: the automation moves with the clips. Press Delete on a range: clips and automation in it go, the rest of the curve stays.
 5. Without Ctrl, right-drag a box around a few automation points: they are selected (white rings). Cmd+C, move the playhead, Cmd+V: copies of the points appear there.
 6. A single right-click on a point still removes it.
+
+## 1 December 2026, v0.422: task UV H16 parts 1 and 2 (lane O): select automation, move it by dragging or with the arrow keys
+- H16 part 1 needed no new code: H8 part 3 (v0.421) already selects a time range of automation anywhere, also starting in the middle of a clip (Ctrl right-drag, Control-drag on a Mac), and points by box (plain right-drag, several lanes at once).
+- H16 part 2: dragging already moved a selection (a group of points, now across lanes; a range since v0.421). New: Left/Right arrow move the selected automation points one grid step per press (the grid drawn at this zoom, `uvGridStep`); a held key is one undo step. A range moved with the arrows takes its automation along (with clips through the clips' arrow move `ajMove`, with automation only by one grid step). Shift + arrows still give the clips' bigger step until part 3 (copy). Clicking a point now also puts the keyboard focus on the arrangement. `uvAPtsBy`, `uvARangeBy`, `uvAGather`; hook `UV_HOOKS.nudgeAuto(d)`. tools/design-lab/uv/uv_h16b.py.
+- Checked in Chromium 7/7 (a clicked point: Right, Right, Left = one step; a box over two lanes moves both; a range of automation only; a range with a clip moves clip and curve together; no console errors); H8 part 3 check still 18/18. Measured in the cloud, not on the Mac: automation drawing 45 to 57 fps before and 50 to 58 after (noise; this part adds only a key handler). Lint clean, start-up smoke clean.
+### Test: task UV H16
+1. Show a Volume automation lane with a few points. Click a point, press the Right arrow a few times: it moves one grid line per press; zoom in and the step gets finer.
+2. Right-drag a box around points on two lanes and press Left or Right: all of them move together. Cmd+Z once undoes a whole held-key move.
+3. Ctrl right-drag (Control-drag on the Mac) a range over a clip and press Right: the clip and the automation under it move together.
+4. Drag a selected point with the mouse: the other selected points, also on the other lane, follow.

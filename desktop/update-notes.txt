@@ -15,3 +15,4 @@ Live fix (v0.418): a smooth, whiter ruler under BAR and T+; a readable playhead 
 v0.419: native engine (test): armed audio tracks can hear their input through the engine and their devices (input monitoring); a count-in longer than 2 seconds now plays whole before the song and the take start (task NB)
 v0.420: Settings quick routes: read-outs open their setting; on/off in General
 v0.421: box selections take automation along: Ctrl right-drag ranges copy, cut, delete and move it with the clips; a plain box picks automation points to copy and paste (task UV)
+v0.422: the arrow keys move selected automation points one grid step; a range moved with the arrows takes its automation (task UV)
