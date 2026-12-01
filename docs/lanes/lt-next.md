@@ -20,8 +20,10 @@ Plan: docs/latency-build.md (status table at the top). Research: docs/research-e
 
 - H22 R7+R6 v0.412: `LTRE`, `ltErr*` (count badge #ltRecN on #bRec, ltErrSum in ltRecNote), `LT_HOOKS.recErr`; tick() no stop past the end while REC.on (lt_h22r7.py). R8 already true (pinned). Test taskLT_H22.py 16/16.
 
+- H22 R3+R4 v0.425: `LTM`, `ltMonMode/On/Hear/Sync/Paint/Set` (button.ltmon after the arm button, t.mon off|auto|in, input into NODES.in), `ltMonW` wraps start/stop/recStart/recStop/armTrack/changed (NOT window[nm]: window props differ from bindings); `LTPR`, `ltPreNow`, `ltPreBeats`, nbRecGeo wrapped; #ltPrSeg in metronome menu (lt_h22r3.py). Test taskLT_H22r3.py 16/16.
+
 ## Next
-- H22 picks left (user's picks 30 Nov 21:35, R5 not picked): R3 monitoring Auto/In/Off, R4 pre-roll 1-2 bars, R2 take lanes + comp, R1 disk WAV (desktop) + recovery. Then log 'recording complete'. NB builds native side.
+- H22 picks left: R2 take lanes + comp, R1 disk WAV (desktop, web path) + recovery. Then log 'recording complete'. NB builds native side.
 - Then H15 until done: C part 2 (full-canvas copies per scroll frame: uvKeep + shift copy + glass downsample; no canvas resize in zoom), A mixer (1.08 ms, open 208 ms), B part 2 (track meters height -> transform, inmHeaders veil boxShadow, #tr --lfx), E split 'other', F GPU process numbers + Setup switches/windows + PLAYING for the whole window. Then log 'performance round 1 complete'.
 - LT-5b part 2: the loop (now off when S.loop; tick() moves play.t0/b0 at the wrap, windows need a per-pass F and the tail of the last pass mixed into the first window of the next: maybe render loop passes as one piece), measure psyb, venom, reverb with a fixed seed; Tape delay LFO phase from the song time would make delays exact (lane L's device: hook only).
 - LT-5c part 2: the x4 proof (render ahead on a heavy song: engine load with and without), then say "live playing complete" (after LT-5b part 2).

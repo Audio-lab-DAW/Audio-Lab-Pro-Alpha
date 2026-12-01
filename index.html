@@ -395,6 +395,7 @@ body.tr-right #hglass{border-right:0;border-left:1px solid rgba(255,255,255,.1)}
 .sbox>h4.sub{margin-top:12px!important;padding-top:10px;border-top:1px solid rgba(255,255,255,.05)}
 .sbox>.sboxT+h4.sub{border-top:0;padding-top:0;margin-top:6px!important}
 .hdr button.arm.on{background:#e8413c!important;color:#fff!important;box-shadow:0 0 8px rgba(255,60,60,.6)}
+/* task LT H22 R3: input monitoring button (Off / Auto / In) */.hdr button.ltmon svg{width:11px;height:11px;display:block}.hdr button.ltmon.on{background:linear-gradient(#ffb45e,#e0861f)!important;color:#1b1004!important;border-color:#8a4f0e!important;box-shadow:0 0 7px 1px rgba(255,160,60,.8)!important}.hdr button.ltmon.ltau{color:#ffb45e!important;box-shadow:inset 0 0 0 1px rgba(255,170,80,.75)!important}
 #bRec.on{background:#e8413c!important;color:#fff;animation:recb 1s infinite}
 @keyframes recb{50%{filter:brightness(1.4)}}
 .fxbtns{position:absolute;top:2px;right:8px;display:flex;gap:3px;z-index:3}
@@ -4311,6 +4312,8 @@ var SPLBG=(function(){var W=window,D=document,PI=Math.PI,TAU=PI*2,S=null,
       <h4>Count-in</h4>
       <label class="chk"><input type="checkbox" id="msCI"> Count in before playback starts (also the button next to the metronome)</label>
       <div class="row"><span>Bars in count-in</span><div class="step"><button id="ciDn" aria-label="Fewer bars">−</button><b id="ciV">1</b><button id="ciUp" aria-label="More bars">+</button></div></div>
+      <h4>Pre-roll</h4>
+      <div class="row" title="Record from a stopped song plays this many bars before the record point; the take starts at the point."><span>Play before recording</span><div class="seg" id="ltPrSeg"><button data-pr="0">Off</button><button data-pr="1">1 bar</button><button data-pr="2">2 bars</button></div></div>
     </section>
     <section data-mp="snd" hidden>
       <div class="sndg" id="sndG"></div>
@@ -6081,7 +6084,7 @@ function drawArr(phOnly){DPX=(window.devicePixelRatio||1)*ZOOM;
   drawLanes(g,w,h);drawGroupLanes(g,w,h);S.tracks.forEach((t,i)=>{const y=AY+TRY[i]-V.y;if(y>h||y+V.th<AY||HIDT.has(t))return;
     if(!t.clips.length&&V.th>=30&&!(REC.on&&t.arm)){scLane(g,y,w);g.fillStyle=TH.hint||'#55555f';g.fillText(t.kind==='return'?'Return track: other tracks send to it with their Send knobs (mixer)':t.kind==='group'?'Group: its tracks play through this bus':t.kind==='audio'?'Drop audio files here, or double-click to import':'Double-click to add a MIDI clip',X0+12,y+V.th/2+4)}
     for(const c of t.clips){if(BOOTF!=null&&hashU(c.id)>=BOOTF)continue;const G=clipGeom(i,c);if(G.x>w||G.x+G.w<0)continue;drawClipC(g,t,c,G,w)}
-    if(REC.on&&t.arm&&play.on&&!play.counting){const b=curDisp(),a=REC.b0<=b?REC.b0:loopA(),x0=X0+(a-V.x)*V.ppb;g.fillStyle='rgba(255,60,60,.18)';g.fillRect(x0,y+2,(b-a)*V.ppb,V.th-5);g.fillStyle='#ff4d4d';g.fillRect(x0,y+2,(b-a)*V.ppb,2);const ns=REC.notes.get(t.id)||[];g.fillStyle='rgba(255,200,200,.9)';for(const n of ns)g.fillRect(X0+(n.s-V.x)*V.ppb,y+V.th-8-((n.p%24)/24)*(V.th-14),Math.max(2,n.l*V.ppb),2);if(t.kind==='audio')ltRecDraw(g,t,y)}});
+    if(REC.on&&t.arm&&play.on&&!play.counting&&!ltPreNow()){const b=curDisp(),a=REC.b0<=b?REC.b0:loopA(),x0=X0+(a-V.x)*V.ppb;g.fillStyle='rgba(255,60,60,.18)';g.fillRect(x0,y+2,(b-a)*V.ppb,V.th-5);g.fillStyle='#ff4d4d';g.fillRect(x0,y+2,(b-a)*V.ppb,2);const ns=REC.notes.get(t.id)||[];g.fillStyle='rgba(255,200,200,.9)';for(const n of ns)g.fillRect(X0+(n.s-V.x)*V.ppb,y+V.th-8-((n.p%24)/24)*(V.th-14),Math.max(2,n.l*V.ppb),2);if(t.kind==='audio')ltRecDraw(g,t,y)}});
   drawMasterLane(g,w,h);
   drawXfades(g,w,h);g.restore();drawLoopLines(g,w,h);drawCapGhost(g,w,h);drawGhostTrack(g,w,h);ajDraw(g,w,h);akDraw(g,w,h);
   const RCL=0;g.fillStyle=TH.ruler;g.fillRect(RCL,TY,Math.max(0,w-RCL),RUL);g.fillStyle=TH.secBg||TH.sep;g.fillRect(RCL,TY+RUL,Math.max(0,w-RCL),SECH);/* nothing at all is painted left of the song start */
@@ -7781,7 +7784,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.424',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.425',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -10979,7 +10982,7 @@ const SLP={last:0,n:0};
 function slpNeed(t,b,spb){const pre=2.5/spb,tail=(t.fx.some(f=>/reverb|delay|conv|blur|vocoder/.test(f.type))?12:6)/spb;for(const c of t.clips){if(c.mute)continue;if(c.start-pre<=b&&c.start+c.len+tail>=b)return true}return false}
 function slpTick(force,beat){if(!ctx)return;const now=performance.now();if(!force&&now-SLP.last<200)return;SLP.last=now;
   try{const on=play.on&&UI.fxSleep!==false,b=beat!=null?beat:(on?curBeat():0),spb=60/S.bpm,act=new Map();
-    for(const t of S.tracks)act.set(t,!on||(t.kind!=='group'&&t.kind!=='return'&&(t.id===selT||!!t.arm||!!t.rec||!!t.mon||slpNeed(t,b,spb))));
+    for(const t of S.tracks)act.set(t,!on||(t.kind!=='group'&&t.kind!=='return'&&(t.id===selT||!!t.arm||!!t.rec||ltMonOn(t)||slpNeed(t,b,spb))));
     if(on){for(const t of S.tracks)if(t.kind!=='group'&&t.kind!=='return'&&act.get(t))for(const g of grpAnc(t))act.set(g,true);
       for(const t of S.tracks)if(t.kind==='return'){for(const m of S.tracks)if(m!==t&&m.sends&&m.sends[t.id]>0&&act.get(m)){act.set(t,true);break}}}
     let n=0;for(const t of S.tracks){const N=NODES.get(t.id);if(!N)continue;const want=act.get(t);if(!want)n++;if(!!N.slp===!want)continue;
@@ -17814,7 +17817,7 @@ slpTick=function(force,beat){if(!ctx)return;const now=performance.now();if(!forc
   try{const en=UI.fxSleep!==false,on=play.on&&en,b=beat!=null?beat:(on?curBeat():0),spb=60/S.bpm,act=new Map();
     /* while playing: a track is awake when it has a clip near (as before) or its sound has not died away yet (new: a delay or reverb that still rings is not cut off) */
     const ring=t=>{const N=NODES.get(t.id);return!!N&&!N.slp&&slzPeak(N)>1e-5};
-    for(const t of S.tracks){const own=t.id===selT||!!t.arm||!!t.rec||!!t.mon||(typeof CHG!=='undefined'&&!!CHG&&CHG.t===t),bus=t.kind==='group'||t.kind==='return';let a;
+    for(const t of S.tracks){const own=t.id===selT||!!t.arm||!!t.rec||ltMonOn(t)||(typeof CHG!=='undefined'&&!!CHG&&CHG.t===t),bus=t.kind==='group'||t.kind==='return';let a;
       if(!en)a=true;else if(on)a=!bus&&(own||slpNeed(t,b,spb)||ring(t));else a=own||!slzQuiet(t,NODES.get(t.id),now);act.set(t,a)}
     if(en){for(const t of S.tracks)if(t.kind!=='group'&&t.kind!=='return'&&act.get(t))for(const g of grpAnc(t))act.set(g,true);
       for(const t of S.tracks)if(t.kind==='return'){for(const m of S.tracks)if(m!==t&&m.sends&&m.sends[t.id]>0&&act.get(m)){act.set(t,true);break}}
@@ -17868,7 +17871,7 @@ function bgfMoved(t){const id=t.id;for(const q of S.tracks)for(const m of q.mods
   const pa=S.pauto||{};for(const k in pa){const L=pa[k];if(!L||!L.length)continue;const a=k.split(':');if(a.includes(id))return true;if(a[0]==='fx'&&!(t.fx||[]).some(f=>a.includes(f.id))&&!S.tracks.some(q=>q!==t&&(q.fx||[]).some(f=>a.includes(f.id))))return true}
   return false}
 function bgfTrackOK(t){const I=t.inst;if(t.kind!=='inst'||!I||!I.preset||t.frz||!BGFOK.has(I.preset))return false;
-  if(t.id===selT||t.arm||t.rec||t.mon)return false;if(typeof CHG!=='undefined'&&CHG&&CHG.t===t)return false;if(bgfMoved(t))return false;
+  if(t.id===selT||t.arm||t.rec||ltMonOn(t))return false;if(typeof CHG!=='undefined'&&CHG&&CHG.t===t)return false;if(bgfMoved(t))return false;
   try{const js=JSON.stringify(I);for(const q of S.tracks)if(q!==t&&js.includes('"'+q.id+'"'))return false}catch(e){return false}return true}
 const bgfMono=I=>BGFMONO.has(I.preset)||!!(I.mono||I.legato||I.glide>0||I.porta>0||I.slide);
 /* a mono or legato instrument: a clip that touches another clip of the track (within the tail) stays live */
@@ -17904,7 +17907,7 @@ function bgfThaw(t,why){let any=false;for(const I of BGF.act)if(I.bgf.t===t){any
 /* every frame while recordings play: a change to a track that is playing one thaws it at once */
 function bgfWatch(){if(!BGF.act.size)return;const now=ctx?ctx.currentTime:0;const seen=new Map();
   for(const I of [...BGF.act]){if(I.end<now||!play.on){BGF.act.delete(I);continue}const t=I.bgf.t;if(!S.tracks.includes(t)){BGF.act.delete(I);continue}
-    let r=seen.get(t);if(r===undefined){r=null;const st=BGF.tsig.get(t.id);if(t.arm||t.rec||t.mon)r='armed';else if(!bgfOn())r='off';else if(!st||bgfTSig(t)!==st.s)r='instrument';else if(bgfMoved(t))r='modulation';seen.set(t,r)}
+    let r=seen.get(t);if(r===undefined){r=null;const st=BGF.tsig.get(t.id);if(t.arm||t.rec||ltMonOn(t))r='armed';else if(!bgfOn())r='off';else if(!st||bgfTSig(t)!==st.s)r='instrument';else if(bgfMoved(t))r='modulation';seen.set(t,r)}
     if(!r&&!t.clips.includes(I.bgf.c))r='clip';if(!r&&S.loop&&!play.past){const B=loopB(),c=I.bgf.c;if(c.start<B-1e-9&&c.start+c.len>B+1e-9)r='loop'}if(!r&&bgfCSig(I.bgf.c)!==I.bgf.cs)r='clip';if(r){bgfThaw(t,r);seen.set(t,null)}}}
 {const loop=()=>{try{bgfWatch()}catch(e){}requestAnimationFrame(loop)};requestAnimationFrame(loop)}
 setInterval(()=>{try{bgfWatch()}catch(e){}},50);/* the frame loop stops in a hidden window */
@@ -21255,7 +21258,7 @@ function aoJob(){try{if(EXFZ||FRZBUSY||RB.act>0||BUSYN>0||(VAI&&VAI.busy))return
 function aoSounding(){try{return LIVE.size>0||!!(ctx&&ctx.state==='running'&&ctx.currentTime-LHIT<3)}catch(e){return false}}
 /* why the audio engine has to stay on although nothing plays ('' = it may be suspended) */
 function aoAudioKeep(){try{if(UI.keepAwake)return 'Keep the audio engine awake is switched on (Settings, Audio)';
-  const t=S.tracks.find(t=>t.arm||t.rec||t.mon);if(t)return 'the track "'+t.name+'" is armed or monitored, so its input stays live';
+  const t=S.tracks.find(t=>t.arm||t.rec||ltMonOn(t));if(t)return 'the track "'+t.name+'" is armed or monitored, so its input stays live';
   if(performance.now()-AOS.midiT<AOG.midi)return 'keys or a MIDI controller were played in the last 30 seconds'}catch(e){}return ''}
 /* is the master silent? A steady or slowly drifting offset is not sound (a stopped voice can leave one until its track goes to sleep), so the straight line through the 46 ms that are read is taken away first; what is left has to stay under -80 dB */
 function aoSilent(){try{if(!anL||!ctx||ctx.state!=='running')return true;const b=AOS.sb||(AOS.sb=new Float32Array(2048)),n=b.length;for(const an of[anL,anR]){an.getFloatTimeDomainData(b);let a0=0,a1=0;for(let i=0;i<64;i++){a0+=b[i];a1+=b[n-64+i]}a0/=64;a1/=64;const k=(a1-a0)/(n-64),c=a0-k*31.5;for(let i=0;i<n;i+=2){const v=b[i]-(c+k*i);if(v>1e-4||v<-1e-4)return false}}}catch(e){}return true}
@@ -27237,7 +27240,7 @@ const LTRA_OK=new Set(['plant','acid','wtab','sbass','kick','vfm','saw','square'
    space, LFO devices such as Phaser, Chorus, Auto filter, Sidechain pump) leave the track live; Delay and Tape delay need 64 beats of pre-roll */
 const LTRA_FX=new Set(['eq','comp','drive','filter','filter2','ott','spec','loud','limit','crush','gate','ftrot','mutil','tuner','imager','mband','trans','deess','conv','bdelay','measure','voice','delay','tdelay']),LTRA_FXL=new Set(['delay','tdelay']);
 function ltRaOk(t){try{if(t.kind!=='inst'||!t.inst||!LTRA_OK.has(t.inst.preset))return false;
- if(t.id===selT||t.arm||t.rec||t.mon||t.fxByp||t.aw||(t.mods&&t.mods.length))return false;
+ if(t.id===selT||t.arm||t.rec||ltMonOn(t)||t.fxByp||t.aw||(t.mods&&t.mods.length))return false;
  if(t.sendPre)for(const k in t.sendPre)if(t.sendPre[k]&&(t.sends||{})[k]>0)return false;
  const N=NODES.get(t.id);if(!N||N.mxh||mxDplSig(t))return false;if(!trkAudible(t,S.tracks.some(x=>x.solo)))return false;
  const ids=new Set(S.tracks.map(x=>x.id));for(const f of t.fx){if(!f.on)continue;if(!LTRA_FX.has(f.type)||f.type==='duck'||f.type==='chord'||f.type==='arp'||MIDIFX.has(f.type)||mxScOk(f))return false;const p=f.p||{};for(const k in p){const v=p[k];if(typeof v==='string'&&v!==t.id&&ids.has(v))return false}if(typeof f.sc==='string'||(p.sc&&p.sc.src))return false}
@@ -27587,7 +27590,7 @@ function ltRecPrep(armed){LTR.takes=[];LTR.on=false;LTR.log=[];LTR.defer=0;LTR.m
  const A=armed.filter(t=>t.kind==='audio'&&t._mic);if(!A.length)return true;try{ensureCtx()}catch(e){}if(!ctx||!ctx.audioWorklet||typeof AudioWorkletNode==='undefined')return false;
  ltRecMod(ctx);LTR.takes=A.map(t=>({t,segs:[],passes:new Map(),sr:ctx.sampleRate}));return true}
 /* called right after Play started (or at once when it was playing): the take starts where the song was or is heard */
-function ltRecGo(fromStop){if(!LTR.takes.length)return;const Bs=fromStop?play.b0:curDisp();LTR.on=true;LTR.Bs=Bs;LTR.sBs=secOf(Bs);REC.b0=Bs;
+function ltRecGo(fromStop){if(!LTR.takes.length)return;const Bs=LTPR.pre&&LTPR.at!=null?LTPR.at:fromStop?play.b0:curDisp();LTR.on=true;LTR.Bs=Bs;LTR.sBs=secOf(Bs);REC.b0=Bs;
  LTR.sA=secOf(loopA());LTR.sB=secOf(loopB());LTR.L=LTR.sB-LTR.sA;LTR.lp=!!(S.loop&&!play.past&&LTR.L>0.05&&Bs<loopB()-1e-6);
  for(const k of LTR.takes)ltRecSeg(k,false)}
 async function ltRecSeg(k,cont){const c=ctx,t=k.t;if(!c||!t._mic)return;let off=0,sMin=LTR.sBs;
@@ -27697,6 +27700,71 @@ function ltErrSum(){const P=[],pl=(n,a,b)=>n+' '+(n===1?a:b);
 {const _p=recStop;recStop=function(){if(REC.on&&LTRE.on)ltErrPoll();LTRE.on=false;clearInterval(LTRE.iv);LTRE.iv=0;const r=_p.apply(this,arguments);Promise.resolve(r).finally(ltErrHide);return r}}
 window.LT_HOOKS=window.LT_HOOKS||{};LT_HOOKS.recErr=(k,txt)=>ltErrAdd(['drop','input','stall','rs','wait','err','disk'].includes(k)?k:'err',txt);
 /* ===== end of lane J H22 R7 ===== */
+/* ===== lane J, task LT H22 R3 and R4 (the user's picks, 30 Nov 21:35): input monitoring per track, pre-roll =====
+   R3: every audio track has a monitor button next to its arm button: Off, Auto, In (click cycles, right-click picks).
+   In = the input is always heard; Auto (tape style) = heard while the track is armed and the song is stopped or recording,
+   the take on playback. The input goes through the track's own devices, volume and pan (not straight to the master as before).
+   Saved per track as t.mon ('off' | 'auto' | 'in'); a track without its own choice follows Settings > Inputs > Input monitoring
+   (on = In for armed audio tracks), as task NB's native engine does (nbMonMode). Tracks the native engine monitors are left to it.
+   R4: pre-roll Off, 1 or 2 bars (metronome menu, UI.preRoll): Record from a stopped song starts playback that many bars before the
+   record point; the take, its red box and the notes start at the record point; a count-in comes first. Stop returns to the point. */
+const LTM={n:new Map(),iv:0};
+function ltMonMode(t){if(!t||t.kind!=='audio')return'off';const m=t.mon;if(m==='in'||m==='auto'||m==='off')return m;if(m===true)return'in';return UI.inMon&&t.arm?'in':'off'}
+/* other lanes' "is this track live" checks (sleep, freeze, render ahead) ask this instead of t.mon */
+function ltMonOn(t){return ltMonMode(t)!=='off'}
+function ltMonHear(t){const m=ltMonMode(t);if(m==='off')return false;try{if(window.NB_HOOKS&&NB_HOOKS.monitors&&NB_HOOKS.monitors(t))return false}catch(e){}
+ return m==='in'||(!!t.arm&&(!play.on||!!REC.on))}
+function ltMonDrop(id){const x=LTM.n.get(id);if(!x)return;try{x.g.gain.setTargetAtTime(0,x.c.currentTime,.005)}catch(e){}setTimeout(()=>{try{x.src.disconnect();x.g.disconnect()}catch(e){}},60);LTM.n.delete(id)}
+/* In on a track that is not armed: its own input stream, opened while it is needed */
+function ltMonOwn(t,need){if(need&&!t._ltMs&&!t._ltMsP){t._ltMsP=navigator.mediaDevices.getUserMedia(inCons()).then(st=>{t._ltMsP=null;if(ltMonMode(t)==='in'&&!t.arm&&S.tracks.includes(t))t._ltMs=st;else st.getTracks().forEach(q=>q.stop());ltMonSync()},()=>{t._ltMsP=null;t._ltMsF=1})}
+ else if(!need&&t._ltMs){const st=t._ltMs;t._ltMs=null;setTimeout(()=>{try{st.getTracks().forEach(q=>q.stop())}catch(e){}},80)}}
+function ltMonSync(){const ids=new Set();if(!ctx){if(LTM.n.size)LTM.n.clear();return}
+ for(const t of S.tracks){if(t.kind!=='audio')continue;const m=ltMonMode(t);ltMonOwn(t,m==='in'&&!t.arm&&!t._ltMsF);if(m==='off')continue;
+  const st=t.arm?t._mic:t._ltMs,N=NODES.get(t.id);if(!st||!N)continue;ids.add(t.id);let x=LTM.n.get(t.id);
+  if(x&&(x.st!==st||x.c!==ctx||x.d!==N.in)){ltMonDrop(t.id);x=null}
+  if(!x){try{const src=ctx.createMediaStreamSource(st),g=ctx.createGain();g.gain.value=0;src.connect(g);g.connect(N.in);x={st,c:ctx,d:N.in,src,g,h:false};LTM.n.set(t.id,x)}catch(e){continue}}
+  const h=ltMonHear(t);if(h!==x.h){x.h=h;try{x.g.gain.setTargetAtTime(h?1:0,ctx.currentTime,.006)}catch(e){}}}
+ for(const id of[...LTM.n.keys()])if(!ids.has(id))ltMonDrop(id)}
+/* the old path sent every armed input straight to the master when Settings' monitoring was on: the track's own path does it now */
+{const _iw=inWire;inWire=function(t){const s=UI.inMon;UI.inMon=false;try{return _iw.apply(this,arguments)}finally{UI.inMon=s;setTimeout(ltMonSync,0)}}}
+/* the monitors follow play, record, arm and track changes at once (not the window's properties: some differ from the script's bindings) */
+function ltMonW(f){return function(){const r=f.apply(this,arguments);try{if(r&&typeof r.then==='function')r.then(()=>ltMonSync(),()=>{});ltMonSync()}catch(e){}return r}}
+start=ltMonW(start);stop=ltMonW(stop);recStart=ltMonW(recStart);recStop=ltMonW(recStop);armTrack=ltMonW(armTrack);changed=ltMonW(changed);
+LTM.iv=setInterval(()=>{try{if(LTM.n.size||S.tracks.some(t=>t.kind==='audio'&&(t.mon||UI.inMon)))ltMonSync()}catch(e){}},250);
+/* the button */
+const LTM_IC='<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8V6a4 4 0 0 1 8 0v2"/><rect x="1.5" y="7" width="2.2" height="3.4" rx=".8" fill="currentColor" stroke="none"/><rect x="8.3" y="7" width="2.2" height="3.4" rx=".8" fill="currentColor" stroke="none"/></svg>';
+const LTM_TIP={off:'Input monitoring: Off. You do not hear this track\'s input through AudioLab (use your interface\'s direct monitoring). Click for Auto; right-click to choose.',
+ auto:'Input monitoring: Auto. You hear the input through this track\'s devices while the track is armed and the song is stopped or recording; on playback you hear the take. Click for In.',
+ in:'Input monitoring: In. You always hear this track\'s input through its devices, armed or not. Click for Off.'};
+function ltMonBtn(b,t){const m=ltMonMode(t),k=m+(t.mon?'':'*');if(b._k===k)return;b._k=k;b.classList.toggle('on',m==='in');b.classList.toggle('ltau',m==='auto');b.setAttribute('aria-pressed',m==='off'?'false':'true');
+ b.innerHTML=m==='auto'?LTM_IC.replace('</svg>','<text x="12.6" y="12.4" font-size="5.6" font-weight="800" text-anchor="end" fill="currentColor" stroke="none">A</text></svg>'):LTM_IC;b.title=LTM_TIP[m]+(t.mon?'':' (now following Settings › Inputs › Input monitoring)')}
+function ltMonPaint(){try{for(const h of hdrin.querySelectorAll('.hdr')){const t=trkById(h.dataset.id);if(!t||t.kind!=='audio')continue;let b=h.querySelector('button.ltmon');
+  if(!b){const a=h.querySelector('button[data-a="arm"]');if(!a)continue;b=document.createElement('button');b.type='button';b.className='ltmon';b.setAttribute('aria-label','Input monitoring');a.after(b)}ltMonBtn(b,t)}}catch(e){}}
+function ltMonSet(t,m){if(!t||ltMonMode(t)===m&&t.mon)return;pushUndo();t.mon=m;changed(false);ltMonPaint();ltMonSync();
+ if(m!=='off'&&!t.arm&&m==='auto')toast(t.name+': Auto monitoring. Arm the track to hear its input.')}
+{const _rh=renderHeaders;renderHeaders=function(){const r=_rh.apply(this,arguments);ltMonPaint();return r}}
+hdrin.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button.ltmon');if(!b)return;e.stopPropagation();e.preventDefault();const h=b.closest('.hdr'),t=h&&trkById(h.dataset.id);if(!t)return;
+ const m=ltMonMode(t);ltMonSet(t,m==='off'?'auto':m==='auto'?'in':'off')},true);
+hdrin.addEventListener('contextmenu',e=>{const b=e.target.closest&&e.target.closest('button.ltmon');if(!b)return;e.stopPropagation();e.preventDefault();const h=b.closest('.hdr'),t=h&&trkById(h.dataset.id);if(!t)return;const m=ltMonMode(t);
+ openMenu(e.clientX,e.clientY,[{head:'Input monitoring of '+t.name},{label:'Auto',sub:'heard when armed and stopped or recording; the take on playback',check:m==='auto',act:()=>ltMonSet(t,'auto')},
+  {label:'In',sub:'always heard through the track',check:m==='in',act:()=>ltMonSet(t,'in')},{label:'Off',sub:'not heard (use direct monitoring)',check:m==='off',act:()=>ltMonSet(t,'off')}])},true);
+setTimeout(ltMonPaint,0);
+/* R4 pre-roll */
+const LTPR={at:null,pre:false,from:null,wg:0};
+function ltPreNow(){if(!LTPR.pre||!REC.on)return false;if(curDisp()>=LTPR.at-1e-9){LTPR.pre=false;return false}return true}
+function ltPreBeats(R,n){let b=R;for(let i=0;i<n&&b>0;i++){const P=barPos(Math.max(0,b-1e-6));b=Math.max(0,b-P.len)}return R-b}
+function ltPreWrapNb(){if(LTPR.wg||typeof nbRecGeo!=='function')return;LTPR.wg=1;const g0=nbRecGeo;nbRecGeo=function(beat){const G=g0.apply(this,arguments);
+ if(LTPR.at!=null&&LTPR.at>beat+1e-9){G.Bs=LTPR.at;G.sBs=secOf(LTPR.at);G.lp=!!(S.loop&&!play.past&&G.L>0.05&&G.Bs<loopB()-1e-6)}return G}}
+{const _rs=recStart;recStart=function(){ltPreWrapNb();if(REC.on)return _rs.apply(this,arguments);const n=UI.preRoll|0;LTPR.at=null;LTPR.pre=false;
+  if(play.on||n<=0||!S.tracks.some(t=>t.arm))return _rs.apply(this,arguments);
+  const R=pos,d=ltPreBeats(R,n);if(d<=1e-6)return _rs.apply(this,arguments);LTPR.at=R;LTPR.pre=true;LTPR.from=R-d;pos=R-d;
+  let r;try{r=_rs.apply(this,arguments)}finally{if(!play.on){pos=R;LTPR.at=null;LTPR.pre=false}}if(REC.on)REC.b0=R;return r}}
+{const _rp=recStop;recStop=function(){if(REC.on&&LTPR.at!=null){const R=LTPR.at;LTPR.pre=false;try{for(const[id,ns]of REC.notes){const k=ns.filter(x=>x.s>=R-1e-6);if(k.length)REC.notes.set(id,k);else REC.notes.delete(id)}if(REC.cc)REC.cc=REC.cc.filter(q=>q.b>=R-1e-6)}catch(e){}}return _rp.apply(this,arguments)}}
+{const _st=stop;stop=function(){const was=play.on&&LTPR.at!=null;const r=_st.apply(this,arguments);if(was&&LTPR.from!=null&&Math.abs(pos-LTPR.from)<1e-6){pos=LTPR.at;dirty=true}LTPR.from=null;return r}}
+function ltPrePaint(){const s=document.getElementById('ltPrSeg');if(!s)return;for(const b of s.children)b.classList.toggle('on',(+b.dataset.pr)===(UI.preRoll|0))}
+{const s=document.getElementById('ltPrSeg');if(s){s.addEventListener('click',e=>{const b=e.target.closest('button[data-pr]');if(!b)return;UI.preRoll=+b.dataset.pr;saveUI();ltPrePaint()});ltPrePaint()}}
+try{const _rm=renderMset;renderMset=function(){const r=_rm.apply(this,arguments);ltPrePaint();return r}}catch(e){}
+/* ===== end of lane J H22 R3 ===== */
 /* ===== lane E (task IN-V): the Visualizer, the user's pick V1 (one frequency axis) with the viridis colour map =====
    - The spectrogram and the spectrum share one frequency axis: the spectrum lies sideways beside the spectrogram, on the same log rows from
      20 Hz (bottom) to 20 kHz (top), with the axis between them (long marks at decades, mid at 2 and 5, numbers where they fit, HZ in amber), so
