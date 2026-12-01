@@ -58,6 +58,7 @@ srv.listen(0, '127.0.0.1', async () => {
   await t('decide: newer page needs a newer protocol -> only FULL', async () => {
     const d = NU.decide(inst, man({ protocol: 2, engineVersion: '0.30' }), { version: '0.446', needsProtocol: 2 });
     assert.strictEqual(d.kind, 'full'); assert.strictEqual(d.pageOnly, false); assert.ok(/only with the full update/.test(d.sub));
+    const d3 = NU.decide(inst, man(), { version: '0.446', minShell: '0.445.0' }); assert.strictEqual(d3.kind, 'full'); assert.strictEqual(d3.pageOnly, false);
     const d2 = NU.decide(inst, null, { version: '0.446', needsProtocol: 2 }); assert.strictEqual(d2.kind, 'none'); assert.ok(/still being published/.test(d2.sub));
   });
   await t('decide: nothing new -> none', async () => { assert.strictEqual(NU.decide(inst, man({ engineVersion: '0.21', shell: '0.444.0' }), null).kind, 'none'); });

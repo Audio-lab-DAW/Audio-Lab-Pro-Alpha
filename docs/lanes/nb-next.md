@@ -23,12 +23,12 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
   cmd plugrenew; kReloadComponent renews; page nbVbRun/nbVbRefresh/nbVbRetry (Try again). nb_vst3_late_add_check 17/17.
 - Run 21 (no page change): H25 step 1, the feed: tools/native-lab/native_manifest.js -> asset native-test-manifest.json on each
   native-app-N + branch native-feed/native-test.json; desktop/native-update.js (feed, decide PAGE/FULL, lines, IPC al:nu-check,
-  preload nativeUpdateCheck; Resources/bin/alengine-version.json); native_feed_test.js 13/13 in native-ci; capacity-note job.
+  preload nativeUpdateCheck; bin/alengine-version.json); feed test 13/13; v0.447 window+About (NBU, nbuGet, updPaint wrap).
 ## Next (one or two per run)
 0. Check a native-app-N newer than 28 came out (git ls-remote --tags origin 'native-app-*'); none: log what to click.
-1. Item 8, H25: step 2 page: update window + About show nativeUpdateCheck().lines (page/engine/shell, installed vs offered) and
-   decision.label (PAGE UPDATE / FULL UPDATE) + sub; full = main button; send {page:{version,needsProtocol}} from updateStatus.
-   Step 3 installer + rollback ('(previous)' copy; reuse native-migrate.js stageMac/installMac), step 4 tests + Test list.
+1. Item 8, H25 step 3: installer + rollback inside the app: preload nativeUpdateInstall({tag,sha256}) (page calls it on
+   'nbfull'; v0.447 opens the release page meanwhile); reuse native-migrate.js download/check/stageMac/installMac, keep
+   '<name> (previous).app', never while playing; step 4: tests in tools/engine-tests/updater + Test on your Mac list.
 2. Item 9, H26 two buffers in the engine (live path small, playback path ahead in a queue; Settings rows; Auto; checks).
 3. native app complete = RL1 + items 7 8 9 + glides + a build on top: log and stop. Later gaps: tempo map, VST3 lanes.
 

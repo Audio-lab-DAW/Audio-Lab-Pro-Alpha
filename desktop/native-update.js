@@ -82,14 +82,14 @@ function decide(installed, build, page) {
   // a full build is worth installing only when it brings a newer engine or app shell (a newer page alone comes with the page updater)
   const fullAny = !!build && (cmpV(build.engineVersion, I.engineVersion) > 0 || cmpV(build.shell, I.shell) > 0);
   // a newer page that needs a newer engine protocol than the installed one is offered only as part of a full update
-  const pageNeedsEngine = !!page && (+page.needsProtocol || 0) > (+I.protocol || 0);
+  const pageNeedsEngine = !!page && ((+page.needsProtocol || 0) > (+I.protocol || 0) || (!!page.minShell && cmpV(page.minShell, I.shell) > 0));
   const pageOnly = !!page && cmpV(page.version, I.page) > 0 && !pageNeedsEngine;
   const kind = fullAny ? 'full' : pageOnly ? 'page' : 'none';
   let label = '', sub = '';
   if (kind === 'full') {
     label = 'FULL UPDATE: new native engine ' + build.engineVersion + ' + new app + new page; the app restarts and reinstalls itself';
     if (pageOnly) sub = 'A page-only update (' + page.version + ') is also there: it is smaller but does not bring the new engine.';
-    else if (pageNeedsEngine) sub = 'The newer page needs engine protocol ' + page.needsProtocol + ', so it comes only with the full update.';
+    else if (pageNeedsEngine) sub = 'The newer page (' + page.version + ') needs a newer engine or app than this one, so it comes only with the full update.';
   } else if (kind === 'page') label = 'PAGE UPDATE: only the page changes; your engine and app stay as they are';
   else if (pageNeedsEngine && !build) sub = 'A newer page needs a newer engine; the full update for it is still being published.';
   return { kind, full: fullAny, pageOnly, pageNeedsEngine, label, sub };
@@ -127,7 +127,7 @@ function setup(h) {
     if (!isNativeTest(h.name ? h.name() : '')) return { nativeTest: false, installed, lines: lines(installed, null, null) };
     if (o && o.cached && last && Date.now() - last.at < 60000) return last;
     const f = await feed();
-    const page = o && o.page && o.page.version ? { version: String(o.page.version), needsProtocol: +o.page.needsProtocol || 0 } : null;
+    const page = o && o.page && o.page.version ? { version: String(o.page.version), needsProtocol: +o.page.needsProtocol || 0, minShell: String(o.page.minShell || '') } : null;
     const build = f.status === 'ok' ? f.build : null;
     const d = decide(installed, build, page);
     last = { nativeTest: true, at: Date.now(), installed, feed: f, offered: build, decision: d, lines: lines(installed, build, page) };

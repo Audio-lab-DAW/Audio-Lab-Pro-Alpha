@@ -7815,7 +7815,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.446',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.447',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -37316,6 +37316,49 @@ try{const _iwNB=inWire;inWire=function(t){if(t&&NBMO.ids.has(String(t.id))){cons
 try{window.NB_HOOKS=window.NB_HOOKS||{};window.NB_HOOKS.monitors=t=>!!(t&&NBMO.ids.has(String(t.id)));
   const _rpMo=window.NB_HOOKS.report;window.NB_HOOKS.report=function(){let r=_rpMo?_rpMo.apply(this,arguments):'';try{if(NBE.on&&NBMO.ids.size){const m=NBE.st&&NBE.st.monitor||{};
     r+=(r?'; ':'')+'input monitoring in the engine: '+NBMO.ids.size+' track'+(NBMO.ids.size>1?'s':'')+', about '+NBMO.ms+' ms'+(m.under||m.drop?' ('+(m.under||0)+' late inputs, '+(m.drop||0)+' frames dropped)':'')}}catch(e){}return r}}catch(e){}
+/* task NB H25 step 2 (the user, 1 Dec 12:39: "the window must say which kind of update it is"). In the AudioLab Pro Native Test app the
+   update window (Check for updates) shows, side by side, what is installed and what is offered: Page (index.html), Engine (alengine) with
+   its protocol, App shell; one label above the buttons: PAGE UPDATE (only the page changes) or FULL UPDATE (new engine + app + page, the
+   app restarts and reinstalls itself). With both, the full update is the main button and the page-only one is named as smaller, without
+   the new engine. A newer page that needs a newer engine or app is offered only as the full update. About and Settings > General show the
+   three versions of the running app. The feed and the decision are the shell's (desktop/native-update.js, al:nu-check). The Developer
+   Release (nativeTest false) is not changed. */
+const NBU={r:null,at:0,busy:false,seq:-1,key:''};
+async function nbuGet(force){const D=window.audiolabDesktop;if(!D||!D.nativeUpdateCheck)return null;if(NBU.busy)return NBU.r;
+  const u=(typeof UPD!=='undefined'&&UPD.r)||{},st=u.status||'';
+  const pg=u.latest&&/^(available|ready|needs-app)$/.test(st)?{version:updV(u.latest),needsProtocol:+u.needsProtocol||0,minShell:st==='needs-app'?String(u.minShell||'999'):''}:null;
+  const key=JSON.stringify(pg);if(!force&&NBU.r&&NBU.key===key&&Date.now()-NBU.at<60000)return NBU.r;
+  NBU.busy=true;try{const o={page:pg};if(NBE.info&&NBE.info.version){o.engineVersion=String(NBE.info.version).replace(/^alengine /,'');if(NBE.info.protocol)o.protocol=+NBE.info.protocol}
+    NBU.r=await D.nativeUpdateCheck(o);NBU.at=Date.now();NBU.key=key}catch(e){NBU.r=null}finally{NBU.busy=false}return NBU.r}
+function nbuStyle(){if(document.getElementById('nbuCss'))return;const c=document.createElement('style');c.id='nbuCss';
+  c.textContent='.nbup{margin:10px 0 4px;font-size:12px}.nbup table{width:100%;border-collapse:collapse}.nbup th,.nbup td{text-align:left;padding:3px 6px;border-bottom:1px solid rgba(127,127,127,.18)}.nbup th{font-weight:500;opacity:.65}.nbup td.nw{font-weight:600}.nbupk{font-weight:700;padding:6px 8px;border-radius:6px;margin-bottom:6px;background:rgba(127,127,127,.12)}.nbupk.full{background:rgba(255,170,40,.16)}.nbupk.page{background:rgba(80,170,255,.14)}.nbup small{display:block;opacity:.75;margin-top:4px}';document.head.appendChild(c)}
+function nbuHtml(r){const d=r.decision||{},f=r.feed||{},L=r.lines||[],b=r.offered;
+  const lab=d.label||(f.status==='publishing'?'A new native build ('+esc(f.tag||'')+') is still being published. Try again in a few minutes.':f.status==='error'?'The native builds could not be read ('+(f.reason==='timeout'?'GitHub did not answer in 15 s':'GitHub could not be reached')+'). Page updates still work.':'No newer engine or app: you have the newest native build.');
+  return '<div class="nbupk '+(d.kind||'none')+'">'+esc(lab)+'</div><table><tr><th></th><th>Installed</th><th>Offered</th></tr>'
+    +L.map(x=>'<tr><td>'+esc(x[0])+'</td><td>'+esc(x[1])+'</td><td'+(x[2]&&x[2]!==x[1]?' class="nw"':'')+'>'+esc(x[2]||'same')+'</td></tr>').join('')+'</table>'
+    +(d.sub?'<small>'+esc(d.sub)+'</small>':'')+(d.kind==='full'&&b&&b.notes?'<small>'+esc(b.notes)+(b.size?' ('+(b.size/1048576).toFixed(0)+' MB)':'')+'</small>':'')}
+try{const _upNB=updPaint;updPaint=function(){const ret=_upNB.apply(this,arguments);try{const dl=document.getElementById('updDlg'),D=window.audiolabDesktop;if(!dl||!D||!D.nativeUpdateCheck)return ret;
+    if(!UPD.busy&&NBU.seq!==UPD.seq&&UPD.r){NBU.seq=UPD.seq;nbuGet(true).then(()=>{try{updPaint()}catch(e){}})}
+    const r=NBU.r;let box=dl.querySelector('.nbup');if(!r||!r.nativeTest){if(box)box.remove();return ret}
+    nbuStyle();if(!box){box=document.createElement('div');box.className='nbup';const s=dl.querySelector('.upds');s.parentNode.insertBefore(box,s)}
+    box.innerHTML=NBU.busy?'<div class="nbupk">Looking for a newer native build…</div>':nbuHtml(r);
+    const d=r.decision||{},cb=dl.querySelector('.cdb');if(UPD.busy||!cb)return ret;
+    const go=cb.querySelector('[data-up="go"]');
+    if(d.kind==='full'){const sp=dl.querySelector('.upds>span:last-child'),o=r.offered||{},lat=UPD.r&&UPD.r.latest?updV(UPD.r.latest):'';if(sp&&!UPD.msg)sp.textContent='Full update: engine '+o.engineVersion+', app '+String(o.shell||'').replace(/\.0$/,'')+' and page '+o.page+(d.pageOnly&&lat?'. Or only the page '+lat+', without the new engine.':'.')+' Settings and projects stay.';
+      const B=(k,t,p,ti)=>'<button data-up="'+k+'"'+(p?' class="pri"':'')+(ti?' title="'+esc(ti)+'"':'')+'>'+t+'</button>';
+      cb.innerHTML=B('x','Later')+(d.pageOnly&&go?B('go','Page update only','', 'Smaller: only the page changes. It does not bring the new engine '+(r.offered&&r.offered.engineVersion||'')+'.'):'')+B('nbfull','Full update (restarts)',1,'New native engine, app and page; the app reinstalls itself and restarts. Settings and projects stay.')}
+    else if(d.kind==='page'&&go)go.textContent='Page update now'}catch(e){}return ret}}catch(e){}
+try{const _uaNB=updAct;updAct=async function(k){if(k!=='nbfull')return _uaNB.apply(this,arguments);const D=window.audiolabDesktop,r=NBU.r||{},b=r.offered;
+  if(play.on||REC.on||(typeof BUSYN!=='undefined'&&BUSYN>0)){toast('Stop playback, recording or the export first, then update.');return}
+  if(!b)return;if(D&&D.nativeUpdateInstall){try{await D.nativeUpdateInstall({tag:b.tag,sha256:b.sha256})}catch(e){}return}
+  window.open('https://github.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha/releases/tag/'+encodeURIComponent(b.tag),'_blank');
+  UPD.msg='The full update opens on GitHub: download '+(b.file||'the zip')+', unzip it and put the app in place of this one (right-click, Open). Installing it inside the app comes in the next build.';updPaint()}}catch(e){}
+/* About and Settings > General: the three versions of the running Native Test app */
+function nbuVers(){const r=NBU.r;if(!r||!r.nativeTest||!r.installed)return null;const I=r.installed;return[['Page',I.page],['Engine','alengine '+(I.engineVersion||'?')+(I.protocol?' · protocol '+I.protocol:'')],['App shell',String(I.shell||'').replace(/\.0$/,'')]]}
+setInterval(()=>{try{const D=window.audiolabDesktop;if(!D||!D.nativeUpdateCheck)return;
+  if(!NBU.r&&!NBU.busy&&!NBU.tried){NBU.tried=true;nbuGet(false);return}const V=nbuVers();if(!V)return;
+  for(const box of document.querySelectorAll('.abI:not([data-nbu])')){box.dataset.nbu='1';box.insertAdjacentHTML('beforeend',V.map(([a,b])=>'<div><span>'+esc(a)+'</span><span class="v">'+esc(String(b))+'</span></div>').join(''))}
+  const g=document.getElementById('genVer');if(g&&!g.dataset.nbu){g.dataset.nbu='1';g.title='Page '+V[0][1]+' · '+V[1][1]+' · App shell '+V[2][1];const sp=document.createElement('small');sp.className='nbuv';sp.style.cssText='display:block;opacity:.7;font-size:11px;margin:2px 0 6px';sp.textContent=V.map(x=>x[0]+' '+x[1]).join(' · ');(g.closest('.aboutrow')||g).after(sp)}}catch(e){}},700);
 /* ===== end of task NB's block ===== */
 
 }
