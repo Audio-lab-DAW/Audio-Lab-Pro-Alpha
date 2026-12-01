@@ -1,7 +1,7 @@
 {
-  "version": "0.438",
-  "sha256": "0f529927d941f10fb98d9e07f177d854bbf6b8849b9c4556727103ebda98676b",
-  "size": 6329222,
+  "version": "0.439",
+  "sha256": "f8710347b2026046adfa3b39b6c110f5af970e29e3043138a9a68e8c643ff9ca",
+  "size": 6329988,
   "minShell": "0.147.0",
   "notes": "Clicking automation right next to the playhead adds or grabs a point instead of the playhead (v0.407).\nDragging or drawing automation points repaints only that lane, not the whole arrangement (v0.406).\nAutomation points snap to the grid you see; hold Cmd to place them freely (v0.388).\nAutomation lanes grow with the track height, also on very tall tracks (v0.387).\nThemes: the Settings gear and small marks (Settings, Appearance, Icon follows theme; picking an icon by hand turns it off).\nWindows (v0.356): the part of a window you grab always stays on screen, also for the devices window, while you drag and when the app window gets smaller.\nWindows and notifications (v0.355): a window can no longer be dragged out of reach, and the notifications bell sits in the top bar next to Help.\nSmoother freehand drawing (v0.354): a fast stroke in the piano roll paints every step and draws the curve you made.\nSettings, Audio (v0.345): a Signal path card: a light and one sentence say whether the sound is clean, processed or converted, with boxes from the engine to the device; what the browser cannot see is marked.\nGrab and fling (v0.344): drag the arrangement or the overview with the middle mouse button; let go while moving and it glides on, a click stops it.\nScience look, update and export windows (v0.438): moons in resonance in the Updates header while it works; the export window draws a spectrogram of what has been rendered so far."
 }

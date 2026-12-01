@@ -8501,3 +8501,12 @@ Edit script `tools/design-lab/sc/sc_d1.py` (block `sc_d1_block.js`). No audio ch
 2. Help or Settings > Updates ("Check for updates"): small moons turn in the header of the Updates window while it looks; they stand still when it is done.
 3. Switch to Light mode: both are plain (no moons, no spectrogram).
 
+
+## 1 December 2026, v0.439: task DS H9, automation shown over clips (lane A)
+- On-clip automation (the yellow line and fill, its handles and hit zone, `envShow`) is gone; the clip menu and Envelopes window now show or hide the lane instead. With a track's lanes closed, every automation of the track (clip envelopes and recorded parameters) is drawn over its clips as 1 px hairlines in its own colour with a thin dark halo so they read on any clip colour; lines only, view only (`dsAutoOver`, drawn after the cached clip picture, nothing per frame while idle). Each automation has its own colour (`S.acol`, `dsAutoCol`: the four fixed ones keep theirs, new parameters take the next palette colour); click the dot in a lane header to change it.
+- Lint clean, start-up smoke clean; screenshot at 2194x1139 at 1.75x checked. Edit script tools/design-lab/ds/ds_h9.py. H17 step 2 not built this run; next: DS-A2.
+### Test: task DS H9
+1. Open the Fractals demo; close all lanes (Tracks > automation button, "None"). Kick and Bass clips show thin purple cutoff lines.
+2. Open a lane (right-click a track's lane menu, pick Volume): lines stay in the lane, editing works there.
+3. Click the coloured dot in a lane header: pick a colour; the lane and the hairline over the clips change.
+4. Right-click a clip > Envelope entries now open or close the lane.

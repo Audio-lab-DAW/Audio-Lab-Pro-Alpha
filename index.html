@@ -3328,7 +3328,7 @@ html body:not(.thx) #hdrin .hdr.sel{background:rgba(0,0,0,.3)!important}
 #ibTeth{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:9095;overflow:visible}
 .lhd{pointer-events:auto;height:var(--lh,34px);display:flex;align-items:center;gap:6px;padding:0 8px 0 30px;border-bottom:1px solid rgba(0,0,0,.45);background:rgba(0,0,0,.22);font-size:var(--fs1);color:#c9ccd4;box-shadow:inset 3px 0 0 var(--c)}
 .lhd b{flex:1;font-weight:var(--fw6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lhd button{min-height:18px;min-width:20px;padding:0 4px;font-size:var(--fs1)}
-.evd{width:8px;height:8px;border-radius:50%;background:var(--ec);flex:none;box-shadow:0 0 6px var(--ec)}
+.evd{cursor:pointer;width:8px;height:8px;border-radius:50%;background:var(--ec);flex:none;box-shadow:0 0 6px var(--ec)}
 .hdr .lnb{position:absolute;right:12px;bottom:4px;min-height:15px;height:15px;min-width:16px;padding:0;font:var(--fw6) var(--fs1) var(--ffu);border-radius:3px;z-index:3;opacity:.75}.hdr .lnb.on{background:#ffe08a;color:#222;border-color:#ffe08a;opacity:1}
 #hdrin.tiny .hdr .lnb,#hdrin.micro .hdr .lnb{display:none}
 .evw{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:10px;padding:10px;height:100%;box-sizing:border-box;overflow:auto}
@@ -5329,7 +5329,7 @@ function awTouch(t,k,val){if(!t.aw||!play.on)return;if(!t._awBase)t._awBase={vol
   const v=k==='vol'?clamp(.75*Math.sqrt(Math.max(0,val)/Math.max(.001,base.vol)),0,1):clamp((val+1)/2,0,1);c.env=c.env||{};const pts=c.env[k]=c.env[k]||[];const L=AWL.get(c.id+k);
   const from=L&&L.b<=rel?L.b:rel;for(let i=pts.length-1;i>=0;i--)if(pts[i].b>from&&pts[i].b<=rel+.001)pts.splice(i,1);
   if(L&&rel-L.b<.05&&L.q&&pts.includes(L.q)){L.q.v=v;L.q.b=rel}else{const q={b:rel,v};pts.push(q);AWL.set(c.id+k,{b:rel,q})}pts.sort((a,z)=>a.b-z.b);if(AWL.get(c.id+k))AWL.get(c.id+k).b=rel;
-  c.envShow=k;t.lanes=t.lanes||[];if(!t.lanes.includes(k)){t.lanes.push(k);renderHeaders()}if(!t._awUndo){pushUndo();t._awUndo=1}dirty=true}
+  t.lanes=t.lanes||[];if(!t.lanes.includes(k)){t.lanes.push(k);renderHeaders()}if(!t._awUndo){pushUndo();t._awUndo=1}dirty=true}
 function awStop(){AWL.clear();for(const t of S.tracks){if(t._awBase){t.vol=t._awBase.vol;t.pan=t._awBase.pan;delete t._awBase}delete t._awUndo}paintAll(document);changed(false)}
 {const idle=window.requestIdleCallback||(f=>setTimeout(f,1));setTimeout(()=>{let k=0;const ids=['@choir','@glass'];const go=()=>{if(k<ids.length){try{sampleBuf(ids[k++])}catch(e){}idle(go)}};idle(go)},3500)}
 function warmSounds(){/* build generated samples and reverb spaces before they are needed, so the first time a section plays never stalls the scheduler */try{for(const t of S.tracks){const I=t.inst;if(!I)continue;if(I.preset==='sampler'&&I.buf){const B=sampleBuf(I.buf);if(B&&I.rev)sampRev(B)}}if(ctx)irFor(ctx,3)}catch(e){}}
@@ -6019,12 +6019,25 @@ const inkOn=bg=>{const L=rLum(bg),cw=1.05/(L+.05),cb=(L+.05)/(rLum('#121316')+.0
 const CLC=new Map();
 function clipSig(t,c){let h=0;if(c.notes)for(const n of c.notes)h=(h*31+n.s*977+n.p*13+n.l*71+n.v*5+(n.m?3:0)+(n.sel?7:0))%1e9;return t.color+'|'+((t.mute&&!t.solo)?'T':'')+c.name+'|'+c.mute+'|'+c.len+'|'+c.off+'|'+c.gain+'|'+c.fi+'|'+c.fo+'|'+c.fic+'|'+c.foc+'|'+(UI.clipA??60)+'|'+(V.ppb<8?1:0)+'|'+c.buf+'|'+c.envShow+'|'+(c.env?JSON.stringify(c.env):'')+'|'+(c.notes?c.notes.length:-1)+'|'+h+'|'+BUFS.has(c.buf)+'|'+(c.warp?warpSig(c):'')}
 function drawClipC(g,t,c,G,w){const d=(window.devicePixelRatio||1)*ZOOM,P=4,W=Math.ceil(G.w),H=Math.ceil(G.h);
-  if(G.x<X0+.5||(W+2*P)*d>4096||W<3){drawClip(g,t,c,G,w);return}
+  if(G.x<X0+.5||(W+2*P)*d>4096||W<3){drawClip(g,t,c,G,w);dsAutoOver(g,t,c,G);return}
   const key=clipSig(t,c)+'|'+W+'|'+H+'|'+G.top+'|'+(c.id===selC||SELCS.has(c.id))+'|'+(c.id===hovC)+'|'+d+'|'+!!UI.lite+'|'+V.ppb;let e=CLC.get(c.id);
-  if(!e||e.key!==key){if(typeof ltCbSkip==='function'&&ltCbSkip()){if(e)CLC.delete(c.id);drawClip(g,t,c,G,w);return}const _lt0=performance.now();if(!e){e={cv:document.createElement('canvas')};CLC.set(c.id,e)}e.key=key;const cv=e.cv;cv.width=Math.ceil((W+2*P)*d);cv.height=Math.ceil((H+2*P)*d);const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W+2*P,H+2*P);
+  if(!e||e.key!==key){if(typeof ltCbSkip==='function'&&ltCbSkip()){if(e)CLC.delete(c.id);drawClip(g,t,c,G,w);dsAutoOver(g,t,c,G);return}const _lt0=performance.now();if(!e){e={cv:document.createElement('canvas')};CLC.set(c.id,e)}e.key=key;const cv=e.cv;cv.width=Math.ceil((W+2*P)*d);cv.height=Math.ceil((H+2*P)*d);const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W+2*P,H+2*P);
     const ox=X0;X0=0;try{drawClip(x,t,c,{...G,x:P,y:P,by:G.by-G.y+P},W+2*P)}finally{X0=ox}if(typeof ltCbAdd==='function')ltCbAdd(_lt0)}
-  e.u=FRN;g.drawImage(e.cv,Math.round((G.x-P)*d)/d,Math.round((G.y-P)*d)/d,e.cv.width/d,e.cv.height/d)}
+  e.u=FRN;g.drawImage(e.cv,Math.round((G.x-P)*d)/d,Math.round((G.y-P)*d)/d,e.cv.width/d,e.cv.height/d);dsAutoOver(g,t,c,G)}
 function clipCacheSweep(){if(CLC.size<60)return;for(const[k,e] of CLC)if(FRN-(e.u||0)>240)CLC.delete(k)}
+/* task DS H9: every automation has its own colour (S.acol, saved with the song); lanes closed = hairlines over the clips */
+const DSACP=['#ffe08a','#8fe3ff','#b583ff','#ff9a8a','#7fd0ff','#8df0a6','#ff8fd0','#ffb454','#a3b8ff','#d6f06a'];
+function dsAutoCol(k){const A=S.acol||(S.acol={});if(A[k])return A[k];if(ENVCOL[k])return ENVCOL[k];let n=0;for(const q in A)if(!ENVCOL[q])n++;return A[k]=DSACP[(4+n)%DSACP.length]}
+function dsAutoPick(k){const i=document.createElement('input');i.type='color';i.value=dsAutoCol(k).length===7?dsAutoCol(k):'#ffe08a';i.style.cssText='position:fixed;left:-99px;top:0;opacity:0';document.body.appendChild(i);
+  i.addEventListener('input',()=>{(S.acol||(S.acol={}))[k]=i.value;renderHeaders();changed(false)});i.addEventListener('change',()=>i.remove());i.click()}
+function dsAutoIds(t){if(t._dsAo&&t._dsAo.n===FRN)return t._dsAo.ids;const ids=[];for(const id in(S.pauto||{})){const p=S.pauto[id];if(!p||!p.length)continue;let o=null;try{o=paOwner(id)}catch(e){}if(o===t)ids.push(id)}t._dsAo={n:FRN,ids};return ids}
+function dsAutoOver(g,t,c,G){if((t.lanes&&t.lanes.length)||G.bh<16||G.w<6)return;const ks=[];for(const k of ENVK){const p=c.env&&c.env[k];if(p&&p.length&&!(c.envOff&&c.envOff[k]))ks.push([k,p,0])}
+  if(S.pauto)for(const id of dsAutoIds(t)){const p=S.pauto[id];if(p&&p.length)ks.push(['p:'+id,p,1])}
+  if(!ks.length)return;g.save();g.beginPath();g.rect(G.x+1,G.by+1,G.w-2,G.y+G.h-G.by-2);g.clip();g.lineJoin='round';
+  for(const pass of[0,1])for(const[k,pts,ab] of ks){const d=ab?.5:ENVDEF[k],o=ab?c.start:0,xf=b=>G.x+(b-o)*V.ppb,e0=ab?c.start:0,e1=ab?c.start+c.len:c.len;
+    g.beginPath();g.moveTo(G.x,envY(G,envAt(pts,e0,d)));envTrace(g,pts,xf,v=>envY(G,v));g.lineTo(G.x+G.w,envY(G,envAt(pts,e1,d)));
+    if(pass===0){g.strokeStyle='rgba(0,0,0,.4)';g.lineWidth=2.4}else{g.strokeStyle=dsAutoCol(k);g.lineWidth=1}g.stroke()}
+  g.restore()}
 const fadeK=v=>Math.pow(4,-(v||0));
 function fadeDraw(g,c,G,fi,fo,bt,hov){const H=bt-G.by;g.lineWidth=1;g.strokeStyle='rgba(255,255,255,.88)';
   if(fi>0){const k=fadeK(c.fic);g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.moveTo(G.x,G.by);for(let i=0;i<=24;i++){const u=i/24;g.lineTo(G.x+u*fi,bt-Math.pow(u,k)*H)}g.lineTo(G.x+fi,G.by);g.closePath();g.fill();g.beginPath();for(let i=0;i<=24;i++){const u=i/24,x=G.x+u*fi,y=bt-Math.pow(u,k)*H;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();if(hov&&fi>14){g.fillStyle='#fff';g.beginPath();g.arc(G.x+fi*.5,bt-Math.pow(.5,k)*H,3.2,0,7);g.fill();g.strokeStyle='#4ea2ff';g.stroke()}}
@@ -6060,10 +6073,6 @@ function drawClip(g,t,c,G,w){
     if(G.bh>=26){const gl=(c.gain?(c.gain>0?'+':'')+c.gain.toFixed(2):'0')+' dB',by=G.y+G.h-3-(c.warp&&c.warp.on&&!c.notes?14:0);g.fillStyle=ink;g.beginPath();g.moveTo(lx,by);g.lineTo(lx+8,by);g.lineTo(lx+8,by-7);g.closePath();g.fill();g.font='600 10px Inter,system-ui,sans-serif';lkVU(g,gl,lx+11,by-.5)}
     if(hov&&G.bh>=24){g.fillStyle='#fff';const tri=(x0,dir)=>{g.beginPath();g.moveTo(x0,G.by+1);g.lineTo(x0+dir*8,G.by+1);g.lineTo(x0,G.by+9);g.closePath();g.fill()};tri(G.x+fi,1);tri(G.x+G.w-fo,-1);
       const gy=gainY(G,c.gain||0);g.fillRect(G.x+G.w/2-3.5,gy-3.5,7,7);if(c.gain){g.font='600 10px Inter,system-ui,sans-serif';g.fillText((c.gain>0?'+':'')+c.gain.toFixed(1)+' dB',G.x+G.w/2+7,gy+3.5)}}}
-  if(c.envShow&&G.bh>=16){const pts=(c.env&&c.env[c.envShow])||[],d=ENVDEF[c.envShow],ev=b=>envY(G,envAt(pts,b,d));
-    g.strokeStyle='#fff6c2';g.fillStyle='rgba(255,246,194,.07)';g.lineWidth=lfAutoLine();g.beginPath();g.moveTo(G.x,ev(0));envTrace(g,pts,b=>G.x+b*V.ppb,v=>envY(G,v));g.lineTo(G.x+G.w,ev(c.len));g.stroke();
-    g.lineTo(G.x+G.w,G.y+G.h);g.lineTo(G.x,G.y+G.h);g.closePath();g.fill();g.fillStyle='#fff6c2';const lfD=lfAutoDot();if(lfD.a>0){g.globalAlpha=lfD.a;for(const q of pts){g.beginPath();g.arc(G.x+q.b*V.ppb,envY(G,q.v),lfD.r,0,7);g.fill()}g.globalAlpha=1}
-    const lfN=lfFar();if(lfN>0){g.globalAlpha=lfN;g.font='600 9px Inter,system-ui,sans-serif';g.fillText(ENVNAME[c.envShow],lx,G.by+11);g.globalAlpha=1}}
   g.restore();
   if(sel){rr(g,G.x+.75,G.y+.75,G.w-1.5,G.h-1.5,CR);g.strokeStyle=lkSel(.22);g.lineWidth=4;g.stroke();g.strokeStyle='rgba(0,0,0,.55)';g.lineWidth=2.6;g.stroke();g.strokeStyle=lkT().sel;g.lineWidth=1.4;g.stroke()}else if(!thin){g.strokeStyle=shade(col,-.45);g.globalAlpha=.6;g.lineWidth=1;rr(g,G.x+.5,G.y,G.w-1,G.h,CR);g.stroke();g.globalAlpha=1}
 }
@@ -6454,8 +6463,7 @@ function splitClip(t,c,b){const loc=b-c.start;if(loc<=.01||loc>=c.len-.01)return
   t.clips.push(c2);return true}
 function dupClip(t,c){const k=JSON.parse(JSON.stringify(c));k.id=rid();k.start=c.start+c.len;t.clips.push(k);selC=k.id}
 async function renameClip(c){const v=await askText('Rename clip',c.name);if(v&&v!==c.name){pushUndo();c.name=v.slice(0,40);changed(false)}}
-function envItems(c){const tt=S.tracks.find(t=>t.clips.includes(c));return[{label:'Envelope editor…',sub:'shapes, LFOs, lanes, on/off',act:()=>openEnvEditor(tt,c)},...ENVK.map(k=>({label:'Envelope: '+ENVNAME[k],check:c.envShow===k,dot:'#ffe08a',act:()=>{pushUndo();c.env=c.env||{};c.env[k]=c.env[k]||[];c.envShow=c.envShow===k?null:k;changed(false)}})),
-  {label:'Clear shown envelope',dis:!c.envShow||!(c.env[c.envShow]||[]).length,act:()=>{pushUndo();c.env[c.envShow]=[];changed(false)}}]}
+function envItems(c){const tt=S.tracks.find(t=>t.clips.includes(c));return[{label:'Envelope editor…',sub:'shapes, LFOs, lanes, on/off',act:()=>openEnvEditor(tt,c)},...ENVK.map(k=>({label:'Envelope: '+ENVNAME[k],check:(tt.lanes||[]).includes(k),dot:dsAutoCol(k),act:()=>{pushUndo();c.env=c.env||{};c.env[k]=c.env[k]||[];tt.lanes=tt.lanes||[];tt.lanes=tt.lanes.includes(k)?tt.lanes.filter(q=>q!==k):[...tt.lanes,k];renderHeaders();changed(false)}}))]}
 /* ---------- Audio → MIDI converter ---------- */
 function fftIP(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
   for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<len/2;k++){const ur=re[i+k],ui=im[i+k],vr=re[i+k+len/2]*cr-im[i+k+len/2]*ci,vi=re[i+k+len/2]*ci+im[i+k+len/2]*cr;re[i+k]=ur+vr;im[i+k]=ui+vi;re[i+k+len/2]=ur-vr;im[i+k+len/2]=ui-vi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
@@ -6625,8 +6633,8 @@ function paApply(now,E){const b=curDisp();let touched=false;
     e.set(e.spec.v(n));PALAST.set(e.id,n);touched=true}
   if(touched){paintAll(document);changed(false)}}
 function paTick(now){if(now-PAT<33)return;PAT=now;const E=paScan(now);if(play.on&&S.pauto&&Object.keys(S.pauto).length)paApply(now,E)}
-function laneInfo(k){if(k.startsWith('p:')){const id=k.slice(2),e=PAREG.get(id);return{name:paLabel(id),col:'#7fd0ff',ic:paIc(),def:e?e.spec.n(e.get()):.5,pts:(S.pauto||{})[id]||[],id}}
-  return{name:ENVNAME[k],col:ENVCOL[k],ic:EVIC[k],def:ENVDEF[k],pts:null,id:null}}
+function laneInfo(k){if(k.startsWith('p:')){const id=k.slice(2),e=PAREG.get(id);return{name:paLabel(id),col:dsAutoCol(k),ic:paIc(),def:e?e.spec.n(e.get()):.5,pts:(S.pauto||{})[id]||[],id}}
+  return{name:ENVNAME[k],col:dsAutoCol(k),ic:EVIC[k],def:ENVDEF[k],pts:null,id:null}}
 function paSyncBtn(){const b=$('#bAR');if(b){b.classList.toggle('on',!!UI.autoRec);b.setAttribute('aria-pressed',!!UI.autoRec)}}
 function paDrawLane(g,w,top,vy,LI,col){const pts=LI.pts,px=b=>X0+(b-V.x)*V.ppb,b1=V.x+(w-X0)/V.ppb;
   g.save();g.beginPath();g.rect(X0,top,w-X0,LH);g.clip();
@@ -6636,7 +6644,7 @@ function paDrawLane(g,w,top,vy,LI,col){const pts=LI.pts,px=b=>X0+(b-V.x)*V.ppb,b
   g.fillStyle=col;const lfD=lfAutoDot();for(const q of pts){const sel=SL&&SL.has(q);/* selected points stay visible even when the others are hidden */if(!sel&&lfD.a<=0)continue;g.globalAlpha=sel?1:lfD.a;g.beginPath();g.arc(px(q.b),vy(q.v),lfD.r,0,7);g.fill();g.globalAlpha=1;if(sel){g.beginPath();g.arc(px(q.b),vy(q.v),lfD.r+2,0,7);g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}}
   g.restore()}
 function paMenuItems(t,ref){const ids=new Set(Object.keys(S.pauto||{}));for(const k of t.lanes||[])if(k.startsWith('p:'))ids.add(k.slice(2));if(!ids.size)return[];
-  return[{head:'Parameters'},...[...ids].map(id=>{const on=(t.lanes||[]).includes('p:'+id),n=((S.pauto||{})[id]||[]).length;return{label:paLabel(id),ic:`<span style="color:#7fd0ff;display:grid">${paIc()}</span>`,sw:true,check:on,sub:n?n+' points':'empty',act:()=>{t.lanes=t.lanes||[];t.lanes=t.lanes.includes('p:'+id)?t.lanes.filter(q=>q!=='p:'+id):[...t.lanes,'p:'+id];ref()}}})]}
+  return[{head:'Parameters'},...[...ids].map(id=>{const on=(t.lanes||[]).includes('p:'+id),n=((S.pauto||{})[id]||[]).length;return{label:paLabel(id),ic:`<span style="color:${dsAutoCol('p:'+id)};display:grid">${paIc()}</span>`,sw:true,check:on,sub:n?n+' points':'empty',act:()=>{t.lanes=t.lanes||[];t.lanes=t.lanes.includes('p:'+id)?t.lanes.filter(q=>q!=='p:'+id):[...t.lanes,'p:'+id];ref()}}})]}
 function paPrev(id,n){if(play.on)return;const e=PAREG.get(id);if(!e)return;try{e.set(e.spec.v(n))}catch(err){return}PALAST.set(id,n);PASESS.set(id,{b:curDisp(),t:performance.now()});paintAll(document);changed(false)}
 function paHit(x,y){if(x<X0)return null;const LA=laneAt(x,y);if(!LA||!LA.k.startsWith('p:'))return null;const id=LA.k.slice(2),pts=(S.pauto||{})[id]||[];
   let best=-1,bd=1e9;pts.forEach((q,i)=>{const d=Math.hypot(X0+(q.b-V.x)*V.ppb-x,(LA.top+3+(1-q.v)*(LH-6))-y);if(d<7&&d<bd){bd=d;best=i}});
@@ -6690,7 +6698,7 @@ let ENVW=null;
 function openEnvEditor(t,c,k0){ENVW={t,c,k:k0||c.envShow||'vol',o:{shape:'sine',depth:60,center:.5,rate:1,phase:0,curve:0}};const w=fwin('envWin','Envelopes',{x:220,y:110,w:620,h:520},()=>{ENVW=null});w.style.zIndex=++FWZ;renderEnvEditor()}
 function renderEnvEditor(){const w=$('#envWin');if(!w||!ENVW)return;const{t,c,k,o}=ENVW;w.querySelector('.fwt').textContent='Envelopes · '+c.name;c.env=c.env||{};c.envOff=c.envOff||{};
   const SI=d=>`<svg viewBox="0 0 16 16"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  const rows=ENVK.map(q=>{const pts=c.env[q]||[],on=!(c.envOff[q]),lane=t.lanes&&t.lanes.includes(q);return`<div class="evr${q===k?' sel':''}" data-ek="${q}" style="--ec:${ENVCOL[q]}">${EVIC[q]}<b>${ENVNAME[q]}</b><canvas class="evp" data-ek="${q}"></canvas><small>${pts.length}</small><label class="tgl" title="Active"><input type="checkbox" data-eo="on"${on?' checked':''}><i></i></label><button data-eo="show" class="evb${c.envShow===q?' on':''}" title="Show on the clip">${SI('M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8zM8 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z')}</button><button data-eo="lane" class="evb${lane?' on':''}" title="Show as a lane under the track">${SI('M2 4h12M2 8h12M2 12h7')}</button><button data-eo="clear" class="evb" title="Clear points">${SI('M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5')}</button></div>`}).join('');
+  const rows=ENVK.map(q=>{const pts=c.env[q]||[],on=!(c.envOff[q]),lane=t.lanes&&t.lanes.includes(q);return`<div class="evr${q===k?' sel':''}" data-ek="${q}" style="--ec:${dsAutoCol(q)}">${EVIC[q]}<b>${ENVNAME[q]}</b><canvas class="evp" data-ek="${q}"></canvas><small>${pts.length}</small><label class="tgl" title="Active"><input type="checkbox" data-eo="on"${on?' checked':''}><i></i></label><button data-eo="lane" class="evb${lane?' on':''}" title="Show as a lane under the track">${SI('M2 4h12M2 8h12M2 12h7')}</button><button data-eo="clear" class="evb" title="Clear points">${SI('M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5')}</button></div>`}).join('');
   const rg=(key,l,mn,mx,st,u)=>`<label class="a2r"><span>${l}</span><input type="range" data-eg="${key}" min="${mn}" max="${mx}" step="${st}" value="${o[key]}"><output>${o[key]}${u}</output></label>`;
   const per=/sine|tri|square|saw|steps/.test(o.shape),RATES=[[.25,'1/4'],[.5,'1/2'],[1,'1'],[2,'2'],[4,'4'],[8,'8']];
   for(const kk of[...CT.keys()])if(kk.startsWith('ev:'))CT.delete(kk);
@@ -6708,12 +6716,12 @@ function evXY(){const cv=document.querySelector('#envWin canvas.evxy');if(!cv||!
 document.addEventListener('click',e=>{const er=e.target.closest&&e.target.closest('#envWin [data-er]');if(!er||!ENVW)return;ENVW.o.rate=+er.dataset.er;evLive();renderEnvEditor()});
 document.addEventListener('click',e=>{const w=$('#envWin');if(!w||!ENVW||!w.contains(e.target))return;const{t,c}=ENVW;const r=e.target.closest('[data-ek]'),b=e.target.closest('[data-eo],[data-es]');
   if(b&&b.dataset.es){ENVW.o.shape=b.dataset.es;if(UI.envLive!==false){pushUndo();envGen(c,ENVW.k,ENVW.o);changed(false)}renderEnvEditor();return}
-  if(b&&b.dataset.eo){const q=r?r.dataset.ek:ENVW.k,a=b.dataset.eo;if(a==='on')return;pushUndo();if(a==='show')c.envShow=c.envShow===q?null:q;else if(a==='lane'){t.lanes=t.lanes||[];t.lanes=t.lanes.includes(q)?t.lanes.filter(x=>x!==q):[...t.lanes,q];renderHeaders()}else if(a==='clear')c.env[q]=[];else if(a==='apply')envGen(c,ENVW.k,ENVW.o);changed(false);renderEnvEditor();return}
+  if(b&&b.dataset.eo){const q=r?r.dataset.ek:ENVW.k,a=b.dataset.eo;if(a==='on')return;pushUndo();if(a==='lane'){t.lanes=t.lanes||[];t.lanes=t.lanes.includes(q)?t.lanes.filter(x=>x!==q):[...t.lanes,q];renderHeaders()}else if(a==='clear')c.env[q]=[];else if(a==='apply')envGen(c,ENVW.k,ENVW.o);changed(false);renderEnvEditor();return}
   if(r){ENVW.k=r.dataset.ek;renderEnvEditor()}});
 document.addEventListener('change',e=>{const w=$('#envWin');if(!w||!ENVW||!w.contains(e.target))return;if(e.target.dataset.eo==='on'){const q=e.target.closest('[data-ek]').dataset.ek;pushUndo();ENVW.c.envOff=ENVW.c.envOff||{};ENVW.c.envOff[q]=!e.target.checked;changed(false);renderEnvEditor()}if(e.target.id==='evLive'){UI.envLive=e.target.checked;saveUI()}});
 document.addEventListener('input',e=>{const w=$('#envWin');if(!w||!ENVW||!w.contains(e.target)||!e.target.dataset.eg)return;ENVW.o[e.target.dataset.eg]=+e.target.value;const o=e.target.parentElement.querySelector('output');if(o)o.textContent=e.target.value+o.textContent.replace(/^-?[\d.]+/,'');if(UI.envLive!==false){if(!ENVW.pushed){pushUndo();ENVW.pushed=1;setTimeout(()=>ENVW&&(ENVW.pushed=0),800)}envGen(ENVW.c,ENVW.k,ENVW.o);changed(false);clearTimeout(ENVW.tm);ENVW.tm=setTimeout(renderEnvEditor,120)}});
 function laneMenu(t,x,y){t.lanes=t.lanes||[];const cnt=k=>t.clips.reduce((n,c)=>n+((c.env&&c.env[k])?c.env[k].length:0),0),ref=()=>{renderHeaders();changed(false)};
-  openMenu(x,y,[{head:'Automation lanes · '+t.name},...ENVK.map(k=>({label:ENVNAME[k],ic:`<span style="color:${ENVCOL[k]};display:grid">${EVIC[k]}</span>`,sw:true,check:t.lanes.includes(k),sub:cnt(k)?cnt(k)+' points drawn':'empty',act:()=>{t.lanes=t.lanes.includes(k)?t.lanes.filter(q=>q!==k):[...t.lanes,k];ref()}})),...paMenuItems(t,ref),'-',
+  openMenu(x,y,[{head:'Automation lanes · '+t.name},...ENVK.map(k=>({label:ENVNAME[k],ic:`<span style="color:${dsAutoCol(k)};display:grid">${EVIC[k]}</span>`,sw:true,check:t.lanes.includes(k),sub:cnt(k)?cnt(k)+' points drawn':'empty',act:()=>{t.lanes=t.lanes.includes(k)?t.lanes.filter(q=>q!==k):[...t.lanes,k];ref()}})),...paMenuItems(t,ref),'-',
   {head:'Behaviour'},{chips:[{label:'Read',tog:1,on:t.read!==false,tip:'Read: play back the automation that is drawn',ic:'<svg viewBox="0 0 16 16"><path d="M2 8s2.4-4 6-4 6 4 6 4-2.4 4-6 4-6-4-6-4z"/><circle cx="8" cy="8" r="1.6"/></svg>',act:()=>{t.read=t.read===false;changed(true);renderHeaders()}},{label:'Write',tog:1,on:!!t.aw,tip:'Write: record fader and pan moves while playing',ic:'<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="4"/></svg>',act:()=>{t.aw=!t.aw;changed(false);renderHeaders()}}]},
   {head:'Show'},{chips:[{label:'In use',tip:'Show all lanes in use',act:()=>{t.lanes=ENVK.filter(k=>cnt(k));if(!t.lanes.length)t.lanes=['vol'];ref()}},{label:'All',tip:'Show every lane',act:()=>{t.lanes=[...ENVK];ref()}},{label:'No empty',dis:!t.lanes.some(k=>!cnt(k)),tip:'Hide empty lanes',act:()=>{t.lanes=t.lanes.filter(k=>cnt(k));ref()}},{label:'None',dis:!t.lanes.length,tip:'Hide all lanes',act:()=>{t.lanes=[];ref()}}]},'-',
   {label:'Clear automation on this track…',danger:true,dis:!ENVK.some(k=>cnt(k)),act:()=>{if(!confirm('Remove all drawn automation on '+t.name+'?'))return;pushUndo();for(const c of t.clips)c.env={};ref()}}])}
@@ -7806,7 +7814,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.438',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.439',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -8062,7 +8070,7 @@ hdrin.addEventListener('click',e=>{
   {head:'Grid and analysis'},{label:'Beat and bar lines',ic:mi('M3 2v12M8 2v12M13 2v12'),sw:true,check:UI.mapBeats!==false,act:()=>{UI.mapBeats=UI.mapBeats===false;saveUI();dirty=true}},{label:'Re-analyse now',ic:mi('M13 8a5 5 0 1 1-1.5-3.5M13 2.5v3h-3'),act:()=>{MAP.d=null;mapAnalyze()}},{label:'Clear live loudness',ic:mi('M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5'),act:()=>{MPK.fill(0);dirty=true}},{label:'Reset height',ic:mi('M8 2v12M5 5l3-3 3 3M5 11l3 3 3-3'),act:()=>{UI.mS=1;saveUI();clampV();dirty=true}},'-',
   {head:'Reference song'},{label:REF.buf?'Load another reference…':'Load a reference song…',ic:mi('M8 2v8M5 7l3 3 3-3M3 13h10'),sub:'or drop an audio file on the map',act:()=>refPick()},{label:'Reference on',ic:mi('M2 8s2.5-4.5 6-4.5S14 8 14 8s-2.5 4.5-6 4.5S2 8 2 8zM8 6.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z'),sw:true,check:!!REF.on,dis:!REF.buf,sub:REF.buf?REF.name:'none loaded',act:()=>refToggle()},{label:'Remove reference',ic:mi('M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5'),danger:true,dis:!REF.buf,act:()=>refRemove()}])}return}
   const ad=e.target.closest('[data-add]');if(ad){const k=ad.dataset.add;if(k==='return')retNew();else if(k==='audio')addAudioTrack();else openBrowser(null);return}
-  const lh=e.target.closest('.lhd');if(lh){const t=S.tracks.find(q=>q.id===lh.dataset.id),k=lh.dataset.ek,la=(e.target.closest('[data-la]')||{dataset:{}}).dataset.la;if(la==='w'){t.aw=!t.aw;renderHeaders();toast(t.aw?'Write is on for '+t.name+': press play and move the volume or pan. Points are recorded into the clips.':'Write off');return}if(la==='x'){t.lanes=t.lanes.filter(q=>q!==k);renderHeaders();changed(false)}else if(la==='ed'){const c=t.clips.find(q=>q.id===selC)||t.clips[0];if(c)openEnvEditor(t,c,k);else toast('This track has no clips yet.')}return}
+  const lh=e.target.closest('.lhd');if(lh){const t=S.tracks.find(q=>q.id===lh.dataset.id),k=lh.dataset.ek,la=(e.target.closest('[data-la]')||{dataset:{}}).dataset.la;if(e.target.closest('.evd')){dsAutoPick(k);return}if(la==='w'){t.aw=!t.aw;renderHeaders();toast(t.aw?'Write is on for '+t.name+': press play and move the volume or pan. Points are recorded into the clips.':'Write off');return}if(la==='x'){t.lanes=t.lanes.filter(q=>q!==k);renderHeaders();changed(false)}else if(la==='ed'){const c=t.clips.find(q=>q.id===selC)||t.clips[0];if(c)openEnvEditor(t,c,k);else toast('This track has no clips yet.')}return}
   const h=e.target.closest('.hdr');if(!h)return;const t=S.tracks.find(t=>t.id===h.dataset.id),ae=e.target.closest('[data-a]'),a=ae&&ae.dataset.a;
   if(a==='vol')return;if(a==='aar'){t.autoArm=!t.autoArm;renderHeaders();changed(false);toast(t.autoArm?t.name+' records automation':t.name+' does not record automation');return}if(a==='lanes'){if(LMCL&&performance.now()-LMCL<600){LMCL=0;return}lanesToggle(t);return}
   if(a==='mute'){pushUndo();t.mute=!t.mute;changed(true);return}
@@ -8355,8 +8363,6 @@ function arrHit(x,y){
   if(y<AY||!t)return{t:null,b,i};if(y-AY+V.y-TRY[i]>=V.th)return{t,b,i,lane:1};
   if(x<X0||x>X0+arrW)return{t,b,i};
   for(const c of[...t.clips].reverse()){const G=clipGeom(i,c);if(x<G.x||x>G.x+G.w)continue;let zone='move',pt=null;
-    if(c.envShow&&y>G.by){const pts=(c.env&&c.env[c.envShow])||[];pt=pts.find(q=>Math.hypot(G.x+q.b*V.ppb-x,envY(G,q.v)-y)<7);
-      if(pt)zone='envpt';else if(Math.abs(envY(G,envAt(pts,(x-G.x)/V.ppb,ENVDEF[c.envShow]))-y)<5)zone='envline'}
     if(zone==='move'&&G.bh>=18){const fi=G.x+(c.fi||0)*V.ppb,fo=G.x+G.w-(c.fo||0)*V.ppb,gy=gainY(G,c.gain||0);
       const bt2=G.y+G.h,H2=bt2-G.by,fiW=(c.fi||0)*V.ppb,foW=(c.fo||0)*V.ppb;if(fiW>14&&Math.hypot(x-(G.x+fiW*.5),y-(bt2-Math.pow(.5,fadeK(c.fic))*H2))<7)zone='fic';else if(foW>14&&Math.hypot(x-(G.x+G.w-foW*.5),y-(bt2-Math.pow(.5,fadeK(c.foc))*H2))<7)zone='foc';else if(Math.abs(x-fi)<7&&Math.abs(y-G.by-4)<7)zone='fi';else if(Math.abs(x-fo)<7&&Math.abs(y-G.by-4)<7)zone='fo';else if(!c.notes&&G.bh>=24&&Math.abs(x-G.x-G.w/2)<7&&Math.abs(y-gy)<7)zone='gain'}
     if(zone==='move'&&c.warp&&c.warp.on&&!c.notes&&G.bh>=24&&y>=G.by+G.bh-14){const q=warpMarkerAt(c,G,x);zone=q>=0?'wm':'wstrip';pt=q>=0?q:null}
