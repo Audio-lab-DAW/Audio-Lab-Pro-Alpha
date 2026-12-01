@@ -14,3 +14,4 @@ OTT and Multiband (v0.440): real upward compression and a true soft-knee compres
 Devices (v0.445): Arpeggiator, Spectrum, Loudness, Tuner and Meter start closed with the glass dock when you add them; Chord, Bouncy Notes and MIDI Toolkit stay open.
 Native Test app (v0.447): Check for updates and About show the page, engine and app versions, installed and offered, and say PAGE UPDATE or FULL UPDATE.
 v0.448 SC-D2: W7 Split sheet orbit loader, W8 Audio to MIDI waiting picture (task SC-D2)
+v0.450: glass windows show the transport buttons, device dials and values, the device tab row and the track headers behind them, blurred (task UV)

@@ -8596,3 +8596,17 @@ Edit script `tools/design-lab/sc/sc_d2.py` (block `sc_d2_block.js`), test `tools
 3. Bands at 0 dB: no change at all. Drag a band's gain while playing: no clicks.
 4. Set a band to Mid only, then play a mono signal: it changes; a pure wide sound is untouched.
 
+## 1 December 2026, v0.450: task UV H23 part 1 (lane O): glass windows show the page elements behind them
+- What was missing: a glass window (Settings, floating windows, sheets) showed the clips and the device display boxes behind it, but the transport bar, the device dials and values, the tab row on top of the device chain and the track headers came out as a flat dark colour: they are page elements, and the floating glass (GLF) only sampled the arrangement scene and canvases.
+- Painted copies (`UVP`, `uvPPaint`): those four areas (#tr, #fxTitle, #fxin, #hdrcol) are painted onto small 2D canvases (box colours, borders, text, input values, SVG icons and dials, meter canvases) and given to the floating glass as flats. The device displays keep their own live copies.
+- Cost: nothing while no window covers them (no observer, no painting). While covered, a copy is painted again only when its content changes (MutationObserver and scroll; values written again unchanged are ignored), after the frame so it never forces an extra layout, at most twice a second while playing (meter canvases once a second), and only the small parts that changed (a clock digit, a meter) when it can. Moving a window does not repaint anything.
+- Under a window the docked panels' colour follows Glass transparency (track header column almost clear, transport and devices half clear at 100 %), and window faces use H19's `clear` (0.55 x Glass transparency; menus stay frosted). glfSlow, glfFlats and glfTick (floating glass) got one hook each (`uvPDockA`, `uvPSlow`, `uvPFlats`, `uvPClr`, `uvPAfter`).
+- Measured in the cloud, not on the Mac (software WebGL, Fractals song playing, tools/design-lab/uv/uv_h23_bench.py; Settings over the headers, devices and transport): painting the copies took about 15 to 25 ms of script per second (in the cloud; about 4 paints a second, mostly partial); main-thread script time while covered 7.8 and 9.2 % after against 6.3 and 9.7 % before (within the cloud's noise); no window: no painting. gv_bench (no window): pinch frame time median 162 ms before and after, app work 4.8 to 10.0 ms before, 5.3 to 11.6 ms after. Lint clean, start-up smoke clean.
+- Next (H23 part 2): the boxes inside Settings and the device panels follow the transparency slider, the themes gate and text readability at 100 % in every theme, screenshots dark and Light.
+### Test: task UV H23
+1. Settings > Appearance: Glass level Glass, Glass transparency 100 %. Play the song. Drag the Settings window down and left so it covers the track headers, the device chain and the transport bar.
+2. Behind the window you now see, blurred: the track headers (names, M and S, volume, meters), the device dials and values, the tab row above the devices, and the transport buttons and clock. Before, those parts were plain dark.
+3. While it plays, the meters and the clock behind the window change about once or twice a second (on purpose, to save CPU).
+4. Move the window around: it stays smooth. Glass transparency 50 % and 0 %: what is behind gets more frosted and darker.
+5. Open the Performance panel (CPU read-out) with and without the window over those parts while playing: the Interface figure should be about the same. Send the numbers.
+6. Glass level Light and Solid: as before (Solid shows no glass).
