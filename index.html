@@ -2292,6 +2292,7 @@ body.fxmin #st5Strip button{background:rgb(var(--gtr2))!important}
 #set .lfbuf .cprow:has(>.lfbn)>.tgl{justify-self:start}
 #set .lfbuf .lfsub>span{padding-left:12px}
 #set .lfbuf p.lfbn{margin:0}
+#set #ltTwoLine{margin:0 0 4px 106px;font-size:10.5px;line-height:13px;opacity:.75;font-variant-numeric:tabular-nums}/* task LT H26 settings: the delay line under Live buffer */
 #set .lfbuf .cprow:has(>.lfbn){position:relative}
 #set .lfbuf .cprow:has(>.lfbn)>.st7rs{position:absolute;right:0;top:50%;transform:translateY(-50%)}
 #mxDplCard{display:none!important} /* its switch lives in Audio driver now */
@@ -7893,7 +7894,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.460',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.461',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -27851,6 +27852,7 @@ function lfBufUi(){const $=id=>document.getElementById(id),bs=$('bufSel'),pb=$('
     const d=document.createElement('div');d.className='cprow lfdpl';d.title=($('mxDplCard').querySelector('label.chk')||{}).title||'';d.innerHTML='<span>Dual Path Latency</span><label class="tgl"><i></i></label>';
     const l=d.querySelector('label');l.insertBefore(k,l.firstChild);ln.className='lfbn';d.appendChild(ln);(hq?hq.closest('label'):pr).after(d);const f=$('mxDplFirst');if(f)d.after(f);
     const r=STX.get('mxDpl');if(r)r.b='Audio driver'}}
+  {const ln=$('ltTwoLine');if(ln&&ln.previousElementSibling!==pr){pr.after(ln);try{ltTwoPaint()}catch(e){}}}/* task LT H26 settings: the delay line under Live buffer */
   if(+pb.value)LFBUF.size=+pb.value;const on=!!+pb.value,c=$('lfDualChk');if(c&&c.checked!==on)c.checked=on;
   if(pr.hidden===on)pr.hidden=!on;if(hq){const l=hq.closest('label'),h=bs.value!=='0';if(l.hidden!==h)l.hidden=h}}
 {const _t=ST5.tick;ST5.tick=function(){const r=_t.apply(this,arguments);try{lfBufUi()}catch(e){console.warn('AudioLab buffer rows',e)}return r}}
@@ -28244,29 +28246,27 @@ LT_HOOKS.twoBuf=()=>{const out=ctx?(ctx.outputLatency||0)*1000:0,real=ctx?((ctx.
  const ra=LTRA.T?[...LTRA.T.values()].filter(s=>s.end==null&&s.hb!=null).length:0;
  return{cur:LT.cur,playing:!!play.on,playBuf:pb,playbackBuf:pbk,auto:ltPbAuto(),autoStep:LT2.heavyA?'playback':LT2.pbA,live_ms:pb?(LT.cur==='play'&&real!=null?real:ltMs(pb)+out):(LT.cur==='mix'&&real!=null?real:ltMs(pbk)+out),
   playback_ms:LT.cur==='mix'&&real!=null?real:ltMs(pbk)+out,rendered:ra,forced:LT2.forced,liveRuns:play.on?LT2.runs:LT2.runsLast,late:play.on?LTRA.st.late-LT2.late0:LT2.lateLast,back:LT2.back,canPlay:ltCanPlay(),loop:!!S.loop}};
-function ltTwoLine(){const s=LT_HOOKS.twoBuf(),f=x=>Math.round(x)+' ms';let a;
- if(!s.playBuf)a='One buffer: '+f(s.playback_ms)+' for everything (Playing buffer is off)';
- else if(s.cur==='play')a='Live '+f(s.live_ms)+' · Playback '+(s.playing?(s.loop?'live too (render ahead skips loops)':s.rendered+' tracks rendered ahead'):f(s.playback_ms)+' when nobody plays');
- else a='Playback '+f(s.playback_ms)+' · Live '+f(s.live_ms)+' once a track is armed, the keyboard is on or a MIDI input is connected';
- const n=[];if(s.liveRuns)n.push('the live path ran out '+s.liveRuns+(s.liveRuns===1?' time':' times')+(s.playing?'':' in the last Play'));if(s.late)n.push(s.late+' rendered '+(s.late===1?'window was':'windows were')+' late (played live)');
+function ltTwoLine(){/* task LT H26 settings: the card's own words, Live and Song */const s=LT_HOOKS.twoBuf(),f=x=>Math.round(x)+' ms';let a;
+ if(!s.playBuf)a='Song '+f(s.playback_ms)+' for everything (Dual buffer is off)';
+ else{a='Live '+f(s.live_ms)+' · Song '+f(s.playback_ms);
+  if(s.cur!=='play')a+=' · Live starts when a track is armed, the keyboard is on or a MIDI input is connected';
+  else if(s.playing)a+=s.loop?' · the song plays live too (Loop is on)':' · '+s.rendered+(s.rendered===1?' track':' tracks')+' rendered ahead'}
+ const n=[];if(s.liveRuns)n.push('Live ran out '+s.liveRuns+(s.liveRuns===1?' time':' times')+(s.playing?'':' in the last Play'));if(s.late)n.push(s.late+' rendered '+(s.late===1?'window was':'windows were')+' late (played live)');
  return a+(n.length?' — '+n.join(', '):'')}
 function ltTwoPaint(){const e=document.getElementById('ltTwoLine');if(e&&e.offsetParent){const t=ltTwoLine();if(e.textContent!==t)e.textContent=t}
  const m=document.getElementById('ltPbMs');if(m){const pb=ltPB();m.textContent=pb?Math.round(ltMs(pb)*10)/10+' ms':'off'}
- const k=document.getElementById('ltPkMs');if(k){const v=UI.buf===-1?(UI.abuf||256):(UI.buf||0);k.textContent=v?Math.round(ltMs(v)*10)/10+' ms':'browser'}}
+}
 /* Settings, Audio: two rows plus the line (lane B places them for good through LT_HOOKS.audioRows) */
-{const W='Buffer size and Playback buffer are one setting: the buffer the arrangement uses when nobody plays. While you play (a track armed, the keyboard on, a MIDI input connected) the Playing buffer wins for your notes and the arrangement is rendered ahead.';
- const r0=LT_ROWS.find(r=>r.id==='playBuf');if(r0){r0.l='Playing buffer (keyboard and MIDI)';r0.d='-1';r0.h='The small buffer for the notes you play. Auto: 128 samples, 256 after dropouts, back after a clean minute. While the song plays, the other tracks are rendered ahead so the small buffer holds.'}
- const R={"id":"playbackBuf","l":"Playback buffer (arrangement)","pg":"audio","b":"Audio driver","sc":"app","k":"UI.buf","c":"#ltPkSel","t":"select","d":"-1","h":W,"w":"playback buffer arrangement mixing buffer two buffers dual latency"};
- try{LT_ROWS.push(R);for(const x of[r0,R])if(x){if(STX.has(x.id)){Object.assign(STX.get(x.id),x)}else{STT.push(x);STX.set(x.id,x)}}}catch(e){}
+{const W='Song buffer: the buffer the song uses when nobody plays. With Dual buffer on, while you play (a track armed, the keyboard on, a MIDI input connected) the Live buffer wins for your notes and the song is rendered ahead.';
+ const r0=LT_ROWS.find(r=>r.id==='playBuf');if(r0){r0.l='Live buffer';r0.d='-1';r0.h='Live buffer: the small buffer for the notes you play. Auto: 128 samples, 256 after dropouts, back after a clean minute. While the song plays, the other tracks are rendered ahead so the small buffer holds.'}
+ try{for(const x of[r0])if(x){if(STX.has(x.id)){Object.assign(STX.get(x.id),x)}else{STT.push(x);STX.set(x.id,x)}}}catch(e){}
  const ps=document.getElementById('ltPbSel'),bs=document.getElementById('bufSel');
  if(ps&&!ps.querySelector('option[value="-1"]')){const o=document.createElement('option');o.value='-1';o.textContent='Auto (recommended): 128, more after dropouts';ps.prepend(o);ps.value=ltPbAuto()?'-1':String(ltPB()||0);
-  const row=ps.closest('.cprow'),sp=row&&row.querySelector('span');if(sp)sp.textContent='Playing buffer (keyboard and MIDI)';if(row)row.title=r0?r0.h:'';
+  const row=ps.closest('.cprow'),sp=row&&row.querySelector('span');if(sp)sp.textContent='Live buffer';if(row)row.title=r0?r0.h:'';
   const _oc=ps.onchange;ps.onchange=()=>{UI.ltPlayBuf=+ps.value;LT2.pbA=128;LT2.heavyA=false;LT.heavy=false;try{saveUI()}catch(e){}ltTwoPaint();if(ctx&&!play.on)ltSoon(50)};
   const ms=document.createElement('small');ms.id='ltPbMs';ms.style.cssText='opacity:.7;margin-left:6px;white-space:nowrap';ps.after(ms);
-  if(bs&&row){const b=document.createElement('div');b.className='cprow';b.title=W;b.innerHTML='<span>Playback buffer (arrangement)</span><select id="ltPkSel"></select><small id="ltPkMs" style="opacity:.7;margin-left:6px;white-space:nowrap"></small>';
-   const k=b.querySelector('select');k.innerHTML=bs.innerHTML;k.value=bs.value;k.onchange=()=>{bs.value=k.value;bs.dispatchEvent(new Event('change'));ltTwoPaint()};bs.addEventListener('change',()=>{k.value=bs.value;ltTwoPaint()});
-   const brow=bs.closest('.cprow');if(brow)brow.title=W;
-   const ln=document.createElement('div');ln.id='ltTwoLine';ln.className='cprow';ln.style.cssText='opacity:.8;font-size:.92em';row.after(b,ln)}}
+  if(row){if(bs){bs.addEventListener('change',()=>ltTwoPaint());const brow=bs.closest('.cprow');if(brow)brow.title=W}
+   const ln=document.createElement('div');ln.id='ltTwoLine';ln.className='lftwo';row.after(ln)}}/* lfBufUi (live fix) moves the line under the Live buffer row */
  setInterval(()=>{try{ltTwoPaint()}catch(e){}},1000);try{ltTwoPaint()}catch(e){}}
 /* a MIDI input appearing or leaving counts as something that can be played: re-check the buffer while stopped */
 {let mi=null;setInterval(()=>{const m=ltMidiIn();if(mi!==null&&m!==mi&&ctx&&!play.on)ltSoon(600);mi=m},2000)}

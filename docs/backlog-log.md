@@ -8735,3 +8735,13 @@ Edit script `tools/engine-lab/snd/snd6_edit.py`, test `tools/ui-tests/taskSND_6.
 1. Add a Psy Bass, play a rolling bass. Sound tab, new row: Ladder drive. Turn up Resonance to about 70 %, then Ladder drive 0 to 80 %: the squeal gets rounder and thicker, less ringing.
 2. Blip 7 st, Blip time 15 ms: each note gets a short pitch click at the start; 0 removes it.
 3. Snap attack on, Attack knob at 50 ms: notes still start instantly without a click.
+
+## 1 December 2026, v0.461: task LT H26 settings (lane J): the delay line in the v0.455 Audio card
+- Settings > Audio keeps the live fix's card: Song buffer, Dual buffer, Live buffer, Dual Path Latency. H26's own "Playback buffer (arrangement)" row (#ltPkSel) is gone (it was the same setting as Song buffer, `UI.buf`); its settings-table entry too.
+- The delay line (#ltTwoLine) now sits in the card under Live buffer (placed by the live fix's `lfBufUi`), in the card's words: "Live 11 ms · Song 14 ms · 2 tracks rendered ahead", "Song 46 ms for everything (Dual buffer is off)", plus "Live ran out N times" when the live path ran out. Edit script tools/engine-lab/lt/lt_h26s.py. Test taskLT_H26.py 26/26 (each row once, the line under Live buffer and updating while a fake key plays over a running song); Dark and Light screenshots checked. Lint clean, 20 s Chromium start-and-play as v0.460.
+- For task NB: the native rows are named **Song buffer**, **Dual buffer** (switch), **Live buffer** (Auto, 128, 256), and the line reads "Live N ms · Song N ms …".
+### Test: task LT H26 settings
+1. Settings > Audio: Song buffer, Dual buffer, Live buffer and Dual Path Latency each appear once; no "Playback buffer" row.
+2. Under Live buffer a small line reads "Live … ms · Song … ms".
+3. Turn the computer keyboard on, play a song, play keys: the line shows "… tracks rendered ahead" and stays up to date.
+4. Turn Dual buffer off: the line reads "Song … ms for everything (Dual buffer is off)".

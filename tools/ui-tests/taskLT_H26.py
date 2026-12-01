@@ -54,7 +54,7 @@ with sync_playwright() as p:
     ok(R("window.__rs") == 0, 'no engine restart during playback', R("window.__rs"))
     ln = R("ltTwoLine()"); ok(ln.startswith('Live ') and 'rendered ahead' in ln, 'the latency line while playing', ln)
     R("stop();0"); W(800)
-    ln2 = R("ltTwoLine()"); ok('Live ' in ln2 and 'Playback ' in ln2 and ' ms' in ln2, 'the latency line when stopped', ln2)
+    ln2 = R("ltTwoLine()"); ok(ln2.startswith('Live ') and ' · Song ' in ln2 and ' ms' in ln2, 'the latency line when stopped', ln2)
     # Auto steps: dropouts at the Playing buffer, never a restart while playing
     r = json.loads(R("""(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));window.__rs=0;start();await w(1300);LT.tot=-5;await w(1200);const mid=window.__rs;stop();await w(1600);
       return JSON.stringify({mid,pbA:LT2.pbA,want:ltPB(),runs:LT2.runsLast,line:ltTwoLine()})})()"""))
@@ -65,19 +65,30 @@ with sync_playwright() as p:
     # old keys keep working
     r = json.loads(R("""(()=>{const o=[UI.ltPlayBuf,UI.buf];UI.ltPlayBuf=256;const a=ltPB();UI.ltPlayBuf=0;const b=ltPB();UI.ltPlayBuf=128;const c=ltPB();UI.ltPlayBuf=o[0];return JSON.stringify({a,b,c})})()"""))
     ok(r == {'a': 256, 'b': 0, 'c': 128}, 'old values of UI.ltPlayBuf (128, 256, 0 = Off) still work', r)
-    # Settings rows
-    r = json.loads(R("""(()=>{const p=document.getElementById('ltPbSel'),k=document.getElementById('ltPkSel'),b=document.getElementById('bufSel');k.value='512';k.dispatchEvent(new Event('change'));
-      const r={pl:p.closest('.cprow').querySelector('span').textContent,auto:p.value,ka:k.closest('.cprow').querySelector('span').textContent,mirror:b.value==='512'&&UI.buf===512,
-      tip:b.closest('.cprow').title.includes('Playing buffer wins'),line:!!document.getElementById('ltTwoLine'),stt:STX.has('playbackBuf')&&SETT.find('playback buffer').includes('playbackBuf'),ms:document.getElementById('ltPbMs').textContent};
-      b.value='-1';b.dispatchEvent(new Event('change'));r.back=k.value==='-1';return JSON.stringify(r)})()"""))
-    ok(r['pl'] == 'Playing buffer (keyboard and MIDI)' and r['ka'] == 'Playback buffer (arrangement)', 'the two rows, plain words', r)
-    ok(r['auto'] == '-1' and r['mirror'] and r['back'], 'Playing buffer defaults to Auto; Playback buffer and Buffer size are one setting', r)
-    ok(r['tip'] and r['line'] and r['stt'] and r['ms'].endswith('ms'), 'the Buffer size tooltip says which wins; the line; the settings table; ms next to the rows', r)
+    # Settings rows (task LT H26 settings: the v0.455 card; each row once; the line under Live buffer)
+    R("(async()=>{openSettings&&openSettings('audio')})()"); W(1500)
+    r = json.loads(R("""(()=>{const $=id=>document.getElementById(id),p=$('ltPbSel'),b=$('bufSel'),ln=$('ltTwoLine'),card=b.closest('.sbox')||b.closest('.cprow').parentElement;
+      const names=[...card.querySelectorAll('.cprow>span')].map(x=>x.textContent.trim());
+      const r={names,pk:!!$('ltPkSel'),under:!!ln&&ln.previousElementSibling===p.closest('.cprow'),inCard:!!ln&&card.contains(ln),shown:!!ln&&!!ln.offsetParent,text:ln?ln.textContent:'',
+      auto:p.value,stt:STX.has('playbackBuf'),ms:($('ltPbMs')||{}).textContent||''};
+      b.value='512';b.dispatchEvent(new Event('change'));r.buf=UI.buf;b.value='-1';b.dispatchEvent(new Event('change'));r.back=UI.buf;return JSON.stringify(r)})()"""))
+    for nm in ('Song buffer', 'Dual buffer', 'Live buffer', 'Dual Path Latency'):
+        ok(r['names'].count(nm) == 1, 'the row "%s" shows once' % nm, r['names'])
+    ok(not r['pk'] and not r['stt'] and not any('Playback buffer' in x or 'Playing buffer' in x for x in r['names']), 'no second Playback buffer row (Song buffer is that setting)', r['names'])
+    ok(r['under'] and r['inCard'] and r['shown'] and r['text'].startswith('Live ') and ' · Song ' in r['text'], 'the delay line sits under Live buffer, in the card, in its words', r['text'])
+    ok(r['auto'] == '-1' and r['buf'] == 512 and r['back'] == -1 and r['ms'].endswith('ms'), 'Live buffer defaults to Auto; Song buffer still sets the song buffer', r)
+    R("document.getElementById('set').hidden=true;0")
+    # the line updates while a key plays over a running song
+    R("start();0"); W(3000); l1 = R("document.getElementById('ltTwoLine').textContent")
+    pg.keyboard.down('x'); W(1500); pg.keyboard.up('x')
+    R("(async()=>{openSettings&&openSettings('audio')})()"); W(1600)
+    l2 = R("document.getElementById('ltTwoLine').textContent"); R("stop();0")
+    ok(l2.startswith('Live ') and 'rendered ahead' in l2, 'the line while a key plays over the running song', l2)
     W(2500)
     R("(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));openSettings&&openSettings('audio');await w(300);const c=document.getElementById('cpBtn');if(c&&c.getAttribute('aria-expanded')!=='true')c.click()})()")
     W(1200)
     try:
-        el = pg.query_selector('#ltPbSel'); el.scroll_into_view_if_needed(); W(1200)
+        el = pg.query_selector('#ltTwoLine'); el.scroll_into_view_if_needed(); W(1200)
         bx = el.bounding_box(); cl = {'x': max(0, bx['x'] - 300), 'y': max(0, bx['y'] - 150), 'width': 820, 'height': 320}
         pg.screenshot(path=os.path.join(OUT, 'ltH26_rows_dark.png'), clip=cl)
         R("UI.lite=true;applyLite();0"); W(1200); pg.screenshot(path=os.path.join(OUT, 'ltH26_rows_light.png'), clip=cl); R("UI.lite=false;applyLite();0")
