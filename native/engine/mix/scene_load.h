@@ -137,6 +137,21 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
                     on.len = offE.frame - on.frame;
                     b.notes.push_back(on); b.notes.push_back(offE);
                 }
+                // alengine 0.19: the clip's lanes ("pb" 0..1 with 0.5 the middle, "<cc number>" 0..1), each point at its
+                // frame; at the clip's end the bend goes back to the middle and the mod wheel to 0
+                if (c["cc"].t == JValue::Object) for (auto& kv : c["cc"].o) {
+                    const bool pb = kv.first == "pb"; int num = 0;
+                    if (!pb) { if (kv.first.empty() || kv.first.find_first_not_of("0123456789") != std::string::npos) continue; num = std::atoi(kv.first.c_str()); if (num < 0 || num > 127) continue; }
+                    bool any = false;
+                    for (auto& q : kv.second.a) {
+                        const double qb = q["b"].num(-1), qv = q["v"].num(pb ? .5 : 0);
+                        if (qb < off || qb > off + cl) continue;
+                        NoteEv e; e.on = 2; e.frame = std::lround((cs + qb - off) * fpb); e.ctl = pb ? 2 : 1; e.pitch = num;
+                        e.vel = pb ? std::max(-1.0, std::min(1.0, qv * 2 - 1)) : std::max(0.0, std::min(1.0, qv));
+                        b.notes.push_back(e); any = true;
+                    }
+                    if (any && (pb || num == 1)) { NoteEv e; e.on = 2; e.frame = std::lround((cs + cl) * fpb); e.ctl = pb ? 2 : 1; e.pitch = num; e.vel = 0; b.notes.push_back(e); }
+                }
             }
         }
         }

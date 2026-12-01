@@ -31,7 +31,9 @@
 namespace al {
 
 // a note for a track's instrument, in frames from the start of the render (task NB: the instruments in the engine)
-struct NoteEv { long frame = 0; int on = 1; int pitch = 60; double vel = 0.8; long len = -1; };
+// on: 1 a note on, 0 a note off, 2 a controller from the clip's lanes (alengine 0.19: ctl is the kind of
+// Instrument::control, pitch the controller's number, vel its value)
+struct NoteEv { long frame = 0; int on = 1; int pitch = 60; double vel = 0.8; long len = -1; int ctl = 0; };
 
 // an audio clip on a track (task NB, the bridge): a decoded buffer placed at a frame, from an offset, for a length
 struct AClip { long at = 0, off = 0, len = 0; float gain = 1; std::shared_ptr<const std::vector<float>> L, R; };
@@ -119,7 +121,9 @@ struct BusGraph {
             const bool source = n.isSource();
             n.delay = n.userDelay + (source ? maxLat - lat(n) : 0);
             n.notePos = 0;
-            std::stable_sort(n.notes.begin(), n.notes.end(), [](const NoteEv& a, const NoteEv& b) { return a.frame != b.frame ? a.frame < b.frame : a.on < b.on; });
+            // at one frame: note offs, then controllers, then note ons
+            auto rk = [](const NoteEv& e) { return e.on == 0 ? 0 : e.on == 2 ? 1 : 2; };
+            std::stable_sort(n.notes.begin(), n.notes.end(), [&](const NoteEv& a, const NoteEv& b) { return a.frame != b.frame ? a.frame < b.frame : rk(a) < rk(b); });
         }
         for (auto& n : nodes) { n.oL.assign(quantum, 0); n.oR.assign(quantum, 0); if (n.delay > 0) { n.dlL.assign(n.delay, 0); n.dlR.assign(n.delay, 0); n.dlPos = 0; } }
         for (auto* w : {&wL, &wR, &wtL, &wtR, &wvL, &wvR, &wsL, &wsR}) w->assign(quantum, 0.f);
@@ -140,6 +144,20 @@ struct BusGraph {
             if (!n.inst) continue;
             size_t k = 0; while (k < n.notes.size() && n.notes[k].frame < (long)frame) k++;
             n.notePos = k; n.inst->allNotesOff(0);
+            // alengine 0.19: the clip lanes' bend and controllers as they stand at the frame (the last value of each)
+            bool any = false; for (auto& e : n.notes) if (e.on == 2) { any = true; break; }
+            if (!any) continue;
+            int seen[16][2]; int ns = 0;
+            for (size_t j = k; j-- > 0;) {
+                const NoteEv& e = n.notes[j]; if (e.on != 2) continue;
+                bool dup = false; for (int q = 0; q < ns; q++) if (seen[q][0] == e.ctl && seen[q][1] == e.pitch) { dup = true; break; }
+                if (dup) continue;
+                if (ns < 16) { seen[ns][0] = e.ctl; seen[ns][1] = e.pitch; ns++; }
+                n.inst->control(e.ctl, e.pitch, e.vel);
+            }
+            bool pb = false, mw = false; for (int q = 0; q < ns; q++) { if (seen[q][0] == 2) pb = true; if (seen[q][0] == 1 && seen[q][1] == 1) mw = true; }
+            if (!pb) n.inst->control(2, 0, 0);
+            if (!mw) n.inst->control(1, 1, 0);
         }
     }
 
@@ -191,7 +209,7 @@ struct BusGraph {
                     const NoteEv& e = nd.notes[nd.notePos++];
                     const int off = (int)std::max(0L, e.frame - (long)pos);
                     if (nd.instByp) continue;
-                    if (e.on) nd.inst->noteOn(off, e.pitch, e.vel, e.len); else nd.inst->noteOff(off, e.pitch);
+                    if (e.on == 2) nd.inst->control(e.ctl, e.pitch, e.vel); else if (e.on) nd.inst->noteOn(off, e.pitch, e.vel, e.len); else nd.inst->noteOff(off, e.pitch);
                 }
                 if (nd.instByp) { for (int i = 0; i < Q; i++) L[i] = R[i] = 0.f; } else
                 nd.inst->process(L, R, Q);

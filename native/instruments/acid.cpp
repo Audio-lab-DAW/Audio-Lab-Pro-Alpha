@@ -82,6 +82,7 @@ protected:
             for (int o = 0; o < 2; o++) {
                 double y = 0;
                 const double cut = cutS_.tick(), res = resS_.tick(), dist = distS_.tick(), gain = gainS_.tick();
+                const double pm = pitchMod(fs);   // bend and vibrato (alengine 0.19)
                 if (on_) {
                     cutNow_ = cut; levT_ = gain * levK_;
                     if ((coef_ & 7) == 0) {   // the knobs that glide: Resonance and Dist on the coefficient grid
@@ -90,7 +91,7 @@ protected:
                     }
                     if (glideC_ > 0) { freq_ = target_ + (freq_ - target_) * glideC_; if (std::fabs(freq_ - target_) < 1e-4) { freq_ = target_; glideC_ = 0; } }
                     fcNow_ = p_cut() + (fcNow_ - p_cut()) * fcC_;
-                    if ((coef_++ & 7) == 0) { f1_.set(fcNow_, q1_, fs); f2_.set(fcNow_, .75, fs); osc_.setFreq(freq_, fs); }
+                    if ((coef_++ & 7) == 0) { f1_.set(fcNow_, q1_, fs); f2_.set(fcNow_, .75, fs); osc_.setFreq(freq_ * pm, fs); }
                     double x = osc_.tick(wave_);
                     x = f2_.tick(f1_.tick(x));
                     x = std::tanh(dsp::clamp(x, -1, 1) * dg_) * dn_;

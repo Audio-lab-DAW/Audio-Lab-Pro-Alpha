@@ -256,6 +256,55 @@ int main(int argc, char** argv) {
         if (gOk != gN) fails++;
         std::printf("glide    %d of %d knobs glide on sounding notes\n", gOk, gN);
     }
+    // task NB (alengine 0.19): live pitch bend and the mod wheel on a sounding note: a full bend up lands 2 semitones
+    // higher (pitch by autocorrelation, within 1 %), the wheel makes a vibrato (the pitch swings at least 1.5 %), and
+    // neither clicks (the biggest step in the 30 ms after it stays within 1.6 x the unchanged note's)
+    {
+        auto pitchAt = [](const Render& r, long c, double lo, double hi) {   // Hz, from 60 ms around sample c
+            const long w = (long)(.04 * SR), a0 = (long)(SR / hi), a1 = (long)(SR / lo);
+            double best = -1e30; long bl = a0;
+            std::vector<double> sc(a1 + 2, 0);
+            for (long l = a0; l <= a1 + 1; l++) { double s = 0, e = 1e-12; for (long i = c; i < c + w; i++) { s += r.L[i] * r.L[i + l]; e += r.L[i + l] * r.L[i + l]; } sc[l] = s / std::sqrt(e); }
+            for (long l = a0 + 1; l <= a1; l++) if (sc[l] > best) { best = sc[l]; bl = l; }
+            double d = 0; const double y0 = sc[bl - 1], y1 = sc[bl], y2 = sc[bl + 1], den = y0 - 2 * y1 + y2;
+            if (std::fabs(den) > 1e-12) d = .5 * (y0 - y2) / den;
+            return SR / (bl + d);
+        };
+        int bOk = 0, bN = 0;
+        const char* insts[] = {"analog", "acid", "psyb"};
+        for (const char* in : insts) {
+            if (!makeInstrument(in)) continue;
+            const long blk = 128, t0 = (long)(.5 * SR) / blk * blk, total = (long)(1.4 * SR);
+            auto run = [&](int what) {   // 0 nothing, 1 full bend up, 2 the mod wheel
+                auto I = fresh(in);
+                if (std::string(in) == "acid") { I->set("res", 0); I->set("env", 0); I->set("cut", 3000); }
+                if (std::string(in) == "psyb") { I->set("as", .9); I->set("fe", 0); I->set("cut", 2500); I->set("sub", 0); }
+                Render r; r.L.assign(total, 0); r.R.assign(total, 0);
+                for (long pos = 0; pos < total; pos += blk) {
+                    if (pos == 0) I->noteOn(0, 45, .8);
+                    if (pos == t0 && what == 1) I->control(2, 0, 1);
+                    if (pos == t0 && what == 2) I->control(1, 1, 1);
+                    I->process(&r.L[pos], &r.R[pos], (int)std::min(blk, total - pos));
+                }
+                return r;
+            };
+            const Render a = run(0), b = run(1), m = run(2);
+            auto step = [](const Render& r, long x, long y) { double s = 0; for (long i = x + 1; i < y; i++) s = std::max(s, (double)std::fabs(r.L[i] - r.L[i - 1])); return s; };
+            const long w = (long)(.03 * SR);
+            const double f0 = pitchAt(a, t0 + (long)(.2 * SR), 60, 300), f1 = pitchAt(b, t0 + (long)(.2 * SR), 60, 300);
+            const double ratio = f1 / f0, want = std::pow(2.0, 2.0 / 12);
+            double vmin = 1e9, vmax = 0;
+            for (int k = 0; k < 12; k++) { const double f = pitchAt(m, t0 + (long)(.15 * SR) + k * (long)(.03 * SR), 60, 300); vmin = std::min(vmin, f); vmax = std::max(vmax, f); }
+            const double sRef = step(a, t0, t0 + w);
+            const bool okB = finite(b) && std::fabs(ratio / want - 1) < .01 && step(b, t0, t0 + w) <= 1.6 * sRef + 1e-4;
+            const bool okM = finite(m) && vmax / vmin > 1.015 && step(m, t0, t0 + w) <= 1.6 * sRef + 1e-4;
+            bN += 2; bOk += okB + okM;
+            std::printf("bend     %s %-6s full bend up: %.1f Hz -> %.1f Hz (x%.4f, want x%.4f), step %.3f (unchanged %.3f)\n", okB ? "ok  " : "FAIL", in, f0, f1, ratio, want, step(b, t0, t0 + w), sRef);
+            std::printf("mod      %s %-6s mod wheel: vibrato %.1f to %.1f Hz (x%.4f), step %.3f\n", okM ? "ok  " : "FAIL", in, vmin, vmax, vmax / vmin, step(m, t0, t0 + w));
+        }
+        if (bOk != bN) fails++;
+        std::printf("bend     %d of %d bend and mod wheel checks pass\n", bOk, bN);
+    }
     std::printf("%s: %d of %zu instruments work\n", fails ? "FAIL" : "PASS", (int)only.size() - fails, only.size());
     return fails ? 1 : 0;
 }

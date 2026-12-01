@@ -78,13 +78,14 @@ protected:
         for (int i = 0; i < n; i++) {
             const double cut = cut_.tick(), q = q_.tick(), g = gS_.tick(), det = detS_.tick(), sus = susS_.tick(), two = twoS_.tick();
             const bool coef = (k_++ & 15) == 0;
+            const double pm = pitchMod(sr_);   // bend and vibrato (alengine 0.19), on the coefficient grid
             const double w0 = 1 - .4 * two, w1 = .6 * two;   // one oscillator at 1, or two at .6 each
             double s = 0;
             for (V& v : v_) {
                 if (!v.on) continue;
                 if (coef || v.n == 0) {
                     v.f.set(cut * v.fenv, std::pow(10.0, q / 20.0) * .7071, sr_);
-                    if (std::fabs(det - v.det) > 1e-6) { v.det = det; v.o[0].setFreq(v.f0 * std::pow(2.0, -det / 1200.0), sr_); v.o[1].setFreq(v.f0 * std::pow(2.0, det / 1200.0), sr_); }
+                    if (std::fabs(det - v.det) > 1e-6 || pm != v.pm) { v.det = det; v.pm = pm; v.o[0].setFreq(v.f0 * pm * std::pow(2.0, -det / 1200.0), sr_); v.o[1].setFreq(v.f0 * pm * std::pow(2.0, det / 1200.0), sr_); }
                 }
                 v.fenv = 1 + (v.fenv - 1) * v.cF;
                 // amp: attack line, then decay to sustain, release to zero
@@ -108,7 +109,7 @@ protected:
 private:
     struct V {
         bool on = false, rel = false; int pitch = 0, fade = 0, fadeN = 0; long n = 0, nA = 1, relLeft = -1; unsigned long born = 0;
-        double pk = 0, e = 0, f0 = 440, det = 0, cD = 0, cR = 0, fenv = 2.5, cF = 0;
+        double pk = 0, e = 0, f0 = 440, det = 0, pm = 1, cD = 0, cR = 0, fenv = 2.5, cF = 0;
         dsp::Osc o[2]; dsp::Svf f;
     };
     static constexpr int kPoly = 16;

@@ -83,6 +83,7 @@ protected:
         s.o.setFreq(f, fs);
         s.o.ph = rt_ ? std::fmod(p("ph") / 360.0 + .5, 1.0) : prevPh;
         s.subInc = (so_ ? .5 : 1) * f / fs;
+        s.dt0 = s.o.dt; s.sub0 = s.subInc;
         vel = std::min(1.5, vel);
         s.lev = 1.18 * (1 - p("vl") / 100 + p("vl") / 100 * vel);   // x Level (glides)
         s.cut = std::pow(f / 55, p("kt") / 100) * std::pow(2.0, p("vc") * (vel - 1));   // x Cutoff (glides)
@@ -111,6 +112,7 @@ protected:
         for (int i = 0; i < n; i++) {
             for (int o = 0; o < 2; o++) {
                 shared(false);
+                pm_ = pitchMod(fs);   // bend and vibrato (alengine 0.19)
                 double x = 0;
                 for (V& s : v_) if (s.on) x += tick(s, fs);
                 hb_.push(x);
@@ -140,7 +142,7 @@ private:
     }
     struct V {
         bool on = false, ladder = true; int pitch = 0;
-        dsp::Osc o; double subPh = 0, subInc = 0;
+        dsp::Osc o; double subPh = 0, subInc = 0, dt0 = 0, sub0 = 0;
         double lev = 1, cut = 1, fe = 2, tk6 = 1.5, lastFc = -1, lastKr = -1, g = 0;
         double s1 = 0, s2 = 0, s3 = 0, s4 = 0;   // ladder
         dsp::Svf svf, lc;
@@ -168,6 +170,7 @@ private:
         const double a = s.A.tick(), fe = s.F.tick(), tk = s.T.tick();
         if (s.A.st == dsp::Adsr::Done) { s.on = false; return 0; }
         // the wave: saw blended into square, then the drive on the wave
+        if (pm_ != 1 || s.o.dt != s.dt0) { s.o.dt = std::min(.45, s.dt0 * pm_); s.subInc = s.sub0 * pm_; }
         const double dt = s.o.dt, t = s.o.ph;
         double saw = 2 * t - 1 - dsp::blep(t, dt);
         double sqr = 0;
@@ -205,7 +208,7 @@ private:
     }
     V v_[2];
     dsp::Halfband2x hb_;
-    double phase_ = 0;
+    double phase_ = 0, pm_ = 1;
     bool ft12_ = false, rt_ = true, go_ = true, so_ = false;
     int oc_ = 0;
 };

@@ -9,6 +9,7 @@
 // (t.inst.preset). The engine (task NB) looks a track's instrument up with makeInstrument(preset).
 #pragma once
 #include <algorithm>
+#include <cmath>
 #include <functional>
 #include <map>
 #include <memory>
@@ -83,7 +84,15 @@ public:
     // task NB, live notes: a controller for the next process() call (audio thread). kind 1 a MIDI controller (num 1 the
     // mod wheel, 64 sustain; v 0..1), 2 pitch bend (v -1..1), 3 channel pressure (v 0..1). True when the instrument takes
     // it itself (a VST3 plug-in that maps it); false: the engine holds notes for sustain, the rest is not used yet.
-    virtual bool control(int kind, int num, double v) { (void)kind; (void)num; (void)v; return false; }
+    // alengine 0.19: the built-in instruments take pitch bend (+-2 semitones, the piano roll's lane), the mod wheel
+    // (vibrato, 5.5 Hz, up to half a semitone) and channel pressure (adds to the vibrato) here; sustain stays the engine's.
+    virtual bool control(int kind, int num, double v) {
+        if (kind == 2) { bendT_ = std::max(-1.0, std::min(1.0, v)) * kBendSt; return true; }
+        if (kind == 1 && num == 1) { modT_ = std::max(0.0, std::min(1.0, v)); return true; }
+        if (kind == 3) { pressT_ = std::max(0.0, std::min(1.0, v)); return true; }
+        return false;
+    }
+    static constexpr double kBendSt = 2.0;
     double sampleRate() const { return sr_; }
     // frames the output comes late (oversampled instruments): the engine's delay compensation adds it
     virtual int latency() const { return 0; }
@@ -100,9 +109,24 @@ protected:
     virtual void onAllOff() = 0;
     virtual void renderSpan(float* L, float* R, int n) = 0;
     double p(const std::string& key) const { return get(key); }
+    // alengine 0.19: the pitch factor of bend and vibrato for the next sample at rate `rate` (call once a sample; the
+    // bend and the vibrato depth glide over about 5 ms, so a jump of the wheel never clicks). 1 when nothing moves.
+    double pitchMod(double rate) {
+        if (pmRate_ != rate) { pmRate_ = rate; pmC_ = std::exp(-1.0 / (.005 * rate)); pmInc_ = 5.5 / rate; }
+        bend_ = bendT_ + (bend_ - bendT_) * pmC_;
+        const double dT = .5 * modT_ + .3 * pressT_;
+        depth_ = dT + (depth_ - dT) * pmC_;
+        if (std::fabs(bend_ - bendT_) < 1e-7) bend_ = bendT_;
+        if (depth_ < 1e-6 && dT == 0) { depth_ = 0; lfo_ = 0; if (bend_ == 0) return 1; }
+        double st = bend_;
+        if (depth_ > 0) { lfo_ += pmInc_; if (lfo_ >= 1) lfo_ -= 1; st += depth_ * std::sin(6.283185307179586 * lfo_); }
+        return std::exp2(st / 12.0);
+    }
+    void pitchModReset() { bendT_ = bend_ = modT_ = pressT_ = depth_ = lfo_ = 0; }
 
     double sr_ = 48000, bpm_ = 120;
     std::map<std::string, double> vals_;
+    double bendT_ = 0, bend_ = 0, modT_ = 0, pressT_ = 0, depth_ = 0, lfo_ = 0, pmRate_ = 0, pmC_ = 0, pmInc_ = 0;
 
 private:
     struct Ev { int off, kind, pitch; double vel; long len; };
