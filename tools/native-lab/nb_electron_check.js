@@ -170,6 +170,16 @@ const res = []; const check = (ok, what, x) => { res.push(!!ok); console.log((ok
       check(st.on && st.at === 8 && st.from < 8 - 1 && x.clips === 1 && Math.abs(x.start - 8) < 1e-6 && x.dur > 0.5 && !x.playing && Math.abs(x.pos - 8) < 1e-6, 'Pre-roll (R4): the engine plays a bar earlier, the take starts at the record point, Stop returns there', Object.assign(x, st));
       await R("(()=>{UI.preRoll=0;S.tracks=S.tracks.filter(t=>t.id!==window.__nbPre);changed(true);return 1})()");
     }
+    // R2 take lanes (lane J's v0.434 design): loop recording through the engine keeps every pass as a take lane under the
+    // track (t.tk, rows 'tk:<k>' in t.lanes), the clip on the loop plays the last full pass and is the comp
+    {
+      await R("(()=>{if(play.on)stop();UI.preRoll=0;UI.countIn=false;S.loopRange={a:0,b:4};S.loop=true;const t=mkTrack('audio',null,'NB loop');S.tracks.push(t);t.arm=true;window.__nbLp=t.id;changed(true);return 1})()"); await sleep(800);
+      await R("(()=>{pos=0;recStart();return 1})()"); await sleep(4000 + 4 * 60000 / (await R('S.bpm')));
+      await R('stop()'); await sleep(1500);
+      const x = JSON.parse(await R("(()=>{const t=S.tracks.find(t=>t.id===window.__nbLp);const T=t&&t.tk;const c=t&&t.clips.find(c=>T&&c.ltTk===T.id);return JSON.stringify({clips:t?t.clips.length:-1,lanes:T?T.P.length:0,rows:t?(t.lanes||[]).filter(k=>/^tk:/.test(k)).length:0,comp:T&&T.comp,n:c&&c.ltLoop&&c.ltLoop.n,pass:c&&c.ltPass,start:c&&c.start,len:c&&c.len,L:T&&T.L})})()"));
+      check(x.lanes >= 3 && x.rows === x.lanes && x.comp && x.comp.length === 1 && x.comp[0].k === x.n && x.pass === x.n && x.n >= 2 && Math.abs(x.start) < 1e-6 && Math.abs(x.len - 4) < 1e-6, 'Loop recording (R2): every pass through the engine is a take lane, the comp plays the last full pass', x);
+      await R("(()=>{S.loop=false;S.tracks=S.tracks.filter(t=>t.id!==window.__nbLp);changed(true);return 1})()");
+    }
     // alengine 0.17 (R3): input monitoring through the engine (the track at volume 0: the null input is a loop-back)
     {
       await R("(()=>{const t=mkTrack('audio',null,'NB mon');t.vol=0;t.mon='in';S.tracks.push(t);window.__nbMon=t.id;changed(true);return 1})()");
