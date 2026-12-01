@@ -8,21 +8,3 @@ Windows and notifications (v0.355): a window can no longer be dragged out of rea
 Smoother freehand drawing (v0.354): a fast stroke in the piano roll paints every step and draws the curve you made.
 Settings, Audio (v0.345): a Signal path card: a light and one sentence say whether the sound is clean, processed or converted, with boxes from the engine to the device; what the browser cannot see is marked.
 Grab and fling (v0.344): drag the arrangement or the overview with the middle mouse button; let go while moving and it glides on, a click stops it.
-Live fix (v0.415): dark text on gold selections, Glass transparency's full range, see-through track headers, Rutherford scattering first, picture buttons in Appearance for Playhead look and Fader and meter design.
-v0.416: native engine (test): a recording shows at once and its waveform grows while you play; each take is written to disk as it records and is offered back after a crash; dropouts and input problems are counted on the Record button (task NB)
-v0.417: new Bounce Delay, Low-pass filter, Drive, Pitch & Formant and Pitch Correction start with the glass rail closed (controls on hover or on the picture); Vector Delay, Auto Filter and Bitcrusher keep it open.
-Live fix (v0.418): a smooth, whiter ruler under BAR and T+; a readable playhead menu; sun and moon switch on themes; a new map view box and resize tab; devices reopened with the eye keep their layout; a Track icon editor that matches your tracks; moving level meter pictures; Done glows on hover.
-v0.419: native engine (test): armed audio tracks can hear their input through the engine and their devices (input monitoring); a count-in longer than 2 seconds now plays whole before the song and the take start (task NB)
-v0.420: Settings quick routes: read-outs open their setting; on/off in General
-v0.421: box selections take automation along: Ctrl right-drag ranges copy, cut, delete and move it with the clips; a plain box picks automation points to copy and paste (task UV)
-v0.422: the arrow keys move selected automation points one grid step; a range moved with the arrows takes its automation (task UV)
-v0.423: track controls on a 12-column grid (H24): faint grid in the editor, five rows, rows drop from the bottom, mini buttons on short tracks (H5, H18)
-v0.425: recording: a headphones button on audio tracks for input monitoring (Off, Auto, In) through the track's devices; pre-roll of 1 or 2 bars before recording (metronome menu) (task LT)
-v0.427: Emit follows its knobs without clicks: level, grains, rate, filter width and Q glide in about 4 ms on sounding particles (task SND H21c)
-v0.428: Vector FM and Orbit: switching the filter type on a held note fades the filter in or out instead of stepping (task SND H21d)
-v0.429: native engine (test): Analog, Acid and Psy Bass follow pitch bend and the mod wheel (vibrato), played live and from the piano roll's lanes; VST3 plug-ins get the clip's controller lanes too (task NB)
-v0.430: native engine (test): audio clips play their fade in and fade out (with the curve you drew) through the native engine and in its exports (task NB)
-v0.431: devices: Phaser, Chorus / Flanger, Frequency Shifter and LFO Shaper start closed with the hover dock when newly added (task DV-10)
-v0.432: Shift copies automation: Shift + drag drops a copy of selected points, Shift + arrows copy them one grid step over (task UV)
-v0.433: task DS-T1, the transport has a mission clock (T+ time with the bar line under it), the tempo has a beat orbit and the beat length, and hairlines between the bays (AudioLab look)
-v0.437: the clips and the bar lines show through the glass track headers, only lightly frosted at Glass transparency 100 %; ruler numbers and section names start at the grid edge (task UV)
