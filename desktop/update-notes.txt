@@ -8,21 +8,3 @@ Windows and notifications (v0.355): a window can no longer be dragged out of rea
 Smoother freehand drawing (v0.354): a fast stroke in the piano roll paints every step and draws the curve you made.
 Settings, Audio (v0.345): a Signal path card: a light and one sentence say whether the sound is clean, processed or converted, with boxes from the engine to the device; what the browser cannot see is marked.
 Grab and fling (v0.344): drag the arrangement or the overview with the middle mouse button; let go while moving and it glides on, a click stops it.
-Science look, update and export windows (v0.438): moons in resonance in the Updates header while it works; the export window draws a spectrogram of what has been rendered so far.
-v0.439 task DS H9: automation shown over clips as hairlines in their own colours when lanes are closed
-OTT and Multiband (v0.440): real upward compression and a true soft-knee compressor in every band; the browser compressors are gone from both, the sidechain key works per band.
-Devices (v0.445): Arpeggiator, Spectrum, Loudness, Tuner and Meter start closed with the glass dock when you add them; Chord, Bouncy Notes and MIDI Toolkit stay open.
-Native Test app (v0.447): Check for updates and About show the page, engine and app versions, installed and offered, and say PAGE UPDATE or FULL UPDATE.
-v0.448 SC-D2: W7 Split sheet orbit loader, W8 Audio to MIDI waiting picture (task SC-D2)
-v0.450: glass windows show the transport buttons, device dials and values, the device tab row and the track headers behind them, blurred (task UV)
-v0.v0.451: task DS-A2: the playhead flag shows bar position and time with milliseconds (AP2)
-v0.454: the performance report names gaps (hidden, covered or stalled), missed refreshes and open windows; scroll frames copy less (task LT H15)
-v0.455 live fix: tidier Audio driver settings with Dual buffer and Dual Path Latency switches, a new mixer button, the BAR box and scrolling lines back, hairlines stay while zooming, and Settings stays on top.
-v0.457: Settings, windows and the device panels follow Glass transparency; track names stay readable in light themes (task UV)
-v0.458 task DS-A1: the grid as bar bands with faded line levels, the dual ruler (bars on top, min:sec below), engraved separators, crisp playhead, Auto snap follows the lines
-v0.460 task SND-6a: Psy Bass v2: Ladder drive in every filter stage, Blip (pitch drop per note) with Blip time, Snap attack (0.3 ms, no click)
-v0.461 task LT H26: Settings > Audio shows the delays under Live buffer ("Live 6 ms · Song 46 ms"); the duplicate Playback buffer row is gone
-v0.462 task LT H15: the mixer draws less: strips out of view and quiet strips are skipped without layout reads, knobs redrawn only when they move
-v0.464: notes, waveforms and automation show through the glass; device boxes no longer drop out behind glass windows (task UV)
-v0.465 live fix: the Map strip (stereo field, spectrum, waveform, level view), thin tooltip bar, Mute and Solo rules, Autoplay split, mixer channel glass, and many small fixes.
-v0.466 task DS-B1b: browser pops up where you click, frecency per search word, Enter inserts the best match; Mute and Solo fix (muting a soloed track with two soloed)
