@@ -8400,7 +8400,11 @@ Native (NB, NB2): a filter that comes in or goes out on a sounding voice must fa
 - Checks: inst_check bend 6/6 (full bend = x1.1225 within 1 %, vibrato, no click) and glide 26/26; new tools/native-lab/nb_bend_check.py 15/15 (clip lanes, byte-identical renders); nb_electron_check 35/35, nb_record 45/45, live 17/17, export 20/20, auto 14/14, params 14/14, scene 7/7; lint clean, start-up smoke (a,c) passed. native-app-27 (run 16, page 0.425) came out. Build requested.
 - Recording left: R2 take lanes, still waiting for lane J's design (its lt-next.md lists R2 next).
 
-### Test on your Mac (task NB: the next native test build, 0.429 or later; replaces the earlier lists)
+## 1 December 2026, v0.430: task NB run 18: audio clip fades in the native engine (alengine 0.20)
+- Audio clips play their fade in and fade out through the native engine, with the curve drawn on the clip (the page's fadeK), live and in exports. New tools/native-lab/nb_fade_check.py 7/7; nb_export 20/20, nb_record 45/45, nb_bend 15/15, nb_electron_check 35/35, lint clean, start-up smoke (a,c) passed. native-app-28 (run 17, 0.429) came out. Build requested.
+- For lane J (R2 take lanes): a native loop take carries `clip.ltLoop` = {a: loop start, L: loop length, o: where pass 1 starts in the take's audio, n: full passes}, all in beats (pass k starts at o+(k-1)*L), and calls `LT_HOOKS.takeLanes(t, clip)` if lane J sets it; doing the same from ltRecEnd gives both engines one path. Recording left: R2, waiting for lane J's design.
+
+### Test on your Mac (task NB: the next native test build, 0.430 or later; replaces the earlier lists)
 1. Releases page: download the top pre-release "AudioLab Pro Native Test <version> (build N)", unzip, drag to Applications, right-click > Open > Open. (If no new one appears: GitHub > Actions > "Native Mac app (test build)": if the mac job says "not acquired", click "Re-run failed jobs" in the morning.)
 2. View > VST3 Plug-ins… > Scan again once (if not done). Instrument Browser: group "VST3 plug-ins" lists your instruments (Phase Plant…); double-click Phase Plant: a new track. Effects Browser: VST3 effects; double-click one: it goes into the chain.
 3. Turn on View > Play Through the Native Engine. Select the Phase Plant track: name, maker, Open window, Bypass and Level. Play the QWERTY keys or a MIDI keyboard on it: it sounds. Play a song with it for a minute.
@@ -8411,5 +8415,6 @@ Native (NB, NB2): a filter that comes in or goes out on a sounding voice must fa
 8. Pre-roll: Metronome menu > Pre-roll > 1 bar. Playhead at bar 5, press Record: the song starts at bar 4, the take at bar 5.
 9. Monitoring, with headphones: the headphones button next to the arm button: Auto, In (put a Reverb on the track: you hear it), Off.
 10. Loop on (bars 1 to 5), record 3 passes, Stop: one clip on the loop playing your last full pass.
-11. Crash test (optional): record 10 s, force-quit (Cmd+Option+Esc), start again: "Put back" brings the take back.
-12. Tell me what worked and what did not.
+11. NEW, clip fades: on an audio clip drag the fade in and fade out handles (bend one curve); play with the native engine on: the clip fades in and out as drawn, no click at its start or end; File > Export with the engine: the same.
+12. Crash test (optional): record 10 s, force-quit (Cmd+Option+Esc), start again: "Put back" brings the take back.
+13. Tell me what worked and what did not.
