@@ -15,9 +15,16 @@ p.productName = b.productName = NAME; b.appId = 'com.audiolab.nativetest';
 const file = NAME.replace(/\s+/g, '-') + '-' + ver + '-${arch}.${ext}';   // e.g. AudioLab-Pro-Native-Test-0.387-arm64.zip
 const eng = { from: 'bin/alengine', to: 'bin/alengine' };
 b.mac.extraResources = (b.mac.extraResources || []).filter(x => fs.existsSync(path.join(D, typeof x === 'string' ? x : x.from)));
-b.mac.extraResources.push(eng);
+// task NB H25: the engine's version and protocol beside it, so the update window and About can say which engine this app carries
+const src = fs.readFileSync(path.join(ROOT, 'native', 'engine', 'engine_main.cpp'), 'utf8');
+const rd = /\\"ev\\":\\"ready\\",\\"engine\\":\\"alengine ([\d.]+)\\".*?\\"protocol\\":(\d+)/.exec(src);
+if (!rd) throw new Error('engine ready line not found in engine_main.cpp');
+fs.mkdirSync(path.join(D, 'bin'), { recursive: true });
+fs.writeFileSync(path.join(D, 'bin', 'alengine-version.json'), JSON.stringify({ engine: 'alengine ' + rd[1], engineVersion: rd[1], protocol: +rd[2] }) + '\n');
+const engV = { from: 'bin/alengine-version.json', to: 'bin/alengine-version.json' };
+b.mac.extraResources.push(eng, engV);
 b.mac.target = [{ target: 'zip', arch: ['arm64'] }]; b.mac.artifactName = file;
-b.linux = Object.assign({}, b.linux, { target: ['dir'], extraResources: [eng], artifactName: file, executableName: 'audiolab-native-test' });
+b.linux = Object.assign({}, b.linux, { target: ['dir'], extraResources: [eng, engV], artifactName: file, executableName: 'audiolab-native-test' });
 b.publish = null;
 fs.writeFileSync(pj, JSON.stringify(p, null, 2) + '\n');
 console.log(NAME + ' ' + ver + ': ' + file);

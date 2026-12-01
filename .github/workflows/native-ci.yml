@@ -24,6 +24,8 @@ on:
       - 'desktop/native-engine.js'
       - 'desktop/native-feeder.js'
       - 'desktop/preload.js'
+      - 'desktop/native-update.js'
+      - 'tools/engine-tests/updater/native_feed_test.js'
       - 'tools/native-lab/**'
       - '.github/workflows/native-ci.yml'
   workflow_dispatch:
@@ -235,9 +237,11 @@ jobs:
         with:
           node-version: '22'
       - name: Syntax of every bridge file
-        run: for f in desktop/native-engine.js desktop/native-feeder.js desktop/preload.js native/bridge/*.js tools/native-lab/*.js tools/native-lab/bridge-unit/*.js; do node --check "$f" || exit 1; echo "ok $f"; done
+        run: for f in desktop/native-engine.js desktop/native-update.js desktop/native-feeder.js desktop/preload.js native/bridge/*.js tools/native-lab/*.js tools/native-lab/bridge-unit/*.js; do node --check "$f" || exit 1; echo "ok $f"; done
       - name: The shell's side of the bridge against a stand-in engine
         run: node tools/native-lab/bridge-unit/bridge_unit.js | tee bridge-unit.txt
+      - name: "The Native Test app's update feed (task NB H25: newest build, still being published, raw fallback, 15 s limit, PAGE / FULL)"
+        run: node tools/engine-tests/updater/native_feed_test.js | tee -a bridge-unit.txt; exit ${PIPESTATUS[0]}
       - name: Summary
         if: always()
         run: |

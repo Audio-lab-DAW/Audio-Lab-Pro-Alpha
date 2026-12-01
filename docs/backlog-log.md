@@ -8562,3 +8562,9 @@ Edit script `tools/design-lab/sc/sc_d1.py` (block `sc_d1_block.js`). No audio ch
 1. Drag an audio file from Finder over the arrangement: a dashed outline and a line appear with a read-out.
 2. Move over an audio track, then below the last track: the read-out says the track's name, then "a new audio track".
 3. Drop it: the clip lands where the line was. Press Esc or leave the window mid-drag: the outline goes away.
+
+## 1 December 2026: task NB run 21: H25 step 1, the feed of the Native Test app's full updater (no page change)
+- Each native pre-release now carries `native-test-manifest.json` (page, engine version and protocol, shell, file, size, sha256, a plain note, `complete`), written by tools/native-lab/native_manifest.js in native-app.yml; the newest is also on the branch `native-feed` (native-test.json) as the raw fallback. The packaged app carries `bin/alengine-version.json` so it knows its own engine.
+- desktop/native-update.js (shell): finds the newest Native Test build (releases list, raw fallback, 15 s limit per request; a release without a complete manifest reads "still being published"; only kind native-test is offered), and decides PAGE UPDATE or FULL UPDATE with the user's wording, plus the three lines page / engine (protocol) / shell. IPC `al:nu-check`, preload `nativeUpdateCheck`; the Developer Release answers nativeTest:false and keeps its own updates.
+- native-app.yml: a capacity-note job tells, when the Mac job fails, that "not acquired by Runner" is GitHub capacity and the fix is Re-run failed jobs in the morning.
+- Check: tools/engine-tests/updater/native_feed_test.js 13/13 (also in native-ci). Next: step 2, the update window and About with the three versions and the label. No new build requested (nothing new to test on the Mac yet; the RL1 build list above stays the one to test).

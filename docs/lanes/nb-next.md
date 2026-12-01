@@ -22,11 +22,14 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
 - Run 20 (v0.444, alengine 0.21): RL1 fixed: the graph keeps rendering muted while stopped when it holds a VST3 plug-in
   (plugKeep, liveGain; paused while bouncing); status "plugins" [{key,instance,active,processing,blocks,idleMs,why}];
   cmd plugrenew; kReloadComponent renews; page nbVbRun/nbVbRefresh/nbVbRetry (Try again). nb_vst3_late_add_check 17/17.
+- Run 21 (no page change): H25 step 1, the feed: tools/native-lab/native_manifest.js -> asset native-test-manifest.json on each
+  native-app-N + branch native-feed/native-test.json; desktop/native-update.js (feed, decide PAGE/FULL, lines, IPC al:nu-check,
+  preload nativeUpdateCheck; Resources/bin/alengine-version.json); native_feed_test.js 13/13 in native-ci; capacity-note job.
 ## Next (one or two per run)
 0. Check a native-app-N newer than 28 came out (git ls-remote --tags origin 'native-app-*'); none: log what to click.
-1. Item 8, H25 full updater for the Native Test app (steps: 1 feed + manifest from native-app.yml, 2 update window and
-   About with page/engine/shell versions + PAGE UPDATE / FULL UPDATE label, 3 installer + rollback ('(previous)' copy),
-   4 tests in tools/engine-tests/updater + Test list). Reuse desktop/native-migrate.js (MG1).
+1. Item 8, H25: step 2 page: update window + About show nativeUpdateCheck().lines (page/engine/shell, installed vs offered) and
+   decision.label (PAGE UPDATE / FULL UPDATE) + sub; full = main button; send {page:{version,needsProtocol}} from updateStatus.
+   Step 3 installer + rollback ('(previous)' copy; reuse native-migrate.js stageMac/installMac), step 4 tests + Test list.
 2. Item 9, H26 two buffers in the engine (live path small, playback path ahead in a queue; Settings rows; Auto; checks).
 3. 'native app complete' = RL1 + items 7 8 9 done, glides done, a native-app with them on top: log it and stop.
 - Bridge gaps (later): tempo map, VST3 param lanes, pre-fader sends, clip gain envelopes.

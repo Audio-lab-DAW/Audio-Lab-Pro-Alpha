@@ -187,10 +187,30 @@ jobs:
           # test build is a pre-release that is never "Latest" (the normal app's updater follows the latest FULL release),
           # created last so it is the top entry of the Releases page. Older native builds are tidied the same way: a draft
           # is published, a full release (which GitHub pins as "Latest" in the repository's side bar) becomes a pre-release.
-          gh release create "$T" --prerelease --latest=false --title "$N $V (build ${{ github.run_number }})" --notes-file notes.txt --target "$GITHUB_SHA" "$Z"
+          # task NB H25 step 1: the feed of the Native Test app's full updater (desktop/native-update.js). The manifest goes up
+          # with the zip (asset native-test-manifest.json; a release without it reads "still being published" in the app) and
+          # on the branch 'native-feed' (native-test.json, the raw fallback when the releases list cannot be read).
+          node tools/native-lab/native_manifest.js "$Z" "$T" "${{ github.run_number }}" native-test-manifest.json
+          gh release create "$T" --prerelease --latest=false --title "$N $V (build ${{ github.run_number }})" --notes-file notes.txt --target "$GITHUB_SHA" "$Z" native-test-manifest.json
+          ( F="$RUNNER_TEMP/feed"; rm -rf "$F"; mkdir -p "$F"; cp native-test-manifest.json "$F/native-test.json"; cd "$F"
+            git init -q -b native-feed; git config user.name Audio-lab-DAW; git config user.email 360039460+Audio-lab-DAW@users.noreply.github.com
+            git add native-test.json; git commit -qm "native feed: $T"
+            git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/$GITHUB_REPOSITORY.git" native-feed ) || echo "::warning title=native feed::the branch native-feed was not updated (the release asset still is)"
           for t in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name | startswith("native-app-")) | select(.draft or (.prerelease | not)) | .tag_name'); do
             [ "$t" = "$T" ] && continue
             echo "tidy $t: published as a pre-release, not Latest"; gh release edit "$t" --draft=false --prerelease --latest=false || true
           done
           { echo "### Newest native test build: [$N $V (build ${{ github.run_number }})](https://github.com/$GITHUB_REPOSITORY/releases/tag/$T)"; echo; echo "Releases page, newest first:"; echo
             gh api "repos/$GITHUB_REPOSITORY/releases?per_page=8" --jq '.[] | "- \(.tag_name): \(.name)\(if .prerelease then " (pre-release)" else "" end)\(if .draft then " (DRAFT)" else "" end)"'; } >> "$GITHUB_STEP_SUMMARY"
+
+  # task NB, 1 Dec: when the mac job fails without a check's red line it usually never got a machine (GitHub capacity, not code).
+  capacity-note:
+    needs: mac
+    if: failure()
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          { echo "### The Mac job did not finish"; echo
+            echo "If its log says *The job was not acquired by Runner* or *Internal server error*, GitHub had no Mac machine free (capacity, not our code)."
+            echo "Fix: open this run in the morning (02:00 to 08:00 Brussels is usually free) and click **Re-run failed jobs**."
+            echo "A red line from a check (song, fx, engine project, VST3, selfcheck) is a code problem for task NB."; } >> "$GITHUB_STEP_SUMMARY"

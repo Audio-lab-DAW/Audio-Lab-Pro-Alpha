@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('audiolabDesktop', {
   // v0.172: the page shows its own update window and asks for plain results (no system dialogs)
   updateCheck: (o) => ipcRenderer.invoke('al:update-check', o || {}),
   updateStatus: () => ipcRenderer.invoke('al:update-status'),
+  // task NB H25: the Native Test app's full updater: { nativeTest, installed: {page, engineVersion, protocol, shell}, feed, offered, decision: {kind, label, sub}, lines }
+  nativeUpdateCheck: (o) => ipcRenderer.invoke('al:nu-check', o || {}),
   updateApp: () => ipcRenderer.invoke('al:update-app'),
   installApp: () => ipcRenderer.invoke('al:install-app'),   // v0.207: Windows, install a downloaded new app now
   // torn-off projects in their own windows
