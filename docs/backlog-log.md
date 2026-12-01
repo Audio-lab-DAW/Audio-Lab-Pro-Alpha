@@ -8540,7 +8540,7 @@ Edit script `tools/design-lab/sc/sc_d1.py` (block `sc_d1_block.js`). No audio ch
 - Page: the VST3 panel says "Plays in the native engine." only when the engine reports that instance switched on and called in the last 1.5 s; else "Not processing yet: <reason>" and a Try again button (switches it off and on in the engine and sends the song again). The line refreshes every 2 s; its tooltip names the instance.
 - Checks: new nb_vst3_late_add_check 17/17 (added while stopped to an empty track, while playing, a clip added then Play, after Stop, two plus an effect added in a row, Try again, an export while stopped, saved and reopened in a fresh engine; a key sounds each time; silent while idle); in native-ci (blocking, also under ASan) and the Mac build (warning only). vst3_engine_check 23/23, nb_electron_check 37/37 (new panel check), lint clean, start-up smoke. Build requested.
 
-### Test on your Mac (task NB: the next native test build, 0.444 or later; replaces the earlier lists)
+### Test on your Mac (task NB: the next native test build, 0.447 or later; replaces the earlier lists)
 1. Releases page: download the top pre-release "AudioLab Pro Native Test <version> (build N)", unzip, drag to Applications, right-click > Open > Open. (If no new one appears: GitHub > Actions > "Native Mac app (test build)": if the mac job says "not acquired", click "Re-run failed jobs" in the morning.)
 2. FIRST, RL1: open a song, turn on View > Play Through the Native Engine. Add Serum 2 on a new instrument track (Instrument Browser > VST3 plug-ins). Its panel says "Plays in the native engine." within 2 s (if it says "Not processing yet: …", press Try again and tell me the text).
 3. Song stopped: play keys on the computer keyboard: Serum 2 sounds.
@@ -8552,7 +8552,8 @@ Edit script `tools/design-lab/sc/sc_d1.py` (block `sc_d1_block.js`). No audio ch
 9. Bend and mod wheel on an Analog, Acid or Psy Bass track from a MIDI keyboard.
 10. Audio track, arm, Record past the end of the song: the take appears at once and grows; Stop: one clip, in time. Pre-roll 1 bar works; monitoring Auto / In / Off; loop recording 4 passes gives four Take rows.
 11. Clip fades play as drawn, also in File > Export.
-12. Help > performance report: paste me any "slow blocks in the engine" line. Tell me what worked and what did not.
+12. Help > performance report: paste me any "slow blocks in the engine" line.
+13. New (0.447): Settings > General and About show three lines: Page, Engine (alengine 0.21 · protocol 1), App shell. Check for updates shows a table Installed / Offered and a label PAGE UPDATE or FULL UPDATE (or "you have the newest native build"). Tell me what worked and what did not.
 
 - v0.445 task DV-11 (lane I): MIDI and analysis devices. Arpeggiator, Spectrum, Loudness, Tuner start closed + dock + On the picture; Meter closed + dock; Chord, Bouncy Notes, MIDI Toolkit open. Lint clean, Chromium start-up 20 s clean. Next: DV-12 (the check, the rule for new devices, then "display-first devices complete").
 
