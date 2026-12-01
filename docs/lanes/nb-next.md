@@ -5,8 +5,7 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
 17:44): bridge, packaged Mac app, VST3, export, recording; log 'native Mac build ready' when the Mac app plays a song.
 
 ## Done
-- Before 30 Nov: 17 effects bit for bit, mixer/buses, toolkit, NB2's instruments, all 10 X1 effects, bridge N2c (v0.369),
-  VST3 parts 1-3 (alengine 0.8/0.9: plug/vst3_nodes.cpp, page sheet nbVstOpen v0.378, windows plug_ui*, v0.383), quit fix.
+- Before 30 Nov: effects, mixer, toolkit, NB2's instruments, bridge N2c, VST3 parts 1-3 (plug/vst3_nodes.cpp, plug_ui*).
   NB_HOOKS.report filled. Insert script: tools/native-lab/edits/nb_page_insert.py [VERSION].
 - 30 Nov runs 7-11: bridge packaged (sync-app.js -> desktop/app/; native-app.yml linux-packaged + Mac selfcheck; a line in
   native/app-build-request.txt requests a build); names "AudioLab Pro Native Test <VER>" (drop "Test" only on 'VST3
@@ -18,14 +17,19 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
   in all 5 instruments (Smooth, settle(), Kick: HitPlayer.morph; inst_check glide 26/26). Build requested.
 - Run 17 (v0.429, alengine 0.19): bend +-2 st, mod wheel/pressure vibrato in Analog/Acid/Psy Bass (Instrument::pitchMod),
   clip lanes cc/pb -> NoteEv on=2 (scene_load, seek takes the last value); inst_check bend 6/6, nb_bend_check 15/15.
-- Run 18 (v0.430, alengine 0.20): clip fades (AClip fi/fo/ki/ko, level(); page sends fi/fo s + fadeK); nb_fade_check 7/7.
-  R2 prep: native loop take has clip.ltLoop {a,L,o,n} (beats) + calls LT_HOOKS.takeLanes(t,clip) if lane J sets it.
-- Run 19 (v0.435): R2 through the engine = lane J's take lanes (nbRecClip -> LT_HOOKS.takeLanes); the page now sends the engine
-  a Play only on start() (NBE.starts), not on loop wraps (play.pass): that had cut loop takes per pass. nb_electron 36/36.
-## Next (one or two per run; the user's VST3 test list, 30 Nov)
-0. Check a native-app-N newer than 28 came out (run 18 asked 0.430, run 19 0.435) (git ls-remote --tags origin 'native-app-*'); none: log what to click.
-5. 'native app complete' = a native-app with page 0.435+ out and on top (item 7 R1-R8 done run 19, glides run 16): log it and stop.
-- Bridge gaps: tempo map, VST3 param lanes, pre-fader sends, clip gain envelopes (c.env) (fades done). Not needed for 'native app complete'; later, if runs go on.
+- Run 18-19 (v0.430/0.435, alengine 0.20): clip fades (nb_fade_check 7/7); R2 loop takes -> LT_HOOKS.takeLanes; Play sent
+  only on start() (NBE.starts), not on loop wraps. Item 7 (recording) done.
+- Run 20 (v0.444, alengine 0.21): RL1 fixed: the graph keeps rendering muted while stopped when it holds a VST3 plug-in
+  (plugKeep, liveGain; paused while bouncing); status "plugins" [{key,instance,active,processing,blocks,idleMs,why}];
+  cmd plugrenew; kReloadComponent renews; page nbVbRun/nbVbRefresh/nbVbRetry (Try again). nb_vst3_late_add_check 17/17.
+## Next (one or two per run)
+0. Check a native-app-N newer than 28 came out (git ls-remote --tags origin 'native-app-*'); none: log what to click.
+1. Item 8, H25 full updater for the Native Test app (steps: 1 feed + manifest from native-app.yml, 2 update window and
+   About with page/engine/shell versions + PAGE UPDATE / FULL UPDATE label, 3 installer + rollback ('(previous)' copy),
+   4 tests in tools/engine-tests/updater + Test list). Reuse desktop/native-migrate.js (MG1).
+2. Item 9, H26 two buffers in the engine (live path small, playback path ahead in a queue; Settings rows; Auto; checks).
+3. 'native app complete' = RL1 + items 7 8 9 done, glides done, a native-app with them on top: log it and stop.
+- Bridge gaps (later): tempo map, VST3 param lanes, pre-fader sends, clip gain envelopes.
 
 ## Anchors
 - Engine: engine/engine_main.cpp (renderProject, loadProject), mix/scene_load.h, mix/bus_graph.h, core/device.h.

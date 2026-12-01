@@ -8533,3 +8533,23 @@ Edit script `tools/design-lab/sc/sc_d1.py` (block `sc_d1_block.js`). No audio ch
 
 ## 1 December 2026, v0.443: settings steps S18 and S19, settings complete (task ST-S18, ST-S19)
 - S18 (v0.442): General > Settings file card: tick boxes per page (this computer's audio devices off by default), Save file writes a .json, Open file lists what differs with tick boxes, backs up first, Apply ticked. S19 (v0.443): small grey numbers after buffer, render blocks, sample rate, headroom, tuning tone and export rows (ms, kHz, level, MB a minute). Scripts `tools/edits/taskST_S18.py`, `taskST_S19.py`, blocks `ST18`, `ST19`. Checked in Chromium; lint clean, start-up smoke see commit. **Settings complete** (S1 to S19 released; hardware check on the user's Mac still open).
+
+## 1 December 2026, v0.444: task NB RL1: a VST3 plug-in added into an open song is switched on and called at once (alengine 0.21)
+- The user (13:09, Native Test 0.429): Serum 2 added on a new instrument track in an open, stopped song said "Audio processing disabled" and made no sound. Found: the host side was right (setActive and setProcessing are called when the plug-in is made, in the validated order; the window is the same instance the engine plays, found by its key; the new track reaches the engine within a second of adding). What was wrong: with the transport stopped and no key played the engine rendered nothing, so a plug-in added then was never called. Serum 2 shows that warning when the host does not call it (as with FL Studio's "smart disable"); on 30 Nov Phase Plant was only tried with a clip playing.
+- Fix: while the project holds a VST3 plug-in the engine keeps rendering with the song stopped (no clips, sound muted unless a key, a monitored input or a held note is meant to be heard; paused during an export, which shares the plug-ins). A plug-in asking to be reloaded (restartComponent kReloadComponent) is switched off and set up again. Status lists per plug-in: instance number, active, processing, blocks, ms since the last call; new command `plugrenew`.
+- Page: the VST3 panel says "Plays in the native engine." only when the engine reports that instance switched on and called in the last 1.5 s; else "Not processing yet: <reason>" and a Try again button (switches it off and on in the engine and sends the song again). The line refreshes every 2 s; its tooltip names the instance.
+- Checks: new nb_vst3_late_add_check 17/17 (added while stopped to an empty track, while playing, a clip added then Play, after Stop, two plus an effect added in a row, Try again, an export while stopped, saved and reopened in a fresh engine; a key sounds each time; silent while idle); in native-ci (blocking, also under ASan) and the Mac build (warning only). vst3_engine_check 23/23, nb_electron_check 37/37 (new panel check), lint clean, start-up smoke. Build requested.
+
+### Test on your Mac (task NB: the next native test build, 0.444 or later; replaces the earlier lists)
+1. Releases page: download the top pre-release "AudioLab Pro Native Test <version> (build N)", unzip, drag to Applications, right-click > Open > Open. (If no new one appears: GitHub > Actions > "Native Mac app (test build)": if the mac job says "not acquired", click "Re-run failed jobs" in the morning.)
+2. FIRST, RL1: open a song, turn on View > Play Through the Native Engine. Add Serum 2 on a new instrument track (Instrument Browser > VST3 plug-ins). Its panel says "Plays in the native engine." within 2 s (if it says "Not processing yet: …", press Try again and tell me the text).
+3. Song stopped: play keys on the computer keyboard: Serum 2 sounds.
+4. Add a MIDI clip with a few notes on it and press Play: it sounds.
+5. Open window: the red "Audio processing disabled" triangle is gone.
+6. Add Phase Plant into the same open song the same way: steps 3 to 5 again.
+7. Save, close the song, open it again: both still sound from keys and from clips.
+8. Knob glides: hold a key on an Analog ("pad") track and turn Cutoff, Detune and Level: no click.
+9. Bend and mod wheel on an Analog, Acid or Psy Bass track from a MIDI keyboard.
+10. Audio track, arm, Record past the end of the song: the take appears at once and grows; Stop: one clip, in time. Pre-roll 1 bar works; monitoring Auto / In / Off; loop recording 4 passes gives four Take rows.
+11. Clip fades play as drawn, also in File > Export.
+12. Help > performance report: paste me any "slow blocks in the engine" line. Tell me what worked and what did not.
