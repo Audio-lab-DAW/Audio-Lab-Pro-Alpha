@@ -8758,3 +8758,25 @@ Edit script `tools/engine-lab/snd/snd6_edit.py`, test `tools/ui-tests/taskSND_6.
 1. Open Fractals v7, play, open the mixer: the strips look and move as before; scroll the mixer sideways: strips coming into view draw at once.
 2. Mute a track for a few seconds, unmute: its picture comes back at once.
 3. Help > performance report with the mixer open while playing (10 s): send the text (the mixer line was 1.08 ms, 127 fps).
+
+## 1 December 2026, v0.463: task NB run 24: H26 step 2, the Settings buffer rows drive the native engine's two paths
+- No native build since native-app-28 (0.429): the requests wait for a Mac runner (GitHub capacity in the daytime). In the morning: GitHub > Actions > "Native Mac app (test build)" > the newest run > Re-run failed jobs. Build requested again for 0.463.
+- With the native engine on, lane J's rows in Settings > Audio now drive the engine (block of page-nb.js, `nbTwoSync`, `nbTwoLine`): **Dual buffer on** (Live buffer Auto = 128, or 128, 256) reopens the same device at the Live buffer and turns on the engine's two paths; the song is rendered ahead by the **Song buffer** (Auto: 40 ms; a fixed size: its time). **Dual buffer off**: the device goes back to the buffer it had and one path plays everything. These change only while stopped, not recording, not exporting (never a restart while playing). The live tracks (keyboard or MIDI target, armed tracks) go to the engine at any time. The line under Live buffer reads the engine: "Native engine: Live 5.3 ms · Song 40 ms · 5 tracks rendered ahead, 1 live", plus "Live ran out N times" / late blocks / a device that kept its buffer. desktop/native-engine.js lets 'twobuf' through.
+- Checks: new tools/native-lab/nb_twobuf_page_check.js 11/11 (pretend engine: reopen at 128 before the paths, 40 ms ahead, arming sends only live tracks, Song buffer 1024 = 21.3 ms, nothing changes while playing, Dual off after Stop = back at 512 and one path, an engine restart is set up again, lane J's line when the native engine is off); nb_twobuf_check 24/24 (new G: the page's reopen with the song loaded, then back); nb_electron_check 37/37 (with the Record check); lint clean, start-up smoke (none, keyboard) clean. Next: H26 step 3 (Auto steps after dropouts, the 4 s return while playing, the worker on the Mac audio workgroup), step 4 the Mac list.
+
+### Test on your Mac (task NB: the next native test build, 0.463 or later; replaces the earlier lists)
+1. Releases page: download the top pre-release "AudioLab Pro Native Test <version> (build N)", unzip, drag to Applications, right-click > Open > Open. (If no new one appears: GitHub > Actions > "Native Mac app (test build)": if the mac job says "not acquired", click "Re-run failed jobs" in the morning.)
+2. FIRST, RL1: open a song, turn on View > Play Through the Native Engine. Add Serum 2 on a new instrument track (Instrument Browser > VST3 plug-ins). Its panel says "Plays in the native engine." within 2 s (if it says "Not processing yet: …", press Try again and tell me the text).
+3. Song stopped: play keys on the computer keyboard: Serum 2 sounds.
+4. Add a MIDI clip with a few notes on it and press Play: it sounds.
+5. Open window: the red "Audio processing disabled" triangle is gone.
+6. Add Phase Plant into the same open song the same way: steps 3 to 5 again.
+7. Save, close the song, open it again: both still sound from keys and from clips.
+8. New (0.463), two buffers: Settings > Audio, Dual buffer on, Live buffer Auto. Under Live buffer the line starts "Native engine: Live … ms · Song … ms". Play the song and play a pad on the keyboard at the same time: the keys feel immediate, the song plays without crackles; the line says "… tracks rendered ahead, 1 live". Turn Dual buffer off (song stopped): the line says "for everything (Dual buffer is off)". Tell me the two numbers and whether anything crackled.
+9. Knob glides: hold a key on an Analog ("pad") track and turn Cutoff, Detune and Level: no click.
+10. Bend and mod wheel on an Analog, Acid or Psy Bass track from a MIDI keyboard.
+11. Audio track, arm, Record past the end of the song: the take appears at once and grows; Stop: one clip, in time. Pre-roll 1 bar works; monitoring Auto / In / Off; loop recording 4 passes gives four Take rows.
+12. Clip fades play as drawn, also in File > Export.
+13. Help > performance report: paste me any "slow blocks in the engine" line.
+14. Settings > General and About show three lines: Page, Engine (alengine · protocol), App shell. Check for updates shows Installed / Offered and a label PAGE UPDATE or FULL UPDATE.
+15. When a newer native build is out, Check for updates > Full update (restarts): a progress bar, the app quits and the new one opens; "AudioLab Pro Native Test (previous)" is kept; "Go back to the previous app" works once.

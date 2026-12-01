@@ -21,12 +21,14 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
   renders !live nodes ahead into tbQ slots (frame,n,live mask,outputs); callback renderLive reads them (cbSrcL); BusGraph renderNode/
   liveClosure/renderPlayback/renderLive/seekSome; ctx.currentFrame per thread; parQ/auto/mon/live keys owned per path (cbOwns,
   tbDef waits). Live->playback only at Play/jump. nb_twobuf_check 22/22 (+TSan); status twoBuf.
+- Run 24 (v0.463, no engine change): H26 step 2: page nbTwoSync (every 500 ms; while stopped/not rec/export: 'open' same uid at ltPB()
+  frames, 'twobuf' on/aheadMs = Song buffer ms or 40 Auto; Dual off = device back to NBT.dev0; live ids any time), nbTwoLine wraps
+  ltTwoLine; 'twobuf' in COMMANDS. nb_twobuf_page_check 11/11, nb_twobuf_check 24/24 (G = page reopen), nb_electron_check 37/37.
 ## Next (one or two per run)
 0. Check a native-app-N newer than 28 came out (git ls-remote --tags origin 'native-app-*'); none: log what to click.
-1. H26 step 2: page (page-nb.js block): send twobuf on/aheadMs from the web rows (v0.455 live fix: 'Dual buffer' switch + Live buffer
-   UI.ltPlayBuf; 'Song buffer'), live = keyboard/MIDI target + armed tracks (resend after each project send); the line "Live N ms ·
-   Playback N ms" from status twoBuf (LT_HOOKS.twoBuf fields). Step 3: Auto (late/liveRuns), 4 s return while playing, worker on
-   the Mac audio workgroup / more threads. Step 4: the Mac list.
+1. H26 step 3: Auto in the page (NBE.st.twoBuf.liveRuns rising while playing -> after Stop Live buffer Auto 128 -> 256 -> Dual off for
+   Play; a clean minute back, as LT2.pbA/heavyA; toast in lane J's words); engine: the 4 s return to playback while playing (catch-up
+   render), worker joins the Mac audio workgroup (os_workgroup) / more threads. Step 4: the Mac list (already item 8 of the list).
 3. native app complete = RL1 + items 7 8 9 + glides + a build on top: log and stop. Later: tempo map, VST3 lanes, SND-4 EQ port.
 
 ## Anchors
