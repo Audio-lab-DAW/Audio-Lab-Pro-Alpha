@@ -13,3 +13,4 @@ v0.439 task DS H9: automation shown over clips as hairlines in their own colours
 OTT and Multiband (v0.440): real upward compression and a true soft-knee compressor in every band; the browser compressors are gone from both, the sidechain key works per band.
 Devices (v0.445): Arpeggiator, Spectrum, Loudness, Tuner and Meter start closed with the glass dock when you add them; Chord, Bouncy Notes and MIDI Toolkit stay open.
 Native Test app (v0.447): Check for updates and About show the page, engine and app versions, installed and offered, and say PAGE UPDATE or FULL UPDATE.
+v0.448 SC-D2: W7 Split sheet orbit loader, W8 Audio to MIDI waiting picture (task SC-D2)

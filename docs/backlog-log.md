@@ -8575,3 +8575,13 @@ Edit script `tools/design-lab/sc/sc_d1.py` (block `sc_d1_block.js`). No audio ch
 - About and Settings > General show the three versions of the running app (page, engine with protocol, app shell).
 - Until step 3 (the installer inside the app), Full update opens the build's release page with the download steps. The Developer Release is unchanged (its shell answers nativeTest false).
 - Checks: native_feed_test 13/13 (with a minShell case), lint clean, Chromium start-up 20 s clean (only the known file:// test-song fetch), the window and About checked with a stand-in desktop API (full, page). Next: step 3, the installer and the '(previous)' copy.
+
+## 1 December 2026, v0.448: task SC-D2 (lane G, science look): W7 Split sheet loader, W8 Audio to MIDI picture
+Edit script `tools/design-lab/sc/sc_d2.py` (block `sc_d2_block.js`), test `tools/ui-tests/taskSC_D2.py` 13/13. No audio change. Lint clean; headless 2194x1139-style shots at 1.75x looked at; Electron smoke cannot run in the cloud box (the gate runs it).
+- **W7 (normal):** the Split sheet's title has MD1's orbit loader (orbiting while the model loads, filling with the real progress), gone when the split ends; nothing in Light mode. The lanes below (lane R) already are the spectrogram per stem.
+- **W8 (normal):** while Audio to MIDI analyses, string harmonics, the harmonic comb with an amber bracket (F0 = spacing) and a note dropping into a strip stand over the note area; removed with the first result, so the editor is never covered. Nothing in Light mode or with Science drawings off.
+- Next: SC-E (W12 visualizer idle, W13 drag, W9 freeze stamp).
+### Test (task SC-D2, for the user)
+1. Right-click an audio clip > Audio to MIDI: for a moment the note area shows thin harmonic lines, a comb with an amber bracket and "LISTENING"; then the notes replace it.
+2. Split an audio clip into stems: a small orbit turns in the title of the Split window and fills as the split goes; it disappears when done.
+3. Switch to Light mode: neither picture shows.
