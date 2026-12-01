@@ -7,3 +7,4 @@ v0.430: audio clip fades in the native engine (alengine 0.20); task NB 1 Dec run
 v0.435: native loop recording into take lanes (R2), the engine no longer re-played at each loop wrap; task NB 1 Dec run 19
 v0.444: RL1, a VST3 plug-in added into an open song plays at once (alengine 0.21); task NB 1 Dec run 20
 v0.447: RL1 (alengine 0.21) + H25 steps 1-2: update window says PAGE or FULL update, About shows page/engine/shell, first native-test-manifest.json; task NB 1 Dec run 21
+v0.453: H25 step 3, the Native Test app installs a full update itself (previous app kept, Go back) + RL1; task NB 1 Dec run 22

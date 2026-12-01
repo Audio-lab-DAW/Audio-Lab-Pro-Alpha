@@ -8631,3 +8631,25 @@ Edit script `tools/design-lab/sc/sc_d2.py` (block `sc_d2_block.js`), test `tools
 3. Play a pad or keys over the running song: notes should feel as quick as when the song is stopped, with no click when you start or stop playing, and no pause in the song.
 4. Make the song heavier (more tracks or devices) while it plays. If it crackles, the line says "the live path ran out"; at Stop, Auto goes up to 256 with a short message.
 5. Run "Measure scrolling and zooming" with Fractals v7 open and send the text (for H15).
+
+## 1 December 2026, v0.453: task NB run 22: H25 step 3, the Native Test app installs a full update itself
+- No native build came out since native-app-28 (0.429, 06:56): the builds requested at 10:52, 15:10 and 16:49 wait for a Mac runner (GitHub capacity in the daytime). To do in the morning: GitHub > Actions > "Native Mac app (test build)" > the newest run > Re-run failed jobs.
+- Full update (Check for updates > Full update (restarts)) now installs inside the app (desktop/native-update.js, IPC al:nu-install / al:nu-cancel / al:nu-rollback): download with a progress bar and Cancel, size and sha256 checked against the manifest, free space checked, unpacked and checked again (an app named Native Test holding the engine the manifest names; the Developer Release's app is refused). Nothing is replaced while the app runs: it quits (asking to save first), a small script puts the new app in place, keeps the old one as 'AudioLab Pro Native Test (previous)' (one version only), removes the quarantine mark from the copy it wrote and opens the new app, so the two never run at once. 'Go back to the previous app' swaps them the same way. Never while playing, recording or exporting. After the restart the window says once what the update did.
+- Checks: tools/engine-tests/updater/native_install_test.js 12/12 (playing refused, hash mismatch, wrong size, no space, changed offer, wrong app, wrong engine, cancelled, full update with the swap only after quit and the previous kept, go back, one previous only, Developer Release refused), native_feed_test 13/13, lint clean, start-up smoke (none, keyboard) clean. Build requested. Next: H25 step 4 (the updater rig with an old app build), then H26.
+
+### Test on your Mac (task NB: the next native test build, 0.453 or later; replaces the earlier lists)
+1. Releases page: download the top pre-release "AudioLab Pro Native Test <version> (build N)", unzip, drag to Applications, right-click > Open > Open. (If no new one appears: GitHub > Actions > "Native Mac app (test build)": if the mac job says "not acquired", click "Re-run failed jobs" in the morning.)
+2. FIRST, RL1: open a song, turn on View > Play Through the Native Engine. Add Serum 2 on a new instrument track (Instrument Browser > VST3 plug-ins). Its panel says "Plays in the native engine." within 2 s (if it says "Not processing yet: …", press Try again and tell me the text).
+3. Song stopped: play keys on the computer keyboard: Serum 2 sounds.
+4. Add a MIDI clip with a few notes on it and press Play: it sounds.
+5. Open window: the red "Audio processing disabled" triangle is gone.
+6. Add Phase Plant into the same open song the same way: steps 3 to 5 again.
+7. Save, close the song, open it again: both still sound from keys and from clips.
+8. Knob glides: hold a key on an Analog ("pad") track and turn Cutoff, Detune and Level: no click.
+9. Bend and mod wheel on an Analog, Acid or Psy Bass track from a MIDI keyboard.
+10. Audio track, arm, Record past the end of the song: the take appears at once and grows; Stop: one clip, in time. Pre-roll 1 bar works; monitoring Auto / In / Off; loop recording 4 passes gives four Take rows.
+11. Clip fades play as drawn, also in File > Export.
+12. Help > performance report: paste me any "slow blocks in the engine" line.
+13. Settings > General and About show three lines: Page, Engine (alengine · protocol), App shell. Check for updates shows a table Installed / Offered and a label PAGE UPDATE or FULL UPDATE (or "you have the newest native build").
+14. New (0.453): when a newer native build is out, Check for updates > Full update (restarts): a progress bar, then the app quits (save if asked) and the new one opens by itself; Applications now also holds "AudioLab Pro Native Test (previous)". In the new app, Check for updates says it was updated and shows "Go back to the previous app": try it once, then update again. Tell me what worked and what did not.
+

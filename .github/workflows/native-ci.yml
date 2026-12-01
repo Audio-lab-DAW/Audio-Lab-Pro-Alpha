@@ -26,6 +26,7 @@ on:
       - 'desktop/preload.js'
       - 'desktop/native-update.js'
       - 'tools/engine-tests/updater/native_feed_test.js'
+      - 'tools/engine-tests/updater/native_install_test.js'
       - 'tools/native-lab/**'
       - '.github/workflows/native-ci.yml'
   workflow_dispatch:
@@ -242,6 +243,8 @@ jobs:
         run: node tools/native-lab/bridge-unit/bridge_unit.js | tee bridge-unit.txt
       - name: "The Native Test app's update feed (task NB H25: newest build, still being published, raw fallback, 15 s limit, PAGE / FULL)"
         run: node tools/engine-tests/updater/native_feed_test.js | tee -a bridge-unit.txt; exit ${PIPESTATUS[0]}
+      - name: "The Native Test app installs a full update (task NB H25 step 3: checks, swap after quit, previous kept, go back)"
+        run: node tools/engine-tests/updater/native_install_test.js | tee -a bridge-unit.txt; exit ${PIPESTATUS[0]}
       - name: Summary
         if: always()
         run: |

@@ -17,24 +17,24 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
   in all 5 instruments (Smooth, settle(), Kick: HitPlayer.morph; inst_check glide 26/26). Build requested.
 - Run 17 (v0.429, alengine 0.19): bend +-2 st, mod wheel/pressure vibrato in Analog/Acid/Psy Bass (Instrument::pitchMod),
   clip lanes cc/pb -> NoteEv on=2 (scene_load, seek takes the last value); inst_check bend 6/6, nb_bend_check 15/15.
-- Run 18-19 (v0.430/0.435, 0.20): clip fades (nb_fade_check 7/7); R2 loop takes -> LT_HOOKS.takeLanes; Play only on start().
+- Run 18-19 (v0.430/0.435, 0.20): clip fades (nb_fade_check 7/7); R2 loop takes -> LT_HOOKS.takeLanes; Play only on start(). Item 7 done.
 - Run 20 (v0.444, alengine 0.21): RL1 fixed: the graph keeps rendering muted while stopped when it holds a VST3 plug-in
   (plugKeep, liveGain; paused while bouncing); status "plugins" [{key,instance,active,processing,blocks,idleMs,why}];
   cmd plugrenew; kReloadComponent renews; page nbVbRun/nbVbRefresh/nbVbRetry (Try again). nb_vst3_late_add_check 17/17.
 - Run 21 (no page change): H25 step 1, the feed: tools/native-lab/native_manifest.js -> asset native-test-manifest.json on each
   native-app-N + branch native-feed/native-test.json; desktop/native-update.js (feed, decide PAGE/FULL, lines, IPC al:nu-check,
   preload nativeUpdateCheck; bin/alengine-version.json); feed test 13/13; v0.447 window+About (NBU, nbuGet, updPaint wrap).
+- Run 22 (v0.453): H25 step 3: al:nu-install/cancel/rollback in native-update.js (download, sha, space, unpack, check app name +
+  engine, swap.sh after quit keeps '(previous).app', Go back); page nbuInstall/nbuIstHtml; native_install_test 12/12. Build requested.
 ## Next (one or two per run)
 0. Check a native-app-N newer than 28 came out (git ls-remote --tags origin 'native-app-*'); none: log what to click.
-1. Item 8, H25 step 3: installer + rollback inside the app: preload nativeUpdateInstall({tag,sha256}) (page calls it on
-   'nbfull'; v0.447 opens the release page meanwhile); reuse native-migrate.js download/check/stageMac/installMac, keep
-   '<name> (previous).app', never while playing; step 4: tests in tools/engine-tests/updater + Test on your Mac list.
+1. Item 8, H25 step 4: the rig tools/engine-tests/updater with an old app build against a local server (page-only + full in one
+   run, the window text for both kinds); add native_install_test to native-ci; then item 8 is done.
 2. Item 9, H26 two buffers in the engine (live path small, playback path ahead in a queue; Settings rows; Auto; checks).
-3. native app complete = RL1 + items 7 8 9 + glides + a build on top: log and stop. Later gaps: tempo map, VST3 lanes.
+3. native app complete = RL1 + items 7 8 9 + glides + a build on top: log and stop. Later: tempo map, VST3 lanes, SND-4 EQ port.
 
 ## Anchors
 - Engine: engine/engine_main.cpp (renderProject, loadProject), mix/scene_load.h, mix/bus_graph.h, core/device.h.
 - Host: host/plugin_api.h (PluginInstance), host/vst3_format.cpp, host/scan.cpp. SDK tag v3.8.1_build_84.
 - Push: origin https://github.com/Audio-lab-DAW/audio-lab-beta (the new name's push is refused in these runs).
-- Lint: npm i --prefix tools/release-gate/.deps acorn@8.14.0. Electron: npm i electron@45.4.1 in scratch + node install.js;
-  commit first, then ELECTRON=... gate.py --rev HEAD --quick --only a,c --scen none,keyboard (background, ~5 min).
+- Lint: npm i --prefix tools/release-gate/.deps acorn@8.14.0. Electron: npm i electron@45.4.1 in scratch + node install.js; commit first, then ELECTRON=... gate.py --rev HEAD --quick --only a,c --scen none,keyboard (background, ~5 min).
