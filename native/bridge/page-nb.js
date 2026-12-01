@@ -605,7 +605,7 @@ setInterval(()=>{try{const D=window.audiolabDesktop;if(!D||!D.nativeUpdateCheck)
    The line under Live buffer then reads the engine's own numbers (status twoBuf). */
 const NBT={sig:'',ids:'',busy:false,dev0:0,err:'',on:null,n:0};
 function nbTwoWant(){let pb=0;try{pb=ltPB()}catch(e){}const sr=(NBE.st&&NBE.st.rate)||(ctx?ctx.sampleRate:48000),sf=UI.buf===-1?0:(+UI.buf||0);
-  return{on:pb>0,buf:pb,ah:sf?Math.max(3,Math.min(250,Math.round(sf/sr*10000)/10)):40}}
+  return{on:pb>0&&!(NBE.on&&ltPbAuto()&&LT2.heavyA),buf:pb,ah:sf?Math.max(3,Math.min(250,Math.round(sf/sr*10000)/10)):40}}
 function nbTwoIds(){const L=new Set();try{for(const t of liveTracks())L.add(String(t.id))}catch(e){}
   try{if(typeof ltMidiIn==='function'&&ltMidiIn()){const t=curT();if(t&&t.inst&&S.tracks.includes(t))L.add(String(t.id))}}catch(e){}
   for(const t of S.tracks)if(t.arm)L.add(String(t.id));return JSON.stringify([...L].sort())}
@@ -629,9 +629,25 @@ async function nbTwoLive(A,ids,inside){if(!inside){if(NBT.busy)return;NBT.busy=t
 setInterval(()=>{nbTwoSync().catch(e=>console.warn('AudioLab native two buffers',e))},500);
 /* the line under Live buffer: the engine's real paths while it plays the song */
 function nbTwoLine(){const st=NBE.st,s=st&&st.twoBuf;if(!s)return null;const f=x=>Math.round(x*10)/10+' ms',sr=st.rate||48000;let a;
-  if(!s.on)a='Native engine: Song '+f((+st.buffer||0)/sr*1000)+' for everything (Dual buffer is off)';
+  if(!s.on)a='Native engine: Song '+f((+st.buffer||0)/sr*1000)+' for everything (Dual buffer is off'+(ltPbAuto()&&LT2.heavyA&&NBT.on===false?' for now: the live path ran out':'')+')';
   else{a='Native engine: Live '+f(s.live_ms)+' · Song '+f(s.playback_ms);if(s.state==='run')a+=' · '+s.rendered+(s.rendered===1?' track':' tracks')+' rendered ahead, '+s.liveNodes+' live'}
   const n=[];if(s.liveRuns)n.push('Live ran out '+s.liveRuns+(s.liveRuns===1?' time':' times'));if(s.late)n.push(s.late+' rendered '+(s.late===1?'block was':'blocks were')+' late');
   if(NBT.err)n.push(NBT.err);return a+(n.length?' — '+n.join(', '):'')}
 try{const _l=ltTwoLine;ltTwoLine=function(){if(NBE.on&&NBE.ready){const t=nbTwoLine();if(t)return t}return _l.apply(this,arguments)}}catch(e){}
+/* task NB H26 step 3: Auto for the native engine's two paths, in lane J's steps (LT2.pbA, LT2.heavyA): the live path ran out while
+   the song played (the engine's liveRuns rose) -> after Stop the automatic Live buffer goes 128 -> 256 -> Dual buffer off for now;
+   a clean minute of playing steps back. Changes only at Stop (nbTwoSync applies them while stopped). Lane J's web tick and step
+   stay for the web engine. */
+const NBTA={runs:-1,was:false};
+function nbTwoTick(){const s=NBE.st&&NBE.st.twoBuf,on=NBE.on&&NBE.ready&&play.on&&s&&((s.on&&s.state==='run')||LT2.heavyA);
+  if(!on){NBTA.was=false;return}if(!NBTA.was){NBTA.was=true;NBTA.runs=+s.liveRuns||0;LT2.runs=0;return}
+  const n=+s.liveRuns||0;if(n>NBTA.runs){LT2.runs+=n-NBTA.runs;LT2.clean=0;LT2.down=false;if(ltPbAuto())LT2.up=true}
+  else{LT2.clean+=1000;if(ltPbAuto()&&(LT2.pbA>128||LT2.heavyA)&&LT2.clean>=60000)LT2.down=true}NBTA.runs=n;LT2.runsLast=LT2.runs}
+setInterval(()=>{try{nbTwoTick()}catch(e){}},1000);
+try{const _t=ltTick;ltTick=function(){if(NBE.on&&NBE.ready)return;return _t.apply(this,arguments)}}catch(e){}
+try{const _s=ltTwoStep;ltTwoStep=function(){if(!(NBE.on&&NBE.ready))return _s.apply(this,arguments);if(play.on||!ltPbAuto())return;let msg='';
+  if(LT2.up){LT2.up=false;LT2.down=false;LT2.clean=0;if(LT2.pbA<256){LT2.pbA=256;msg='The native engine\'s live path ran out while the song played, so the automatic Live buffer went up to 256 samples. It comes back down after a clean minute.'}
+    else if(!LT2.heavyA){LT2.heavyA=true;msg='The live path ran out at 256 samples too, so Dual buffer is off for now: the whole song plays at the Song buffer. A clean minute of playing turns it back on.'}}
+  else if(LT2.down){LT2.down=false;LT2.clean=0;if(LT2.heavyA){LT2.heavyA=false;msg='A clean minute of playing: Dual buffer is on again.'}else if(LT2.pbA>128){LT2.pbA=128;msg='A clean minute of playing, so the automatic Live buffer came back down to 128 samples.'}}
+  if(msg){try{toast(msg)}catch(e){}try{ltTwoPaint()}catch(e){}}}}catch(e){}
 /* ===== end of task NB's block ===== */

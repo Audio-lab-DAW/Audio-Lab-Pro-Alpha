@@ -11,7 +11,9 @@ Checks:
   the key is heard within the playback buffer; a key on a live track reaches the device's thread within one buffer; a
   loop wraps identically with the paths on and off; a jump while playing restarts the paths; stop gives the device's
   thread every node back (a key sounds standing); an export is bit-identical with the paths on and off; turning the paths
-  off while playing keeps playing.
+  off while playing keeps playing. H (alengine 0.23, H26 step 3): a live track nobody plays any more goes back to the
+  playback path while the song plays (the page drops it, or 4 s after its last key), sample for sample, also through
+  loop wraps; a key after that takes it live again.
 """
 import json, os, subprocess, sys, tempfile, time
 
@@ -198,6 +200,45 @@ st = E.cmd(cmd="status")
 check(o.get("ok") and st.get("buffer") == 512 and st.get("twoBuf", {}).get("state") == "off" and st.get("playing") and st.get("protect", {}).get("nonFinite", 1) == 0,
       "Dual buffer off: back at 512, one path, the song plays", {"buffer": st.get("buffer"), "state": st.get("twoBuf", {}).get("state")})
 E.cmd(cmd="stop"); done(E)
+
+# H (H26 step 3): back to the playback path while playing. H1: the page drops 'pad' from its live tracks: it goes back, and the
+# whole take is still the offline render, bit for bit
+E, p, t = start("h1", live=["pad"])
+E.cmd(cmd="play", beat=0, inMs=100); time.sleep(0.8 * SLOW)
+tb0 = E.cmd(cmd="status").get("twoBuf", {})
+E.cmd(cmd="twobuf", live="[]"); time.sleep(1.5 * SLOW)
+tb = E.cmd(cmd="status").get("twoBuf", {})
+check(tb0.get("liveNodes") == 1 and tb.get("returns", 0) >= 1 and tb.get("liveNodes") == 0 and tb.get("rendered") == NODES and tb.get("late") == 0,
+      "a live track the page drops goes back to the playback path while playing", {"before": tb0.get("liveNodes"), "tb": tb})
+time.sleep(2.0 * SLOW); E.cmd(cmd="stop"); time.sleep(0.2)
+rec = done(E)
+n, worst, _ = same_from_start(rec, ref, 4)
+check(n > 2 * 48000 * 3 and worst == 0.0, "the way back changes no sample: the take is the offline render, bit for bit (4 s)", {"compared": n, "worst": worst})
+
+# H2: the same inside a loop (beats 2 to 3.5): through the wraps, the same samples as one path
+E = engine("h2"); E.cmd(cmd="open", rate=48000, buffer=BUF); E.cmd(cmd="project", path=sp)
+E.cmd(cmd="twobuf", on=True, aheadMs=40, live=json.dumps(["pad", "bass"]))
+E.cmd(cmd="loop", on=True, a=2, b=3.5); E.cmd(cmd="play", beat=2, inMs=50); time.sleep(0.5 * SLOW)
+E.cmd(cmd="twobuf", live="[]"); time.sleep(2.5 * SLOW)
+tb = E.cmd(cmd="status").get("twoBuf", {}); E.cmd(cmd="stop"); time.sleep(0.2)
+r_h2 = done(E)
+n, worst, _ = same_from_start(r_h2, r_off, 2.5)
+check(tb.get("returns", 0) >= 2 and tb.get("liveNodes") == 0 and n > 2 * 48000 * 2 and worst == 0.0 and tb.get("late") == 0,
+      "in a loop: two tracks go back, the same samples as one path through the wraps", {"returns": tb.get("returns"), "compared": n, "worst": worst, "late": tb.get("late")})
+
+# H3: a key takes 'bass' live; 4 s after the key it goes back by itself; a new key takes it live again and is heard
+E, p, t = start("h3")
+E.cmd(cmd="play", beat=0, inMs=100); time.sleep(0.5)
+E.cmd(cmd="live", n="bass", t="on", p=40, v=0.9, req=7); time.sleep(0.2); E.cmd(cmd="live", n="bass", t="off", p=40, req=8)
+time.sleep(0.3); tb1 = E.cmd(cmd="status").get("twoBuf", {})
+time.sleep(4.6); tb2 = E.cmd(cmd="status").get("twoBuf", {})
+E.cmd(cmd="live", n="bass", t="on", p=43, v=0.9, req=9); time.sleep(0.3)
+st = E.cmd(cmd="status"); tb3 = st.get("twoBuf", {}); lv = st.get("live", {})
+E.cmd(cmd="live", n="bass", t="off", p=43, req=10); E.cmd(cmd="stop"); time.sleep(0.2)
+pr = E.cmd(cmd="status").get("protect", {}); done(E)
+check(tb1.get("liveNodes", 0) >= 1 and tb2.get("returns", 0) >= 1 and tb2.get("liveNodes") == 0 and tb3.get("handovers", 0) >= 2 and lv.get("applied", 0) >= 2,
+      "a played track goes back 4 s after its last key; the next key takes it live again", {"live": [tb1.get("liveNodes"), tb2.get("liveNodes"), tb3.get("liveNodes")], "returns": tb2.get("returns"), "handovers": tb3.get("handovers"), "applied": lv.get("applied")})
+check(tb3.get("late") == 0 and pr.get("nonFinite", 1) == 0, "no late block, no NaN around the way back", {"late": tb3.get("late"), "protect": pr})
 
 print(json.dumps({"passed": sum(1 for x in results if x[0]), "of": len(results)}))
 sys.exit(0 if all(x[0] for x in results) else 1)

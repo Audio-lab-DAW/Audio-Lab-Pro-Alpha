@@ -69,6 +69,10 @@
 //   stands, so every plug-in is switched on and called as hosts do (Serum 2 said "Audio processing disabled" when added
 //   into a stopped song); status lists per plug-in its instance, active, processing, blocks, idleMs; {"cmd":"plugrenew",
 //   "key":K} switches one off and sets it up again (the page's Try again); restartComponent(kReloadComponent) does the same.
+// alengine 0.23 (task NB H26 step 3): while the song plays, a live node quiet for 4 s (no key, not armed, not listening, not
+//   one of the page's live tracks, its inputs on the playback path) goes back to the playback path: the device's thread
+//   renders it ahead two extra quanta per quantum up to the queue's frontier, where the playback thread takes it over.
+//   Sample-exact (same render, made earlier). status twoBuf: returns, returnStops, returning.
 // alengine 0.22 (task NB H26, two buffers, step 1): {"cmd":"twobuf","on":true,"aheadMs":40,"live":"[ids]"} splits the render in
 //   two: the playback path (tracks nobody plays) rendered ahead on its own thread into a queue of aheadMs, the live path
 //   (the page's live tracks, armed or listening ones, tracks keyed in the last 4 s, and all they feed: groups, returns,
@@ -369,11 +373,21 @@ struct Eng {
     std::atomic<uint64_t> tbLate{0}, tbPrimes{0}, tbPrimeFrames{0}, tbHandovers{0}, tbQuanta{0}, tbDeferred{0}, tbRuns{0};
     std::atomic<int> tbLiveN{0}, tbPlayN{0};
     std::atomic<AutoSet*> autoW{nullptr}, autoWUse{nullptr}; AutoSet* autoDefer = nullptr;   // the playback thread's lanes (hazard pointer)
+    // task NB H26 step 3 (alengine 0.23): a live node quiet for 4 s goes back to the playback path while the song plays. The
+    // device's thread renders it AHEAD into cuRing, two extra quanta per quantum, from the queue's own inputs, until it reaches
+    // the queue's frontier; then it offers the node at that slot (tbRetAt) and the playback thread takes it there (tbRetOk).
+    // Sample-exact: the node's sound is the same render, only made earlier; a key for it meanwhile stops the catch-up and the
+    // node stays live (the key waits at most the playback buffer, as on the playback path).
+    int cuK = -1, cuTick = 0; uint64_t cuA = 0; long long cuFrame = 0; bool cuPend = false, cuStop = false, cuOk = false;
+    std::vector<float> cuRing; std::vector<uint8_t> cuMask; std::vector<const float*> cuSrcL, cuSrcR;
+    std::atomic<long long> tbRetAt{-1}, tbRetOk{-1}; std::atomic<int> tbRetK{-1};
+    std::atomic<uint64_t> tbReturns{0}, tbRetStops{0}, tbRetRenders{0};
 };
 static Eng E;
 static int64_t steadyNs();
 static void applyAutoSet(Eng::AutoSet* S, BusGraph* g, long long frame, bool force, int own = 0, const uint8_t* live = nullptr);   // task NB H26: own, live
 // task NB H26: whether the device's thread may touch node i now (every node unless the playback path runs)
+static bool cuStep(BusGraph* g, uint64_t r, const Eng::TbSlot& sl);   // task NB H26 step 3
 static inline bool cbOwns(int i) { const int st = E.tbState.load(std::memory_order_acquire); return (st != 2 && st != 3) || (i >= 0 && i < (int)E.cbLive.size() && E.cbLive[i]); }
 
 // task NB, live knobs: the queued values into the playing project (on the device's thread; try_lock, so a command
@@ -631,6 +645,7 @@ static void renderProject(float* L, float* R, int frames) {
             }
             std::fill(E.cbLive.begin(), E.cbLive.end(), (uint8_t)0);   // until the first slot says which are live, the device's thread touches none
             E.tbStart.store(sk); E.tbW.store(0); E.tbR.store(0); E.tbPrime = true; E.tbPrimes++; E.tbRuns++;
+            E.cuK = -1; E.cuTick = 0; E.tbRetAt.store(-1); E.tbRetOk.store(-1); E.tbRetK.store(-1); std::fill(E.cuMask.begin(), E.cuMask.end(), (uint8_t)0);
             E.tbState.store(2, std::memory_order_release);
         }
     }
@@ -656,11 +671,12 @@ static void renderProject(float* L, float* R, int frames) {
             if (pf != E.playFrame.load(std::memory_order_relaxed)) g->seekSome((size_t)pf, E.cbLive.data(), 1);   // the loop's wrap, for the live nodes
             int nl = 0;
             for (size_t k = 0; k < N; k++) {
-                if (sl.live[k] && !E.cbLive[k] && r > 0) E.tbHandovers++;   // the first slot after Play is no hand-over
+                if (sl.live[k] && !E.cbLive[k] && r > 0 && !(k < E.cuMask.size() && E.cuMask[k])) E.tbHandovers++;   // the first slot after Play is no hand-over
                 E.cbLive[k] = sl.live[k]; nl += sl.live[k];
                 if (sl.live[k]) { E.cbSrcL[k] = g->ownL[k]; E.cbSrcR[k] = g->ownR[k]; }
                 else { E.cbSrcL[k] = sl.data.data() + k * 2 * (size_t)Q; E.cbSrcR[k] = E.cbSrcL[k] + Q; }
             }
+            if (cuStep(g, r, sl)) nl--;   // task NB H26 step 3: a quiet live node on its way back plays from the catch-up ring
             E.tbLiveN.store(nl, std::memory_order_relaxed); E.tbPlayN.store((int)N - nl, std::memory_order_relaxed);
             applyLiveDeferred(g);
             applyAuto(g, pf);
@@ -806,7 +822,13 @@ static void tbWorker() {
         if (la >= 0 && lb > la && pos >= lb) { g->seekSome((size_t)la, live.data(), 0); pos = la; }
         for (size_t k = 0; k < N; k++) want[k] = (uint8_t)(E.tbDecl[k].load(std::memory_order_relaxed) | E.tbDyn[k].load(std::memory_order_relaxed));
         g->liveClosure(want.data(), clo.data());
-        for (size_t k = 0; k < N; k++) live[k] |= clo[k];   // grows only: a node goes back at the next Play or jump
+        for (size_t k = 0; k < N; k++) live[k] |= clo[k];   // grows only, except a node the device's thread hands back here:
+        if (E.tbRetAt.load(std::memory_order_acquire) == (long long)w) {   // task NB H26 step 3: its state is at this slot
+            const int k = E.tbRetK.load(std::memory_order_relaxed); bool ok = k >= 0 && k < (int)N && live[k] && !clo[k];
+            if (ok) for (auto& c : g->nodes[k].in) if (live[c.from]) { ok = false; break; }
+            if (ok) for (auto& kk : g->nodes[k].keys) if (live[kk.second]) { ok = false; break; }
+            if (ok) { live[k] = 0; E.tbRetOk.store((long long)w, std::memory_order_release); E.tbReturns++; }
+        }
         applyParamsOwn(g, true, live.data());
         {   // its own automation lanes (hazard pointer: the command thread frees a set only when this one has let it go)
             Eng::AutoSet* S = E.autoW.load(std::memory_order_acquire); E.autoWUse.store(S);
@@ -837,6 +859,8 @@ static void tbAlloc() {
     E.tbQ.assign((size_t)dmax + 1, Eng::TbSlot());
     for (auto& sl : E.tbQ) { sl.live.assign(N, 0); sl.data.assign(N * 2 * (size_t)Q, 0.f); }
     E.cbLive.assign(N, 1); E.cbSrcL.assign(N, nullptr); E.cbSrcR.assign(N, nullptr);
+    E.cuRing.assign((size_t)(dmax + 1) * 2 * (size_t)Q, 0.f); E.cuMask.assign(N, 0); E.cuSrcL.assign(N, nullptr); E.cuSrcR.assign(N, nullptr);
+    E.cuK = -1; E.tbRetAt.store(-1); E.tbRetOk.store(-1);
     E.tbK = dmax + 1; E.tbNodes = (int)N; E.tbDefN = 0;
     for (int i = 0; i < Eng::TBN; i++) { E.tbDyn[i].store(0); E.tbLastNote[i] = 0; }
 }
@@ -973,7 +997,8 @@ static void applyAutoSet(Eng::AutoSet* S, BusGraph* g, long long frame, bool for
     // heard at most half a quantum, 1.3 ms, from its beat)
     const double bpf = (g->ctx.bpm > 1 ? g->ctx.bpm : 120) / (60.0 * g->sr), bEnd = (double)(frame + g->quantum) * bpf, bMid = ((double)frame + 0.5 * g->quantum) * bpf;
     for (auto& L : S->lanes) {
-        if (own && live) { const bool m = L.node < 0; const bool lv = m || (L.node < (int)g->nodes.size() && live[L.node]); if ((own == 1) != lv) continue; }
+        if (own == 3) { if (!live || L.node < 0 || L.node >= (int)g->nodes.size() || !live[L.node]) continue; }   // task NB H26 step 3: one node's lanes
+        else if (own && live) { const bool m = L.node < 0; const bool lv = m || (L.node < (int)g->nodes.size() && live[L.node]); if ((own == 1) != lv) continue; }
         const double v = autoValue(L, L.kind == PK_FX || L.kind == PK_INST ? bMid : bEnd);
         if (!force && std::fabs(v - L.last) <= 1e-9 * std::max(1.0, std::fabs(v))) continue;
         L.last = v;
@@ -987,6 +1012,71 @@ static void applyAutoSet(Eng::AutoSet* S, BusGraph* g, long long frame, bool for
         else if (L.kind == PK_INST && nd.inst) nd.inst->set(L.key, v);
     }
 }
+// task NB H26 step 3: one quantum of node k ahead, for queue slot a, into the catch-up ring (device's thread). Its inputs and
+// keys come from the slot (they are playback nodes there); false when one of them is live in that slot (the catch-up stops).
+static bool cuRender(BusGraph* g, int k, uint64_t a) {
+    const Eng::TbSlot& sa = E.tbQ[a % (uint64_t)E.tbK]; const int Q = g->quantum; BusNode& nd = g->nodes[k];
+    if (!sa.live[k]) return false;
+    for (auto& c : nd.in) { if (sa.live[c.from]) return false; E.cuSrcL[c.from] = sa.data.data() + (size_t)c.from * 2 * Q; E.cuSrcR[c.from] = E.cuSrcL[c.from] + Q; }
+    for (auto& kk : nd.keys) { if (sa.live[kk.second]) return false; E.cuSrcL[kk.second] = sa.data.data() + (size_t)kk.second * 2 * Q; E.cuSrcR[kk.second] = E.cuSrcL[kk.second] + Q; }
+    if (sa.frame != E.cuFrame) BusGraph::seekNode(nd, (size_t)sa.frame);   // the loop's wrap, as the queue made it
+    Eng::AutoSet* S = E.autoCur; if (S && S->g == g) applyAutoSet(S, g, sa.frame, false, 3, E.cuMask.data());
+    g->ctx.currentFrame = (double)sa.frame;
+    float* w[8] = {g->wL.data(), g->wR.data(), g->wtL.data(), g->wtR.data(), g->wvL.data(), g->wvR.data(), g->wsL.data(), g->wsR.data()};
+    g->renderNode(k, (size_t)sa.frame, w, E.cuSrcL.data(), E.cuSrcR.data(), nullptr, false);
+    float* d = E.cuRing.data() + (size_t)(a % (uint64_t)E.tbK) * 2 * Q;
+    std::memcpy(d, nd.oL.data(), sizeof(float) * Q); std::memcpy(d + Q, nd.oR.data(), sizeof(float) * Q);
+    E.cuFrame = sa.frame + sa.n; E.tbRetRenders++;
+    return true;
+}
+static void cuEnd(int k, bool stopped) { if (k >= 0 && k < (int)E.cuMask.size()) E.cuMask[k] = 0; E.cuK = -1; E.tbRetK.store(-1, std::memory_order_relaxed); if (stopped) E.tbRetStops++; }
+// the device's thread, each slot r while the two paths run: pick a quiet live node now and then, render it ahead, offer it at the
+// queue's frontier. Returns true when node k plays from the ring in this slot (cbLive[k] = 0, its source the ring).
+static bool cuStep(BusGraph* g, uint64_t r, const Eng::TbSlot& sl) {
+    if (E.cuMask.size() != g->nodes.size()) return false;
+    const int Q = g->quantum;
+    if (E.cuK < 0) {
+        if (++E.cuTick < 16) return false;
+        E.cuTick = 0;
+        const int64_t now = steadyNs(); const int b = (int)(E.monSeen & 1);
+        for (int ni : g->topo) {
+            if (ni >= Eng::TBN || !sl.live[ni] || E.tbDecl[ni].load(std::memory_order_relaxed)) continue;
+            const BusNode& nd = g->nodes[ni];
+            if ((E.tbLastNote[ni] && now - E.tbLastNote[ni] < 4000000000LL) || nd.monOn || nd.monG > 0.f) continue;
+            bool ok = true;
+            if (nd.inst) for (int q = 0; q < 128 && ok; q++) ok = !nd.liveHeld[q];
+            for (auto& c : nd.in) if (ok && sl.live[c.from]) ok = false;
+            for (auto& kk : nd.keys) if (ok && sl.live[kk.second]) ok = false;
+            for (int i = 0; i < E.monMapN && ok; i++) if (E.monMap[i] == ni && (E.monCfg[b][i].armed || E.monCfg[b][i].mode == 1)) ok = false;
+            if (!ok) continue;
+            E.cuK = ni; E.cuA = r; E.cuFrame = sl.frame; E.cuPend = E.cuStop = E.cuOk = false; E.cuMask[ni] = 1;
+            E.tbDyn[ni].store(0, std::memory_order_relaxed); E.tbRetK.store(ni, std::memory_order_relaxed);
+            break;
+        }
+        if (E.cuK < 0) return false;
+    }
+    const int k = E.cuK;
+    if (E.cuPend) {   // the playback thread has made the slot it was offered: did it take the node?
+        const uint64_t w = E.tbW.load(std::memory_order_acquire);
+        if (w > E.cuA) { if (E.tbRetOk.load(std::memory_order_acquire) == (long long)E.cuA) E.cuOk = true; else E.tbRetAt.store(-1, std::memory_order_release); E.cuPend = false; }
+    }
+    if (E.cuOk && r >= E.cuA) { cuEnd(k, false); return false; }   // from this slot on the queue plays it
+    if (!E.cuOk && !E.cuStop && (E.tbDyn[k].load(std::memory_order_relaxed) || E.tbDecl[k].load(std::memory_order_relaxed))) E.cuStop = true;   // a key, an arm
+    if (!E.cuOk && !E.cuStop && !E.cuPend) {
+        const uint64_t w = E.tbW.load(std::memory_order_acquire); int extra = 0;
+        while (E.cuA < w && (E.cuA <= r || extra < 2)) {   // two ahead per slot: the queue grows by one, so it closes in
+            if (E.cuA > r) extra++;
+            if (!cuRender(g, k, E.cuA)) { E.cuStop = true; break; }
+            E.cuA++;
+        }
+        if (!E.cuStop && E.cuA == w) { E.tbRetAt.store((long long)E.cuA, std::memory_order_release); E.cuPend = true; }   // offered at the frontier
+    }
+    if (r >= E.cuA) { cuEnd(k, true); return false; }   // stopped: nothing made ahead for this slot, the node is live again from here
+    E.cbLive[k] = 0;
+    E.cbSrcL[k] = E.cuRing.data() + (size_t)(r % (uint64_t)E.tbK) * 2 * Q; E.cbSrcR[k] = E.cbSrcL[k] + Q;
+    return true;
+}
+
 // hands a set to the device's thread (command thread; frees what it let go of before)
 static void publishAuto(Eng::AutoSet* S) {
     {   // task NB H26: a set the playback thread may still read is freed next time
@@ -1459,6 +1549,7 @@ static std::string tbJson() {
            ",\"liveNodes\":" + std::to_string(st == 2 ? E.tbLiveN.load() : 0) + ",\"rendered\":" + std::to_string(st == 2 ? E.tbPlayN.load() : 0) +
            ",\"late\":" + std::to_string(E.tbLate.load()) + ",\"liveRuns\":" + std::to_string(E.stream.overloads.load()) + ",\"handovers\":" + std::to_string(E.tbHandovers.load()) +
            ",\"keysWaited\":" + std::to_string(E.tbDeferred.load()) + ",\"quanta\":" + std::to_string(E.tbQuanta.load()) + ",\"runs\":" + std::to_string(E.tbRuns.load()) +
+           ",\"returns\":" + std::to_string(E.tbReturns.load()) + ",\"returnStops\":" + std::to_string(E.tbRetStops.load()) + ",\"returning\":" + std::string(tf(st == 2 && E.tbRetK.load() >= 0)) +
            ",\"primeMs\":" + jnum(E.tbPrimes.load() ? std::round(E.tbPrimeFrames.load() * 1000.0 / std::max(1.0, E.rate.load()) / E.tbPrimes.load() * 10) / 10 : 0) +
            ",\"why\":" + jstr(!E.tbOn.load() ? "off" : (g && g->nodes.size() > (size_t)Eng::TBN) ? "over 512 tracks and buses: one path" : st == 1 ? "starts at the next Play or jump" : "") + "}";
 }
@@ -1637,7 +1728,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.22\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.23\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut
