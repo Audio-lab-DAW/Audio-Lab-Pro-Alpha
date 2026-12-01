@@ -2,7 +2,7 @@
 
 Rules: CLAUDE.md, docs/streamline-2026-11-28.md, docs/sounds-build.md (table, R1: each improvement replaces the old sound, no v1 kept; R0: no migration code). This week: no new devices N3 N4 N6, no wavetable (B11, B14) or IR import (B33).
 
-Done: SND-0 kit (v0.281), SND-1 Filter v2 (v0.313), SND-R per-device random streams (v0.321), SND-2 Compressor v2 (v0.367), H20 live knobs in the pooled voice engine (v0.386), H21a Sampler grain live (v0.402), H21b node-based instruments live (v0.403).
+Done: SND-0 kit (v0.281), SND-1 Filter v2 (v0.313), SND-R per-device random streams (v0.321), SND-2 Compressor v2 (v0.367), H20 live knobs in the pooled voice engine (v0.386), H21a Sampler grain live (v0.402), H21b node-based instruments live (v0.403), H21c Emit click-free knobs, other three measured (v0.427).
 
 Next (one per run, two if both are small; SND-3 is big, give it a whole run, build the worklet first, then the `mxKeyUp` wiring, then lane E's curve hook): SND-3 OTT and Multiband on the Compressor v2 core (`sndCompCore` Engine; needs a band split + upward compression; lane K's `mxKeyUp` for ott/mband still rewires the browser nodes `X.mxB`, `X.B`: either keep them or give each band an `al-snd-comp` and extend the `mxKeyUp` wrapper), then SND-4 Pro EQ (B22 B23), SND-6 Psy Bass (B1 B2 B3 B7), SND-7 Acid (B8 B9), SND-8 drums. Skip SND-10 (wavetable), SND-15's IR import, SND-17 FM6 (N3), SND-18 Comb (N4), SND-19 Clouds (N6) this week.
 
@@ -18,3 +18,5 @@ H20 (v0.386): `sndLvAll(c)` (block ==SNDH20-js==, after the liveRevoice wrapper)
 
 
 H21 (v0.402, v0.403): grain: `gvPar`, `sndLvG`, worklet `upd` (block ==SNDH21A-js==; tools/engine-lab/snd/snd_h21a_edit.py, test taskSND_H21a.py). Node-based: `sndKS` + wrappers of `liveAdd`, `liveRevoice`, `liveKeysRevoice`, `voiceOn` (block ==SNDH21B-js==; snd_h21b_edit.py, test taskSND_H21b.py, real-time recorder in the audio thread: reusable to time any knob). Open: knob-by-knob check of Emit, Vector Grain, FM, Orbit (Level already 3 to 6 ms), then H21 to Done; then SND-3. Test measuring hint: ScriptProcessor blocks drop out in headless Chromium, use the worklet recorder of taskSND_H21b.py.
+
+H21c (v0.427): Emit worklet ramps `a.amp`, filter width and Q per particle (tools/engine-lab/snd/snd_h21c_edit.py); test taskSND_H21c.py measures every knob of Emit, Vector Grain, Vector FM and Orbit (rerun it after any change to those worklets; nondeterministic by about 10 %, a page-load race). Open in H21: Orbit `ft` off to on steps (the carrier filter starts empty and its coefficients are only made in `tick`): give `ca` a per-carrier weight that ramps 0 to 1 per sample (fa..fk arrays, `v.ft0` keeps the last type for the fade out); same for FM if it shows the same in a loud preset. Balls / Voices count is fixed per note (slots `sl`): leave. Then H21 to Done, then SND-3.
