@@ -8350,3 +8350,18 @@ Test on your Mac:
 10. Count-in: Metronome menu > Count-in on, 4 bars, tempo 60. Press Record: 4 bars of clicks, then the song and the take start together.
 11. Crash test (optional): record 10 s, force-quit (Cmd+Option+Esc), start again: "Put back" brings the take back.
 12. Tell me what worked and what did not.
+
+## 1 December 2026, task RG: release gate on GitHub, v0.425 nightly full suite failed (a warning, nothing blocked)
+- Snapshot 2dd552a263 (v0.425) against v0.414; run https://github.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha/actions/runs/46569748424 (logs in its artifacts).
+- Failed: b UI tests 1/10 (20 run, 2 skipped) [ui-1]: regressions: taskDV_2.py
+- Failed: b UI tests 3/10 (20 run, 2 skipped) [ui-3]: regressions: taskSG2_3.py
+- Failed: b UI tests 4/10 (22 run, 0 skipped) [ui-4]: regressions: hdrlayout.py, taskFT_F16a.py
+- Failed: b UI tests 6/10 (21 run, 1 skipped) [ui-6]: regressions: taskXT_DL1.py
+- Failed: b UI tests 8/10 (21 run, 1 skipped) [ui-8]: regressions: taskFT_C2b.py
+- Likely: hdrlayout.py: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
+- Likely: taskDV_2.py: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
+- Likely: taskFT_C2b.py: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
+- Likely: taskFT_F16a.py: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
+- Likely: taskSG2_3.py: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
+- Likely: taskXT_DL1.py: the test was last changed by: fcf2392 tools (task XT, lane H): the tests' '# for:' lines (DL1, DL2, DL3, DL4, DL12)
+- Installed apps keep v0.414. The scheduling chat refires the lane named above; the gate runs again by itself at the next slot.
