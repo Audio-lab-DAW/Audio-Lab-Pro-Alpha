@@ -8475,3 +8475,18 @@ Test on your Mac:
 
 ## 1 December 2026, v0.436: settings step S17, Navigation and Editing (task ST-S17)
 - Editing page: Snap card (arrangement snap: automatic as before, bar, beat, 1/2, 1/4 beat, off; Alt still frees). Navigation page: Clock card (hours, minutes and seconds as before, minutes and seconds, timecode at 30 frames); right-click the clock lands on it. Two one-line hooks: `snapA` calls `stSnapA` (lane A/O), the clock write in the transport loop calls `stClk` (lane J/A). Edit script `tools/edits/taskST_S17.py`, block `ST17`. Checked in Chromium; lint clean, start-up smoke clean. Next: S18.
+
+## 1 December 2026, v0.437: task UV H19 (lane O): clips and the grid behind the glass track headers
+- What v0.415 left: the header glass showed the clips only as a heavy colour wash (the glass engine's picture had the clip rectangles but no grid, and the headers used the fully blurred picture), and the ruler numbers ran on under the header column.
+- Glass engine: panel option `clear` mixes the picture from before the blur into a panel (the Gaussian of GV H4 now writes into a third quarter-size target, so the sharp one stays; one more lookup per pixel of that panel, no new pass); scene lines of mode 5 (placed in beats, 1 px wide). The headers get clear = 0.72 x Glass transparency (`UVG`, `uvHgClr`): at 100 % clip edges and colours are clear, at lower settings more frosted.
+- The glass picture carries the grid: bar lines, phrases stronger, beats when zoomed in (`uvGlLines`), sent to the graphics card again only when the grid step changes (gleSig). The arrangement canvas stays cut away under the headers, so nothing more is painted per frame.
+- Ruler numbers, the loop label and the section bar are clipped to the grid area (`uvGridClip`), headers left or right. Header looks (black tint, selected row 30 %) unchanged.
+- Not in the glass picture (cheap version): notes and waveforms inside clips, group tracks' summary strips.
+- Measured in the cloud, not on the Mac (tools/design-lab/gv/gv_bench.py, the app's Measure scrolling and zooming, software WebGL, alternating runs before/after): frame time median (two runs each) scrolling 129.5 and 142.6 ms before, 120.5 and 132.3 after; time zoom 146.4 and 140.3 before, 133.2 and 138.8 after; pinch 178.0 and 167.7 before, 144.1 and 140.9 after; app work median 4.2 to 9.6 ms before, 4.5 to 8.0 after (the cloud's software graphics dominate; no cost seen, to be confirmed on the Mac). Lint clean, start-up smoke clean.
+### Test: task UV H19
+1. Settings > Glass: Glass transparency 100 %, glass level Glass. Scroll the arrangement sideways so clips pass under the track headers: the clips show through the headers with their edges and colours, lightly frosted, and faint bar lines move with the grid. Unselected rows are very see-through; the selected row is darker, without a blue-grey fill.
+2. Set Glass transparency to 50 % and then 0 %: what shows behind the headers gets more frosted and darker.
+3. Scroll right: the bar numbers in the ruler and the section names start at the grid edge, never under Tracks, Controls or the headers. Put the track headers on the right: the same on that side.
+4. Zoom in and out: the bar lines behind the headers stay on the grid (beat lines appear when zoomed far in).
+5. Settings > General > Developer > Measure scrolling and zooming: Copy the result and send it with your notes.
+6. Light mode (glass level Light) and Lightest: the headers look as before (Lightest solid).

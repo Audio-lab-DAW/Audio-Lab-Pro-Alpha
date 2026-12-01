@@ -25,3 +25,4 @@ v0.430: native engine (test): audio clips play their fade in and fade out (with 
 v0.431: devices: Phaser, Chorus / Flanger, Frequency Shifter and LFO Shaper start closed with the hover dock when newly added (task DV-10)
 v0.432: Shift copies automation: Shift + drag drops a copy of selected points, Shift + arrows copy them one grid step over (task UV)
 v0.433: task DS-T1, the transport has a mission clock (T+ time with the bar line under it), the tempo has a beat orbit and the beat length, and hairlines between the bays (AudioLab look)
+v0.437: the clips and the bar lines show through the glass track headers, only lightly frosted at Glass transparency 100 %; ruler numbers and section names start at the grid edge (task UV)
