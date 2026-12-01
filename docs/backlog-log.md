@@ -8254,3 +8254,5 @@ Test on your Mac:
 7. Loop on (e.g. bars 1 to 5), record 3 passes, Stop: one clip on the loop playing your last full pass.
 8. Crash test (optional): record for 10 s, then force-quit the app (Cmd+Option+Esc). Start it again: after a few seconds a message offers "Put back"; click it: the take is back on its track.
 9. Tell me what worked and what did not.
+## 1 December 2026, v0.417: task DV-9 (lane I)
+Bounce Delay (dock only, no handles), Low-pass filter, Drive, Pitch & Formant, Pitch Correction start closed with the dock (the last four also On the picture); Vector Delay, Auto Filter, Bitcrusher stay open by the rule. Lint clean, Chromium start-up 20 s no errors, five devices added and rendered without errors. Next: DV-10.

@@ -2955,6 +2955,7 @@ html.tm-caps #setBody h4{text-transform:uppercase;letter-spacing:.08em;font-size
 /* v0.366 display-first devices, step 6 (task DV-6): nothing new in CSS; the bass instruments reuse the basic instruments dock of step 5 */
 /* v0.384 display-first devices, step 7 (task DV-7): nothing new in CSS */
 /* v0.401 display-first devices, step 8 (task DV-8): nothing new in CSS */
+/* v0.417 display-first devices, step 9 (task DV-9): nothing new in CSS */
 .dacv{display:flex;flex-direction:column;gap:3px;padding:6px 6px 5px;border-radius:7px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
 .dacv .dvh{display:flex;align-items:center;justify-content:space-between;font:var(--fw6) var(--fs1) var(--ffu);letter-spacing:.05em;color:#9aa0ad}.dacv .dvh output{font:var(--fw6) var(--fs1) var(--ffu);color:#e6e8ee}
 .dacv input{width:100%;height:14px;margin:0;accent-color:#4cc9f0;cursor:pointer}.dacv small{font-size:var(--fs1);color:#7d8292;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -7745,7 +7746,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.416',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.417',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -32345,6 +32346,15 @@ UV_HOOKS.laneTouch=uvATouch;UV_HOOKS.measureAuto=uvAMeasure;
    (its points and its line). There a click adds or grabs a point even right next to the playhead. In the ruler the playhead is grabbed as before. */
 function uvOnAuto(x,y){if(y<AY||x<X0)return false;try{if(laneAt(x,y))return true;const H=arrHit(x,y);return!!(H&&H.c&&(H.zone==='envpt'||H.zone==='envline'))}catch(e){return false}}
 /* ===== end of lane O UV H8 part 4 ===== */
+/* ===== v0.417: display-first devices, step 9 (task DV-9): delays, tone and colour =====
+   docs/devices-display-first.md sections 7 and 10. Built on DV-8. The rule: eight controls or fewer: a newly added device starts closed with hover reveal
+   (DV-4's bottom dock, handles carrying the controls On the picture); more, or pages: rail open, as today.
+   - Bounce Delay (8, no handles: dock only), Low-pass filter (2), Drive (2), Pitch & Formant (3), Pitch Correction (3 and its note dots): closed + dock; the four with handles also On the picture.
+   - Vector Delay (37, pages), Auto Filter (9), Bitcrusher (9): rail open.
+   No sound, parameter or stored value changes; only the starting state of a newly added device and where the controls are drawn. */
+for(const ty of['bdelay','filter','drive','pshift','pcorr']){DVDOCK.add(ty);DVSTART[ty]={open:false};DVTXT[ty]={skip:[],clear:(w,h)=>[[4,0,130,18],[w-70,0,70,18],[0,h-16,w,16]]};if(ty!=='bdelay')DVPIC[ty]={lay:dvpAnchored}}
+for(const ty of['vdelay','afilt','crush'])DVSTART[ty]={open:true};
+DVANC.filter={freq:0,q:0};DVANC.drive={drive:0,mix:0};DVANC.pshift={pitch:0,formant:0};DVANC.pcorr={speed:12};
 function askChoice(title,text,btns,icon){return new Promise(res=>{ovOpenerSave();const m=$('#cdlg');$('#cdT').textContent=title;$('#cdP').textContent=text;$('#cdI').innerHTML=icon||'';$('#cdI').hidden=!icon;$('#cdI').classList.toggle('del',/M4 7h16/.test(icon||''));
   $('#cdB').innerHTML=btns.map((b,i)=>`<button data-i="${i}" class="${b.cls||''}">${esc(b.label)}</button>`).join('');m.hidden=false;if(!m.querySelector('.ovkh'))$('#cdB').insertAdjacentHTML('afterend','<div class="ovkh cdk"></div>');m.querySelector('.cdk').textContent='Esc cancel · ↵ '+((btns.find(b=>/pri/.test(b.cls||''))||btns[0]).label);
   const done=v=>{m.hidden=true;ovOpenerBack();m.onclick=null;document.removeEventListener('keydown',kd,true);res(v)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null)}};document.addEventListener('keydown',kd,true);
