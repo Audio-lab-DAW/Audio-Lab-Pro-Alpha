@@ -8256,3 +8256,13 @@ Test on your Mac:
 9. Tell me what worked and what did not.
 ## 1 December 2026, v0.417: task DV-9 (lane I)
 Bounce Delay (dock only, no handles), Low-pass filter, Drive, Pitch & Formant, Pitch Correction start closed with the dock (the last four also On the picture); Vector Delay, Auto Filter, Bitcrusher stay open by the rule. Lint clean, Chromium start-up 20 s no errors, five devices added and rendered without errors. Next: DV-10.
+
+## 1 December 2026, v0.418: live fix
+- Transport ruler under BAR / T+: whiter, then dimmed to .66/.43; rolls by at most 3 px a frame (the `lfTk` block), so scrubbing no longer jitters.
+- Playhead picture menu: checked rows keep a soft accent tint and light text under the pointer (#ctxm.lffol rule in the --onblf block).
+- Themes: sun and moon switch / icon on the cards (`lfTmIco`, `lfTmMarks`, `lfTmPick`, `tmMode` and `tmSync` wrapped; UI.tmModes) before `tmBox`.
+- Map: hints only on hover of the Map label; new view box in `mapPH` (white frame, hovered side in the accent, `LFMAPH`, `lfMapHover`); resize tab floats in the gap, 51 px, white on hover (lane A / P areas).
+- Devices: the slide-in of a reopened device starts after layout is measured (`lfDuIn`, duLayout, lane I).
+- Track controls (lane A): Track icon editor in one box with Drag and drop; its track is a copy of a real header (`lfHczLive`; hczEdSync, hczDropAt, hczOpen, hczClose wrapped); tracks open at 96 px and return on close.
+- Level meter options are moving close-ups (`lfMeterArt`); filled .pri buttons keep their fill with a ring and glow on hover.
+- Heavy list: H23 and H24 handed to the tasks manager and cleared.
