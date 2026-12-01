@@ -181,5 +181,23 @@ x0, b0 = bounce("f0", False)
 x1, b1 = bounce("f1", True)
 check(len(x0) > 100000 and x0 == x1, "export: byte-identical with the paths on and off", {"bytes": [len(x0), len(x1)], "a": b0.get("error"), "b": b1.get("error")})
 
+# G: the page's order (H26 step 2): the song is loaded at the device's own buffer; while stopped the page reopens the same device at
+# the Live buffer and turns the paths on; then back (Dual buffer off): the device at its old buffer, one path; the song plays each time
+E = engine("g"); E.cmd(cmd="open", rate=48000, buffer=512); E.cmd(cmd="project", path=sp)
+s0 = E.cmd(cmd="status")
+o = E.cmd(cmd="open", uid=s0.get("uid", ""), rate=48000, buffer=128)
+t = E.cmd(cmd="twobuf", on=True, aheadMs=40, live=json.dumps(["pad"]))
+E.cmd(cmd="play", beat=0, inMs=50); time.sleep(1.5 * SLOW)
+st = E.cmd(cmd="status"); tb = st.get("twoBuf", {})
+check(o.get("ok") and st.get("buffer") == 128 and st.get("uid") == s0.get("uid") and tb.get("state") == "run" and tb.get("liveNodes") == 1 and tb.get("late") == 0 and st.get("beat", 0) > 1,
+      "reopened at 128 with the song loaded, paths on: the song plays, pad live", {"buffer": st.get("buffer"), "tb": tb, "beat": st.get("beat")})
+E.cmd(cmd="stop"); time.sleep(0.2)
+o = E.cmd(cmd="open", uid=s0.get("uid", ""), rate=48000, buffer=512); t = E.cmd(cmd="twobuf", on=False)
+E.cmd(cmd="play", beat=0, inMs=50); time.sleep(1.0 * SLOW)
+st = E.cmd(cmd="status")
+check(o.get("ok") and st.get("buffer") == 512 and st.get("twoBuf", {}).get("state") == "off" and st.get("playing") and st.get("protect", {}).get("nonFinite", 1) == 0,
+      "Dual buffer off: back at 512, one path, the song plays", {"buffer": st.get("buffer"), "state": st.get("twoBuf", {}).get("state")})
+E.cmd(cmd="stop"); done(E)
+
 print(json.dumps({"passed": sum(1 for x in results if x[0]), "of": len(results)}))
 sys.exit(0 if all(x[0] for x in results) else 1)

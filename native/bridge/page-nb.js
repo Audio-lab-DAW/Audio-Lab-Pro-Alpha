@@ -596,4 +596,42 @@ setInterval(()=>{try{const D=window.audiolabDesktop;if(!D||!D.nativeUpdateCheck)
   if(!NBU.r&&!NBU.busy&&!NBU.tried){NBU.tried=true;nbuGet(false);return}const V=nbuVers();if(!V)return;
   for(const box of document.querySelectorAll('.abI:not([data-nbu])')){box.dataset.nbu='1';box.insertAdjacentHTML('beforeend',V.map(([a,b])=>'<div><span>'+esc(a)+'</span><span class="v">'+esc(String(b))+'</span></div>').join(''))}
   const g=document.getElementById('genVer');if(g&&!g.dataset.nbu){g.dataset.nbu='1';g.title='Page '+V[0][1]+' · '+V[1][1]+' · App shell '+V[2][1];const sp=document.createElement('small');sp.className='nbuv';sp.style.cssText='display:block;opacity:.7;font-size:11px;margin:2px 0 6px';sp.textContent=V.map(x=>x[0]+' '+x[1]).join(' · ');(g.closest('.aboutrow')||g).after(sp)}}catch(e){}},700);
+/* task NB H26 step 2 (the user, 1 Dec 13:00: "a small buffer when I play on the keyboard or MIDI, the longer buffer for the playback of
+   the arrangement, automatic, with a function in Settings"). With the native engine on, lane J's rows in Settings > Audio drive the
+   engine's two paths (alengine 0.22 'twobuf'): Dual buffer on = the device runs at the Live buffer (128, 256 or Auto) and the song is
+   rendered ahead by the Song buffer's time (Auto: 40 ms); Dual buffer off = one path, the device back at the buffer it had before.
+   Live tracks = the computer keyboard's or MIDI's target and armed tracks (the engine adds listening tracks and all they feed).
+   The device buffer and the paths change only while stopped, not recording, not exporting; the live tracks at any time.
+   The line under Live buffer then reads the engine's own numbers (status twoBuf). */
+const NBT={sig:'',ids:'',busy:false,dev0:0,err:'',on:null,n:0};
+function nbTwoWant(){let pb=0;try{pb=ltPB()}catch(e){}const sr=(NBE.st&&NBE.st.rate)||(ctx?ctx.sampleRate:48000),sf=UI.buf===-1?0:(+UI.buf||0);
+  return{on:pb>0,buf:pb,ah:sf?Math.max(3,Math.min(250,Math.round(sf/sr*10000)/10)):40}}
+function nbTwoIds(){const L=new Set();try{for(const t of liveTracks())L.add(String(t.id))}catch(e){}
+  try{if(typeof ltMidiIn==='function'&&ltMidiIn()){const t=curT();if(t&&t.inst&&S.tracks.includes(t))L.add(String(t.id))}}catch(e){}
+  for(const t of S.tracks)if(t.arm)L.add(String(t.id));return JSON.stringify([...L].sort())}
+async function nbTwoSync(){const A=nbApi();if(!A||!A.cmd)return;
+  if(!NBE.on||!NBE.ready){NBT.sig=NBT.ids='';NBT.dev0=0;NBT.on=null;return}
+  const st=NBE.st;if(!st||NBT.busy)return;
+  if(st.twoBuf&&NBT.on!==null&&!!st.twoBuf.on!==NBT.on)NBT.sig='';   /* the engine restarted (or another sender): set it up again */
+  const w=nbTwoWant(),ids=nbTwoIds(),sig=w.on+'|'+w.buf+'|'+w.ah,quiet=!play.on&&!NBX.busy&&!NBR.on&&!LIVE.size;
+  if(sig===NBT.sig&&ids===NBT.ids)return;if(sig!==NBT.sig&&!quiet){if(ids!==NBT.ids&&NBT.sig)return nbTwoLive(A,ids);return}
+  NBT.busy=true;try{
+    if(sig!==NBT.sig){const cur=+st.buffer||0;if(!NBT.dev0&&cur)NBT.dev0=cur;const want=w.on?w.buf:NBT.dev0;NBT.err='';
+      if(want&&cur&&want!==cur){const o=await nbRun(()=>A.cmd('open',{uid:st.uid,rate:st.rate||ctx.sampleRate,buffer:want}));
+        if(!o||o.ok===false)NBT.err='the device did not reopen: '+((o&&o.error)||'no answer');else if(o.notes&&/buffer not set/.test(o.notes))NBT.err='the device keeps '+(o.buffer||cur)+' samples';
+        if(o&&o.buffer)st.buffer=o.buffer}
+      const r=await nbRun(()=>A.cmd('twobuf',{on:w.on,aheadMs:w.ah,live:ids}));
+      if(r&&r.ok!==false){NBT.sig=sig;NBT.ids=ids;NBT.on=w.on;NBT.n++;if(r.twoBuf)st.twoBuf=r.twoBuf}else NBT.err='the engine refused the two buffers: '+((r&&r.error)||'no answer')}
+    else await nbTwoLive(A,ids,true);
+  }finally{NBT.busy=false}try{ltTwoPaint()}catch(e){}}
+async function nbTwoLive(A,ids,inside){if(!inside){if(NBT.busy)return;NBT.busy=true}
+  try{const r=await nbRun(()=>A.cmd('twobuf',{live:ids}));if(r&&r.ok!==false){NBT.ids=ids;if(r.twoBuf&&NBE.st)NBE.st.twoBuf=r.twoBuf}}finally{if(!inside)NBT.busy=false}}
+setInterval(()=>{nbTwoSync().catch(e=>console.warn('AudioLab native two buffers',e))},500);
+/* the line under Live buffer: the engine's real paths while it plays the song */
+function nbTwoLine(){const st=NBE.st,s=st&&st.twoBuf;if(!s)return null;const f=x=>Math.round(x*10)/10+' ms',sr=st.rate||48000;let a;
+  if(!s.on)a='Native engine: Song '+f((+st.buffer||0)/sr*1000)+' for everything (Dual buffer is off)';
+  else{a='Native engine: Live '+f(s.live_ms)+' · Song '+f(s.playback_ms);if(s.state==='run')a+=' · '+s.rendered+(s.rendered===1?' track':' tracks')+' rendered ahead, '+s.liveNodes+' live'}
+  const n=[];if(s.liveRuns)n.push('Live ran out '+s.liveRuns+(s.liveRuns===1?' time':' times'));if(s.late)n.push(s.late+' rendered '+(s.late===1?'block was':'blocks were')+' late');
+  if(NBT.err)n.push(NBT.err);return a+(n.length?' — '+n.join(', '):'')}
+try{const _l=ltTwoLine;ltTwoLine=function(){if(NBE.on&&NBE.ready){const t=nbTwoLine();if(t)return t}return _l.apply(this,arguments)}}catch(e){}
 /* ===== end of task NB's block ===== */
