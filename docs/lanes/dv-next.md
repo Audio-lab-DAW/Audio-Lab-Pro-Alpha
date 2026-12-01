@@ -14,7 +14,7 @@ Spec: docs/devices-display-first.md sections 7 (picks, starting states, rule) an
 - DV-7 (v0.384, done, taskDV7.py): Limiter, Soft Clipper, OTT closed+dock+DVANC; Gate open; Sampler, Emit, Vector Grain open; FX closed; Grid untouched. No screenshots.
 - DV-8 (v0.401, done, taskDV8.py): Transient Shaper, De-Esser, Resonance Suppressor, Blur, Convolution Reverb closed+dock+DVPIC(dvpAnchored); Multiband, Ducker, Timeless delay, Tape Stop open. Probe types with AudioLab.run('FXDEF[t]') + HND[t](p,560,150).
 - DV-9 (v0.417, done, taskDV9.py): bdelay (dock only), filter, drive, pshift, pcorr closed+dock (+DVPIC/DVANC except bdelay; pcorr anchor = handle 12 'Retune speed'); vdelay, afilt, crush open.
-- DV-10 Phaser, Chorus/Flanger, LFO Shaper, Vocoder, Frequency Shifter, Fractal (effect), Stereo Imager is NEXT (same rule; probe counts with AudioLab.run("[...].map(t=>Object.keys(FXDEF[t].p).length)") over file:// in Playwright). Note: DV-7's limit/clip/ott/gate still have no DVPIC.
+- DV-10 (v0.431, done, taskDV10.py): phaser, chorus, fshift closed+dock+DVPIC; shaper closed+dock only; vocoder, crk, imager open. DV-11 (Chord, Bouncy Notes, Arpeggiator, MIDI Toolkit, Spectrum, Loudness, Tuner, Meter) is NEXT, then DV-12. Old note: DV-10 probe method (same rule; probe counts with AudioLab.run("[...].map(t=>Object.keys(FXDEF[t].p).length)") over file:// in Playwright). Note: DV-7's limit/clip/ott/gate still have no DVPIC.
 - DV-7 to DV-11 groups as in section 10; DV-12 the check of every device and the rule for new ones, then "display-first devices complete".
 
 ## How a step is added (no changes inside older blocks)

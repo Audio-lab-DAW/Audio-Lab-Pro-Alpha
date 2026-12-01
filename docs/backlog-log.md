@@ -8418,3 +8418,6 @@ Native (NB, NB2): a filter that comes in or goes out on a sounding voice must fa
 11. NEW, clip fades: on an audio clip drag the fade in and fade out handles (bend one curve); play with the native engine on: the clip fades in and out as drawn, no click at its start or end; File > Export with the engine: the same.
 12. Crash test (optional): record 10 s, force-quit (Cmd+Option+Esc), start again: "Put back" brings the take back.
 13. Tell me what worked and what did not.
+
+## 1 December 2026, v0.431: task DV-10 (lane I)
+Phaser, Chorus / Flanger, Frequency Shifter start closed with the dock and On-the-picture anchors; LFO Shaper closed with the dock only (its curve is the picture); Vocoder, Fractal, Stereo Imager stay open by the rule. Lint clean, Chromium start-up 20 s no page errors, states read back. Next: DV-11.
