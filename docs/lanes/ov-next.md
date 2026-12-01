@@ -12,6 +12,8 @@ H12 mixer view picker v0.380 and H13 bell list on real glass v0.381 (heavy list,
 OV5 part b v0.399: liteNotice and updCard onto notify (ov5b.py); st11Note and updNote stay with their lanes.
 ## Done later (1 Dec)
 OV5 rest v0.424: stem split Keep working card inside notify (ov5c.py); keep cards are not evicted.
+## Done later (1 Dec, run 2)
+OV7 part a v0.446: arrangement drop targets, start line, read-out (ov7.py; `#ov7`, `ov7*`). Left of OV7: keyboard pick-up (Space/arrows), mixer reference slot, device racks.
 ## Next (one per daily run; two if small)
 - OV4 rest: "Keep working" sends a job to notify; read-outs.
 - OV5 left: only lane G's `mdJob` pill (not mine).

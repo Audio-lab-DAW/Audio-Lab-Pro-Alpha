@@ -8555,3 +8555,10 @@ Edit script `tools/design-lab/sc/sc_d1.py` (block `sc_d1_block.js`). No audio ch
 12. Help > performance report: paste me any "slow blocks in the engine" line. Tell me what worked and what did not.
 
 - v0.445 task DV-11 (lane I): MIDI and analysis devices. Arpeggiator, Spectrum, Loudness, Tuner start closed + dock + On the picture; Meter closed + dock; Chord, Bouncy Notes, MIDI Toolkit open. Lint clean, Chromium start-up 20 s clean. Next: DV-12 (the check, the rule for new devices, then "display-first devices complete").
+
+## 1 December 2026, v0.446: task OV7 (lane F, overlays): drop targets while files are dragged in (pick X1)
+- Dragging audio files over the arrangement now shows a dashed amber outline round the target row (or a new-track ghost row), an amber start line and a read-out "bar, beat, seconds → track name / a new audio track". Three divs (`#ov7`), no canvas redraw. No caliper for the file's length (browsers hide it until the drop); keyboard pick-up and the mixer reference slot and device racks stay for a later step. H12 and H13 were already released (v0.380, v0.381). Lint and start-up smoke clean.
+### Test: task OV7
+1. Drag an audio file from Finder over the arrangement: a dashed outline and a line appear with a read-out.
+2. Move over an audio track, then below the last track: the read-out says the track's name, then "a new audio track".
+3. Drop it: the clip lands where the line was. Press Esc or leave the window mid-drag: the outline goes away.
