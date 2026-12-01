@@ -8288,3 +8288,16 @@ Bounce Delay (dock only, no handles), Low-pass filter, Drive, Pitch & Formant, P
 
 ## 1 December 2026, v0.420: settings step S16, quick routes (task ST-S16)
 - Eight read-outs and buttons now open the setting behind them (CPU click and right-click, latency click, metronome, level meters incl. a link in the mixer meter's menu, clock right-click, empty transport bar, Capture); each can be switched off in General > Quick routes. A plain click on the clock still types a bar. Edit script `tools/edits/taskST_S16.py`, block `ST16`. Lint clean, start-up smoke clean; routes checked in Chromium. Next: S17.
+
+## 1 December 2026, v0.421: task UV H8 part 3 (lane O): box selections take automation along; automation editing complete
+- Ctrl right-drag (Control-drag on a Mac, Alt as before; key `withClips` in `UV_AKEYS`) draws a range: Cmd+C, Cmd+X, Delete and dragging the range now take the parameter automation of its rows with the clips (clip envelopes already went along inside the clips). The values at the range's edges are written as points, so the curve outside does not change; dragging to another row puts the automation on the same parameter of that row when it has it.
+- A plain right-drag box now also picks the automation points inside it, on several lanes at once (the one point selection `PSEL` learned several lanes, `PSEL.ids`; no second system); Cmd+C / Cmd+V copy them and paste at the playhead into the same lanes; a box with clips and points pastes both. Clicking a point and Cmd+C copies points, not the selected clip. A right-drag box no longer counts as a right-click on a lane (which deletes the selection). Clipboard: `P.auto` next to the clips, or kind 'auto'. `uvACollectR`, `uvACollectP`, `uvAPaste`, `uvAPut`, `uvAClear`, `uvABlockMove`/`uvABlockEnd`, `uvAMarq`; hook `UV_HOOKS.autoSel()`. tools/design-lab/uv/uv_h8c.py. Not covered: points of clip envelope lanes in a plain box (they move with their clips).
+- Checked in Chromium (18/18: range copy and paste of two rows, cut, Delete, undo, range drag by 8 beats with the curve around it unchanged, box of 5 points, their copy and paste, right-click still removes a point, no console errors). Measured in the cloud, not on the Mac, before -> after (alternating runs): automation drawing 38.5 to 44.5 -> 37.8 to 42.9 fps, drawing 3.1 to 3.4 -> 3.0 to 3.6 ms a frame (noise); GV zoom 132 -> 142 ms, pinch 147 -> 151 ms (noise). Lint clean, start-up smoke clean.
+- H8 parts 1 to 5 are all released: automation editing complete.
+### Test: task UV H8
+1. Open a song and show a Volume automation lane on two tracks with a few points (automation button in the Tracks header).
+2. Hold Ctrl (Control on the Mac) and drag with the right mouse button over both tracks across a few bars: a range appears.
+3. Cmd+C, move the playhead later, Cmd+V: the clips and the automation of both tracks come back at the playhead; the curve just before and after stays as it was.
+4. Draw a range again and drag it sideways with the mouse: the automation moves with the clips. Press Delete on a range: clips and automation in it go, the rest of the curve stays.
+5. Without Ctrl, right-drag a box around a few automation points: they are selected (white rings). Cmd+C, move the playhead, Cmd+V: copies of the points appear there.
+6. A single right-click on a point still removes it.

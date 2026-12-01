@@ -6584,7 +6584,7 @@ function paSyncBtn(){const b=$('#bAR');if(b){b.classList.toggle('on',!!UI.autoRe
 function paDrawLane(g,w,top,vy,LI,col){const pts=LI.pts,px=b=>X0+(b-V.x)*V.ppb,b1=V.x+(w-X0)/V.ppb;
   g.save();g.beginPath();g.rect(X0,top,w-X0,LH);g.clip();
   g.beginPath();g.moveTo(X0,vy(envAt(pts,V.x,LI.def)));envTrace(g,pts,px,vy);g.lineTo(w,vy(envAt(pts,b1,LI.def)));
-  g.strokeStyle=pts.length?col:'rgba(255,255,255,.3)';g.lineWidth=lfAutoLine();if(!pts.length)g.setLineDash([3,3]);g.stroke();g.setLineDash([]);const SL=PSEL.id===LI.id?PSEL.set:null;if(pts.length>1&&SL&&SL.size)envHandles(g,pts,px,vy,col,44,SL);
+  g.strokeStyle=pts.length?col:'rgba(255,255,255,.3)';g.lineWidth=lfAutoLine();if(!pts.length)g.setLineDash([3,3]);g.stroke();g.setLineDash([]);const SL=uvAInSel(LI.id)?PSEL.set:null;if(pts.length>1&&SL&&SL.size)envHandles(g,pts,px,vy,col,44,SL);
   if(pts.length){g.lineTo(w,top+LH);g.lineTo(X0,top+LH);g.closePath();g.fillStyle=col+'1c';g.fill()}
   g.fillStyle=col;const lfD=lfAutoDot();for(const q of pts){const sel=SL&&SL.has(q);/* selected points stay visible even when the others are hidden */if(!sel&&lfD.a<=0)continue;g.globalAlpha=sel?1:lfD.a;g.beginPath();g.arc(px(q.b),vy(q.v),lfD.r,0,7);g.fill();g.globalAlpha=1;if(sel){g.beginPath();g.arc(px(q.b),vy(q.v),lfD.r+2,0,7);g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}}
   g.restore()}
@@ -6593,21 +6593,21 @@ function paMenuItems(t,ref){const ids=new Set(Object.keys(S.pauto||{}));for(cons
 function paPrev(id,n){if(play.on)return;const e=PAREG.get(id);if(!e)return;try{e.set(e.spec.v(n))}catch(err){return}PALAST.set(id,n);PASESS.set(id,{b:curDisp(),t:performance.now()});paintAll(document);changed(false)}
 function paHit(x,y){if(x<X0)return null;const LA=laneAt(x,y);if(!LA||!LA.k.startsWith('p:'))return null;const id=LA.k.slice(2),pts=(S.pauto||{})[id]||[];
   let best=-1,bd=1e9;pts.forEach((q,i)=>{const d=Math.hypot(X0+(q.b-V.x)*V.ppb-x,(LA.top+3+(1-q.v)*(LH-6))-y);if(d<7&&d<bd){bd=d;best=i}});
-  let h=-1;const SL=PSEL.id===id?PSEL.set:null;if(best<0&&SL&&SL.size)h=pts.findIndex((z,i2)=>{if(i2<1)return false;const a=pts[i2-1];if(!(SL.has(a)||SL.has(z)))return false;if((z.b-a.b)*V.ppb<44)return false;return Math.hypot(X0+((a.b+z.b)/2-V.x)*V.ppb-x,(LA.top+3+(1-(a.v+(z.v-a.v)*crvF(.5,a.c)))*(LH-6))-y)<8});
+  let h=-1;const SL=uvAInSel(id)?PSEL.set:null;if(best<0&&SL&&SL.size)h=pts.findIndex((z,i2)=>{if(i2<1)return false;const a=pts[i2-1];if(!(SL.has(a)||SL.has(z)))return false;if((z.b-a.b)*V.ppb<44)return false;return Math.hypot(X0+((a.b+z.b)/2-V.x)*V.ppb-x,(LA.top+3+(1-(a.v+(z.v-a.v)*crvF(.5,a.c)))*(LH-6))-y)<8});
   return{id,LA,pts,i:best,h}}
 arr.addEventListener('pointerdown',e=>{if(e.button!==0)return;const{x,y}=arrPt(e);const H=paHit(x,y);if(!H){if(PSEL.set.size){PSEL.set=new Set();dirty=true}return}
-  e.stopImmediatePropagation();e.preventDefault();
+  e.stopImmediatePropagation();e.preventDefault();UVAS.pt=1;
   if(H.h>0){pushUndo();arr.setPointerCapture(e.pointerId);ad={k:'lcv',left:H.pts[H.h-1],right:H.pts[H.h],LA:H.LA,pushed:true};return}
   pushUndo();let q=H.i>=0?H.pts[H.i]:null;
   if(!q){q={b:Math.max(0,uvSnapB(V.x+(x-X0)/V.ppb,e)),v:clamp(1-(y-H.LA.top-3)/(LH-6),0,1)};S.pauto=S.pauto||{};(S.pauto[H.id]=S.pauto[H.id]||[]).push(q);S.pauto[H.id].sort((a,z)=>a.b-z.b)}
-  if(PSEL.id!==H.id){PSEL.id=H.id;PSEL.set=new Set()}if(e.shiftKey){if(PSEL.set.has(q)&&H.i>=0)PSEL.set.delete(q);else PSEL.set.add(q)}else if(!PSEL.set.has(q)){PSEL.set=new Set([q])}
-  const grp=[...PSEL.set].filter(o=>(S.pauto[H.id]||[]).includes(o)).map(o=>({o,b:o.b,v:o.v}));
+  if(!uvAInSel(H.id)){PSEL.id=H.id;PSEL.ids=null;PSEL.set=new Set()}if(uvAk('addSel',e)){if(PSEL.set.has(q)&&H.i>=0)PSEL.set.delete(q);else PSEL.set.add(q)}else if(!PSEL.set.has(q)){PSEL.id=H.id;PSEL.ids=null;PSEL.set=new Set([q])}
+  const grp=uvAGrp(H.id);
   PD={id:H.id,q,top:H.LA.top,x0:x,y0:y,grp,qb0:q.b};paPrev(H.id,q.v);dirty=true},true);
-addEventListener('pointermove',e=>{if(!PD)return;const{x,y}=arrPt(e),q=PD.q;if(PD.grp.length>1){const db=uvSnapD(PD,x,e),dv=-(y-PD.y0)/(LH-6);for(const o of PD.grp){o.o.b=Math.max(0,o.b+db);o.o.v=clamp(o.v+dv,0,1)}}else{q.b=uvHeld(PD,x)?PD.qb0:Math.max(0,uvSnapB(V.x+(x-X0)/V.ppb,e));q.v=clamp(1-(y-PD.top-3)/(LH-6),0,1)}S.pauto[PD.id].sort((a,z)=>a.b-z.b);uvAPrev(PD.id,q.v);uvATouch('p:'+PD.id)});
+addEventListener('pointermove',e=>{if(!PD)return;const{x,y}=arrPt(e),q=PD.q;if(PD.grp.length>1){const db=uvSnapD(PD,x,e),dv=-(y-PD.y0)/(LH-6);for(const o of PD.grp){o.o.b=Math.max(0,o.b+db);o.o.v=clamp(o.v+dv,0,1)}}else{q.b=uvHeld(PD,x)?PD.qb0:Math.max(0,uvSnapB(V.x+(x-X0)/V.ppb,e));q.v=clamp(1-(y-PD.top-3)/(LH-6),0,1)}uvASortGrp(PD);uvAPrev(PD.id,q.v)});
 addEventListener('pointerup',()=>{if(PD){uvAEnd();PD=null;changed(false)}});
-function paDelSel(){if(!PSEL.id||!PSEL.set.size)return false;const L=(S.pauto||{})[PSEL.id];if(!L)return false;pushUndo();S.pauto[PSEL.id]=L.filter(q=>!PSEL.set.has(q));const n=PSEL.set.size;PSEL.set=new Set();dirty=true;changed(false);toast(n===1?'Point removed':n+' points removed');return true}
-arr.addEventListener('contextmenu',e=>{const{x,y}=arrPt(e);const H=paHit(x,y);if(!H)return;if(H.i>=0&&!(PSEL.id===H.id&&PSEL.set.has(H.pts[H.i]))){PSEL.id=H.id;PSEL.set=new Set([H.pts[H.i]])}if(PSEL.id===H.id&&PSEL.set.size){e.preventDefault();e.stopImmediatePropagation();paDelSel()}},true);
-addEventListener('keydown',e=>{if((e.key==='Delete'||e.key==='Backspace')&&PSEL.set.size&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){if(paDelSel()){e.preventDefault();e.stopImmediatePropagation()}}else if(e.key==='Escape'&&PSEL.set.size){PSEL.set=new Set();dirty=true}},true);
+function paDelSel(){if(!PSEL.id||!PSEL.set.size)return false;const L=(S.pauto||{})[PSEL.id];if(!L&&!PSEL.ids)return false;pushUndo();for(const id of uvASelIds())if(S.pauto[id])S.pauto[id]=S.pauto[id].filter(q=>!PSEL.set.has(q));const n=PSEL.set.size;PSEL.set=new Set();dirty=true;changed(false);toast(n===1?'Point removed':n+' points removed');return true}
+arr.addEventListener('contextmenu',e=>{if((RS&&!RS.fake)||performance.now()-RSEND<450)return;/* task UV H8 part 3: a right-drag box is not a right-click */const{x,y}=arrPt(e);const H=paHit(x,y);if(!H)return;if(H.i>=0&&!(uvAInSel(H.id)&&PSEL.set.has(H.pts[H.i]))){PSEL.id=H.id;PSEL.ids=null;PSEL.set=new Set([H.pts[H.i]])}if(uvAInSel(H.id)&&PSEL.set.size){e.preventDefault();e.stopImmediatePropagation();paDelSel()}},true);
+addEventListener('keydown',e=>{if((e.key==='Delete'||e.key==='Backspace')&&PSEL.set.size&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){if(paDelSel()&&!SELR&&(UVAS.pt||!(SELCS.size||selC))){e.preventDefault();e.stopImmediatePropagation()}}else if(e.key==='Escape'&&PSEL.set.size){PSEL.set=new Set();dirty=true}},true);
 addEventListener('pointermove',e=>{if(PD||(typeof ad!=='undefined'&&ad)||e.target!==arr)return;const{x,y}=arrPt(e);const H=paHit(x,y);if(H&&H.h>0)arr.style.cursor='ns-resize';else if(H&&H.i>=0)arr.style.cursor='grab'});
 arr.addEventListener('dblclick',e=>{const{x,y}=arrPt(e);const H=paHit(x,y);if(!H||H.i<0)return;e.stopImmediatePropagation();pushUndo();H.pts.splice(H.i,1);changed(false)},true);
 $('#bAR').addEventListener('click',e=>{e.stopPropagation();UI.autoRec=!UI.autoRec;saveUI();paSyncBtn();toast(UI.autoRec?'Automation record is on: move any control and it becomes an automation lane on its track.':'Automation record is off')});
@@ -7759,7 +7759,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.420',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.421',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -8327,7 +8327,7 @@ arr.addEventListener('contextmenu',e=>{e.preventDefault();if(RS&&!RS.fake){RS.ct
   else if(H.t){selectTrack(H.t.id);trackMenu(e.clientX,e.clientY,H.t,H.b)}else emptyMenu(e.clientX,e.clientY)});
 arr.addEventListener('pointerdown',e=>{
   focusArea='arr';/* live fix: Control-drag selects exactly that range (like Option-drag); on a Mac, Control-click arrives as the left button */
-  const lfCtl=e.button===0&&e.ctrlKey&&/Mac/.test(navigator.platform);if(e.button===2||lfCtl){const{x,y}=arrPt(e);if(y>=AY&&x>=X0){const i=trackAt(y-AY+V.y);RS={x0:x,y0:y,b0:V.x+(x-X0)/V.ppb,r0:clamp(i,0,S.tracks.length-1),moved:false,alt:e.altKey||e.ctrlKey,sh:e.shiftKey,yc0:y-AY+V.y,base:new Set([...SELCS,...(selC?[selC]:[])])};arr.setPointerCapture(e.pointerId)}return}
+  const lfCtl=e.button===0&&e.ctrlKey&&/Mac/.test(navigator.platform);if(e.button===2||lfCtl){const{x,y}=arrPt(e);if(y>=AY&&x>=X0){const i=trackAt(y-AY+V.y);RS={x0:x,y0:y,b0:V.x+(x-X0)/V.ppb,r0:clamp(i,0,S.tracks.length-1),moved:false,alt:uvAk('withClips',e),sh:e.shiftKey,yc0:y-AY+V.y,base:new Set([...SELCS,...(selC?[selC]:[])])};arr.setPointerCapture(e.pointerId)}return}
   if(e.button!==0)return;const{x,y}=arrPt(e);
   {const P=loopX(),inBtn=LOOPHIT&&x>=LOOPHIT.x&&x<=LOOPHIT.x+LOOPHIT.w&&y>=LOOPHIT.y&&y<=LOOPHIT.y+LOOPHIT.h,inMid=P&&S.loopRange&&y>=TY&&y<TY+RUL&&x>P.x1+9&&x<P.x2-9,edge=P&&S.loopRange&&y>=TY-2&&y<TY+RUL?(Math.abs(x-P.x1)<=8?'a':Math.abs(x-P.x2)<=8?'b':null):null;
     if(inBtn||inMid||edge){arr.setPointerCapture(e.pointerId);ad={k:'loopmv',btn:inBtn,edge:inBtn||inMid?null:edge,x0:x,a:S.loopRange.a,b:S.loopRange.b,moved:false,beat:V.x+(x-X0)/V.ppb};return}}
@@ -8370,7 +8370,7 @@ arr.addEventListener('pointermove',e=>{
   if(ad.k==='block'){const b=V.x+(x-X0)/V.ppb,dB=snapA(b-ad.b0,e.altKey);let dR=trackAt(y-AY+V.y)-ad.r0;ad.moved=true;
     if(!ad.rip){/* task AK: rows are kept; a row that does not exist blocks the whole row move */const nT=S.tracks.length,lo=Math.min(...ad.items.map(i=>i.ti)),hi=Math.max(...ad.items.map(i=>i.ti));if(lo+dR<0||hi+dR>nT-1){if(!ad.blk){ad.blk=1;toast('There is no track there. The clips stay on their rows.')}dR=ad.dR0||0}else{ad.blk=0;ad.dR0=dR}}
     if(ad.rip){const s=ad.R.b0,L=ad.R.b1-ad.R.b0;ad.dst=Math.max(0,s+dB);PREVMAP=ad.dst>s-1e-6&&ad.dst<s+L+1e-6?(q=>q+ (ad.dst-s)*(q>=s-1e-6&&q<s+L-1e-6?1:0)):rippleMap(s,L,ad.dst);dirty=true;return}
-    ad.stay=0;for(const it of ad.items){it.c.start=Math.max(0,it.s0+dB);const ti=clamp(it.ti+dR,0,S.tracks.length-1),tt=S.tracks[ti],ok=tt&&akOk(it.c,tt),dest=ok?tt:S.tracks[it.ti];if(!ok&&dR)ad.stay++;if(dest!==it.t){it.t.clips=it.t.clips.filter(q=>q!==it.c);dest.clips.push(it.c);it.t=dest}}if(ad.R){SELR={...ad.R,b0:ad.R.b0+dB,b1:ad.R.b1+dB,r0:clamp(ad.R.r0+dR,0,S.tracks.length-1),r1:clamp(ad.R.r1+dR,0,S.tracks.length-1)}}dirty=true;return}
+    ad.stay=0;for(const it of ad.items){it.c.start=Math.max(0,it.s0+dB);const ti=clamp(it.ti+dR,0,S.tracks.length-1),tt=S.tracks[ti],ok=tt&&akOk(it.c,tt),dest=ok?tt:S.tracks[it.ti];if(!ok&&dR)ad.stay++;if(dest!==it.t){it.t.clips=it.t.clips.filter(q=>q!==it.c);dest.clips.push(it.c);it.t=dest}}if(ad.R){SELR={...ad.R,b0:ad.R.b0+dB,b1:ad.R.b1+dB,r0:clamp(ad.R.r0+dR,0,S.tracks.length-1),r1:clamp(ad.R.r1+dR,0,S.tracks.length-1)}}uvABlockMove(ad,dB,dR);dirty=true;return}
   if(ad.k==='pan'){if(FLOCK()){const dx=x-(ad.fx??ad.x0);if(Math.abs(dx)>42&&Math.abs(x-ad.x0)>Math.abs(y-ad.y0)*.6){ad.fx=x;if(phFlash()){ad.vx=V.x;ad.x0=x}}}else V.x=ad.vx-(x-ad.x0)/V.ppb;V.y=ad.vy-(y-ad.y0);clampV();dirty=true;return}
   const b=V.x+(x-X0)/V.ppb;
   if(ad.k==='loopmv'){if(!ad.moved&&Math.abs(x-ad.x0)<4)return;if(!ad.moved){pushUndo();ad.moved=true}const d=(x-ad.x0)/V.ppb;loopSet(ad.edge==='a'?{a:clamp(snapA(ad.a+d,e.altKey),0,Math.max(0,ad.b-LMIN)),b:ad.b}:ad.edge==='b'?{a:ad.a,b:Math.max(ad.a+LMIN,snapA(ad.b+d,e.altKey))}:(na=>({a:na,b:na+(ad.b-ad.a)}))(Math.max(0,snapA(ad.a+d,e.altKey))),!!S.loop);return}
@@ -8400,7 +8400,7 @@ arr.addEventListener('pointerup',e=>{
   if(ad&&ad.k==='ajsh'){const a=ad;ad=null;ajToggle(a.c);return}
   if(ad&&ad.k==='move'&&ad.c&&ad.c.notes&&ad.t.kind==='audio'&&ad.t0&&ad.t0!==ad.t){const a=ad;ad=null;akCommit([{c:a.c,t:a.t,ti:S.tracks.indexOf(a.t0)}]);changed(true);return}
   if(ad&&ad.k==='move'&&ad.c&&!ad.c.notes&&ad.t.kind==='inst'&&ad.t0&&ad.t0!==ad.t){const a=ad;ad=null;a2dCommit([{c:a.c,t:a.t,ti:S.tracks.indexOf(a.t0)}]);changed(true);return}
-  if(ad&&ad.k==='block'){if(ad.rip&&ad.dst!=null){const s=ad.R.b0,L=ad.R.b1-ad.R.b0,ts=rowsOf(ad.R.r0,ad.R.r1);PREVMAP=null;PREVT=null;for(const it of ad.items)it.c.start=it.s0;if(rippleMove(s,L,ad.dst,ts)){const d2=ad.dst>s?ad.dst-L:ad.dst;SELR={...ad.R,b0:d2,b1:d2+L}}}PREVMAP=null;PREVT=null;{const a=ad;ad=null;const nb=a.rip?0:akCommit(a.items,a.dup);if(!nb&&a.stay)toast(a.stay+' clip'+(a.stay>1?'s':'')+' stayed on '+(a.stay>1?'their':'its')+' own track: the track under '+(a.stay>1?'them':'it')+' can’t hold that kind of clip (audio clips only go on audio tracks).');changed(!!nb)}return}
+  if(ad&&ad.k==='block'){if(ad.rip&&ad.dst!=null){const s=ad.R.b0,L=ad.R.b1-ad.R.b0,ts=rowsOf(ad.R.r0,ad.R.r1);PREVMAP=null;PREVT=null;for(const it of ad.items)it.c.start=it.s0;if(rippleMove(s,L,ad.dst,ts)){const d2=ad.dst>s?ad.dst-L:ad.dst;SELR={...ad.R,b0:d2,b1:d2+L}}}PREVMAP=null;PREVT=null;{const a=ad;ad=null;uvABlockEnd(a);const nb=a.rip?0:akCommit(a.items,a.dup);if(!nb&&a.stay)toast(a.stay+' clip'+(a.stay>1?'s':'')+' stayed on '+(a.stay>1?'their':'its')+' own track: the track under '+(a.stay>1?'them':'it')+' can’t hold that kind of clip (audio clips only go on audio tracks).');changed(!!nb)}return}
   if(ad&&ad.k==='sec'&&ad.mode==='move'&&ad.moved){const a2=ad;ad=null;PREVMAP=null;if(a2.dst!=null)ftAmDrop(a2);else changed(false);return}
   if(ad&&ad.k==='loopmv'){const A=ad;ad=null;if(A.moved){changed(false);dirty=true;return}if(A.btn){const b=$('#bLoop');if(b)b.click();else{S.loop=!S.loop;syncTransportUI();changed(false)}}else{const was=play.on;pos=Math.max(0,snapA(A.beat,false));if(was){stop();start()}}dirty=true;return}
   if(ad&&(ad.k==='sec'||ad.k==='secnew')){if(ad.k==='sec'&&!ad.moved)loopSection(ad.sc);else if(ad.sc||ad.pushed){if(ad.k==='secnew'&&ad.sc)renameSection(ad.sc,true);changed(false)}ad=null;return}if(ad){if(ad.k==='pan')arr.style.cursor='grab';if(ad.k==='ruler'&&ad.was){start()}else if(ad.pushed)changed(false)}ad=null});
@@ -19773,7 +19773,7 @@ function akCommit(items){const mp=new Map(),au=items.filter(it=>!it.c.notes&&it.
 /* right-drag: a rectangle that selects every clip it touches, also partly (Shift adds to the selection); Alt+right-drag keeps the old range box */
 function akMarq(x,y){const R=RS;R.px=x;R.py=y;const ax=X0+(R.b0-V.x)*V.ppb,ay=AY+R.yc0-V.y,x0=Math.min(ax,x),x1=Math.max(ax,x),y0=Math.min(ay,y),y1=Math.max(ay,y);R.rect={x0,y0,x1,y1};
   const ids=new Set(R.sh?R.base:[]);S.tracks.forEach((t,i)=>{if(HIDT.has(t))return;for(const c of t.clips){const G=clipGeom(i,c);if(G.x<=x1&&G.x+G.w>=x0&&G.y<=y1&&G.y+G.h>=y0)ids.add(c.id)}});
-  SELR=null;if(ids.size>1){SELCS=ids;selC=[...ids][0]}else{SELCS.clear();selC=ids.size?[...ids][0]:null}dirty=true;if(!AKA)AKA=requestAnimationFrame(akAuto)}
+  SELR=null;if(ids.size>1){SELCS=ids;selC=[...ids][0]}else{SELCS.clear();selC=ids.size?[...ids][0]:null}uvAMarq(R);dirty=true;if(!AKA)AKA=requestAnimationFrame(akAuto)}
 function akAuto(){AKA=0;if(!RS||RS.fake||!RS.moved||RS.alt)return;const x=RS.px,y=RS.py,rh=arr.getBoundingClientRect().height/ZOOM;let dx=0,dy=0;
   if(x<X0+24)dx=x-(X0+24);else if(x>X0+arrW-24)dx=x-(X0+arrW-24);if(y<AY+16)dy=y-(AY+16);else if(y>rh-16)dy=y-(rh-16);
   if(dx||dy){const ox=V.x,oy=V.y;V.x+=dx*.5/V.ppb;V.y+=dy*.5;clampV();if(V.x!==ox||V.y!==oy)akMarq(x,y)}AKA=requestAnimationFrame(akAuto)}
@@ -32470,6 +32470,72 @@ function uvOnAuto(x,y){if(y<AY||x<X0)return false;try{if(laneAt(x,y))return true
 for(const ty of['bdelay','filter','drive','pshift','pcorr']){DVDOCK.add(ty);DVSTART[ty]={open:false};DVTXT[ty]={skip:[],clear:(w,h)=>[[4,0,130,18],[w-70,0,70,18],[0,h-16,w,16]]};if(ty!=='bdelay')DVPIC[ty]={lay:dvpAnchored}}
 for(const ty of['vdelay','afilt','crush'])DVSTART[ty]={open:true};
 DVANC.filter={freq:0,q:0};DVANC.drive={drive:0,mix:0};DVANC.pshift={pitch:0,formant:0};DVANC.pcorr={speed:12};
+/* ---------- task UV H8 part 3 (lane O; heavy list H8): box selections take automation along ----------
+   Ctrl right-drag (UV_AKEYS.withClips) draws a range: copy, cut, Delete and dragging it take the parameter automation of its rows with the clips
+   (clip envelopes go along inside the clips). The value at each edge is written as a point, so the curve outside the range keeps its shape.
+   A plain right-drag box also picks the automation points inside it, on several lanes at once (PSEL.ids next to PSEL.id; no second selection).
+   Copy and paste: points go back into their own lanes at the playhead; with clips, into the rows the clips land on (the track part of the
+   parameter's id follows the row; a parameter the row does not have is skipped). Clipboard: P.auto = [{ri,tid,id,a,len,pts}] next to P.rows,
+   or P.kind 'auto' for points alone. UVAS.pt: the last click was on an automation point (copy and Delete then mean the points). */
+const UVAS={pt:0};
+addEventListener('pointerdown',()=>{UVAS.pt=0},true);
+function uvAInSel(id){return PSEL.id===id||!!(PSEL.ids&&PSEL.ids.has(id))}
+function uvASelIds(){return PSEL.ids?[...PSEL.ids]:PSEL.id?[PSEL.id]:[]}
+function uvAOwned(t){const o=[];for(const id of Object.keys(S.pauto||{}))if(paOwner(id)===t)o.push(id);return o}
+function uvADef(id){const e=PAREG.get(id);try{return e?e.spec.n(e.get()):.5}catch(err){return .5}}
+function uvACount(P){let n=0;for(const e of P.auto||[])n+=e.pts.length;return n}
+/* the selected points of every selected lane, for a group drag */
+function uvAGrp(id0){const o=[];for(const id of uvASelIds()){const L=(S.pauto||{})[id];if(L)for(const q of L)if(PSEL.set.has(q))o.push({o:q,b:q.b,v:q.v,id})}
+  if(!o.length){const L=(S.pauto||{})[id0]||[];for(const q of L)if(PSEL.set.has(q))o.push({o:q,b:q.b,v:q.v,id:id0})}return o}
+function uvASortGrp(D){const ids=new Set([D.id]);for(const g of D.grp)if(g.id)ids.add(g.id);for(const id of ids){const L=S.pauto[id];if(L)L.sort((a,z)=>a.b-z.b);uvATouch('p:'+id)}}
+/* the curve between b0 and b1 as points relative to b0, with a point at each edge */
+function uvAGrab(L,b0,b1,def){const e=1e-6,o=L.filter(q=>q.b>=b0-e&&q.b<=b1+e).map(q=>({b:q.b-b0,v:q.v,...(q.c!=null?{c:q.c}:{})}));
+  if(!o.length||o[0].b>e)o.unshift({b:0,v:envAt(L,b0,def)});if(o[o.length-1].b<b1-b0-e)o.push({b:b1-b0,v:envAt(L,b1,def)});return o}
+/* remove the points between b0 and b1; the values at the edges stay, so nothing outside changes */
+function uvAClear(L,b0,b1,def){if(!L||!L.length)return;const e=1e-6,va=envAt(L,b0,def),vb=envAt(L,b1,def),lf=L.filter(q=>q.b<b0-e),rt=L.filter(q=>q.b>b1+e);
+  L.splice(0,L.length,...(lf.length||rt.length?[...lf,{b:b0,v:va},{b:b1,v:vb},...rt]:[]))}
+function uvAClearR(R){for(const t of rowsOf(R.r0,R.r1))for(const id of uvAOwned(t))uvAClear(S.pauto[id],R.b0,R.b1,uvADef(id));for(const id of Object.keys(S.pauto||{}))uvATouch('p:'+id)}
+/* write pts (relative to s) over s..s+len of a lane; the lane keeps its values just outside */
+function uvAPut(id,s,len,pts,def){S.pauto=S.pauto||{};const L=S.pauto[id]=S.pauto[id]||[],e=1e-6,va=envAt(L,s,def),vb=envAt(L,s+len,def),has=L.length>0,lf=L.filter(q=>q.b<s-e),rt=L.filter(q=>q.b>s+len+e);
+  for(const q of pts)q.b=Math.max(0,s+q.b);const o=[...lf];
+  if(has&&!(pts.length&&Math.abs(pts[0].b-s)<e&&Math.abs(pts[0].v-va)<1e-4))o.push({b:Math.max(0,s),v:va});o.push(...pts);
+  if(has&&!(pts.length&&Math.abs(pts[pts.length-1].b-s-len)<e&&Math.abs(pts[pts.length-1].v-vb)<1e-4))o.push({b:Math.max(0,s+len),v:vb});o.push(...rt);
+  L.splice(0,L.length,...o);uvATouch('p:'+id)}
+function uvAWrap(P,E){if(!E.length)return P;if(P){P.auto=E;return P}return{v:1,kind:'auto',rows:[],auto:E,len:Math.max(...E.map(e=>e.a+e.len))}}
+/* a range: the automation of its rows, relative to where the copied clips start */
+function uvACollectR(P,items,R){const b0o=items.length?Math.min(...items.map(i=>i.c.start)):R.b0,r0o=items.length?Math.min(...items.map(i=>i.ri)):Math.min(R.r0,R.r1),E=[];
+  for(const t of rowsOf(R.r0,R.r1)){const ri=S.tracks.indexOf(t);for(const id of uvAOwned(t)){const L=S.pauto[id];if(!L||!L.length)continue;E.push({ri:ri-r0o,tid:t.id,id,a:R.b0-b0o,len:R.b1-R.b0,pts:uvAGrab(L,R.b0,R.b1,uvADef(id))})}}
+  return uvAWrap(P,E)}
+/* the selected points (a box or clicks), with the clips of the same box when there are any */
+function uvACollectP(P,items){if(!PSEL.set.size)return P;const by=[];for(const id of uvASelIds()){const L=(S.pauto||{})[id];if(!L)continue;const q=L.filter(o=>PSEL.set.has(o));if(q.length)by.push({id,q})}
+  if(!by.length)return P;const mb=Math.min(...by.map(x=>x.q[0].b)),b0o=P&&items.length?Math.min(...items.map(i=>i.c.start)):mb,r0o=P&&items.length?Math.min(...items.map(i=>i.ri)):0;
+  return uvAWrap(P,by.map(({id,q})=>{const t=paOwner(id),a=q[0].b;return{ri:t?S.tracks.indexOf(t)-r0o:0,tid:t?t.id:null,id,a:a-b0o,len:q[q.length-1].b-a,pts:q.map(o=>({b:o.b-a,v:o.v,...(o.c!=null?{c:o.c}:{})}))}}))}
+/* paste: own lanes for points alone; with clips, the row the clips land on. The pasted points become the selection. */
+function uvAPaste(P,at,ti0,rowMap){if(!P||!P.auto||!P.auto.length)return 0;let ok=null;try{ok=new Set(paEnum().map(e=>e.id))}catch(err){ok=new Set()}const nid=new Set(),ns=new Set();let n=0,lanes=0;
+  for(const en of P.auto){let id=en.id,t=en.tid?S.tracks.find(q=>q.id===en.tid):null;
+    if(P.kind!=='auto'&&en.tid){const tt=(rowMap&&rowMap.get(en.ri))||S.tracks[ti0+en.ri];if(!tt)continue;if(tt.id!==en.tid){id=en.id.split(':').map(p=>p===en.tid?tt.id:p).join(':');t=tt}}
+    if(!ok.has(id)&&!(S.pauto&&S.pauto[id]))continue;const pts=en.pts.map(o=>({...o}));uvAPut(id,at+en.a,en.len,pts,uvADef(id));for(const o of pts)ns.add(o);nid.add(id);n+=pts.length;
+    if(t){t.lanes=t.lanes||[];if(!t.lanes.includes('p:'+id)){t.lanes.push('p:'+id);lanes++}}}
+  if(nid.size){PSEL.ids=nid;PSEL.id=[...nid][0];PSEL.set=ns}if(lanes)renderHeaders();return n}
+function uvACut(P){if(!P||!P.auto)return;if(SELR){uvAClearR(SELR);return}for(const id of uvASelIds())if(S.pauto&&S.pauto[id]){S.pauto[id]=S.pauto[id].filter(q=>!PSEL.set.has(q));uvATouch('p:'+id)}PSEL.set=new Set()}
+/* dragging a range: the points inside follow in time while dragging; on release the range's curve is written where it landed (another row:
+   the same parameter of that row, when it has it) */
+function uvABlockMove(a,dB,dR){if(!a.R||a.rip)return;if(!a.uvA){a.uvA=[];for(const t of rowsOf(a.R.r0,a.R.r1))for(const id of uvAOwned(t)){const L=S.pauto[id];if(!L||!L.length)continue;a.uvA.push({id,t,L,o:L.filter(q=>q.b>=a.R.b0-1e-6&&q.b<=a.R.b1+1e-6).map(q=>({q,b:q.b}))})}}
+  a.uvD={dB,dR};for(const g of a.uvA){for(const z of g.o)z.q.b=Math.max(0,z.b+dB);g.L.sort((p,q)=>p.b-q.b)}}
+function uvABlockEnd(a){if(!a||!a.uvA||!a.uvA.length||!a.uvD)return;const R=a.R,len=R.b1-R.b0,{dB,dR}=a.uvD;for(const g of a.uvA){for(const z of g.o)z.q.b=z.b;g.L.sort((p,q)=>p.b-q.b)}
+  if(Math.abs(dB)<1e-9&&!dR)return;let ok=null;try{ok=new Set(paEnum().map(e=>e.id))}catch(err){ok=new Set()}
+  const G=a.uvA.map(g=>({g,pts:uvAGrab(g.L,R.b0,R.b1,uvADef(g.id))}));for(const{g} of G)uvAClear(g.L,R.b0,R.b1,uvADef(g.id));let lanes=0;
+  for(const{g,pts} of G){let id=g.id;if(dR){const tt=S.tracks[S.tracks.indexOf(g.t)+dR];if(tt){const nid=g.id.split(':').map(p=>p===g.t.id?tt.id:p).join(':');if(ok.has(nid)||(S.pauto[nid])){id=nid;tt.lanes=tt.lanes||[];if(!tt.lanes.includes('p:'+id)){tt.lanes.push('p:'+id);lanes++}}}}
+    uvAPut(id,R.b0+dB,len,pts,uvADef(id))}if(lanes)renderHeaders()}
+/* a plain right-drag box: the automation points inside it (Shift keeps what was selected) */
+function uvAMarq(R){const r=R.rect;if(!r)return;if(R.psb===undefined)R.psb=R.sh?{ids:uvASelIds(),set:new Set(PSEL.set)}:null;
+  const set=new Set(R.psb?R.psb.set:[]),ids=new Set(R.psb?R.psb.ids:[]);
+  S.tracks.forEach((t,i)=>{if(HIDT.has(t)||!t.lanes)return;t.lanes.forEach((k,j)=>{if(!k.startsWith('p:'))return;const top=AY+TRY[i]+V.th+j*LH-V.y;if(top>r.y1||top+LH<r.y0)return;const id=k.slice(2);
+    for(const q of(S.pauto||{})[id]||[]){const px=X0+(q.b-V.x)*V.ppb,py=top+3+(1-q.v)*(LH-6);if(px>=r.x0&&px<=r.x1&&py>=r.y0&&py<=r.y1){set.add(q);ids.add(id)}}})});
+  const old=PSEL.set,same=old.size===set.size&&[...set].every(q=>old.has(q));UVAS.pt=0;if(same)return;
+  for(const id of new Set([...uvASelIds(),...ids]))uvATouch('p:'+id);PSEL.set=set;PSEL.ids=ids.size?ids:null;PSEL.id=ids.size?[...ids][0]:PSEL.id}
+UV_HOOKS.autoSel=()=>({ids:uvASelIds(),n:PSEL.set.size});
+/* ===== end of lane O UV H8 part 3 ===== */
 function askChoice(title,text,btns,icon){return new Promise(res=>{ovOpenerSave();const m=$('#cdlg');$('#cdT').textContent=title;$('#cdP').textContent=text;$('#cdI').innerHTML=icon||'';$('#cdI').hidden=!icon;$('#cdI').classList.toggle('del',/M4 7h16/.test(icon||''));
   $('#cdB').innerHTML=btns.map((b,i)=>`<button data-i="${i}" class="${b.cls||''}">${esc(b.label)}</button>`).join('');m.hidden=false;if(!m.querySelector('.ovkh'))$('#cdB').insertAdjacentHTML('afterend','<div class="ovkh cdk"></div>');m.querySelector('.cdk').textContent='Esc cancel · ↵ '+((btns.find(b=>/pri/.test(b.cls||''))||btns[0]).label);
   const done=v=>{m.hidden=true;ovOpenerBack();m.onclick=null;document.removeEventListener('keydown',kd,true);res(v)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null)}};document.addEventListener('keydown',kd,true);
@@ -32779,7 +32845,7 @@ document.addEventListener('keydown',e=>{
   if(PR.open&&focusArea==='pr'&&prKeys(e,mod))return;
   if(k==='Escape'&&PR.open){closePR();return}
   if(!mod&&k.toLowerCase()==='c'){S.click=!S.click;syncTransportUI();changed(false);return}
-  if((SELR||SELCS.size>1)&&(k==='Delete'||k==='Backspace')){pushUndo();if(SELR){for(const{t,c} of rangeLift(SELR))t.clips=t.clips.filter(q=>q!==c)}else for(const t of S.tracks)t.clips=t.clips.filter(q=>!SELCS.has(q.id));selClear();selC=null;changed(false);return}
+  if((SELR||SELCS.size>1)&&(k==='Delete'||k==='Backspace')){pushUndo();if(SELR){uvAClearR(SELR);for(const{t,c} of rangeLift(SELR))t.clips=t.clips.filter(q=>q!==c)}else for(const t of S.tracks)t.clips=t.clips.filter(q=>!SELCS.has(q.id));selClear();selC=null;changed(false);return}
   if(k==='Escape'&&(SELR||SELCS.size)){selClear();return}
   const f=selC&&findClip(selC);if(!f&&(k==='Delete'||k==='Backspace')&&!mod&&selT&&selT!=='__m'&&!(PR.open&&focusArea==='pr')){const t=S.tracks.find(x=>x.id===selT);if(t){e.preventDefault();trackDelAsk(t)}return}if(!f)return;
   if(k==='Delete'||k==='Backspace'){pushUndo();f.t.clips=f.t.clips.filter(c=>c!==f.c);selC=null;if(PR.cid===f.c.id)closePR();changed(false)}
@@ -34241,25 +34307,28 @@ let CLIPB=null;const cj=o=>JSON.parse(JSON.stringify(o));
 function clipCollect(){
   if(PR.open&&focusArea==='pr'){const f=findClip(PR.cid);if(f&&f.c.notes){const ns=f.c.notes.filter(n=>n.sel);if(ns.length){const b=Math.min(...ns.map(n=>n.s));return{v:1,kind:'notes',notes:ns.map(n=>({...cj(n),s:n.s-b,sel:true}))}}}}
   const base=(items)=>{if(!items.length)return null;const b0=Math.min(...items.map(i=>i.c.start)),r0=Math.min(...items.map(i=>i.ri));return{v:1,kind:'clips',rows:items.map(i=>{const t=S.tracks[i.ri],k=cj(i.c);k.start-=b0;return{ri:i.ri-r0,tk:t.kind,src:{id:t.id,kind:t.kind,name:t.name,color:t.color,inst:t.inst?cj(t.inst):null,fx:cj(t.fx||[])},c:k}}),len:Math.max(...items.map(i=>i.c.start+i.c.len))-b0}};
-  if(SELR){const snap=JSON.stringify(S.tracks.map(t=>t.clips)),L=rangeLift(SELR),items=L.map(({t,c})=>({ri:S.tracks.indexOf(t),c:cj(c)}));const old=JSON.parse(snap);S.tracks.forEach((t,i)=>t.clips=old[i]);dirty=true;return base(items)}
-  const ids=SELCS.size?[...SELCS]:(selC?[selC]:[]);if(ids.length){const items=[];S.tracks.forEach((t,ri)=>t.clips.forEach(c=>{if(ids.includes(c.id))items.push({ri,c:cj(c)})}));return base(items)}
+  if(UVAS.pt&&!SELR){const P=uvACollectP(null,[]);if(P)return P}/* task UV H8 part 3: points clicked last */
+  if(SELR){const snap=JSON.stringify(S.tracks.map(t=>t.clips)),L=rangeLift(SELR),items=L.map(({t,c})=>({ri:S.tracks.indexOf(t),c:cj(c)}));const old=JSON.parse(snap);S.tracks.forEach((t,i)=>t.clips=old[i]);dirty=true;return uvACollectR(base(items),items,SELR)}
+  const ids=SELCS.size?[...SELCS]:(selC?[selC]:[]);if(ids.length){const items=[];S.tracks.forEach((t,ri)=>t.clips.forEach(c=>{if(ids.includes(c.id))items.push({ri,c:cj(c)})}));return uvACollectP(base(items),items)}
+  if(PSEL.set.size&&!SELR){const P=uvACollectP(null,[]);if(P)return P}
   const t=S.tracks.find(q=>q.id===selT);if(t&&focusArea==='arr'&&!SELR){return{v:1,kind:'track',track:cj(t)}}
   return null}
 function clipCopy(e,cut){const P=clipCollect();if(!P)return false;CLIPB=P;const txt='AUDIOLAB:'+JSON.stringify(P);if(e&&e.clipboardData){e.clipboardData.setData('text/plain',txt);e.preventDefault()}else if(navigator.clipboard)navigator.clipboard.writeText(txt).catch(()=>{});
-  const n=P.kind==='clips'?P.rows.length:P.kind==='notes'?P.notes.length:1;toast((cut?'Cut ':'Copied ')+n+' '+(P.kind==='track'?'track':P.kind==='notes'?'note'+(n>1?'s':''):'clip'+(n>1?'s':''))+'. Paste with ⌘V, also in another project tab.');
-  if(cut){pushUndo();if(P.kind==='notes'){const f=findClip(PR.cid);f.c.notes=f.c.notes.filter(n=>!n.sel)}else if(P.kind==='clips'){if(SELR){for(const{t,c} of rangeLift(SELR))t.clips=t.clips.filter(q=>q!==c)}else{const ids=SELCS.size?SELCS:new Set([selC]);for(const t of S.tracks)t.clips=t.clips.filter(q=>!ids.has(q.id))}selClear();selC=null}else if(P.kind==='track'){S.tracks=S.tracks.filter(q=>q.id!==selT);selT=S.tracks[0]&&S.tracks[0].id}changed(true)}
+  const n=P.kind==='auto'?uvACount(P):P.kind==='clips'?P.rows.length:P.kind==='notes'?P.notes.length:1;toast((cut?'Cut ':'Copied ')+n+' '+(P.kind==='track'?'track':P.kind==='notes'?'note'+(n>1?'s':''):P.kind==='auto'?'automation point'+(n>1?'s':''):'clip'+(n>1?'s':''))+'. Paste with ⌘V, also in another project tab.');
+  if(cut){pushUndo();uvACut(P);if(P.kind==='notes'){const f=findClip(PR.cid);f.c.notes=f.c.notes.filter(n=>!n.sel)}else if(P.kind==='clips'){if(SELR){for(const{t,c} of rangeLift(SELR))t.clips=t.clips.filter(q=>q!==c)}else{const ids=SELCS.size?SELCS:new Set([selC]);for(const t of S.tracks)t.clips=t.clips.filter(q=>!ids.has(q.id))}selClear();selC=null}else if(P.kind==='track'){S.tracks=S.tracks.filter(q=>q.id!==selT);selT=S.tracks[0]&&S.tracks[0].id}changed(true)}
   return true}
 function clipPaste(e){let P=null;const txt=e&&e.clipboardData?e.clipboardData.getData('text/plain'):'';if(txt&&txt.startsWith('AUDIOLAB:')){try{P=JSON.parse(txt.slice(9))}catch(x){}}
   if(CLIPB&&(!P||JSON.stringify(P).length===JSON.stringify(CLIPB).length))P=CLIPB;if(!P)return false;if(e)e.preventDefault();pushUndo();
   if(P.kind==='notes'){const f=findClip(PR.cid);if(!f||!f.c.notes){return false}const at=clamp(curDisp()-f.c.start,0,Math.max(0,f.c.len-.1));f.c.notes.forEach(n=>n.sel=false);for(const n of P.notes)f.c.notes.push({...cj(n),s:n.s+at,sel:true});changed(false);toast('Pasted '+P.notes.length+' notes');return true}
   if(P.kind==='track'){const t=cj(P.track);t.id=rid();for(const f of t.fx||[])f.id=rid();for(const c of t.clips||[])c.id=rid();const i=Math.max(0,S.tracks.findIndex(q=>q.id===selT));S.tracks.splice(i+1,0,t);selT=t.id;changed(true);toast('Pasted track '+t.name);return true}
+  if(P.kind==='auto'){const at=Math.max(0,Math.round(curDisp()*4)/4),n=uvAPaste(P,at,0,null);changed(false);dirty=true;toast(n?'Pasted '+n+' automation point'+(n>1?'s':'')+' at bar '+(Math.floor(at/4)+1):'Nothing to paste here: those parameters are gone.');return true}
   const at=Math.max(0,Math.round(curDisp()*4)/4),ti0=Math.max(0,S.tracks.findIndex(q=>q.id===selT)),ids=new Set();let made=0,last=null;const rowMap=new Map();
   let bn=0;const a2l=[];for(const it of P.rows){let ti=ti0+it.ri,t=S.tracks[ti];
     if(t&&t.kind==='inst'&&!t.frz&&it.tk==='audio'&&!it.c.notes&&it.c.buf){const c=cj(it.c);c.id=rid();c.start=at+it.c.start;t.clips.push(c);a2l.push({c,t,ti:-1});ids.add(c.id);last=c.id;continue}
     if(t&&t.kind==='audio'&&!t.frz&&it.tk==='inst'&&it.c.notes){const c=cj(it.c);c.id=rid();c.start=at+it.c.start;const na=akBounceInto(t,c,akSrcOf(it.src));ids.add(na.id);last=na.id;bn++;continue}
     if(!t||t.kind!==it.tk){const key=it.ri;if(rowMap.has(key))t=rowMap.get(key);else{t=mkTrack(it.src.kind,it.src.kind==='inst'&&it.src.inst?it.src.inst.preset:null,it.src.name,it.src.color);if(it.src.inst)t.inst=cj(it.src.inst);t.fx=cj(it.src.fx||[]).map(f=>({...f,id:rid()}));S.tracks.push(t);rowMap.set(key,t);made++}}
     const c=cj(it.c);c.id=rid();c.start=at+it.c.start;t.clips.push(c);ids.add(c.id);last=c.id}
-  if(a2l.length)a2dCommit(a2l);SELR=null;SELCS=new Set(ids);selC=last;changed(!!made||!!bn||!!a2l.length);toast('Pasted '+P.rows.length+' clip'+(P.rows.length>1?'s':'')+' at bar '+(Math.floor(at/4)+1)+(made?' · added '+made+' track'+(made>1?'s':''):'')+(bn?' · bouncing '+bn+' MIDI clip'+(bn>1?'s':'')+' to audio…':''));return true}
+  const uvN=P.auto?uvAPaste(P,at,ti0,rowMap):0;if(a2l.length)a2dCommit(a2l);SELR=null;SELCS=new Set(ids);selC=last;changed(!!made||!!bn||!!a2l.length);toast('Pasted '+P.rows.length+' clip'+(P.rows.length>1?'s':'')+' at bar '+(Math.floor(at/4)+1)+(made?' · added '+made+' track'+(made>1?'s':''):'')+(bn?' · bouncing '+bn+' MIDI clip'+(bn>1?'s':'')+' to audio…':'')+(uvN?' · with automation':''));return true}
 for(const ev of['copy','cut','paste'])document.addEventListener(ev,e=>{const tg=e.target;if(tg&&(tg.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(tg.tagName)))return;if(!$('#ib').hidden||!$('#dlg').hidden||!$('#np').hidden)return;if(ev==='paste')clipPaste(e);else clipCopy(e,ev==='cut')});
 /* ---------- loop ---------- */
 const barsStr=b=>{if(!sigFlat()){const P=barPos(b),u=4/P.sig.d,x=P.inBar/u,bt=Math.floor(x)+1,fr=x%1,six=Math.floor(fr*4)+1,tk=Math.floor(((fr*4)%1)*120);return`${String(P.bar+1).padStart(3,' ')}. ${bt}. ${six}. ${String(tk).padStart(3,' ')}`}const bar=Math.floor(b/4)+1,bt=Math.floor(b%4)+1,six=Math.floor((b%1)*4)+1,tk=Math.floor(((b*4)%1)*120);return`${String(bar).padStart(3,' ')}. ${bt}. ${six}. ${String(tk).padStart(3,' ')}`};

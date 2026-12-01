@@ -5,3 +5,6 @@ On 1 Dec all entries were cleared: H23 and H24 went to the tasks manager chat (e
 
 ## New items
 (empty)
+
+## Done
+- H8 automation editing: done (task UV, lane O, parts 1 to 5, last part v0.421). Automation editing complete.
