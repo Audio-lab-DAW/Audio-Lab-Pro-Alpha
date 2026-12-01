@@ -8553,3 +8553,5 @@ Edit script `tools/design-lab/sc/sc_d1.py` (block `sc_d1_block.js`). No audio ch
 10. Audio track, arm, Record past the end of the song: the take appears at once and grows; Stop: one clip, in time. Pre-roll 1 bar works; monitoring Auto / In / Off; loop recording 4 passes gives four Take rows.
 11. Clip fades play as drawn, also in File > Export.
 12. Help > performance report: paste me any "slow blocks in the engine" line. Tell me what worked and what did not.
+
+- v0.445 task DV-11 (lane I): MIDI and analysis devices. Arpeggiator, Spectrum, Loudness, Tuner start closed + dock + On the picture; Meter closed + dock; Chord, Bouncy Notes, MIDI Toolkit open. Lint clean, Chromium start-up 20 s clean. Next: DV-12 (the check, the rule for new devices, then "display-first devices complete").
