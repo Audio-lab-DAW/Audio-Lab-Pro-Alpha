@@ -4001,6 +4001,10 @@ body.tredit #tr .tmh{display:flex!important;opacity:.28}
 #ov7 .ov7l{position:fixed;width:2px;margin-left:-1px;background:var(--amber,#f5a524);box-shadow:0 0 6px rgba(245,165,36,.6)}
 #ov7 .ov7t{position:fixed;font:600 11px Inter,system-ui,sans-serif;color:#fff;background:rgba(20,20,24,.92);border:1px solid var(--amber,#f5a524);border-radius:4px;padding:2px 7px;white-space:nowrap}
 body.lkm1 #ov7,body.lite #ov7{transition:none}
+#ovp{position:fixed;left:0;top:0;right:0;height:2px;z-index:99999;pointer-events:none;opacity:0;transition:opacity 50ms ease-out;overflow:hidden}#ovp.on{opacity:1}
+#ovp i{display:block;height:100%;width:0;background:var(--amber,#f5a524);box-shadow:0 0 6px rgba(245,165,36,.6);transition:width 120ms ease-out}
+#ovp.ind i{width:30%;animation:ovpS 1s linear infinite}@keyframes ovpS{from{margin-left:-30%}to{margin-left:100%}}
+body.lkm1 #ovp,body.lite #ovp{transition:none}body.lkm1 #ovp.ind i{animation:none;width:100%;opacity:.6}@media (prefers-reduced-motion:reduce){#ovp i{transition:none}#ovp.ind i{animation:none;width:100%;opacity:.6}}
 </style>
 </head>
 <body>
@@ -7852,7 +7856,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.455',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.456',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -9405,7 +9409,7 @@ function exAnimMake(host){const old=host.querySelector('canvas');if(old)old.remo
     wk.postMessage({cv:off,w:W,h:H,n:Math.round(Math.min(5000,W*H/110))},[off]);return{set:v=>wk.postMessage({p:v}),stop:()=>{try{wk.postMessage({stop:1})}catch(e){}}}}
   catch(e){cv.width=W;cv.height=H;const g=cv.getContext('2d'),t0=performance.now(),PP=exParticles(Math.round(Math.min(2500,W*H/220)));let p=0,last=0;const loop=now=>{if(stopped)return;if(now-last>40){last=now;p+=(tp-p)*.2;exDraw(g,W,H,(performance.now()-t0)/1000,p,PP)}requestAnimationFrame(loop)};requestAnimationFrame(loop);return{set:v=>{tp=v},stop:()=>{stopped=true}}}}
 function exTop(p,t){let b=document.getElementById('exTop');if(!b){b=document.createElement('div');b.id='exTop';b.innerHTML='<i></i><span></span><b></b>';document.body.appendChild(b)}const done=p>=1;b.hidden=false;b.classList.toggle('done',done);b.querySelector('i').style.width=Math.round(p*100)+'%';b.querySelector('span').textContent=t;b.querySelector('b').textContent=Math.round(p*100)+'%';clearTimeout(exTop.t);if(done)exTop.t=setTimeout(()=>{b.hidden=true},3500)}
-function exProg(p,t,det){exTop(p,t);mdExpSet(p);try{if(p>=1)localStorage.removeItem('al-exp-last');else localStorage.setItem('al-exp-last',JSON.stringify({p,t,at:Date.now(),fast:!!(document.getElementById('exFast')||{}).checked,cores:navigator.hardwareConcurrency||0,mem:navigator.deviceMemory||0}))}catch(e){}exP=p;exT=t;
+function exProg(p,t,det){try{ovProg('export',p>=1?'end':p,t)}catch(e){}exTop(p,t);mdExpSet(p);try{if(p>=1)localStorage.removeItem('al-exp-last');else localStorage.setItem('al-exp-last',JSON.stringify({p,t,at:Date.now(),fast:!!(document.getElementById('exFast')||{}).checked,cores:navigator.hardwareConcurrency||0,mem:navigator.deviceMemory||0}))}catch(e){}exP=p;exT=t;
   const W=$('#exWave');W.hidden=false;$('#exWt').textContent=t;$('#exWp').textContent=Math.round(p*100)+'%';if(det!=null)$('#exDet').textContent=det;
   if(!EXA)EXA=exAnimMake(W);EXA.set(p);
   if(EXFZ){const f=$('#exFz');if(!EXFZA)EXFZA=exAnimMake(f.querySelector('.fza'));EXFZA.set(p);f.querySelector('.fzp').textContent=Math.round(p*100)+'%';f.querySelector('.fzl').textContent=t.replace(/\s·\s\d+%.*$/,'');f.querySelector('.fzb i').style.width=p*100+'%';if(det!=null)f.querySelector('.fzd').textContent=det}
@@ -9638,9 +9642,9 @@ async function writeProject(p,asNew){if(!p)return false;let h=asNew?null:FH.get(
   const nm=await askText('Save as (goes to your Downloads folder)',fileSafe(p.name));if(nm==null||!nm.trim())return false;const fn=fileSafe(nm.replace(/\.audiolab$/i,''))+'.audiolab',blob=await packProject(p),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);return done(fn,true)}
 async function openProjectFile(){if(window.showOpenFilePicker){try{const[h]=await showOpenFilePicker({id:'audiolab',types:[{description:'AudioLab Pro project',accept:{'application/x-audiolab':['.audiolab']}}]});return openProjectBlob(await h.getFile(),h)}catch(e){if(e&&e.name==='AbortError')return}}
   const inp=document.createElement('input');inp.type='file';inp.accept='.audiolab';inp.onchange=()=>{if(inp.files[0])openProjectBlob(inp.files[0])};inp.click()}
-async function openProjectBlob(f,h){const _ex=PJ.list.find(p=>p.file===f.name&&!p.dirty);if(!_ex&&pFull())return;let J;try{J=await unpackProject(f)}catch(e){toast(`${f.name} is not an AudioLab project, or it is damaged.`);return}
+async function openProjectBlob(f,h){try{ovProg('open',null,'Opening '+f.name)}catch(e){}const _ex=PJ.list.find(p=>p.file===f.name&&!p.dirty);if(!_ex&&pFull())return;let J;try{J=await unpackProject(f)}catch(e){toast(`${f.name} is not an AudioLab project, or it is damaged.`);return}
   const ex=PJ.list.find(p=>p.file===f.name&&!p.dirty);if(ex){switchProject(ex.id);toast(`${f.name} is already open.`);return}
-  const id='p'+rid();PJ.list.push({openedAt:Date.now(),id,name:f.name.replace(/\.audiolab$/i,''),S:J.project,view:J.view,file:f.name,savedAt:f.lastModified,dirty:false});if(h){FH.set(id,h);idbPut('h',id,h)}saveProjects();withSplash(()=>{switchProject(id);toast(`Opened ${f.name}.`)})}
+  const id='p'+rid();PJ.list.push({openedAt:Date.now(),id,name:f.name.replace(/\.audiolab$/i,''),S:J.project,view:J.view,file:f.name,savedAt:f.lastModified,dirty:false});if(h){FH.set(id,h);idbPut('h',id,h)}saveProjects();withSplash(()=>{switchProject(id);ovProg('open','end');toast(`Opened ${f.name}.`)})}
 function curP(){return PJ&&PJ.list.find(p=>p.id===PJ.cur)}
 function fileUI(){const p=curP();if(!p||!$('#pfName'))return;asUI();$('#pfName').textContent=p.name;$('#pfFile').textContent=p.file?p.file+(p.savedAt?' · saved '+new Date(p.savedAt).toLocaleString():''):'Not saved to a file yet';const st=$('#pfState');st.textContent=p.dirty||!p.file?'Unsaved changes':'All saved';st.classList.toggle('un',!!(p.dirty||!p.file))}
 /* autosave: browser backups (last 5 per project) + the real file when allowed */
@@ -33592,6 +33596,17 @@ function uvPFlats(L,items,seen){if(!UVP.on)return;const now=performance.now(),W=
 function uvPAfter(now){for(const T of UVP.T){if(T.hit){T.hit=false;continue}if(T.mo)uvPUnwatch(T);if(T.cv&&now-(T.covT||0)>UVP.keep){T.cv=null;T.g=null}}}
 UV_HOOKS.paintStats=()=>({...UVP.n,watching:UVP.T.filter(T=>T.mo).map(T=>T.k)});
 /* ===== end of lane O UV H23 part 1 ===== */
+/* ===== lane F (task OV7/S18): the progress line =====
+   ovProg(id,f,label): f 0..1 = a filled bar, null = a moving stripe (unknown length), 'end' = done. Any lane can call it for work longer than ~100 ms:
+   the line is on screen the next frame, so the click is answered at once. A line nobody updates for 20 s (8 s when f is null) closes itself. */
+const OVP={m:new Map(),el:null};
+function ovProg(id,f,label){try{if(f==='end'||f>=1){OVP.m.delete(id)}else OVP.m.set(id,{f:f==null?null:Math.max(0,+f||0),label:label||'',at:performance.now()});ovProgDraw()}catch(e){}}
+function ovProgDraw(){const now=performance.now();for(const[k,v]of OVP.m)if(now-v.at>(v.f==null?8000:20000))OVP.m.delete(k);
+  if(!OVP.el){if(!document.body)return;const d=document.createElement('div');d.id='ovp';d.setAttribute('role','progressbar');d.innerHTML='<i></i>';document.body.appendChild(d);OVP.el=d}
+  const el=OVP.el,a=[...OVP.m.values()];el.classList.toggle('on',!!a.length);if(!a.length){clearTimeout(OVP.t);return}
+  const known=a.filter(v=>v.f!=null),f=known.length?Math.min(...known.map(v=>v.f)):null,i=el.firstChild;el.classList.toggle('ind',f==null);i.style.width=f==null?'':(f*100).toFixed(1)+'%';
+  const lab=(a[a.length-1].label)||'';el.title=lab;el.setAttribute('aria-label',lab||'Working');if(f!=null)el.setAttribute('aria-valuenow',Math.round(f*100));else el.removeAttribute('aria-valuenow');
+  clearTimeout(OVP.t);OVP.t=setTimeout(ovProgDraw,2000)}
 function askChoice(title,text,btns,icon){return new Promise(res=>{ovOpenerSave();const m=$('#cdlg');$('#cdT').textContent=title;$('#cdP').textContent=text;$('#cdI').innerHTML=icon||'';$('#cdI').hidden=!icon;$('#cdI').classList.toggle('del',/M4 7h16/.test(icon||''));
   $('#cdB').innerHTML=btns.map((b,i)=>`<button data-i="${i}" class="${b.cls||''}">${esc(b.label)}</button>`).join('');m.hidden=false;if(!m.querySelector('.ovkh'))$('#cdB').insertAdjacentHTML('afterend','<div class="ovkh cdk"></div>');m.querySelector('.cdk').textContent='Esc cancel · ↵ '+((btns.find(b=>/pri/.test(b.cls||''))||btns[0]).label);
   const done=v=>{m.hidden=true;ovOpenerBack();m.onclick=null;document.removeEventListener('keydown',kd,true);res(v)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null)}};document.addEventListener('keydown',kd,true);

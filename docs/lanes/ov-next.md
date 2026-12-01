@@ -14,7 +14,10 @@ OV5 part b v0.399: liteNotice and updCard onto notify (ov5b.py); st11Note and up
 OV5 rest v0.424: stem split Keep working card inside notify (ov5c.py); keep cards are not evicted.
 ## Done later (1 Dec, run 2)
 OV7 part a v0.446: arrangement drop targets, start line, read-out (ov7.py; `#ov7`, `ov7*`). Left of OV7: keyboard pick-up (Space/arrows), mixer reference slot, device racks.
+## Done later (1 Dec, run 3)
+S18 v0.456: progress line `ovProg` (ov_s18.py), wired to export and project open. H12/H13 released earlier.
 ## Next (one per daily run; two if small)
+- OV7 left: keyboard pick-up, mixer reference slot, device racks. E20 switch needs lane B hook.
 - OV4 rest: "Keep working" sends a job to notify; read-outs.
 - OV5 left: only lane G's `mdJob` pill (not mine).
 - (old text) OV5: `notify({kind,text,action,keep})` replaces `toast`, `updCard`, `liteNotice`, job progress; stack of 3 (`LOOK.ov.cards`), drain 6 s paused on hover, log behind a bell, "Do not show again". Put `SG_HOOKS.card(job)` strips in the card; `#st11Note` (lane B) moves there.

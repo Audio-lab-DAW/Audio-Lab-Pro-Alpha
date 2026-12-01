@@ -8682,3 +8682,9 @@ Check of every device: tools/ui-tests/taskDV_12.py walks all 32 instruments and 
 - Heavy: H27 (mixer snap with ghost), H28 (everything missing behind the glass).
 - Lint clean. The Electron start-up smoke test was not run (Playwright missing on this Mac); preview start and playback without console errors.
 
+
+## 1 December 2026, v0.456: task OV S18 (lane F, overlays): the progress line
+- A thin amber line at the top of the window (`ovProg(id, 0..1 | null | 'end', label)`): on screen the next frame, a moving stripe when the length is unknown, closes itself after 20 s (8 s unknown) if nobody updates it, still under Reduce motion. Wired to export (`exProg`) and opening a project file. Any lane can call `ovProg` for work over ~100 ms. H12 and H13 were already released (v0.380, v0.381). Lint and start-up smoke clean.
+### Test: task OV S18
+1. Open a project file (File > Open): a thin amber line moves along the top of the window at once, then goes away.
+2. Start an export: the line fills left to right and disappears at the end.
