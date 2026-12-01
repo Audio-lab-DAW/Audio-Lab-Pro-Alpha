@@ -10,9 +10,7 @@ Plan: docs/latency-build.md (status table at the top). Research: docs/research-e
 - LT-5a v0.353 render ahead (off by default, `UI.ltRa`, read at Play): `LTRA`, `ltRaOk` (`LTRA_OK` instruments, `LTRA_FX` devices), `ltRaRender`, `ltRaPump`, `ltRaRel`, `ltRaFr`; wraps `schedule`, `slpNeed`, `slzPeak`, `start`, `stop`, `changed`; `LT_HOOKS.renderAhead(on)`. Test taskLT_5a.py 8/8.
 - LT-5b part 1 v0.361 automated devices: `LTRA_PA` (17 types), `ltRaPa(t)` (ids or null), `ltRaPaPlan` (absolute 256-sample grid), points in `ltRaSig`. Test taskLT_5b.py 8/8. Measured not seamless when automated: crush rate (0 dB), tdelay drive (-5 dB: wow LFO starts at the window, curve swap); conv hung the probe (not measured).
 - H14 v0.372 performance report: block `/* ===== end of lane J H14 ===== */` from tools/engine-lab/lt/lt_h14.js (lt_h14.py inserts it). `LTP` (frame ring, parts LTP_C, `ltpIn/ltpOut` exclusive timers, rAF wrapper), `LTP_WL` (worklet timing, `al-lt-prof`), `ltpReport`, `ltpPop` (wraps cpuPopFill), `NB_HOOKS.report`. Test taskLT_H14.py 16/16. Next for H14: read the user's Mac reports; join gvMeasure (task GV) when on main.
-
 - LT-5c part 1 v0.373: memory budget `LTRA_MEM` 256 MB (`ltRaMem`, no new track over it), Settings row "Render ahead" (`#ltRaChk`, `renderAhead` in LT_ROWS). Block after H14's.
-
 - H15 D v0.393: #ovLead written only when shown; action log skips no-change writes (lt_h15d.py).
 - H15 step 1 v0.392 (performance round 1, C and B part 1): `ltTx`, `ltOP`, `LTCB`/`ltCbSkip`/`ltCbAdd` (clip picture budget in lane A's drawClipC), lkOut wrapper; block `/* ===== end of lane J H15a ===== */` from lt_h15a.py. Bench: tools/engine-lab/lt/lt_h15_bench.py (GV's measure + trace: who dirties style, who forces layout).
 
@@ -22,8 +20,10 @@ Plan: docs/latency-build.md (status table at the top). Research: docs/research-e
 
 - H22 R3+R4 v0.425: `LTM`, `ltMonMode/On/Hear/Sync/Paint/Set` (button.ltmon after the arm button, t.mon off|auto|in, input into NODES.in), `ltMonW` wraps start/stop/recStart/recStop/armTrack/changed (NOT window[nm]: window props differ from bindings); `LTPR`, `ltPreNow`, `ltPreBeats`, nbRecGeo wrapped; #ltPrSeg in metronome menu (lt_h22r3.py). Test taskLT_H22r3.py 16/16.
 
+- H22 R2 v0.434 take lanes: `LTK`, `ltTkFrom` (= LT_HOOKS.takeLanes, clip.ltLoop from both engines), `ltTkSet/Apply/Use/Flat/Show/Draw`, lanes 'tk:<k>' in t.lanes (laneInfo, drawLanes wrapped; lane A header `/^(p|tk):/`), t.tk saved. Block after H22 R3 (lt_h22r2.py). Test taskLT_H22r2.py 16/16.
+
 ## Next
-- H22 picks left: R2 take lanes + comp, R1 disk WAV (desktop, web path) + recovery. Then log 'recording complete'. NB builds native side.
+- H22 pick left: R1 disk WAV in the desktop app for the web engine (32-bit float WAV every second in the project/settings folder, recovery at start; NB's native one exists: reuse its folder and Put back card if possible). Then log 'recording complete'.
 - Then H15 until done: C part 2 (full-canvas copies per scroll frame: uvKeep + shift copy + glass downsample; no canvas resize in zoom), A mixer (1.08 ms, open 208 ms), B part 2 (track meters height -> transform, inmHeaders veil boxShadow, #tr --lfx), E split 'other', F GPU process numbers + Setup switches/windows + PLAYING for the whole window. Then log 'performance round 1 complete'.
 - LT-5b part 2: the loop (now off when S.loop; tick() moves play.t0/b0 at the wrap, windows need a per-pass F and the tail of the last pass mixed into the first window of the next: maybe render loop passes as one piece), measure psyb, venom, reverb with a fixed seed; Tape delay LFO phase from the song time would make delays exact (lane L's device: hook only).
 - LT-5c part 2: the x4 proof (render ahead on a heavy song: engine load with and without), then say "live playing complete" (after LT-5b part 2).

@@ -8441,3 +8441,14 @@ Phaser, Chorus / Flanger, Frequency Shifter start closed with the dock and On-th
 2. Look at the tempo: the small orbit goes round once per bar, one tick per beat; the beat length sits under the number. Change the tempo: both follow.
 3. Click the clock: the Go to bar box appears.
 4. Switch to Light mode: the orbit stands still. Switch to another look: today's transport returns.
+
+## 1 December 2026, v0.434: task LT H22 (lane J): recording pick R2 (loop recording into take lanes, comp by dragging)
+- Loop recording with two or more passes: every pass is a take lane under the track (newest on top, "Take 1" is the oldest, the first partial pass and a last partial pass included). The track plays the last full pass. Drag across a take lane: that part of it plays (snaps to the grid, Alt for free); click a lane or its header: that whole take. The chosen parts are lit in the track colour. Right-click a lane: Use this whole take, Hide take lanes, Flatten. The comp clip's right-click menu: Show/Hide take lanes, Flatten. Undo works; takes and comp are saved with the song.
+- The comp is ordinary clips on the take's audio (same buffer, each piece its own offset, 6 ms fades at the joins), so playback, export, freeze and the native engine need no change. The lanes are rows in t.lanes with keys 'tk:<pass>' (lane A's rows, headers, hit tests); lane A's lane header hides the W/editor buttons on them.
+- Measured in the cloud, not on the Mac: taskLT_H22r2.py 16/16 (new), taskLT_H22.py 16/16, lint clean, start-up smoke same as v0.433. Edit script tools/engine-lab/lt/lt_h22r2.py.
+- For task NB: nothing to change: your clip.ltLoop + LT_HOOKS.takeLanes(t, clip) is the path (the web engine now uses it too). Pass k plays the take audio from o+(k-1)*L; t.tk = {id, buf, dur, a, L, o, name, P:[{k,x0,x1}], comp:[{x0,x1,k}]} in beats. Recording left: R1 disk WAV for the web engine in the desktop app.
+Test on your Mac:
+1. Loop on bars 1 to 2, arm an audio track, press Record and play or sing 4 passes, press Stop: four "Take" rows appear under the track, the newest on top; the track plays the last full pass.
+2. In an earlier take's row, drag across beat 2 to beat 3: that part lights up in the track colour and plays from that take; the track now shows three clips with no click at the joins.
+3. Click the header of another take row: the whole loop plays that take. Cmd+Z: back to the drag.
+4. Right-click the track's clip > Hide take lanes; again > Show take lanes. Right-click a take row > Flatten: the rows go, the clips stay. Save, reopen: takes and comp are back (before flattening).
