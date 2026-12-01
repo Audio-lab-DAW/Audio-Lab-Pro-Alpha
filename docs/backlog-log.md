@@ -8510,3 +8510,13 @@ Edit script `tools/design-lab/sc/sc_d1.py` (block `sc_d1_block.js`). No audio ch
 2. Open a lane (right-click a track's lane menu, pick Volume): lines stay in the lane, editing works there.
 3. Click the coloured dot in a lane header: pick a colour; the lane and the hairline over the clips change.
 4. Right-click a clip > Envelope entries now open or close the lane.
+
+## 1 December 2026, v0.440: task SND-3 (lane L): OTT and Multiband on the Compressor v2 core (B27)
+- One worklet, `al-snd-mb` (`sndMbCore`, block ==SND3-js==; tools/engine-lab/snd/snd3_edit.py), replaces the browser compressors and biquad crossovers of both devices. Three-band Linkwitz-Riley split (bands add back flat within 0.2 dB) or mid/side; per band the Compressor v2 soft knee downward and, new, real UPWARD compression (below -28 dB the level is lifted, capped, never under -95 dBFS: the old "Up" was make-up gain). OTT keeps its knobs and ranges; Multiband now has the automatic make-up of the Compressor. Latency unchanged (6 ms, 6.2 ms). Lane K's sidechain key goes into the processor (the key is split like the sound); old `X.mxB` branches of `mxKeyUp` are dead code now (lane K may remove them).
+- Level trims of the 33 OTT and Multiband presets measured again (tools/engine-lab/snd/snd3_trims.py; presets within 1 dB of the dry level except the demo keys). No pinned export line changes (Fractals Kick/Bass have no OTT or Multiband). Test: tools/ui-tests/taskSND_3.py (23 checks, pinned fingerprint of the core).
+- Native (NB): port `sndMbCore` (plain arithmetic: exp, log, sqrt, sin, cos) next to `sndCompCore`; params in `SNDM_D`, mapping in `sndMbMap`.
+### Test: task SND-3
+1. Add an OTT to a drum or synth track (Classic OTT): it sounds dense and bright, loud like before but cleaner; quiet tails are lifted. Turn Up from 0 to 100 %: the quiet parts come up (not just louder overall); Down changes how hard the loud parts are squeezed. Depth 30 % on a full mix: glue without a big change.
+2. Multiband: Listen to Band 1, 2, 3 in turn; each plays only its range. Lower a band's threshold: that band's bar shows reduction and only that range gets quieter. Switch Mode to Mid / Side: the side band squeezes only the stereo width.
+3. Set a sidechain source (right-click the device's sidechain) on an OTT or Multiband: a loud kick pushes the band down in time.
+4. Play a quiet fade-out through OTT Up 100 %: it stays audible, no hiss pumping up from silence.
