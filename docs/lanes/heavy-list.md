@@ -3,6 +3,7 @@
 Handed to the tasks manager chat on 30 Nov and removed here, so nothing is planned twice. New items go under "New items".
 On 1 Dec all entries were cleared: H23 and H24 went to the tasks manager chat (earlier numbers H1 to H24 are taken; the old text is in git history). The next free number is H25.
 H27 and H28 (live session, 1 Dec) were handed to the tasks manager and cleared. H25 and H26 are taken by lanes NB and J: the next free number is H29.
+H29 (live session, 2 Dec, per-channel timing nudge) was handed to the tasks manager and cleared: the next free number is H30.
 
 ## New items
 (empty)

@@ -8671,6 +8671,14 @@ Check of every device: tools/ui-tests/taskDV_12.py walks all 32 instruments and 
 2. Same with the native test app: open a VST3 plug-in window over the page while the song plays, record 15 s, paste: the "Gaps over 250 ms" lines should name what happened.
 3. Run "Measure scrolling and zooming" with Fractals v7 open and send the text.
 
+## 2 December 2026, v0.465: live fix
+- Map: the analyser's stereo field, spectrum, waveform and one level view (dBFS and LUFS, with a Settings panel: master eye switches, colours, measures) sit on its left, with drag handles (UI.lfMv), tick boxes that appear on hover (UI.lfT, UI.lfWv), a waveform that zooms at the pointer, scrolls back when paused, stops on pause, and draws as a single hairline line, bars or outline, always in the heat map (960 columns a second, 32768 kept). The Map fills down to the last track, selected clips show on it and a click selects a clip, its frame handles are see-through, an automation history strip appears under it when there is parameter automation, and its controls show only on hover. The transport's peak and loudness boxes hide while the strip shows.
+- Tooltips: one thin translucent bar along the bottom, as wide as its text with a fading end, fade only, 1 s delay, key caps with plus signs, the picture cropped and full height, clicking a button keeps the tip.
+- Mute and Solo never sit on one track; nothing can be muted while exactly one track is soloed (`lfMsFix` in changed()); Mute and Solo light up again in the 12-column header.
+- Autoplay: off by default for instruments, on for effects (UI.ibAutoFx), never starts by itself while the song plays.
+- Mixer: the button is an instrument module, channel strips have a 62 % black layer, Pro EQ spectrum chip on its picture; automation lane dots delete with a right-click; BAR and clock boxes keep a fixed width; Settings of the Map's wheel zoom; stereo heat in 24 steps.
+- Heavy list: H29 (per-channel timing nudge in the mixer) handed to the tasks manager. H27 and H28 went earlier.
+
 ## 1 December 2026, v0.455: live fix
 - Automation hairlines stay on clips while zooming (the two zoom shortcuts in lane O's drawClipC wrappers skipped dsAutoOver).
 - Transport (lane A areas): the BAR box with scrolling lines is back beside T+ (DS-T1 had hidden it); the T+ box's grey line is now "T− time left · next section in N bars" (`lfT1Line`) with scrolling lines fading in after the text; locator section names smaller, grey, not cut off; the playhead label is minutes:seconds only; the play button pulses on every beat (kick only as a right-click choice). In narrow windows the extra box makes the clock go compact sooner.
