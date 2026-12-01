@@ -8585,3 +8585,14 @@ Edit script `tools/design-lab/sc/sc_d2.py` (block `sc_d2_block.js`), test `tools
 1. Right-click an audio clip > Audio to MIDI: for a moment the note area shows thin harmonic lines, a comb with an amber bracket and "LISTENING"; then the notes replace it.
 2. Split an audio clip into stems: a small orbit turns in the title of the Split window and fills as the split goes; it disappears when done.
 3. Switch to Light mode: neither picture shows.
+
+## 1 December 2026, v0.449: task SND-4 (lane L): Pro EQ on matched filters and true Butterworth cuts (B22, B23, Q7, Q8)
+- One worklet `al-snd-eq` (`sndEqCore`, block ==SND4-js==; tools/engine-lab/snd/snd4_edit.py) replaces the browser biquads of the EQ (R1: no old copy). Every band is designed from its analog bell, shelf or cut with matched poles and the magnitude matched at DC, at its centre and at Nyquist: a 12 to 18 kHz bell is within 1 dB of the analog curve (the browser filter drooped 2 to 3 dB). Cuts use Butterworth stages: the handle is the -3 dB point at 12, 24, 36 and 48 dB and the pass band is flat (the old stacked stages read -6 dB and were slightly raised by the dB-Q quirk). The drawn curve is the heard curve. No latency; band changes glide over one block (2.7 ms).
+- Lane E: the drawing still reads each stage's `getFrequencyResponse`; stages are now objects with the same members. The dynamic bands' detectors stay browser filters. **Fractals Bass -36.72277 dB (f0fd39415e29)**, was -34.89536 (the 38 Hz 24 dB high-pass is 1.8 dB deeper at the bass): pins in gate.py, release-gate.md, audio-changes.json and the tests updated; Kick unchanged. Tests: taskSND_4 16/16, taskMX_3 40/40, taskNI_7b 25/25; taskIN_E has its three old failures on the base too.
+- NB: port `sndEqCore` (plain arithmetic: exp, cos, sin, sqrt) with the 64-stage chain.
+### Test: task SND-4
+1. Open any song, add an EQ on a track with a bright sound (hats, synth). Put a bell at 12 kHz, +6 dB: the air lifts and the bell on the screen is what you hear; before it was duller than drawn above 15 kHz.
+2. Set a band to High-pass 24 dB at 100 Hz and sweep it: the handle is where the sound is 3 dB down; the bass below falls steeply, nothing above changes. Try 48 dB.
+3. Bands at 0 dB: no change at all. Drag a band's gain while playing: no clicks.
+4. Set a band to Mid only, then play a mono signal: it changes; a pure wide sound is untouched.
+

@@ -97,7 +97,7 @@ with sync_playwright() as p:
     ok(SRC.count('/* ===== task MX-3 (lane K') == 1 and SRC.count('/* ===== task MX-2 (lane K') == 1, 'MX-2 and MX-3 are in, once each')
     # ---- Fractals: the newest backlog references ----
     ids = J(R, "Object.fromEntries(S.tracks.map(t=>[t.name,t.id]))"); R("S.master=-10;changed(true);syncGraph();0")
-    for nm, (hh, ref) in {'Kick': ('573f42d6cc92', -18.41741), 'Bass': ('b6a17334f5fb', -34.89536)}.items():
+    for nm, (hh, ref) in {'Kick': ('573f42d6cc92', -18.41741), 'Bass': ('f0fd39415e29', -36.72277)}.items():
         x = render(pg, 64, 96, ids[nm], 44100); lv = db(float(np.sqrt(np.mean(x.astype(np.float64) ** 2))))
         ok(abs(lv - ref) < 0.002 and hsh(x) == hh, 'Fractals %s unchanged: %.5f dB %s (reference %.5f %s)' % (nm, lv, hsh(x), ref, hh))
     ok(J(R, "S.tracks.every(t=>(t.fx||[]).every(f=>!f.p||!f.p.sc))"), 'Fractals has no sidechain set (nothing new in old projects)')
