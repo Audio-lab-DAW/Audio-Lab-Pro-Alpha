@@ -8,3 +8,4 @@ Windows and notifications (v0.355): a window can no longer be dragged out of rea
 Smoother freehand drawing (v0.354): a fast stroke in the piano roll paints every step and draws the curve you made.
 Settings, Audio (v0.345): a Signal path card: a light and one sentence say whether the sound is clean, processed or converted, with boxes from the engine to the device; what the browser cannot see is marked.
 Grab and fling (v0.344): drag the arrangement or the overview with the middle mouse button; let go while moving and it glides on, a click stops it.
+Science look, update and export windows (v0.438): moons in resonance in the Updates header while it works; the export window draws a spectrogram of what has been rendered so far.

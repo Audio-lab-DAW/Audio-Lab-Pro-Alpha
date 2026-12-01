@@ -8490,3 +8490,14 @@ Test on your Mac:
 4. Zoom in and out: the bar lines behind the headers stay on the grid (beat lines appear when zoomed far in).
 5. Settings > General > Developer > Measure scrolling and zooming: Copy the result and send it with your notes.
 6. Light mode (glass level Light) and Lightest: the headers look as before (Lightest solid).
+
+## 1 December 2026, v0.438: task SC-D1 (lane G, science look): W5 update moons, W6 export spectrogram
+Edit script `tools/design-lab/sc/sc_d1.py` (block `sc_d1_block.js`). No audio change: the export hook `scExpFeed` runs after a finished piece's samples are copied and only reads them. Lint clean; headless 1254x651 at 1.75x dark and Light looked at, no console errors; Electron smoke cannot run in the cloud box (the gate runs it).
+- **W5 (normal):** the Updates window header has moons in resonance (4 : 2 : 1, label at Normal). They move only while it checks, downloads or restarts (23 pictures a second then, 0 when idle). Nothing in Light mode or with Science drawings off; the view ends when the window closes.
+- **W6 (normal):** in Settings > Export, the render strip shows a spectrogram built from the finished pieces (columns at fixed places, an amber line at the front of the finished pieces), Hz marks, "x2.5 REALTIME" and the sample peak. One picture per finished piece, nothing per frame. Nothing in Light mode (the old particle strip stays).
+- Left for the next run: W7 stem split, W8 audio to MIDI.
+### Test (task SC-D1, for the user)
+1. Settings > Export, export a mixdown of a few bars: the strip under the settings grows a coloured spectrogram with 100, 1K, 10K marks, a speed and a peak read-out.
+2. Help or Settings > Updates ("Check for updates"): small moons turn in the header of the Updates window while it looks; they stand still when it is done.
+3. Switch to Light mode: both are plain (no moons, no spectrogram).
+
