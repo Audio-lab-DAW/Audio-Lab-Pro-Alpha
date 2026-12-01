@@ -1004,6 +1004,27 @@ body.ovw #ovwChip{opacity:1}
 #hdrin.hcz.hcz .hdr .zw .hpd.act svg,#hdrin.hcz.hcz .hdr .zw .kn.act svg{filter:brightness(1.3)}
 #hdrin.hcz.hcz.tiny .hdr .zw .hpd,#hdrin.hcz.hcz.tiny .hdr .zw .kn{height:15px}#hdrin.hcz.hcz.tiny .hdr .zw .hpd svg{width:26px;height:15px}#hdrin.hcz.hcz.tiny .hdr .zw .kn svg{width:15px;height:15px}
 #hdrin.hcz.hcz.micro .hdr .zw .hpd output,#hdrin.hcz.hcz.micro .hdr .zw .kn output{display:none}
+/* task DS H24: the controls on a 12-column grid; --sp / --spc / --spt are the blocks each takes (normal, three rows or fewer, one-row headers). Rows beyond the height are cut, bottom first. The editor draws the grid faintly. */
+html body #hdrin#hdrin.hcz.hcz .hdr.hdr .zm .zw{display:grid!important;overflow:hidden!important;height:auto!important;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:calc(var(--zp,21px) - 3px);gap:3px;align-content:start;align-items:stretch;position:relative;max-height:calc(round(down,calc(var(--th) - 27px),var(--zp,21px)) - 3px)!important}
+html body #hdrin#hdrin.hcz.hcz.noaut .hdr.hdr .zm .zw{grid-auto-flow:row dense}
+html body #hdrin#hdrin.hcz.hcz.tiny .hdr.hdr .zm .zw{grid-auto-rows:min(15px,calc(var(--th) - 20px));max-height:min(15px,calc(var(--th) - 20px))!important}
+html body #hdrin#hdrin.tiny .hdr.hdr .zr1{height:16px!important}
+html body #hdrin#hdrin.tiny .hdr.hdr .zr1 button[data-a]{height:16px!important;min-height:16px!important;width:22px!important}
+html body #hdrin#hdrin.hcz.hcz.micro .hdr.hdr .zm .zw{grid-auto-rows:var(--zm1,14px);max-height:var(--zm1,14px)!important}
+html body #hdrin#hdrin.hcz.hcz.nano .hdr.hdr .zm .zw{grid-auto-rows:var(--zn1,11px);max-height:var(--zn1,11px)!important}
+html body #hdrin.hcz.hcz .hdr .zw>*:not(#_a):not(#_b){grid-column:span var(--sp,2);min-width:0!important;width:auto!important;max-width:none!important;align-self:center}
+html body #hdrin.hcz.hcz.noaut .hdr .zw>*:not(#_a):not(#_b){grid-column:span var(--spc,2)}
+html body #hdrin.hcz.hcz.tiny .hdr .zw>*:not(#_a):not(#_b){grid-column:span var(--spt,2)}
+html body #hdrin.hcz.hcz .hdr .zw>button:not(#_a):not(#_b){height:auto!important;min-height:0!important;align-self:stretch;flex:none!important}
+html body #hdrin.hcz.hcz.small .hdr .zw>.lfpw:not(#_a):not(#_b){display:none!important}
+html body #hdrin.hcz.hcz.huge .hdr .zw>.lfpf:not(#_a):not(#_b){grid-column:1/-1}
+html body #hdrin.hcz.hcz .hdr .zw>.zb.zbyp:not(#_a):not(#_b),html body #hdrin.hcz.hcz .hdr .zw>.lnb:not(#_a):not(#_b){padding:0!important}
+html body #hdrin.hcz.hcz.tiny .hdr .zw>*:not(#_a):not(#_b){font-size:var(--fs1)!important}
+html body #hdrin.hcz.hcz .hdr .zw>.lfpf:not(#_a):not(#_b),html body #hdrin.hcz.hcz .hdr .zw>.lfps:not(#_a):not(#_b){align-self:stretch}
+#hczEd .lfzlive .zw::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(90deg,rgba(255,255,255,.1) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.1) 1px,transparent 1px);background-size:calc((100% + 3px) / 12) 100%,100% var(--zp,21px);box-shadow:inset -1px -1px 0 rgba(255,255,255,.07)}
+#hczEd .lfzlive .zm .zw{min-height:calc(round(down,calc(var(--th) - 27px),var(--zp,21px)) - 3px)}
+#hczEd .lfzlive.tiny .zm .zw{min-height:0}
+#hczEd .lfzlive.tiny .zw::before{background-size:calc((100% + 3px) / 12) 100%,100% var(--zp1,18px)}
 #hdrin.hcz.hcz.nano .hdr .zw .hpd,#hdrin.hcz.hcz.nano .hdr .zw .kn{height:11px}#hdrin.hcz.hcz.nano .hdr .zw .hpd svg{width:19px;height:11px}#hdrin.hcz.hcz.nano .hdr .zw .kn svg{width:11px;height:11px}
 #bHcz{position:absolute;right:32px;top:2px;height:14px;min-height:14px;padding:0 6px 0 4px;display:flex;align-items:center;gap:3px;border-radius:3px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#c5c8d2;font:var(--fw6) var(--fs1)/8.5px var(--ffu);letter-spacing:0;text-transform:none;line-height:1;z-index:5;cursor:pointer}
 #bHcz:hover{background:rgba(255,255,255,.14);color:#fff}#bHcz.on{background:var(--blf);color:#fff;border-color:var(--blue)}#bHcz svg{width:10px;height:10px;flex:none}
@@ -3856,11 +3877,11 @@ html body #mixWin .mxp .kn svg{width:36px!important;height:36px!important}html b
 /* live fix (above): pan is a half dial by default, the full dial is larger, the C turns green when the sound sits in the centre */
 html body #hdrcol .cap{background:#0f1116!important;border-bottom:1px solid rgba(255,255,255,.06)}
 /* live fix (above): the ruler and the section titles no longer run under the Tracks heading, Controls and Compact */
-html body #hdrin#hdrin .hdr.hdr .zm{display:flex!important;flex-direction:column!important;justify-content:center;gap:2px;min-width:0;flex:1 1 auto;padding:1px 4px 1px 0;justify-content:flex-start!important;overflow:visible!important}html body #hdrin#hdrin:not(.small) .hdr.hdr .zw>.lfps,html body #hdrin#hdrin.small .hdr.hdr .zw>.hpd,html body #hdrin#hdrin.small .hdr.hdr .zw>.kn,html body #hdrin#hdrin.small .hdr.hdr .zw>button{display:none!important}html body #hdrin#hdrin.small .hdr.hdr .zw>.lfps{flex:0 0 54px!important;width:54px!important;height:10px!important;min-height:10px!important;align-self:center}html body #hdrin#hdrin.small .hdr.hdr .zw>.lfps output,html body #hdrin#hdrin.small .hdr.hdr .zw>.lfps span{display:none!important}
+html body #hdrin#hdrin .hdr.hdr .zm{display:flex!important;flex-direction:column!important;justify-content:center;gap:2px;min-width:0;flex:1 1 auto;padding:1px 4px 1px 0;justify-content:flex-start!important;overflow:visible!important}html body #hdrin#hdrin:not(.small) .hdr.hdr .zw>.lfps,html body #hdrin#hdrin.small .hdr.hdr .zw>.lfpw:not(.lfpf){display:none!important}html body #hdrin#hdrin.small .hdr.hdr .zw>.lfps{height:12px!important;min-height:12px!important;align-self:center}html body #hdrin#hdrin.small .hdr.hdr .zw>.lfps output,html body #hdrin#hdrin.small .hdr.hdr .zw>.lfps span{display:none!important}
 html body #hdrin#hdrin .hdr.hdr .zr1{display:flex!important;align-items:center;gap:4px;min-width:0;height:20px!important}html body #hdrin#hdrin .hdr.hdr .zr1 .nm{flex:1 1 auto;min-width:0;width:auto!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:auto!important;text-align:left!important;margin:0!important}
 html body #hdrin#hdrin .hdr.hdr .zr1 button[data-a]{flex:none;width:26px!important;height:20px!important;min-height:20px!important;padding:0!important}
-html body #hdrin#hdrin .hdr.hdr .zw{display:flex!important;flex-wrap:wrap!important;align-items:center;gap:2px 4px;height:auto!important;max-height:none!important;overflow:visible!important;min-width:0}html body #hdrin#hdrin .hdr.hdr .zw>.hb:not(.pan){flex:1 1 calc(100% - 58px)!important;min-width:60px;width:auto!important;max-width:none!important}
-html body #hdrin#hdrin .hdr.hdr .zw>.hpd,html body #hdrin#hdrin .hdr.hdr .zw>.kn{flex:none;width:50px!important}html body #hdrin#hdrin .hdr.hdr .zw>button{flex:1 1 16px;max-width:28px;min-width:0!important;position:static!important;transform:none!important;width:auto!important;height:18px!important;min-height:18px!important}html body #hdrin#hdrin .hdr.hdr .zw>button.lnb{flex:1 1 22px;max-width:38px;width:auto!important}
+
+html body #hdrin#hdrin .hdr.hdr .zw>.hpd,html body #hdrin#hdrin .hdr.hdr .zw>.kn{flex:none}html body #hdrin#hdrin .hdr.hdr .zw>button{position:static!important;transform:none!important}
 /* task DS H5: very tall tracks: the pan is a full dial with the stereo field; the half dial steps aside */
 html body #hdrin#hdrin:not(.huge) .hdr.hdr .zw>.lfpf{display:none!important}html body #hdrin#hdrin.huge .hdr.hdr .zw>.lfpw:not(.lfpf){display:none!important}html body #hdrin#hdrin.huge .hdr.hdr .zw>.lfpf{display:flex!important;flex:1 1 100%;justify-content:center;order:5;height:auto!important;min-height:calc(min(56px,var(--th) * .2) + 2px)}html body #hdrin#hdrin.huge .hdr.hdr .zw>.lfpf .kn{width:auto!important;height:auto!important;min-height:0!important;flex-direction:row;gap:4px;align-items:center}html body #hdrin#hdrin.huge .hdr.hdr .zw>.lfpf .kn svg{width:min(56px,calc(var(--th) * .2))!important;height:min(56px,calc(var(--th) * .2))!important}html body #hdrin#hdrin.huge .hdr.hdr .zw>.lfpf .kn span{display:none}html body #hdrin .lfpf svg .pbz{stroke:rgba(255,255,255,.55);stroke-width:1.3;stroke-linecap:round}html body #hdrin .lfpf.pbok svg .pbm,html body #hdrin .lfpf.pbok svg .pbz{fill:#3ecf8e;stroke:#3ecf8e}html body #hdrin .lfpf svg .pbm{fill:#f5c84c;stroke:#07080b;stroke-width:.8}html body #hdrin .lfpf.pbs svg .pbm{fill:#6d7383}
 /* live fix (above): track header rows: name with M and S, then volume and pan, then the record, edit, read, write and lanes buttons */
@@ -7759,7 +7780,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.422',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.423',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -11955,8 +11976,14 @@ const HCZI={
 const HCZP={min:{n:'Minimal',s:'name, M, S, volume',c:{order:['mute','solo','vol'],icon:'hidden',pan:'slider',ms:'normal',meter:1}},
  std:{n:'Standard',s:'the usual set',c:HCZD},
  mix:{n:'Mixing',s:'volume, round pan dial, large M and S, sends, output',c:{order:['vol','pan','mute','solo','sends','out'],icon:'normal',pan:'round',ms:'large',meter:1}},
- all:{n:'Everything',s:'every control',c:{order:['vol','mute','solo','arm','edit','read','pan','write','lanes','freeze','byp','out','sends','color'],icon:'normal',pan:'slider',ms:'normal',meter:1}}};
+ all:{n:'Everything',s:'every control',c:{order:['mute','solo','vol','pan','arm','edit','read','write','lanes','freeze','byp','out','sends','color'],icon:'normal',pan:'slider',ms:'normal',meter:1}}};
 const HCZ={ctx:0,drag:null};
+/* task DS H24: the controls sit on a 12-column grid. [normal, three rows or fewer, one-row headers] blocks per control; the real headers, the editor and the thumbnails all use hczSp */
+const HCZSP={vol:[7,5,5],pan:[5,3,3],mute:[2,2,2],solo:[2,2,2],arm:[2,2,2],edit:[2,2,2],read:[2,2,2],write:[2,2,2],lanes:[3,3,3],freeze:[2,2,2],byp:[2,2,2],out:[2,2,2],sends:[2,2,2],color:[2,2,2]};
+function hczSp(e,k,pk,ms){const c=hczGet();pk=pk||c.pan;ms=ms||c.ms;let a=(HCZSP[k]||[2,2,2]).slice();
+  if(k==='pan'&&pk==='round')a=[4,3,3];if((k==='mute'||k==='solo')&&ms==='large')a=[3,3,3];
+  e.style.setProperty('--sp',a[0]);e.style.setProperty('--spc',a[1]);e.style.setProperty('--spt',a[2]);return e}
+const HCZTH=114;/* the editing height: name row and four rows of controls */
 function hczGet(){const u=UI.hcz||{},pick=(v,a,d)=>a.includes(v)?v:d;
   return{order:Array.isArray(u.order)?u.order.filter((k,i,a)=>HCZI[k]&&a.indexOf(k)===i):HCZD.order.slice(),icon:pick(u.icon,['normal','big','hidden'],'normal'),pan:pick(u.pan,['slider','half','round'],'half'),ms:pick(u.ms,['normal','large'],'normal'),meter:u.meter===0?0:1}}
 const hczSame=(a,b)=>a.icon===b.icon&&a.pan===b.pan&&a.ms===b.ms&&(!a.meter)===(!b.meter)&&a.order.join()===b.order.join();
@@ -11980,9 +12007,9 @@ function hczBuild(){const c=hczGet(),on=true,L=hdrin.classList;
     const pic=q('.pic'),nm=q('.nm'),frz=q('.frzb'),zm=document.createElement('div'),r1=document.createElement('div'),zw=document.createElement('div');zm.className='zm';r1.className='zr1';zw.className='zw';
     if(frz)r1.appendChild(frz);if(nm)r1.appendChild(nm);
     for(const k of c.order){let e=el[k];
-      if(k==='pan'&&e&&c.pan!=='slider'){const C=CT.get('hp:'+t.id);if(C){const d=document.createElement('div');d.innerHTML=ctl(c.pan==='half'?'hp':'kn','hp:'+t.id,'Pan',C.spec,C.get,C.set,C.after);e=d.firstElementChild;e.title=c.pan==='half'?'Pan: drag sideways, shift for fine, double-click to centre':'Pan: drag up or down, shift for fine, double-click to centre';paintCtl(e);if(c.pan==='half'){const sv=e.querySelector('svg');if(sv)sv.insertAdjacentHTML('beforeend',S1PZ+'<circle class="pbm" r="2.1" cx="24" cy="0.7"/>');const wr=document.createElement('div');wr.className='lfpw';wr.dataset.k='hp';wr.dataset.id=t.id;wr.appendChild(e);const cv=document.createElement('canvas');cv.className='w9pf';cv.setAttribute('aria-hidden','true');e.prepend(cv);wr._w9c=cv;e=wr;/* task DS H5: a full dial for very tall tracks (shown by CSS when #hdrin.huge) */{const fd=document.createElement('div');fd.innerHTML=ctl('kn','hp:'+t.id,'Pan',C.spec,C.get,C.set,C.after);const ke=fd.firstElementChild;ke.title='Pan: drag up or down, shift for fine, double-click to centre. The dot on the rim shows where the sound really sits: green when it is in the centre.';const sv=ke.querySelector('svg');if(sv){sv.setAttribute('viewBox','-2 -2 40 40');sv.insertAdjacentHTML('beforeend','<line class="pbz" x1="18" y1="3.2" x2="18" y2="7.8"/><circle class="pbm" r="1.9" cx="18" cy="-1.3"/>')}paintCtl(ke);const w2=document.createElement('div');w2.className='lfpw lfpf';w2.dataset.k='kn';w2.dataset.id=t.id;const c2=document.createElement('canvas');c2.className='w9pf';c2.setAttribute('aria-hidden','true');ke.prepend(c2);w2._w9c=c2;w2.appendChild(ke);zw.appendChild(w2)}}/* live fix: the slider stays too, shown when the tracks are small */const sl=el.pan;if(sl){sl.classList.add('lfps');zw.appendChild(sl)}}}
+      if(k==='pan'&&e&&c.pan!=='slider'){const C=CT.get('hp:'+t.id);if(C){const d=document.createElement('div');d.innerHTML=ctl(c.pan==='half'?'hp':'kn','hp:'+t.id,'Pan',C.spec,C.get,C.set,C.after);e=d.firstElementChild;e.title=c.pan==='half'?'Pan: drag sideways, shift for fine, double-click to centre':'Pan: drag up or down, shift for fine, double-click to centre';paintCtl(e);if(c.pan==='half'){const sv=e.querySelector('svg');if(sv)sv.insertAdjacentHTML('beforeend',S1PZ+'<circle class="pbm" r="2.1" cx="24" cy="0.7"/>');const wr=document.createElement('div');wr.className='lfpw';wr.dataset.k='hp';wr.dataset.id=t.id;wr.appendChild(e);const cv=document.createElement('canvas');cv.className='w9pf';cv.setAttribute('aria-hidden','true');e.prepend(cv);wr._w9c=cv;e=wr;/* task DS H5: a full dial for very tall tracks (shown by CSS when #hdrin.huge) */{const fd=document.createElement('div');fd.innerHTML=ctl('kn','hp:'+t.id,'Pan',C.spec,C.get,C.set,C.after);const ke=fd.firstElementChild;ke.title='Pan: drag up or down, shift for fine, double-click to centre. The dot on the rim shows where the sound really sits: green when it is in the centre.';const sv=ke.querySelector('svg');if(sv){sv.setAttribute('viewBox','-2 -2 40 40');sv.insertAdjacentHTML('beforeend','<line class="pbz" x1="18" y1="3.2" x2="18" y2="7.8"/><circle class="pbm" r="1.9" cx="18" cy="-1.3"/>')}paintCtl(ke);const w2=document.createElement('div');w2.className='lfpw lfpf';w2.dataset.k='kn';w2.dataset.id=t.id;const c2=document.createElement('canvas');c2.className='w9pf';c2.setAttribute('aria-hidden','true');ke.prepend(c2);w2._w9c=c2;w2.appendChild(ke);hczSp(w2,'pan',c.pan,c.ms);zw.appendChild(w2)}}/* live fix: the slider stays too, shown when the tracks are small */const sl=el.pan;if(sl){sl.classList.add('lfps');hczSp(sl,'pan',c.pan,c.ms);zw.appendChild(sl)}}}
       else if(!e&&(HCZI[k].opt||k==='arm'))e=hczMake(k,t)||hczNa(k,t);
-      if(e)((k==='mute'||k==='solo')&&c.order.indexOf(k)<2?r1:zw).appendChild(e)}
+      if(e){hczSp(e,k,c.pan,c.ms);((k==='mute'||k==='solo')&&c.order.indexOf(k)<2?r1:zw).appendChild(e)}}
     zm.append(r1,zw);hm.replaceWith(zm);ms.textContent='';if(pic)ms.appendChild(pic)}}
 /* header and device strip moves also repaint the mixer strip (the mixer already repainted the other two) */
 function hczLink(id,mx){const C=CT.get(id);if(!C||C._zl)return;C._zl=1;const s0=C.set;C.set=v=>{s0(v);paintSel(mx)}}
@@ -12019,25 +12046,26 @@ function hczCls(c,th,extra){const L=[...hdrin.classList].filter(x=>!/^(hcz|zmsL|
   L.push('hczM','hcz');if(c.ms==='large')L.push('zmsL');if(c.icon==='big')L.push('zicB');if(c.icon==='hidden')L.push('zicH');if(!c.meter)L.push('znom');
   if(th>=92)L.push('big');if(th<70)L.push('small');if(th<88)L.push('noaut');if(th<46)L.push('tiny');if(th<28)L.push('micro');if(th<21)L.push('nano');if(extra)L.push(extra);return L.join(' ')}
 function hczCtlHtml(k,c){const B=(cls,inner)=>`<button type="button" tabindex="-1" class="${cls}">${inner}</button>`;
-  if(k==='vol')return ctl('hb','zz:vol','Volume',SPEC_VOL,()=>1,()=>{});
-  if(k==='pan')return ctl(c.pan==='half'?'hp':c.pan==='round'?'kn':'hb','zz:pan','Pan',SPEC_PAN,()=>0,()=>{});
+  if(k==='vol')return ctl('hb','hd:lfz','Volume',SPEC_VOL,()=>1,()=>{});
+  if(k==='pan')return ctl(c.pan==='half'?'hp':c.pan==='round'?'kn':'hb','hp:lfz','Pan',SPEC_PAN,()=>0,()=>{});
   if(k==='mute')return B('m','M');if(k==='solo')return B('s','S');if(k==='arm')return B('arm','●');if(k==='edit')return B('','e');if(k==='read')return B('rd on','R');
   if(k==='write')return B('aar',HCZI.write.ic);if(k==='lanes')return B('lnb',HCZI.lanes.ic+'<i>▾</i>');
   if(k==='freeze')return B('zb zfrz',HCZI.freeze.ic);if(k==='byp')return B('zb zbyp','FX');if(k==='out')return B('zb zout',HCZI.out.ic);if(k==='sends')return B('zb zsnd',HCZI.sends.ic);if(k==='color')return B('zb zcol','<i></i>');
   return''}
 /* a copy of one track header in the layout c. o.th: track height, o.bare: only the controls o.keys in a row, o.main: the big one in the editor */
-function hczMini(c,o){o=o||{};hczCss();const th=o.th||96,w=document.createElement('div'),keys=o.keys||c.order;w.className=hczCls(c,th,o.bare?'zbare':o.main?'zmain':'');w.setAttribute('aria-hidden',o.main?'false':'true');
+function hczReal(){const h=[...hdrin.querySelectorAll('.hdr')].filter(h=>{const t=trkById(h.dataset.id);return t&&(t.kind==='inst'||t.kind==='audio')})[0];if(!h)return{};const n=h.querySelector('.nm'),p=h.querySelector('.pic');return{name:n&&n.textContent.trim(),pic:p&&p.innerHTML,col:h.style.getPropertyValue('--c')||getComputedStyle(h).getPropertyValue('--c')}}
+function hczMini(c,o){o=o||{};hczCss();const th=o.th||HCZTH,w=document.createElement('div'),keys=o.keys||c.order,RL=o.bare?{}:hczReal();w.className=hczCls(c,th,o.bare?'zbare':o.main?'zmain':'');w.setAttribute('aria-hidden',o.main?'false':'true');
   for(const p of hdrin.style)if(p.startsWith('--'))w.style.setProperty(p,hdrin.style.getPropertyValue(p));
   const lg=c.ms==='large'&&(keys.includes('mute')||keys.includes('solo'));w.style.setProperty('--th',th+'px');w.style.setProperty('--mh',Math.max(4,th-7)+'px');w.style.setProperty('--zp',lg?'25px':'21px');w.style.setProperty('--zp1',lg?'25px':'18px');
-  w.innerHTML=`<div class="hdr" style="--c:${o.col||'#4cc9f0'}">${o.bare?'':`<div class="tc"><b>1</b>${ICK}</div><div class="ms"><div class="pic">${ICK}</div></div>`}<div class="zm">${o.bare?'':`<div class="zr1"><span class="nm">${esc(o.name||'Track')}</span></div>`}<div class="zw"></div></div>${o.bare?'':'<div class="vm"><i><b style="height:64%"></b></i><i><b style="height:52%"></b></i></div>'}</div>`;
+  w.innerHTML=`<div class="hdr" style="--c:${o.col||RL.col||'#4cc9f0'}">${o.bare?'':`<div class="tc"><b>1</b>${ICK}</div><div class="ms"><div class="pic">${RL.pic||ICK}</div></div>`}<div class="zm">${o.bare?'':`<div class="zr1"><span class="nm">${esc(o.name||RL.name||'Track')}</span></div>`}<div class="zw"></div></div>${o.bare?'':'<div class="vm"><i><b style="height:64%"></b></i><i><b style="height:52%"></b></i></div>'}</div>`;
   const zw=w.querySelector('.zw'),tmp=document.createElement('div');
-  for(const k of keys){tmp.innerHTML=hczCtlHtml(k,c);const e=tmp.firstElementChild;if(!e)continue;e.dataset.zk=k;e.removeAttribute('title');zw.appendChild(e)}
-  try{paintAll(w)}catch(e){}for(const e of w.querySelectorAll('[data-c]'))e.removeAttribute('data-c');CT.delete('zz:vol');CT.delete('zz:pan');
+  for(const k of keys){tmp.innerHTML=hczCtlHtml(k,c);const e=tmp.firstElementChild;if(!e)continue;e.dataset.zk=k;e.removeAttribute('title');hczSp(e,k,c.pan,c.ms);if(k==='pan'&&c.pan==='half'){const sv=e.querySelector('svg');if(sv)sv.insertAdjacentHTML('beforeend',S1PZ+'<circle class="pbm" r="2.1" cx="24" cy="0.7"/>')}zw.appendChild(e)}
+  try{paintAll(w)}catch(e){}for(const e of w.querySelectorAll('[data-c]'))e.setAttribute('data-c',e.getAttribute('data-c').split(':')[0]+':lfz');CT.delete('hd:lfz');CT.delete('hp:lfz');
   if(o.main)for(const e of zw.children){const I=HCZI[e.dataset.zk];e.tabIndex=0;e.setAttribute('role','button');e.setAttribute('aria-label',I.l+'. Arrow keys move it, Delete removes it.');e.title=I.l+': '+I.d+'. Drag it to another place, or drag it out of the track to remove it.'}
   return w}
 /* a scaled picture of a whole track in the layout c */
-function hczThumb(c,sc,th){const d=document.createElement('div'),s=document.createElement('div');d.className='zth';s.className='zsc';th=th||96;d.style.width=Math.round(216*sc)+'px';d.style.height=Math.round(th*sc)+'px';s.style.transform='scale('+sc+')';s.appendChild(hczMini(c,{th}));d.appendChild(s);return d}
-function hczCardSync(){for(const e of document.querySelectorAll('.hczprev')){if(e.closest('.stfk'))continue;e.textContent='';try{e.appendChild(hczThumb(hczGet(),e.clientWidth>20?e.clientWidth/216:.4,96))}catch(x){}}}
+function hczThumb(c,sc,th){const d=document.createElement('div'),s=document.createElement('div');d.className='zth';s.className='zsc';th=th||HCZTH;d.style.width=Math.round(216*sc)+'px';d.style.height=Math.round(th*sc)+'px';s.style.transform='scale('+sc+')';s.appendChild(hczMini(c,{th}));d.appendChild(s);return d}
+function hczCardSync(){for(const e of document.querySelectorAll('.hczprev')){if(e.closest('.stfk'))continue;e.textContent='';try{e.appendChild(hczThumb(hczGet(),e.clientWidth>20?e.clientWidth/216:.4,HCZTH))}catch(x){}}}
 function hczEdSync(focus){const p=document.getElementById('hczEd');hczCardSync();if(!p||p.hidden)return;const s=p.scrollTop,c=hczGet(),rest=Object.keys(HCZI).filter(k=>!c.order.includes(k));
   if(focus===undefined){const a=document.activeElement;if(a&&p.contains(a))focus=a.dataset.zk&&a.closest('.zmain')?'.zmain [data-zk="'+a.dataset.zk+'"]':a.dataset.za?'[data-za="'+a.dataset.za+'"]':a.dataset.zp?'[data-zp="'+a.dataset.zp+'"]':a.dataset.v&&a.parentNode.dataset.zo?'[data-zo="'+a.parentNode.dataset.zo+'"] [data-v="'+a.dataset.v+'"]':null}
   const on=(k,v)=>String(c[k])===String(v);
@@ -12052,8 +12080,8 @@ function hczEdSync(focus){const p=document.getElementById('hczEd');hczCardSync()
   <h5>Level meter</h5><div class="zpo" data-zo="meter">${[[1,'Shown','Level bars at the edge of every track'],[0,'Hidden','No level bars at the edge of the tracks']].map(o=>`<div class="zpb${on('meter',o[0])?' on':''}" role="button" tabindex="0" data-v="${o[0]}" aria-pressed="${on('meter',o[0])}" title="${o[2]}"><i data-zs="o:meter:${o[0]}"></i><span>${o[1]}</span></div>`).join('')}</div>
   <div class="zef"><button type="button" data-ze="reset" title="Back to the layout AudioLab starts with">Reset to default</button><button type="button" data-ze="x" class="pri">Done</button></div>`;
   for(const sl of p.querySelectorAll('[data-zs]')){const a=sl.dataset.zs.split(':');let n=null;
-    if(a[0]==='main'){n=document.createElement('div');n.className='zmainw';n.appendChild(hczMini(c,{main:1,th:96}));if(!c.order.length)sl.insertAdjacentHTML('beforeend','<span class="zenone zempty">No controls. Drag one in from below.</span>');const x=document.createElement('button');x.type='button';x.className='zqx';x.tabIndex=-1;x.hidden=true;x.textContent='✕';x.setAttribute('aria-label','Remove');sl.appendChild(x)}
-    else if(a[0]==='p')n=hczThumb(HCZP[a[1]].c,.62,96);
+    if(a[0]==='main'){n=document.createElement('div');n.className='zmainw';n.appendChild(hczMini(c,{main:1,th:HCZTH}));if(!c.order.length)sl.insertAdjacentHTML('beforeend','<span class="zenone zempty">No controls. Drag one in from below.</span>');const x=document.createElement('button');x.type='button';x.className='zqx';x.tabIndex=-1;x.hidden=true;x.textContent='✕';x.setAttribute('aria-label','Remove');sl.appendChild(x)}
+    else if(a[0]==='p')n=hczThumb(HCZP[a[1]].c,.62,HCZTH);
     else if(a[0]==='t')n=hczMini(c,{bare:1,keys:[a[1]]});
     else if(a[1]==='pan')n=hczMini(Object.assign({},c,{pan:a[2]}),{bare:1,keys:['pan']});
     else if(a[1]==='ms')n=hczMini(Object.assign({},c,{ms:a[2]}),{bare:1,keys:['mute','solo']});
@@ -12120,7 +12148,7 @@ try{const st=document.createElement('style');st.textContent='#hczEd [data-zs^="o
 /* live fix: a filled (main) button such as Done keeps its fill under the pointer, with a light ring and a soft glow; the plain button hover turned it grey. Red and green ones keep their own colours */
 'button.pri:not(.dng):hover:not(:disabled){background:var(--blf);color:var(--onblf,#fff);filter:brightness(1.07);box-shadow:0 0 0 1.5px rgba(255,255,255,.85),0 0 14px rgba(var(--bl3),.65)}';document.head.appendChild(st)}catch(e){}
 /* live fix: the Track icon editor. Its track is a copy of a real header, taken at the usual track height, so it always looks exactly like the tracks and
-   changes with them; the editor and the controls not shown are one box. Opening it sets the tracks to 96 px, where every row shows; closing puts your height back */
+   changes with them; the editor and the controls not shown are one box. Opening it sets the tracks to 114 px (H24), where all five rows show; closing puts your height back */
 function lfHczLive(){const p=document.getElementById('hczEd');if(!p||p.hidden)return;const box=p.querySelector('.zbox'),wrap=box&&box.querySelector('.zmainw');if(!wrap)return;
   const all=[...hdrin.querySelectorAll('.hdr')].filter(h=>{const t=trkById(h.dataset.id);return t&&(t.kind==='inst'||t.kind==='audio')&&h.offsetHeight}),real=all.find(h=>!h.classList.contains('sel'))||all[0];if(!real)return;
   const c=hczGet(),w=real.offsetWidth,th=real.offsetHeight,m=document.createElement('div');
@@ -12145,7 +12173,7 @@ function lfHczLive(){const p=document.getElementById('hczEd');if(!p||p.hidden)re
   const sk=skip&&skip.dataset.zk,its=hczGet().order.filter(k=>k!==sk).map(k=>[...m.querySelectorAll('[data-zk="'+k+'"]')].find(e=>e.offsetWidth)).filter(Boolean);
   return _d.call(this,{children:its},null,x,y)}}
 let LFHCZTH=null;
-{const _o=hczOpen;hczOpen=function(){const p=document.getElementById('hczEd');if(!p||p.hidden){const th=96;if(Math.abs(V.th-th)>.5){LFHCZTH={was:V.th,set:th};V.th=th;clampV();dirty=true;try{drawArr()}catch(e){}}}return _o.apply(this,arguments)}}
+{const _o=hczOpen;hczOpen=function(){const p=document.getElementById('hczEd');if(!p||p.hidden){const th=HCZTH;if(Math.abs(V.th-th)>.5){LFHCZTH={was:V.th,set:th};V.th=th;clampV();dirty=true;try{drawArr()}catch(e){}}}return _o.apply(this,arguments)}}
 {const _c=hczClose;hczClose=function(){const r=_c.apply(this,arguments);if(LFHCZTH){if(Math.abs(V.th-LFHCZTH.set)<.5){V.th=LFHCZTH.was;clampV();dirty=true}LFHCZTH=null}return r}}
 try{const st=document.createElement('style');st.textContent='#hczEd .lfzed{padding:8px;border-radius:12px;border:1.5px solid var(--blue);background:rgba(var(--bl3),.06)}#hczEd .lfzed .zbox{border-style:solid;border-color:rgba(255,255,255,.1)}#hczEd .lfzed .zbox.zdrop{border-color:#4cc9f0}#hczEd .lfzed h5{text-align:center;margin:10px 0 6px}#hczEd .lfzed .ztray{margin:0}#hczEd .lfzedit{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:2px 8px;border-radius:999px;border:1px solid var(--blue);color:var(--blue)}#hczEd .lfzedit svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}html body #hczEd .lfzlive .hdr{position:relative!important;top:auto!important;transform:none!important}html body #hczEd .lfzlive [data-zk]{cursor:grab!important;touch-action:none;user-select:none;-webkit-user-select:none}html body #hczEd .lfzlive [data-zk] *{pointer-events:none}html body #hczEd .lfzlive [data-zk].zdrag{opacity:.3!important}html body #hczEd .lfzlive .zmkL{box-shadow:-3px 0 0 0 #4cc9f0!important}html body #hczEd .lfzlive .zmkR{box-shadow:3px 0 0 0 #4cc9f0!important}';document.head.appendChild(st)}catch(e){}
 /* entry points: a button next to the "Tracks" heading and a card in Settings > Layout */

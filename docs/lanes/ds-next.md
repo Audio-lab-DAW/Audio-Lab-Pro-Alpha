@@ -10,6 +10,8 @@ Plan: docs/design-round-2.md section 6, picks at its end (`A5 P4 B3 T3 | AC3 AW3
 
 - 30 Nov run 4: H5+H18 v0.411 released. H17 pick page published (artifact link in backlog-log); step 2 waits for the user's pick, which the scheduling chat adds here. Order now: DS-T1, H9, DS-A2, DS-A1, H19, DS-B1b, DS-B2, plus H17 pick page (not yet built). Use tools/design-lab/ds/shots_h5.py as a screenshot template; release.sh bumps on every call, run it once (lint needs `npm install --prefix tools/release-gate/.deps acorn@8.14.0`).
 
+- 1 Dec run: H24 + H5/H18 mini buttons v0.423 (ds_h24.py, test_h24.py). Next in order: DS-T1, H9, DS-A2, DS-A1, DS-B1b, DS-B2, H17 step 2.
+
 ## Next (one per daily run; two if both small)
 - DS-B1b: S3 pop-up browser where you click (focus in search, frecency per word, Enter inserts there); uses lane F's sheet and focus code.
 - DS-B2: BM2 preset menu (what a preset changes).

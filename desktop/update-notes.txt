@@ -16,3 +16,4 @@ v0.419: native engine (test): armed audio tracks can hear their input through th
 v0.420: Settings quick routes: read-outs open their setting; on/off in General
 v0.421: box selections take automation along: Ctrl right-drag ranges copy, cut, delete and move it with the clips; a plain box picks automation points to copy and paste (task UV)
 v0.422: the arrow keys move selected automation points one grid step; a range moved with the arrows takes its automation (task UV)
+v0.423: track controls on a 12-column grid (H24): faint grid in the editor, five rows, rows drop from the bottom, mini buttons on short tracks (H5, H18)
