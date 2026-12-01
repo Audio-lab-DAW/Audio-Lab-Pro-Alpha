@@ -7809,7 +7809,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.441',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.443',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -32674,6 +32674,72 @@ ST16.R.clk[1]='Opens the clock format';ST16.R.clk[3]='#st17ClkC';
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.id)return;if(t.id==='st17Snap'){UI.arSnap=t.value==='auto'?undefined:t.value;try{saveUI()}catch(x){}dirty=true}else if(t.id==='st17Clk'){UI.clkF=t.value==='hms'?undefined:t.value;try{saveUI()}catch(x){}}});
 {const _o17=openSettings;openSettings=function(){const x=_o17.apply(this,arguments);try{ST17.build();ST17.paint()}catch(e){console.warn('Navigation and Editing (ST-S17)',e)}return x}}
 {const _t17=ST5.tick;ST5.tick=function(){const x=_t17.apply(this,arguments);try{if(!ST17.done)ST17.build()}catch(e){}return x}}
+/* ===== settings step S18 (task ST-S18, lane B), v0.442: export and import of the settings file with tick boxes =====
+   General > card "Settings file": one tick box per Settings page (plus this computer's audio devices, off by default) writes a .json file; opening a file lists what
+   differs from now with tick boxes, backs up first (ST7.backup) and applies the ticked ones through SETT.set. Only rows of the settings table (STT) with a default and
+   scope app travel; projects are not in the file. */
+const STS18={v:'0.442'};
+const ST18={done:false,imp:null,DEV:['outDev','buffer','renderBlocks','rate','recOffset','playBuf'],
+ rows(){return STT.filter(r=>ST7.ok(r)&&r.sc==='app'&&SETT.ctl(r.id)&&SETT.val(r.id)!==undefined)},
+ groups(rows){const g=[],by={};for(const r of rows){const k=ST18.DEV.includes(r.id)?'dev':r.pg;(by[k]=by[k]||[]).push(r)}
+  for(const p of ST5P.map(x=>x[0]))if(by[p])g.push([p,ST5.name(p),by[p]]);for(const k in by)if(k!=='dev'&&!ST5P.some(x=>x[0]===k))g.push([k,k,by[k]]);
+  if(by.dev)g.push(['dev','This computer’s audio (device, buffer, rate, offsets)',by.dev]);return g},
+ box(k,t,n,on){return '<label class="chk"><input type="checkbox" data-st18k="'+esc(k)+'"'+(on?' checked':'')+'> '+esc(t)+' <span class="hint" style="display:inline">('+n+')</span></label>'},
+ paint(){const el=document.getElementById('st18Gr');if(!el||ST18.imp)return;el.innerHTML=ST18.groups(ST18.rows()).map(([k,t,a])=>ST18.box(k,t,a.length+' setting'+(a.length>1?'s':''),k!=='dev')).join('')},
+ ticks(box){return [...box.querySelectorAll('input[data-st18k]:checked')].map(i=>i.dataset.st18k)},
+ save(){const box=document.getElementById('st18Gr'),keys=ST18.ticks(box);if(!keys.length){toast('Tick at least one group to save.');return}
+  const pages={};let n=0;for(const[k,t,a]of ST18.groups(ST18.rows()))if(keys.includes(k)){const o=pages[k]={};for(const r of a){const v=SETT.val(r.id);if(v!==undefined&&v!==null){o[r.id]=v;n++}}}
+  const d=new Date(),p=x=>String(x).padStart(2,'0'),nm='AudioLab settings '+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'.json',b={kind:'audiolab-settings-file',app:'AudioLab Pro',v:VERSION,at:Date.now(),pages};
+  try{const u=URL.createObjectURL(new Blob([JSON.stringify(b,null,1)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast(n+' settings saved as “'+nm+'”.')}catch(e){toast('The settings could not be saved as a file.')}},
+ load(txt){let b;try{b=JSON.parse(txt)}catch(e){b=null}
+  if(!b||b.kind!=='audiolab-settings-file'||!b.pages||typeof b.pages!=='object'){toast('That is not an AudioLab settings file.');return}
+  const rows=ST18.rows(),by=new Map(rows.map(r=>[r.id,r])),list=[];
+  for(const[k,t,a]of ST18.groups(rows)){const o=b.pages[k];if(!o)continue;const ch=[];for(const r of a)if(r.id in o&&JSON.stringify(SETT.val(r.id))!==JSON.stringify(o[r.id]))ch.push({r,v:o[r.id]});list.push({k,t,ch})}
+  ST18.imp={list,v:b.v,at:b.at};ST18.drawImp()},
+ drawImp(){const w=document.getElementById('st18Im'),g=document.getElementById('st18Gr'),I=ST18.imp;if(!w||!g)return;
+  if(!I){w.hidden=true;w.innerHTML='';g.hidden=false;document.getElementById('st18Row').hidden=false;ST18.paint();return}
+  const tot=I.list.reduce((a,x)=>a+x.ch.length,0);g.hidden=true;document.getElementById('st18Row').hidden=true;w.hidden=false;
+  w.innerHTML='<p class="hint">File from AudioLab'+(I.v?' v'+esc(I.v):'')+(I.at?', '+esc(ST7.when({at:I.at})):'')+'. '+(tot?tot+' setting'+(tot>1?'s differ':' differs')+' from now. Tick what to take over:':'Every setting in it is the same as now.')+'</p>'+
+   I.list.map((x,i)=>ST18.box(x.k,x.t,x.ch.length?x.ch.length+' differ':'same as now',x.ch.length>0&&x.k!=='dev').replace('<input','<input'+(x.ch.length?'':' disabled'))).join('')+
+   '<div class="st5btns"><button type="button" id="st18Go"'+(tot?'':' disabled')+'>Apply ticked</button><button type="button" id="st18No">Cancel</button></div>'},
+ apply(){const I=ST18.imp,keys=ST18.ticks(document.getElementById('st18Im'));if(!I)return;const todo=I.list.filter(x=>keys.includes(x.k)).flatMap(x=>x.ch);
+  if(!todo.length){toast('Nothing ticked.');return}
+  ST7.backup('before importing a settings file');let ok=0,miss=[];for(const{r,v}of todo){let g=false;try{g=SETT.set(r.id,v)}catch(e){}if(g)ok++;else miss.push(r.l)}
+  ST18.imp=null;ST18.drawImp();try{ST7.mark()}catch(e){}
+  toast(ok+' setting'+(ok===1?'':'s')+' taken over'+(miss.length?'; '+miss.length+' not possible here ('+miss.slice(0,3).join(', ')+(miss.length>3?', …':'')+')':'')+'. Your earlier settings are backed up.')},
+ build(){if(ST18.done||document.getElementById('st18Fx'))return;const g=ST5.sec('general');if(!g||!document.getElementById('st7Bk'))return;ST18.done=true;
+  const c=ST5.card('st18Fx','Settings file: export and import','<p class="hint">Save the settings you tick as one file to keep or carry to another computer, or open such a file and choose what to take over. This computer’s audio devices stay out unless you tick them. Projects are not in the file.</p><div id="st18Gr"></div><div id="st18Im" hidden></div><div class="st5btns" id="st18Row"><button type="button" id="st18Save" title="Writes the ticked groups to a .json file">Save file…</button><button type="button" id="st18Open" title="Reads a settings file and shows what differs from now">Open file…</button></div><input type="file" id="st18File" accept=".json,application/json" hidden>');
+  document.getElementById('st7Bk').after(c);ST18.paint();
+  c.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='st18Save')ST18.save();else if(b.id==='st18Open')document.getElementById('st18File').click();else if(b.id==='st18Go')ST18.apply();else if(b.id==='st18No'){ST18.imp=null;ST18.drawImp()}});
+  c.querySelector('#st18File').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>ST18.load(String(r.result||''));r.onerror=()=>toast('That file could not be read.');r.readAsText(f)})}};
+{const _o18=openSettings;openSettings=function(){const x=_o18.apply(this,arguments);try{ST18.build();ST18.paint()}catch(e){console.warn('Settings file (ST-S18)',e)}return x}}
+{const _t18=ST5.tick;ST5.tick=function(){const x=_t18.apply(this,arguments);try{if(!ST18.done)ST18.build()}catch(e){}return x}}
+/* ===== settings step S19 (task ST-S19, lane B), v0.443: numbers in the rows =====
+   A small grey line after a control with what the chosen value costs or gives, only where a real number follows from it (delay in ms at the engine's rate,
+   highest frequency kept, headroom as a level, file size per minute). Computed from the control's value; nothing is stored. Rows are the table's (STT) ids. */
+const STS19={v:'0.443'};
+const ST19={done:false,
+ sr(){let r=0;try{r=+(UI.sr||0)}catch(e){}if(!r)try{r=ctx&&ctx.sampleRate||0}catch(e){}return r||48000},
+ ms(n){const m=n/ST19.sr()*1000;return (m<10?m.toFixed(1):Math.round(m))+' ms'},
+ khz(r){return +(r/1000).toFixed(2)+' kHz'},
+ NN:['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],
+ bufT(v){const n=+v;if(v==='-1')return 'The size is chosen while you play';if(!n)return '';return ST19.ms(n)+' of delay per buffer at '+ST19.khz(ST19.sr())+' (the output adds its own)'},
+ rqT(v){let n=v==='0'?128:0;if(v==='auto'){const b=+(UI.buf||0);n=b>0?b/2:0}return n?n+' samples = '+ST19.ms(n)+' a block':''},
+ srT(v){const r=+v;return r?'Keeps frequencies up to '+ST19.khz(r/2)+(r<44100?' (below hearing range)':''):'Now '+ST19.khz(ST19.sr())+': keeps up to '+ST19.khz(ST19.sr()/2)},
+ hdT(v){const d=+v;return isFinite(d)?'The master peaks at '+(Math.pow(10,d/20)).toFixed(2)+' of full scale ('+d+' dB)':''},
+ tfT(v){const f=+v;if(!(f>0))return '';const m=12*Math.log2(f/440)+69,n=Math.round(m),c=Math.round((m-n)*100);return ST19.NN[((n%12)+12)%12]+Math.floor(n/12-1)+(c?' '+(c>0?'+':'−')+Math.abs(c)+' cents':'')+', wavelength '+(343/f).toFixed(2)+' m'},
+ tvT(v){const d=+v;return isFinite(d)?(Math.pow(10,d/20)*100).toFixed(d<-20?1:0)+' % of full scale ('+d+' dB)':''},
+ bitT(v){const b=+v,r=+(((UI.exOpt||{}).exSr)||0)||ST19.sr();if(!(b>0))return '';const mb=r*2*(b/8)*60/1e6;return (b===32?'Float: no clipping inside the file':'Dynamic range about '+Math.round(6.02*b)+' dB')+'; stereo WAV about '+(mb<10?mb.toFixed(1):Math.round(mb))+' MB a minute'},
+ kbT(v){const k=+v;return k>0?'About '+(k*60/8/1000).toFixed(1)+' MB a minute, '+(k*3600/8/1000).toFixed(0)+' MB an hour':''},
+ exsT(v){const r=+v;return r?'Keeps up to '+ST19.khz(r/2):'The project’s rate'},
+ MAP:{buffer:'bufT',dacBuffer:'bufT',renderBlocks:'rqT',rate:'srT',dacRate:'srT',dacRate2:'srT',headroom:'hdT',ttFreq:'tfT',ttVol:'tvT',exBit:'bitT',exKbps:'kbT',exSr:'exsT'},
+ paint(){if(!document.getElementById('st19Css')){const c=document.createElement('style');c.id='st19Css';c.textContent='#setBody .st19n{display:block;margin:2px 0 0;font-size:11px;line-height:1.35;opacity:.7;font-variant-numeric:tabular-nums}#setBody .st19n:empty{display:none}';document.head.appendChild(c)}
+  for(const id in ST19.MAP){let el=null;try{el=SETT.ctl(id)}catch(e){}if(!el||!el.isConnected)continue;let n=el.parentNode.querySelector(':scope>.st19n[data-st19="'+id+'"]');
+   if(!n){n=document.createElement('small');n.className='st19n';n.dataset.st19=id;el.after(n)}let t='';try{t=ST19[ST19.MAP[id]](el.value)}catch(e){}if(n.textContent!==t)n.textContent=t}}};
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.id&&document.getElementById('set')&&!document.getElementById('set').hidden)setTimeout(()=>{try{ST19.paint()}catch(x){}},0)});
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.id&&(t.id==='ttF'||t.id==='ttV'))try{ST19.paint()}catch(x){}});
+{const _o19=openSettings;openSettings=function(){const x=_o19.apply(this,arguments);try{ST19.paint()}catch(e){console.warn('Numbers in the rows (ST-S19)',e)}return x}}
+{const _t19=ST5.tick;ST5.tick=function(){const x=_t19.apply(this,arguments);try{if(!ST19.done&&document.getElementById('set')&&!document.getElementById('set').hidden){ST19.paint();ST19.done=true}}catch(e){}return x}}
 /* ===== lane E (task IN-X17): band listen on any spectrum. Alt+drag on a spectrum picture (Alt+click = a third of an octave) plays only that band
    of the master (lane K's MX_HOOKS.bandFilter, Linkwitz-Riley 24 dB/oct) through the monitor; the same band is shaded on every spectrum view.
    Alt+click inside the band, Esc or the Stop button of the tag ends it. Exports and the analysers are not touched (they sit before the filter). */

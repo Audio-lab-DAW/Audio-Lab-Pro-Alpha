@@ -8530,3 +8530,6 @@ Edit script `tools/design-lab/sc/sc_d1.py` (block `sc_d1_block.js`). No audio ch
 1. Arm an audio track, record 20 seconds, Stop. In Finder open ~/Library/Application Support/<the app>/Recordings: the newest folder has "<track> 1.wav" (32-bit float), which plays in QuickTime.
 2. Record again and, while it records, quit the app with Cmd+Option+Esc (Force Quit). Start it again: after a few seconds a card says a recorded take was found; Put back adds it to the track at the beat where it started.
 3. Normal Stop: no card at the next start.
+
+## 1 December 2026, v0.443: settings steps S18 and S19, settings complete (task ST-S18, ST-S19)
+- S18 (v0.442): General > Settings file card: tick boxes per page (this computer's audio devices off by default), Save file writes a .json, Open file lists what differs with tick boxes, backs up first, Apply ticked. S19 (v0.443): small grey numbers after buffer, render blocks, sample rate, headroom, tuning tone and export rows (ms, kHz, level, MB a minute). Scripts `tools/edits/taskST_S18.py`, `taskST_S19.py`, blocks `ST18`, `ST19`. Checked in Chromium; lint clean, start-up smoke see commit. **Settings complete** (S1 to S19 released; hardware check on the user's Mac still open).
