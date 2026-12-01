@@ -22,3 +22,4 @@ v0.457: Settings, windows and the device panels follow Glass transparency; track
 v0.458 task DS-A1: the grid as bar bands with faded line levels, the dual ruler (bars on top, min:sec below), engraved separators, crisp playhead, Auto snap follows the lines
 v0.460 task SND-6a: Psy Bass v2: Ladder drive in every filter stage, Blip (pitch drop per note) with Blip time, Snap attack (0.3 ms, no click)
 v0.461 task LT H26: Settings > Audio shows the delays under Live buffer ("Live 6 ms · Song 46 ms"); the duplicate Playback buffer row is gone
+v0.462 task LT H15: the mixer draws less: strips out of view and quiet strips are skipped without layout reads, knobs redrawn only when they move

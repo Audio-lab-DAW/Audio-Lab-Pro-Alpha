@@ -8745,3 +8745,16 @@ Edit script `tools/engine-lab/snd/snd6_edit.py`, test `tools/ui-tests/taskSND_6.
 2. Under Live buffer a small line reads "Live … ms · Song … ms".
 3. Turn the computer keyboard on, play a song, play keys: the line shows "… tracks rendered ahead" and stays up to date.
 4. Turn Dual buffer off: the line reads "Song … ms for everything (Dual buffer is off)".
+
+## 1 December 2026, v0.462: task LT H15 (lane J): performance round 1, finding A (the mixer open)
+- The mixer's strips no longer read their place on screen every frame (offsetLeft/offsetWidth and the scroller's box, each a forced layout after the meters' style writes): out-of-view strips are known from the canvases' IntersectionObserver (`CVIS`), in drawMixer, the pan dots (s1MixTick), the pan field (w9PanTick) and the cables (cs2Tick, scroll position kept by its scroll event, `ltMxSc`).
+- A strip silent for 220 pictures (wave or meter view: its picture is then empty and still) is drawn every 8th time only; sound coming back draws at once (`ltMxQuiet`).
+- Knobs and faders in the mixer are rewritten only when their value changed (`ltMxCtl`; was every 8th picture for all of them, about 20 SVG rewrites a second).
+- The Settings logo's helix (hxTick) looked up its canvases with a whole-document scan every frame; with the mixer open the page has about 3300 more elements: now 4 times a second (`ltHxCvs`).
+- Switch: `UI.ltH15={mx:false}` goes back. Look unchanged (mixer screenshots before and after compared). Edit script tools/engine-lab/lt/lt_h15a2.py; bench tools/engine-lab/lt/lt_h15_mix.py (song playing, mixer closed then open; parts, forced layouts, who dirties style).
+- Measured in the cloud, not on the Mac (Fractals remake, 31 tracks, 1920x1080, software drawing, noisy): mixer part 2.9 to 3.3 ms a frame before, 2.2 to 2.6 after; forced layouts from the mixer per 6 s: drawMixer 37 and s1MixTick 60 before, 0 after; knob SVG rewrites 124 per 6 s before, 0 after.
+- Still costing with the mixer open (not changed here): the floating glass's visibility test (glfShown, lane O) is now the first forced layout each frame; the cables' direction dots are a CSS animation of stroke-dashoffset (about 400 style updates a second at 60 Hz, more at 240 Hz); Compressor displays set the canvas font several times a picture (each forces a style update; lane E's ingComp). Next for H15: B part 2, E, then C after a Mac report.
+### Test on your Mac (task LT H15, v0.462)
+1. Open Fractals v7, play, open the mixer: the strips look and move as before; scroll the mixer sideways: strips coming into view draw at once.
+2. Mute a track for a few seconds, unmute: its picture comes back at once.
+3. Help > performance report with the mixer open while playing (10 s): send the text (the mixer line was 1.08 ms, 127 fps).

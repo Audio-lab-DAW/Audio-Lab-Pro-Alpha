@@ -30,7 +30,7 @@ with sync_playwright() as pw:
       return {v:VERSION,tracks:S.tracks.length,clips:S.tracks.reduce((a,t)=>a+t.clips.length,0),notes:S.tracks.reduce((a,t)=>a+t.clips.reduce((b,c)=>b+(c.notes?c.notes.length:0),0),0),arr:arr.width+'x'+arr.height,gpu:typeof uvGpu==='function'?uvGpu():null,uvOn:UVT.on,glass:GLE.on?GLE.lv:'off'}})()""")
     print('setup', json.dumps(info))
     if a.js: print('js', R(a.js))
-    if a.mixer: print('mixer', R("(()=>{try{if(typeof toggleMixer==='function')toggleMixer(true);else document.querySelector('#mixBtn,[data-act=mixer]')?.click()}catch(e){return String(e)}return !!document.querySelector('#mixer:not([hidden]),#mx:not([hidden])')})()"))
+    if a.mixer: print('mixer', R("(()=>{try{if(typeof openMixer==='function')openMixer();else document.querySelector('#mBtn')?.click()}catch(e){return String(e)}return !!document.querySelector('#mixWin:not([hidden])')})()"))
     if a.play: R("try{if(!play.on)start()}catch(e){};0"); pg.wait_for_timeout(800)
     cdp = ctx.new_cdp_session(pg)
     if a.prof:
