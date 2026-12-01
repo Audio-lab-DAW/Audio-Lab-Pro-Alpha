@@ -10,9 +10,11 @@ OV4 part a v0.365: Tab trap, focus return, key hints on askChoice/askText (ov4.p
 H12 mixer view picker v0.380 and H13 bell list on real glass v0.381 (heavy list, both released; ov_h12.py). OV4 part b v0.382: Tab trap and focus return for every other .modal sheet (ov4b.py; no key hints, Esc is per dialog).
 ## Done later (30 Nov, run 2)
 OV5 part b v0.399: liteNotice and updCard onto notify (ov5b.py); st11Note and updNote stay with their lanes.
+## Done later (1 Dec)
+OV5 rest v0.424: stem split Keep working card inside notify (ov5c.py); keep cards are not evicted.
 ## Next (one per daily run; two if small)
 - OV4 rest: "Keep working" sends a job to notify; read-outs.
-- OV5 rest: job progress and `SG_HOOKS.card` (as `node`) onto `notify`.
+- OV5 left: only lane G's `mdJob` pill (not mine).
 - (old text) OV5: `notify({kind,text,action,keep})` replaces `toast`, `updCard`, `liteNotice`, job progress; stack of 3 (`LOOK.ov.cards`), drain 6 s paused on hover, log behind a bell, "Do not show again". Put `SG_HOOKS.card(job)` strips in the card; `#st11Note` (lane B) moves there.
 - OV7: drop targets and caliper (X1) on arrangement, mixer reference slot, device racks, keyboard alternative.
 - S18 progress line (a visible start within 100 ms). E20 switch "ignore system motion" needs a lane B settings hook.
