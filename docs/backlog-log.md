@@ -8801,3 +8801,18 @@ Edit script `tools/engine-lab/snd/snd6_edit.py`, test `tools/ui-tests/taskSND_6.
 4. An audio clip under the window: its waveform shows.
 5. Move Settings over the device chain and play: the black display boxes stay behind the parameters; click 'i' to collapse and expand a device: nothing drops out.
 6. Edit a note in the piano roll or move a clip: the picture behind the glass follows within a moment. Scrolling and zooming feel as before.
+
+## 2 December 2026, v0.466: task DS-B1b (pop-up browser, pick S3) and task DS live checks (lane A)
+- Browser: opens with its top-left by the click that opened it (click < 1.5 s before; centred when opened from the keyboard or when you dragged it yourself; a little smaller than the big sheet unless you resized it; position not saved), focus in search. Frecency per word (`UI.dsbFr`, half-life 2 weeks, prefix match): what you chose for a word comes first next time. With words typed, Enter inserts the chosen row or the first row (`dsB1Enter`); the insert place is the one the caller gave. Script `tools/design-lab/ds/ds_b1b.py`. Checked in headless at 1254x651 (0.9 zoom): instrument and effect browser, insert at index, ranking, close restores position.
+### task DS live checks
+| Check | Result |
+|---|---|
+| 1 Mute/Solo: header buttons, mixer strip, device panel, commands, assistant set_track, undo/redo; lit styles in 12-column header | fixed: muting one of two soloed tracks left it muted with one solo (`lfMsFix`); now it is unsoloed and not muted. All other paths looked right. Track menu uses the same `changed()` path (menu not driven by hand). |
+| 2 Right-click deletes lane automation dot | looks right (lane open, dot removed) |
+| 3 Pro EQ picture "Spectrum" chip | looks right (shows, toggles off/post) |
+| 4 Autoplay (instrument off, effects on, never while playing, play button plays) | looks right |
+### Test: task DS-B1b
+1. Click the + (new instrument) or a track's sound slot: the browser opens by your click with the cursor in search.
+2. Type "bass", Enter: the first match is added at that place. Do it again and pick another with the arrows: next time that one is first for "bass".
+3. Open it with the keyboard (command palette): it is centred. Drag it once: it stays where you put it.
+4. Effects browser: type "comp", Enter adds the Compressor.

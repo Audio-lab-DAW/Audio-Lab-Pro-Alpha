@@ -25,3 +25,4 @@ v0.461 task LT H26: Settings > Audio shows the delays under Live buffer ("Live 6
 v0.462 task LT H15: the mixer draws less: strips out of view and quiet strips are skipped without layout reads, knobs redrawn only when they move
 v0.464: notes, waveforms and automation show through the glass; device boxes no longer drop out behind glass windows (task UV)
 v0.465 live fix: the Map strip (stereo field, spectrum, waveform, level view), thin tooltip bar, Mute and Solo rules, Autoplay split, mixer channel glass, and many small fixes.
+v0.466 task DS-B1b: browser pops up where you click, frecency per search word, Enter inserts the best match; Mute and Solo fix (muting a soloed track with two soloed)

@@ -19,6 +19,8 @@ Plan: docs/design-round-2.md section 6, picks at its end (`A5 P4 B3 T3 | AC3 AW3
 
 - 1 Dec run: DS-A1 v0.458 released (ds_a1.py). Next: DS-B1b, DS-B2, H17 step 2 (not started).
 
+- 2 Dec run: DS-B1b v0.466 released (ds_b1b.py) + live checks (log 'task DS live checks'; Mute/Solo fix). Next: DS-B2 (BM2 preset menu), H17 step 2, then log 'design round 2 complete'.
+
 ## Next (one per daily run; two if both small)
 - DS-B1b: S3 pop-up browser where you click (focus in search, frecency per word, Enter inserts there); uses lane F's sheet and focus code.
 - DS-B2: BM2 preset menu (what a preset changes).
