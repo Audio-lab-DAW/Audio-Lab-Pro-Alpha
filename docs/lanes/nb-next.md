@@ -25,12 +25,10 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
   native-app-N + branch native-feed/native-test.json; desktop/native-update.js (feed, decide PAGE/FULL, lines, IPC al:nu-check,
   preload nativeUpdateCheck; bin/alengine-version.json); feed test 13/13; v0.447 window+About (NBU, nbuGet, updPaint wrap).
 - Run 22 (v0.453): H25 step 3: al:nu-install/cancel/rollback in native-update.js (download, sha, space, unpack, check app name +
-  engine, swap.sh after quit keeps '(previous).app', Go back); page nbuInstall/nbuIstHtml; native_install_test 12/12. Build requested.
+  engine, swap.sh after quit keeps '(previous).app', Go back); page nbuInstall/nbuIstHtml; tests 12/12 + nu_window_check 9/9. ITEM 8 DONE.
 ## Next (one or two per run)
 0. Check a native-app-N newer than 28 came out (git ls-remote --tags origin 'native-app-*'); none: log what to click.
-1. Item 8, H25 step 4: the rig tools/engine-tests/updater with an old app build against a local server (page-only + full in one
-   run, the window text for both kinds); add native_install_test to native-ci; then item 8 is done.
-2. Item 9, H26 two buffers in the engine (live path small, playback path ahead in a queue; Settings rows; Auto; checks).
+1. Item 9, H26 two buffers in the engine (lane J's web side v0.452: match names/rows; LT_HOOKS?) (live path small, playback path ahead in a queue; Settings rows; Auto; checks).
 3. native app complete = RL1 + items 7 8 9 + glides + a build on top: log and stop. Later: tempo map, VST3 lanes, SND-4 EQ port.
 
 ## Anchors

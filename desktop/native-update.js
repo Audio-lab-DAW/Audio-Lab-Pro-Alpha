@@ -108,7 +108,7 @@ function lines(installed, build, page) {
 // the engine inside this app: Resources/bin/alengine-version.json, written when the app is packaged (make_native_test_pkg.js)
 function engineInstalled() {
   const fs = require('fs'), path = require('path');
-  for (const d of [process.resourcesPath && path.join(process.resourcesPath, 'bin'), path.join(__dirname, 'bin'), path.join(__dirname, '..', 'bin')]) {
+  for (const d of [process.env.AL_NU_SELF && path.join(process.env.AL_NU_SELF, 'Contents', 'Resources', 'bin'), process.resourcesPath && path.join(process.resourcesPath, 'bin'), path.join(__dirname, 'bin'), path.join(__dirname, '..', 'bin')]) {
     if (!d) continue;
     try { const j = JSON.parse(fs.readFileSync(path.join(d, 'alengine-version.json'), 'utf8')); if (j && j.engineVersion) return { engineVersion: String(j.engineVersion), protocol: +j.protocol || 0 }; } catch (e) { /* next */ }
   }
