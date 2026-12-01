@@ -8365,3 +8365,13 @@ Test on your Mac:
 - Likely: taskSG2_3.py: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
 - Likely: taskXT_DL1.py: the test was last changed by: fcf2392 tools (task XT, lane H): the tests' '# for:' lines (DL1, DL2, DL3, DL4, DL12)
 - Installed apps keep v0.414. The scheduling chat refires the lane named above; the gate runs again by itself at the next slot.
+
+## 1 December 2026, v0.426: task SC-C2 (lane G, science look): W1 the tempo orbit
+Edit script `tools/design-lab/sc/sc_c2.py` (block `sc_c2_block.js`), test `tools/ui-tests/taskSC_C2.py` (13 checks). No audio change.
+- A small borderless pin the user switches on: Settings > Interface > Density and motion > **Tempo orbit** (default off), or its own right-click menu (corner, Hide). Two rings: the inner body goes round once per 4 bars, the outer once per 16, locked to the song position (`o.ang`); one read-out "BAR 8.2  145 BPM" on a dark pill. Never fades by itself. Drag it: it lands on the nearest corner of the work area (default top right) and keeps clear of a visualizer docked left or right.
+- Moves only while playing (and Motion Ambient); stopped it is one picture, redrawn on a seek or tempo change (4 per second compare, only while the pin exists). Nothing in Light mode, with Science drawings off, or in the background freeze. Headless 1254x651 at 1.75x: 0 pictures/s stopped, 26/s playing, no console errors, lint clean. Electron smoke cannot run in the cloud box (the gate runs it).
+### Test (task SC-C2, for the user)
+1. Settings > Interface > Science drawings: tick **Tempo orbit**. A small orbit appears at the top right of the work area.
+2. Press play: the two small bodies circle (inner once per 4 bars, outer once per 16); the label shows bar.beat and tempo. Stop: it freezes. Click in the ruler: it jumps to that bar.
+3. Drag it to another corner (it snaps) or right-click for corners and Hide.
+4. Light mode, or Science drawings off: it disappears.
