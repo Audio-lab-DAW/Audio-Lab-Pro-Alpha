@@ -8724,3 +8724,14 @@ Edit script `tools/design-lab/sc/sc_e.py` (block `sc_e_block.js`). No audio chan
 2. Press Play: the figure and ticks disappear; Stop: they come back.
 3. Drag an audio file from Finder over the arrangement: next to the amber drop marker, faint curved lines join your pointer and the start of the track row; let go or leave: they vanish.
 4. Switch to Light mode: none of these show.
+
+## 1 December 2026, v0.460: task SND-6a (lane L): Psy Bass v2 (B1 B2 B3)
+Edit script `tools/engine-lab/snd/snd6_edit.py`, test `tools/ui-tests/taskSND_6.py` (15/15; ladder-off render is bit for bit the old one, PIN0 3907865285). Lint clean, start-up smoke clean. H21 was already done earlier (v0.402 to v0.428).
+- **B1 Ladder drive** (Sound tab, default 25 %): the 24 dB ladder runs tanh in front of every stage (gain 3 x knob), so loud notes and high resonance round off instead of ringing; 0 % is the old linear ladder, 12 dB filter unchanged. A screaming resonance (95 %) peaks 0.98 instead of 1.28.
+- **B2 Blip / Blip time** (default 0 st, 20 ms): each note starts up to 24 semitones high and falls back exponentially; measured 183 Hz against 117 Hz in the first 30 ms for +12 st. **B3 Snap attack** (switch, off): 0.3 ms smoothstep attack replaces the Attack time; full level 1 ms after the start, first sample 0.
+- Gate pins unchanged (Fractals uses Plant, not Psy Bass). Left: B7 Sub top layer (SND-6b).
+- NB: port `psbCore` changes in vStart/vTick (`gd`, `bl`/`be`/`rb`, `snp`): tanh = fdlibm tanh, blip pitch factor `exp(0.05776226504666211*bl*be)`.
+### Test (task SND-6a, for the user)
+1. Add a Psy Bass, play a rolling bass. Sound tab, new row: Ladder drive. Turn up Resonance to about 70 %, then Ladder drive 0 to 80 %: the squeal gets rounder and thicker, less ringing.
+2. Blip 7 st, Blip time 15 ms: each note gets a short pitch click at the start; 0 removes it.
+3. Snap attack on, Attack knob at 50 ms: notes still start instantly without a click.

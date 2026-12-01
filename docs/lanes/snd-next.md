@@ -4,7 +4,9 @@ Rules: CLAUDE.md, docs/streamline-2026-11-28.md, docs/sounds-build.md (table, R1
 
 Done: SND-0 kit (v0.281), SND-1 Filter v2 (v0.313), SND-R per-device random streams (v0.321), SND-2 Compressor v2 (v0.367), H20 live knobs in the pooled voice engine (v0.386), H21a Sampler grain live (v0.402), H21b node-based instruments live (v0.403), H21c/d Emit, FM, Orbit click-free (v0.427, v0.428): H21 done, SND-3 OTT and Multiband (v0.440), SND-4 Pro EQ (v0.449).
 
-Next (one per run, two if both small): SND-6 Psy Bass (B1 B2 B3 B7), SND-7 Acid (B8 B9), SND-8 drums. Skip SND-10 (wavetable), SND-15 IR import, SND-17 FM6, SND-18 Comb, SND-19 Clouds this week.
+Done too: SND-6a Psy Bass v2 B1 B2 B3 (v0.460: `ld` ladder drive default 25 %, `bl`/`bt` blip, `snap`; tools/engine-lab/snd/snd6_edit.py, taskSND_6.py, PIN0 = old bits).
+
+Next (one per run, two if both small): SND-6b Sub top layer (B7), SND-7 Acid (B8 B9), SND-8 drums. Skip SND-10 (wavetable), SND-15 IR import, SND-17 FM6, SND-18 Comb, SND-19 Clouds this week.
 
 Code: `tools/engine-lab/snd/snd<n>_edit.py` (re-runnable on a fresh index.html), tests `tools/ui-tests/taskSND_<n>.py` with a `# for: task SND-<n>` line. Blocks sit after `{const _w=sndWL;...sndFltWL()}` in index.html (`==SND1-js==`, `==SND2-js==`).
 

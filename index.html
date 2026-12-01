@@ -7893,7 +7893,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.459',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.460',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -15987,21 +15987,22 @@ function psbCore(){
  function eStep(e){if(e.st===4)return 0;let v=sv(e);if(e.i>=e.n){if(e.st===0){e.st=1;seg(e,1,e.S,e.D,e.c0);v=1}else if(e.st===1){e.st=2;v=e.S}else if(e.st===2)v=e.S;else{e.st=4;v=0}}e.v=v;return v}
  function mkV(){return{on:0,n:0,ph:0,inc:0,sp:0,si:0,h1:0,h2:0,c0:0,c1:0,c2:0,c3:0,s1:0,s2:0,s3:0,s4:0,v1:0,v2:0,hp1:0,hp2:0,dx:0,dF:0,sx:0,sF:0,
   A:mkE(),F:mkE(),T:mkE(),endN:0,relN:1,lev:1,cut:500,fade:0,fi:0,P:null,ws:1,wq:0,dk:0,dn:1,J0:0,J5:0,ghp:0,lfc:-1,lg:0,t0:0,
-  fe:0,tk6:0,ft:0,kr:0,sat:0,sk:1,sn:1,sub:0,hk:1.41421356,ha1:0,ha2:0,ha3:0}}
+  fe:0,tk6:0,ft:0,kr:0,gd:0,bl:0,be:1,rb:0,snp:0,sat:0,sk:1,sn:1,sub:0,hk:1.41421356,ha1:0,ha2:0,ha3:0}}
  /* start a voice. f: Hz, lev: level, ck: cutoff factor (key, velocity, accent), endN: samples (at the inner rate) until the note ends, maxN: no sound after this (gate) */
  function vStart(v,P,f,lev,ck,fs,endN,maxN){v.on=1;v.n=0;v.P=P;v.inc=f/fs;v.ph=P.rt?((P.ph+.5)%1):v.ph;v.si=(P.so?.5:1)*v.inc;v.sp=0;
   v.h1=v.h2=v.c0=v.c1=v.c2=v.c3=0;v.s1=v.s2=v.s3=v.s4=0;v.v1=v.v2=0;v.hp1=v.hp2=0;v.dx=0;v.dF=0;v.sx=0;v.sF=0;v.fade=0;v.fi=0;
-  v.fe=P.fe;v.tk6=P.tk*6;v.ft=P.ft;v.kr=P.ft===0?P.res*3.9:1.41421356*(1-.96*P.res);v.sat=P.sat;v.sk=1+9*P.sat*P.sat;v.sn=P.sat>0?1/Math.tanh(v.sk):1;v.sub=P.sub;
+  v.fe=P.fe;v.tk6=P.tk*6;/*PSB6*/v.gd=3*P.ld;v.bl=P.bl;v.be=1;v.rb=P.bl>0?Math.exp(-1/(P.bt*fs)):0;v.snp=P.snap;v.ft=P.ft;v.kr=P.ft===0?P.res*3.9:1.41421356*(1-.96*P.res);v.sat=P.sat;v.sk=1+9*P.sat*P.sat;v.sn=P.sat>0?1/Math.tanh(v.sk):1;v.sub=P.sub;
   {const gh=Math.tan(Math.PI*P.lc/fs),k=1.41421356;v.ha1=1/(1+gh*(gh+k));v.ha2=gh*v.ha1;v.ha3=gh*v.ha2}
   v.ws=1-P.mix;v.wq=P.mix;v.dk=P.drv>0?1+7*P.drv*P.drv:0;v.dn=v.dk>0?1/Math.tanh(v.dk):1;{const D=u=>v.dk>0?Math.tanh(v.dk*u)*v.dn:u;v.J0=D(v.wq-v.ws)-D(v.ws-v.wq);v.J5=D(-v.wq)-D(v.wq)}v.lev=lev;v.cut=P.cut*ck;
-  eStart(v.A,P.aa*fs,P.ad*fs,P.as,P.ac*8);eStart(v.F,P.fa*fs,P.fd*fs,P.fs,P.fc*8);eStart(v.T,0,.003*fs,0,4);
+  eStart(v.A,(P.snap?.0003:P.aa)*fs,P.ad*fs,P.as,P.ac*8);eStart(v.F,P.fa*fs,P.fd*fs,P.fs,P.fc*8);eStart(v.T,0,.003*fs,0,4);
   v.endN=Math.max(1,Math.round(endN));const rel=P.ar*fs;v.relN=maxN>0?Math.max(1,Math.min(rel,maxN-v.endN)):rel;
 }
  function vChoke(v,n){if(!v.on)return;v.fade=Math.max(1,n);v.fi=0}
  /* one sample at the inner rate */
  function vTick(v,fs){
   /* oscillator, 2 samples late so the jump corrections can reach both sides */
-  let ph=v.ph+v.inc,c0=v.c1,c1=v.c2,c2=v.c3,c3=0;const inc=v.inc,ws=v.ws,wq=v.wq;
+  let inc=v.inc;if(v.bl>0){inc*=Math.exp(.05776226504666211*v.bl*v.be);v.be*=v.rb;if(v.be<.001)v.bl=0}
+  let ph=v.ph+inc,c0=v.c1,c1=v.c2,c2=v.c3,c3=0;const ws=v.ws,wq=v.wq;
   /* the drive is put onto the shape of the wave itself (tanh of the wave as a function of its phase), so only its two jumps need correcting and nothing folds back */
   const dk=v.dk;
   if(ph>=1){ph-=1;const d=ph/inc,J=v.J0;if(J!==0){c0+=J*blr(d-2);c1+=J*blr(d-1);c2+=J*blr(d);c3+=J*blr(d+1)}}
@@ -16010,14 +16011,15 @@ function psbCore(){
   const j=v.n-2;v.n++;if(j<0){return 0}
   /* envelopes */
   if(j===v.endN){eRel(v.A,v.relN);eRel(v.F,v.relN)}
-  const a=eStep(v.A),fe=eStep(v.F),tk=eStep(v.T);
+  let a=eStep(v.A);const fe=eStep(v.F),tk=eStep(v.T);if(v.snp&&v.A.st===0)a=a*a*(3-2*a);
   if(v.A.st===4){v.on=0;return 0}
   let x=x0;
   /* cutoff for this sample */
   const ex=v.fe*fe+v.tk6*tk;let fc=ex===0?v.cut:v.cut*Math.exp(ex*LN2);if(fc>20000)fc=20000;if(fc>.45*fs)fc=.45*fs;if(fc<16)fc=16;
   let g=v.lg;if(fc!==v.lfc){v.lfc=fc;g=v.lg=Math.tan(Math.PI*fc/fs)}
   if(v.ft===0){const G=g/(1+g),m=1-G,k=v.kr,S=G*G*G*m*v.s1+G*G*m*v.s2+G*m*v.s3+m*v.s4,G4=G*G*G*G,u=(x-k*S)/(1+k*G4);
-   let w=(u-v.s1)*G,y=w+v.s1;v.s1=y+w;w=(y-v.s2)*G;y=w+v.s2;v.s2=y+w;w=(y-v.s3)*G;y=w+v.s3;v.s3=y+w;w=(y-v.s4)*G;y=w+v.s4;v.s4=y+w;x=y*(1+k)}
+   const gd=v.gd;if(gd>0){const ig=1/gd;let w=(Math.tanh(gd*u)*ig-v.s1)*G,y=w+v.s1;v.s1=y+w;w=(Math.tanh(gd*y)*ig-v.s2)*G;y=w+v.s2;v.s2=y+w;w=(Math.tanh(gd*y)*ig-v.s3)*G;y=w+v.s3;v.s3=y+w;w=(Math.tanh(gd*y)*ig-v.s4)*G;y=w+v.s4;v.s4=y+w;x=y*(1+k)}
+   else{let w=(u-v.s1)*G,y=w+v.s1;v.s1=y+w;w=(y-v.s2)*G;y=w+v.s2;v.s2=y+w;w=(y-v.s3)*G;y=w+v.s3;v.s3=y+w;w=(y-v.s4)*G;y=w+v.s4;v.s4=y+w;x=y*(1+k)}}
   else{const k=v.kr,a1=1/(1+g*(g+k)),a2=g*a1,a3=g*a2,v3=x-v.v2,w1=a1*v.v1+a2*v3,w2=v.v2+a2*v.v1+a3*v3;v.v1=2*w1-v.v1;v.v2=2*w2-v.v2;x=w2}
   /* saturation after the filter */
   if(v.sat>0){const k=v.sk,u=k*x,d=u-v.sx,F=lch(u);let y;if(d>1e-5||d<-1e-5)y=(F-v.sF)/d;else y=Math.tanh(.5*(u+v.sx));v.sx=u;v.sF=F;x=y*v.sn}
@@ -16086,9 +16088,9 @@ const PSBWL='/* ===== AudioLab Psy Bass engine (v0.190) ===== */\n(()=>{const ps
 const PSBM=new WeakMap(),PSBN=new WeakMap(),PSBCV=new WeakMap(),PSBNC=new Map(),PSBW=466,PSBAC='#ff5ec8',PSBG=1.18,PSBC=psbCore();
 const PSBP={cut:[40,8000,420,'Hz',1],res:[0,95,10,'%'],fe:[0,6,2,'ov'],fd:[.005,1,.045,'tms',1],ad:[.01,2,.075,'tms',1],ar:[.001,.3,.02,'tms',1],tk:[0,100,25,'%'],gt:[20,95,62,'%'],
   mix:[0,100,0,'%'],sub:[0,100,0,'%'],drv:[0,100,0,'%'],sat:[0,100,20,'%'],kt:[0,100,30,'%'],lc:[10,120,30,'Hz',1],ph:[0,360,0,'deg'],
-  fa:[.0001,.05,.0001,'tms',1],fs:[0,1,0,'x%'],fc:[0,100,60,'%'],aa:[.0001,.05,.0005,'tms',1],as:[0,1,0,'x%'],ac:[0,100,60,'%'],vc:[0,3,.5,'ov'],vl:[0,100,40,'%'],acc:[0,12,4,'dB']};
+  fa:[.0001,.05,.0001,'tms',1],fs:[0,1,0,'x%'],fc:[0,100,60,'%'],aa:[.0001,.05,.0005,'tms',1],as:[0,1,0,'x%'],ac:[0,100,60,'%'],vc:[0,3,.5,'ov'],vl:[0,100,40,'%'],acc:[0,12,4,'dB'],ld:[0,100,25,'%'],bl:[0,24,0,'st'],bt:[.002,.15,.02,'tms',1]};
 const PSBL={cut:'Cutoff',res:'Resonance',fe:'Opening',fd:'Close time',ad:'Decay',ar:'Release',tk:'Tick',gt:'Gate',mix:'Square',sub:'Sub',drv:'Drive',sat:'Saturate',kt:'Key track',lc:'Low cut',ph:'Start phase',
-  fa:'Open time',fs:'Stays open',fc:'Close curve',aa:'Attack',as:'Sustain',ac:'Curve',vc:'Vel bright',vl:'Velocity',acc:'Accent'};
+  fa:'Open time',fs:'Stays open',fc:'Close curve',aa:'Attack',as:'Sustain',ac:'Curve',vc:'Vel bright',vl:'Velocity',acc:'Accent',ld:'Ladder drive',bl:'Blip',bt:'Blip time'};
 const PSBTIP={cut:'Where the low pass filter sits when it is closed. Everything above it is taken away. Most rolling basses sit between 200 and 700 Hz; lower is rounder and deeper, higher is brighter.',
   res:'A boost right at the cutoff. A little gives the bass a vowel, a lot makes it squelch like an acid line. Most full-on basses keep it low.',
   fe:'How far the filter opens at the start of every note, in octaves above Cutoff, before it closes again. This is the pluck of the bass. One to two octaves is the classic full-on sound, more sounds like acid.',
@@ -16112,7 +16114,10 @@ const PSBTIP={cut:'Where the low pass filter sits when it is closed. Everything 
   ac:'The shape of the decay and release. 0% is a straight line, more falls fast at first like an analog synth.',
   vc:'How much softer notes also close the filter more, in octaves at the softest note. Gives a quieter first note after the kick a darker sound too.',
   vl:'How much the level follows how hard a note is played. Psytrance often plays the first note after the kick softer.',
-  acc:'How much louder (and a little brighter) the accented steps of the roll are, in dB.'};
+  acc:'How much louder (and a little brighter) the accented steps of the roll are, in dB.',
+  ld:'Pushes the signal into a soft ceiling inside every stage of the 24 dB filter, like a transistor ladder: warmer, the resonance stays round instead of ringing, and loud notes get thicker. 0% is the clean linear filter. Does nothing in the 12 dB filter.',
+  bl:'Every note starts this many semitones too high and falls back to its key: a short blip that makes the roll speak. 0 is off. 5 to 12 semitones in a few milliseconds is a click with a pitch.',
+  bt:'How fast the blip falls back to the key. 5 to 20 ms is a click, longer is a drop.'};
 const PSBDIV=[['4','16ths'],['3','Triplets']];
 /* roll patterns: steps (0 off, 1 on, 2 accent) and octave per step (0, + up, - down); 16 or 12 steps per bar */
 const PSBPAT={kbbb:['K-B-B-B','0111011101110111','0000000000000000',4],soft:['K-B-B-B, first note softer','0122012201220122','0000000000000000',4],
@@ -16145,7 +16150,7 @@ const psbStr=(s,n,ok)=>{s=String(s||'');let r='';for(let i=0;i<n;i++){const c=s.
 function psbPar(I,og){const g=k=>I[k]??PSBP[k][2],pdv=+I.pdv===3?3:4;
   return{g:PSBG*(og||1)*Math.pow(10,clamp(+I.lv||0,-12,12)/20),mix:g('mix')/100,sub:g('sub')/100,so:+I.so===1?1:0,ph:(((g('ph')%360)+360)%360)/360,rt:I.rt===false?0:1,ft:String(I.ft)==='12'?1:0,
    cut:g('cut'),res:g('res')/100,drv:g('drv')/100,kt:g('kt')/100,fe:g('fe'),fa:Math.max(.0001,g('fa')),fd:Math.max(.005,g('fd')),fs:clamp(g('fs'),0,1),fc:g('fc')/100,
-   aa:Math.max(.0001,g('aa')),ad:Math.max(.01,g('ad')),as:clamp(g('as'),0,1),ar:Math.max(.001,g('ar')),ac:g('ac')/100,tk:g('tk')/100,sat:g('sat')/100,lc:g('lc'),vc:g('vc'),vl:g('vl')/100,
+   aa:Math.max(.0001,g('aa')),ad:Math.max(.01,g('ad')),as:clamp(g('as'),0,1),ar:Math.max(.001,g('ar')),ac:g('ac')/100,tk:g('tk')/100,sat:g('sat')/100,lc:g('lc'),vc:g('vc'),vl:g('vl')/100,ld:clamp(g('ld'),0,100)/100,bl:clamp(g('bl'),0,24),bt:clamp(g('bt'),.002,.15),snap:I.snap?1:0,
    go:I.go===false?0:1,gt:clamp(g('gt'),20,95)/100,pon:I.pon?1:0,pdv,pat:psbStr(I.pat,16,'012'),poc:psbStr(I.poc,16,'0+-'),acc:g('acc'),oc:Math.round(clamp(+I.oc||0,-2,2))}}
 function psbSendP(st,I,c,noOg){const P=psbPar(I,noOg||!I.og?1:Math.pow(10,I.og/20)),sig=JSON.stringify(P);if(sig!==st.sig){st.sig=sig;st.pid=st.nid++;pvSend(st,{P,id:st.pid,sw:c===ctx?1:0})}return st.pid}
 /* the note's place in the song in beats: from the clip when the scheduler or an export plays it, from the playhead for keys played live, else 0 at the note */
@@ -16164,7 +16169,7 @@ function psbNote(I,p,bpm){const P=psbPar(I,1),key=JSON.stringify(P)+'|'+p+'|'+bp
   const N=Math.round((w0+st+.004)*sr),x=new Float64Array(N);E.render(x,0,N);
   /* the envelopes, worked out the same way as in the engine */
   const C=PSBC,A=C.mkE(),F=C.mkE(),stepF=st*sr,gl=Math.max(1,Math.round(P.gt*stepF)),len=Math.round(st*.999*sr),end=P.go?Math.min(len,gl):len,mx=P.go?Math.round(stepF)-.00025*sr:0,rel=P.ar*sr,relN=mx>0?Math.max(1,Math.min(rel,mx-end)):rel;
-  C.eStart(A,P.aa*sr,P.ad*sr,P.as,P.ac*8);C.eStart(F,P.fa*sr,P.fd*sr,P.fs,P.fc*8);const ea=new Float32Array(N),ef=new Float32Array(N),s0=Math.round(w0*sr);
+  C.eStart(A,(P.snap?.0003:P.aa)*sr,P.ad*sr,P.as,P.ac*8);C.eStart(F,P.fa*sr,P.fd*sr,P.fs,P.fc*8);const ea=new Float32Array(N),ef=new Float32Array(N),s0=Math.round(w0*sr);
   for(let i=s0;i<N;i++){const j=i-s0;if(j===end){C.eRel(A,relN);C.eRel(F,relN)}ea[i]=C.eStep(A);ef[i]=C.eStep(F)}
   let last=s0;for(let i=N-1;i>=0;i--)if(Math.abs(x[i])>1e-6){last=i;break}
   const f=440*Math.pow(2,(p+12*P.oc-69)/12);R={x,sr,s0,st,spb,ea,ef,last,f,P};if(PSBNC.size>40)PSBNC.clear();PSBNC.set(key,R);return R}
@@ -16232,7 +16237,8 @@ function psbDev(t,I,kn){const thumb=typeof IBCTX!=='undefined'&&IBCTX,open=I.kOp
   let body='';
   if(open){const tabs=sg('tab',tab,[['r','Roll and gate'],['s','Sound'],['e','Envelopes']],'Choose what the lower rows show'),top=`<div class="emk vgk">${['cut','res','fe','fd','ad','ar','tk','gt'].map(K).join('')}</div>`;
    if(tab==='s')body=`<div class="emr"><span class="eml" style="margin-left:0">Filter</span>${sg('ft',String(I.ft||'24'),[['24','24 dB'],['12','12 dB']],'24 dB: a ladder filter that cuts steeply, the classic psy bass. 12 dB: a softer slope that lets more of the saw through and squelches more with resonance')}${B('rt','Restart',I.rt!==false,'On: every note starts the wave, the filter and both envelopes from the same point, so every note of the roll is exactly the same. Off: the wave runs on freely and each note starts somewhere else, like old analog synths')}${sl('so',String(+I.so===1?1:0),[['0','Sub on the note'],['1','Sub an octave down']],'Where the sine of the Sub knob plays: on the note itself, or an octave lower')}${sl('oc',String(Math.round(clamp(+I.oc||0,-2,2))),[['2','+2 octaves'],['1','+1 octave'],['0','Octave 0'],['-1','-1 octave'],['-2','-2 octaves']],'Moves everything up or down by whole octaves, so a clip written higher plays in the bass octave')}</div>
-<div class="emk vgk">${['mix','sub','drv','sat','kt','lc','ph'].map(K).join('')}</div>`;
+<div class="emk vgk">${['mix','sub','drv','sat','kt','lc','ph'].map(K).join('')}</div>
+<div class="emk vgk">${['ld','bl','bt'].map(K).join('')}<span class="emr">${B('snap','Snap attack',!!I.snap,'On: every note fades in over 0.3 ms with a smooth start instead of the Attack time: the sharpest start that still has no click.')}</span></div>`;
    else if(tab==='e')body=`<div class="emr"><span class="eml psum" style="margin-left:0">${esc(psbSum(I))}</span></div><div class="emk vgk">${['fa','fs','fc','aa','as','ac','vc','vl'].map(K).join('')}</div>`;
    else{const pp=Object.entries(PSBPAT).map(([k,q])=>[k,q[0]]);if(!PSBPAT[I.ppk])pp.unshift(['own','Own pattern']);
     body=`<div class="emr">${B('go',I.go===false?'Gate off':'Gate to the kick',I.go!==false,'On: every note ends at the Gate share of its step (a 16th at the song tempo; a longer note keeps whole 16ths up to the next beat) and its release ends before the next step, so the bass is always silent when the next note or the kick comes. Off: notes play as long as they are written')}${B('pon',I.pon?'Roll on':'Roll off',!!I.pon,'On: a held note plays the pattern below in 16ths (or triplets) in time with the song, so one long note in a clip gives the whole rolling bass. Off: the clip plays its own notes, for clips that already hold the 16ths')}${sl('ppk',PSBPAT[I.ppk]?I.ppk:'own',pp,'Ready-made rolls. K is the kick, B a bass note: K-B-B-B is the classic full-on roll, Galloping leaves the first 16th after the kick out, Offbeat plays one longer note between the kicks')}${sg('pdv',String(+I.pdv===3?3:4),PSBDIV,'16ths: four steps per beat. Triplets: three steps per beat, for the K-B-B triplet roll')}</div>
@@ -16261,7 +16267,7 @@ function psbInit(){CHSENG.push(['al-psb',()=>PSBM,I=>psbOK(I)]);PRESETS.psyb={na
     const[k,v]=b.dataset.psb.split(':');
     if(k==='tab'){I.ptab=v;renderFx();return}
     pushUndo();if(k==='ft')I.ft=v;else if(k==='pdv'){I.pdv=+v;const q=Object.entries(PSBPAT).find(([,q])=>q[3]===+v);if(q&&(!PSBPAT[I.ppk]||PSBPAT[I.ppk][3]!==+v)){I.ppk=q[0];I.pat=psbStr(q[1][1],16,'012');I.poc=psbStr(q[1][2],16,'0+-')}}
-    else if(k==='rt')I.rt=I.rt===false;else if(k==='go')I.go=I.go===false;else if(k==='pon'){I.pon=!I.pon;if(I.pon)toast('Roll on: a long note in a clip now plays the pattern in time with the song.')}
+    else if(k==='rt')I.rt=I.rt===false;else if(k==='snap')I.snap=!I.snap;else if(k==='go')I.go=I.go===false;else if(k==='pon'){I.pon=!I.pon;if(I.pon)toast('Roll on: a long note in a clip now plays the pattern in time with the song.')}
     psbPush(I);changed(false);renderFx()});
   fxin.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('select[data-pss]');if(!s)return;const t=cur();if(!t)return;const I=t.inst,k=s.dataset.pss;pushUndo();
     if(k==='ppk'){const q=PSBPAT[s.value];if(q){I.ppk=s.value;I.pat=psbStr(q[1],16,'012');I.poc=psbStr(q[2],16,'0+-');I.pdv=q[3]}}else I[k]=+s.value;
