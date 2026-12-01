@@ -8472,3 +8472,6 @@ Test on your Mac:
 11. Clip fades: drag an audio clip's fade handles; play with the engine on and File > Export: it fades as drawn, no click.
 12. Crash test (optional): record 10 s, force-quit (Cmd+Option+Esc), start again: "Put back" brings the take back.
 13. Tell me what worked and what did not.
+
+## 1 December 2026, v0.436: settings step S17, Navigation and Editing (task ST-S17)
+- Editing page: Snap card (arrangement snap: automatic as before, bar, beat, 1/2, 1/4 beat, off; Alt still frees). Navigation page: Clock card (hours, minutes and seconds as before, minutes and seconds, timecode at 30 frames); right-click the clock lands on it. Two one-line hooks: `snapA` calls `stSnapA` (lane A/O), the clock write in the transport loop calls `stClk` (lane J/A). Edit script `tools/edits/taskST_S17.py`, block `ST17`. Checked in Chromium; lint clean, start-up smoke clean. Next: S18.

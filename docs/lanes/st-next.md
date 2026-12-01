@@ -7,8 +7,9 @@ S13 (v0.363): card `st13Safe` after `st12Path`; `ST13` (fade, low 20 %, lost/bac
 S14 (v0.379): popover's Level meters list replaced by a link (`data-mxsmtr`), `#st5MixGear` back link. Right-click on a mixer meter is lane A's fader-design menu (`.fwrap` contextmenu, W9): S16 must add its link there via a hook, not rewrite it.
 S15 (v0.397): `ST15` block before lane E's IN-X17 comment: switches and capture rows on the Recording page (`select[data-st15cap]`, one delegated change handler), Capture panel 'More' via wrapped `capOpen`, right-click on `#bClick`/`#bCount` opens `#mset`. Cards `st5Met`/`st5Cap` get the rows; latency offset still a link to Audio.
 S16 (v0.420): `ST16` block after ST15: eight routes (`ST16.R[key]=[label,line,page,card]`, on/off in General > Quick routes card `st16Rt`, `UI.stRt`); CPU click adds links to `#cpuPop` (wrap of `cpuPopFill`); latency click via capture listener; right-clicks via `ST16.rc`; mixer meter menu link by wrapping `mxMenuItems`; metronome door switched by wrapping `ST15.setup`. A plain click on the clock still types a bar (right-click goes to Navigation): S17 sets `ST16.R.clk[3]` to the clock-format card. No test file (lint and smoke only).
+S17 (v0.436): `ST17` block after ST16: Editing card `st17SnapC` (select `#st17Snap`, `UI.arSnap`: bar/beat/half/quarter/off, absent = auto; `snapA` calls `stSnapA`), Navigation card `st17ClkC` (`#st17Clk`, `UI.clkF`: ms/tc, absent = hms; transport loop calls `stClk(sec)`); `ST16.R.clk` points at it. No test file.
 ## Next
-- S17 Navigation and Editing pages, S18 export/import of settings with tick boxes, S19 numbers in the rows. Then log 'settings complete'.
+- S18 export/import of settings with tick boxes, S19 numbers in the rows. Then log 'settings complete'.
 ## Anchors and hooks
 ST5 (pages, tick, go, sec), ST10 (card, row, hold, outName, open, live), ST11 (setups; build/paint wrap openSettings), ST12 (state/paint). Cards are built once on the first openSettings after ST10.build; each step wraps openSettings and ST5.tick once.
 Lane J: arming may change output and input first (S11). Lane F: `#st11Note` can move into OV5's notify.

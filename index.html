@@ -7802,7 +7802,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.435',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.436',BUILD='1 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -8360,7 +8360,7 @@ function arrHit(x,y){
     return{t,i,c,G,b,zone,pt}}
   return{t,b,i};
 }
-const snapA=(v,alt)=>alt?v:V.ppb<10?Math.round(v/4)*4:V.ppb>120?Math.round(v*4)/4:Math.round(v);
+const snapA=(v,alt)=>alt?v:stSnapA(v);
 const svgCur=(d,x,y,fb)=>`url("data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">'+d+'</svg>')}") ${x} ${y}, ${fb}`;
 const CUR_PEN=svgCur('<path d="M3 21l1-5L16 4l4 4L8 20z" fill="#fff" stroke="#000" stroke-width="1.4" stroke-linejoin="round"/><path d="M14 6l4 4" stroke="#000" stroke-width="1.4"/><path d="M3 21l1-5 4 4z" fill="#4cc9f0" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/>',3,21,'crosshair');
 const CUR_CURVE=svgCur('<path d="M3 20C3 9 9 5 20 5" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round"/><path d="M3 20C3 9 9 5 20 5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="8.5" cy="9.5" r="3.6" fill="#4ea2ff" stroke="#fff" stroke-width="1.6"/><path d="M19 13v7M15.5 16.5h7" stroke="#000" stroke-width="3.4"/><path d="M19 13v7M15.5 16.5h7" stroke="#fff" stroke-width="1.5"/>',9,10,'ns-resize');
@@ -24806,8 +24806,8 @@ const ST5P=[/* id, name, group, icon colour, icon (null: keep today's), old name
  ['appearance','Appearance','Program','#ff7fb8','<path d="M10 3a7 7 0 1 0 0 14c1 0 1.5-.8 1.5-1.5s-.6-1.2-.6-2c0-.8.7-1.5 1.5-1.5H14a3 3 0 0 0 3-3c0-3.3-3.1-6-7-6zM6.5 9.5h0M9 6.5h0M13 7h0"/>','Glass & light Colours & clips colors look theme interface size scale glass blur transparency edge light background tint hue clip transparency grid app icon dock logo daw ableton fl studio cubase logic bitwig layout panels map visualizer transport bar track controls presets'],
  ['perf','Performance','Program',null,null,'performance light mode speed frame rate fps'],
  ['keys','Keyboard shortcuts','Program',null,null,'keys hotkeys'],
- ['nav','Navigation','Working',null,null,'Zoom and playhead zoom scroll keys follow playhead look'],
- ['editing','Editing','Working','#f5c84c','<path d="M4 16l1-4 8.5-8.5a2.1 2.1 0 0 1 3 3L8 15z"/><path d="M12 5l3 3"/>','editing playback chase pick up notes piano roll snap'],
+ ['nav','Navigation','Working',null,null,'Zoom and playhead zoom scroll keys follow playhead look clock format time code timecode'],
+ ['editing','Editing','Working','#f5c84c','<path d="M4 16l1-4 8.5-8.5a2.1 2.1 0 0 1 3 3L8 15z"/><path d="M12 5l3 3"/>','editing playback chase pick up notes piano roll snap grid bar beat quantize arrangement snap'],
  ['mixer','Mixer and meters','Working','#3ecf8e','<path d="M5 3v14M10 3v14M15 3v14"/><rect x="3.3" y="10" width="3.4" height="2.6" rx=".8"/><rect x="8.3" y="5.5" width="3.4" height="2.6" rx=".8"/><rect x="13.3" y="12" width="3.4" height="2.6" rx=".8"/>','Interface mixer channels strips meters level meters faders pan'],
  ['audio','Audio','Sound',null,null,'Audio system driver output device buffer latency sample rate test tone'],
  ['dac','DAC and audio interface','Sound',null,null,'Interface and DAC dac audio interface bit perfect protection limiter ceiling'],
@@ -32445,6 +32445,29 @@ ST16.rc(document.getElementById('bCap'),'cap');
 {const _o16=openSettings;openSettings=function(){const x=_o16.apply(this,arguments);try{ST16.card();ST16.paint()}catch(e){console.warn('quick routes (ST-S16)',e)}return x}}
 {const _t16=ST5.tick;ST5.tick=function(){const x=_t16.apply(this,arguments);try{if(!ST16.done)ST16.card()}catch(e){}return x}}
 {const st=document.createElement('style');st.textContent='.st16l{margin-top:8px;display:flex;gap:14px;font-size:var(--fs1,12px)}.st16l a{color:var(--accent,#4c8dff);text-decoration:none}.st16l a:hover{text-decoration:underline}#st16Rt small{opacity:.6}';document.head.appendChild(st)}
+/* ===== settings step S17 (task ST-S17, lane B), v0.436: Navigation and Editing pages =====
+   Editing gets the Snap card (arrangement snap: automatic with zoom as before, bar, beat, 1/2, 1/4 beat, off; Alt while dragging still places freely; UI.arSnap).
+   Navigation gets the Clock card (format of the time clock in the transport bar; UI.clkF: hms as before, minutes and seconds, timecode at 30 frames; right-click the clock lands here).
+   Two one-line hooks in other lanes' code, no other change: snapA (arrangement, lane A/O) calls stSnapA; the clock write in the transport loop (lane J/A) calls stClk. */
+const STS17={v:'0.436'};
+function stSnapA(v){const m=UI.arSnap;if(m==='off')return v;if(m==='bar')return Math.round(v/4)*4;if(m==='beat')return Math.round(v);if(m==='half')return Math.round(v*2)/2;if(m==='quarter')return Math.round(v*4)/4;return V.ppb<10?Math.round(v/4)*4:V.ppb>120?Math.round(v*4)/4:Math.round(v)}
+function stClk(sec){const t=Math.max(0,sec),h=Math.floor(t/3600),m=Math.floor(t/60)%60,p2=n=>String(n).padStart(2,'0'),f=UI.clkF;
+ if(f==='ms')return Math.floor(t/60)+':'+(Math.floor(t%60*1000)/1000).toFixed(3).padStart(6,'0');
+ if(f==='tc')return p2(h)+':'+p2(m)+':'+p2(Math.floor(t%60))+':'+p2(Math.min(29,Math.floor((t%1)*30)));
+ return (DST1.on?p2(h):h)+':'+p2(m)+':'+(Math.floor(t%60*1000)/1000).toFixed(3).padStart(6,'0')}
+const ST17={done:false,
+ SN:[['auto','Automatic: follows the zoom (as before)'],['bar','Bar'],['beat','Beat'],['half','1/2 beat'],['quarter','1/4 beat (a sixteenth)'],['off','Off: place freely']],
+ CK:[['hms','Hours, minutes, seconds.milliseconds'],['ms','Minutes and seconds.milliseconds'],['tc','Timecode, 30 frames a second']],
+ opts:a=>a.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join(''),
+ build(){if(ST17.done)return;const ed=ST5.sec('editing'),nv=ST5.sec('nav');if(!ed||!nv)return;ST17.done=true;
+  ed.prepend(ST5.card('st17SnapC','Snap','<div class="cprow"><span>Arrangement snap</span><select id="st17Snap" title="The grid that clips, loop edges and the playhead lock to in the arrangement">'+ST17.opts(ST17.SN)+'</select></div><p class="hint">Hold Alt while you drag to place freely. The piano roll has its own snap in its header. The look of the grid lines is in Appearance.</p><div class="st5btns"><button type="button" data-pmgo="appearance" title="Open Appearance">Grid look…</button></div>'));
+  nv.prepend(ST5.card('st17ClkC','Clock','<div class="cprow"><span>Time clock shows</span><select id="st17Clk" title="How the time clock in the transport bar is written">'+ST17.opts(ST17.CK)+'</select></div><p class="hint">The bars display next to it is always bar . beat . sixteenth. Right-click the clock to come here.</p>'));
+  ST17.paint()},
+ paint(){const a=document.getElementById('st17Snap'),b=document.getElementById('st17Clk');if(a)a.value=UI.arSnap||'auto';if(b)b.value=UI.clkF||'hms'}};
+ST16.R.clk[1]='Opens the clock format';ST16.R.clk[3]='#st17ClkC';
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.id)return;if(t.id==='st17Snap'){UI.arSnap=t.value==='auto'?undefined:t.value;try{saveUI()}catch(x){}dirty=true}else if(t.id==='st17Clk'){UI.clkF=t.value==='hms'?undefined:t.value;try{saveUI()}catch(x){}}});
+{const _o17=openSettings;openSettings=function(){const x=_o17.apply(this,arguments);try{ST17.build();ST17.paint()}catch(e){console.warn('Navigation and Editing (ST-S17)',e)}return x}}
+{const _t17=ST5.tick;ST5.tick=function(){const x=_t17.apply(this,arguments);try{if(!ST17.done)ST17.build()}catch(e){}return x}}
 /* ===== lane E (task IN-X17): band listen on any spectrum. Alt+drag on a spectrum picture (Alt+click = a third of an octave) plays only that band
    of the master (lane K's MX_HOOKS.bandFilter, Linkwitz-Riley 24 dB/oct) through the monitor; the same band is shaded on every spectrum view.
    Alt+click inside the band, Esc or the Stop button of the tag ends it. Exports and the analysers are not touched (they sit before the filter). */
@@ -34645,7 +34668,7 @@ function frame0(now){if(EXFZ){cpuFrame(0);return}fpsTrack(now);{const cap=+UI.fp
   if(SUBPX!==SUBAP){SUBAP=SUBPX;arr.style.transform=SUBPX?`translate3d(${(-SUBPX).toFixed(3)}px,0,0)`:''}
   const g30=now-LG30>=33;if(g30)LG30=now;/* things inside glass panels (time display, meters, device pictures) update 30 times a second: every update makes the whole panel's glass recalculate. The playhead in the open arrangement keeps the full screen rate. */
   if(dirty||phd){const full=dirty;dirty=false;drawArr(!full);if(full||g30)drawMap(!full);drawPR();if(full||g30){const b=curDisp(),bar=Math.floor(b/4)+1,bt=Math.floor(b%4)+1,six=Math.floor((b%1)*4)+1,tk=Math.floor(((b*4)%1)*120),sec=secOf(b);
-    ltTx($('#posBars'),barsStr(b));ltTx($('#locL'),barsStr(loopA()));ltTx($('#locR'),barsStr(loopB()));locSecs();ltTx($('#posTime'),`${DST1.on?String(Math.floor(sec/3600)).padStart(2,'0'):Math.floor(sec/3600)}:${String(Math.floor(sec/60)%60).padStart(2,'0')}:${(Math.floor(sec%60*1000)/1000).toFixed(3).padStart(6,'0')}`);dsT1Tick(b)}}
+    ltTx($('#posBars'),barsStr(b));ltTx($('#locL'),barsStr(loopA()));ltTx($('#locR'),barsStr(loopB()));locSecs();ltTx($('#posTime'),stClk(sec));dsT1Tick(b)}}
   const busy=play.on||LIVE.size>0||now-LINT<2500||(ctx&&ctx.currentTime-LHIT<3),calm=!busy&&now-LINT>3000,vz=now-LVZ>=(calm?500:UI.lite?33:busy?15:31);if(vz)LVZ=now;/* calm = nothing plays and the mouse has rested for 6 s: the visualisers and the logo stop repainting, so the glass above and around them is not recalculated 30 times a second for a picture that does not change *//* visualisers by time (~60 fps), not by frame, so a 240 Hz screen doesn't do 4× the analyser work; the playhead, dragging and meters run at the full screen rate */if(vz){drawViz();drawKick();drawPads();drawIV()}drawMixer();if(typeof vnWinDraw==='function')vnWinDraw();if(now-LATM>=33){LATM=now;if(!calm)drawAtom(performance.now());hxTick()}if(0&&vz&&!$('#set').hidden&&!(UI.lite&&document.getElementById('navAtomC')?.dataset.done)){/* the Settings logo has its own steady loop now (setLoop) */if(UI.lite)document.getElementById('navAtomC')&&(document.getElementById('navAtomC').dataset.done=1);const nc=document.getElementById('navAtomC');if(nc)paintAtom(nc,132,Math.min(2.5,devicePixelRatio||1)*ZOOM,AT.big,AT.reduce?2:performance.now()/1000)}if(now-LM30>=7.5){/* level meters: up to 120 times a second, showing the level of this instant (no smoothing), with a peak line that holds for a second */const d3=Math.min(.1,(now-LM30)/1000);LM30=now;meters(d3);trackMeters(d3);miniMeter()}if(g30){patNow();playGlow()}if(vz){drawIBLive();if(GRIDT)drawGridBig();drawGridLink()}
   {const wk=performance.now()-_w0;FPS.js=FPS.js==null?wk:FPS.js*.95+wk*.05;cpuFrame(wk)}
 }
