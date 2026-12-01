@@ -274,3 +274,16 @@ Each run does the next step not yet logged in `docs/backlog-log.md` ("task DV-<n
 ### How DV-6 is built (v0.366)
 
 - `tools/edits/taskDV6.py`: a short block that adds `sub`, `bass`, `reese` to DV-5's `DVBASIC` (same words, anchors, fill, `dvpBasic`, starting state closed) and puts `sbass`, `growl`, `acid`, `crk`, `drums`, `perc` in `DVIRULE` as open (pages or many controls). No CSS.
+
+## 11. The rule for new devices, and the result of DV-12 (1 December 2026)
+
+**Display first.** A new instrument or effect is built like this, and the test `tools/ui-tests/taskDV_12.py` (task DV-12, 9 checks) fails when it is not:
+- It sits in the devices panel (`#fxin`) and gets the shared frame (`.dvf`): sideways title strip, the black display filling the device, no right-hand Parameters strip.
+- Wherever it has controls it has the pill with the eye and the pin. A device with no parameter side (Grid) has no eye.
+- Starting state by the section 7 rule: more than about eight controls or pages (or a picture that runs on under the rail) = rail open, entry in `DVIRULE` (instruments) or `DVSTART` (effects); otherwise closed with hover reveal, plus a `DVDOCK` entry (effects) or `DVBASIC` (basic synths) and `DVTXT` for the values line. `kOpen` stays a boolean or absent; a render never changes it.
+- Controls that have a place on the picture (a threshold on its curve, a cutoff on its dot) get a `DVANC` / `DVPIC` entry so On the picture can show them as chips; the rest go in the More drawer.
+- Every control has a tooltip (a button that carries its own text counts as labelled). No em dashes.
+- Glass only through the devices engine (`DVG`); never `backdrop-filter` over a display. Glass, Light and Solid all work with today's colours.
+- Add the device to the test's walk (it reads `FXDEF` and `PRESETS`, so a new entry is covered by itself).
+
+**Result.** All 32 instrument presets and 43 effects (not vst3, ftvs, ftrot) pass the walk: frame, eye and pin, no right strip, tooltips or visible labels. **Pinned windows keep their own look** (DV-1: selectors carry `:not(.pinb)`); they take no frame, by decision, since a pinned window is a plain floating panel. Wavetable's dot and Venom's dots stay on hover reveal (their pictures have a place for few of their controls); chips there are an idea for later, not part of this lane.
