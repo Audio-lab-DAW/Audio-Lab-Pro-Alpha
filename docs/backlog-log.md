@@ -8874,3 +8874,14 @@ Edit script `tools/design-lab/sc/sc_f.py` (block `sc_f_block.js`). No audio chan
 2. Press Play never; switch to another app and wait about 3 seconds, then look at AudioLab (a second window beside it or the app switcher): thin amber corner marks and "HOLD · IN BACKGROUND" near the bottom centre.
 3. Click back into AudioLab: the marks vanish at once.
 4. Switch to Light mode: neither Settings rings nor the stamp show.
+
+## 2 December 2026, v0.471: task LT H29 (lane J): per-channel timing nudge, part 1 (the engine)
+- Each track can be nudged early or late in ms (`t.ltNg`, negative = early, saved with the song, default 0, ±200 ms). Late: an extra delay on that channel. Early: every other channel waits the same amount (shown as extra latency: the delay compensation total grows by it).
+- The numbers go into the same per-track delay map as delay compensation (`pdcMap`, wrapped; lane K's `mxSolve` unchanged): the live graph (`N.pdc`), render ahead (follows `N.pdcV`) and every render (export, stems through `ltNgOnly` in renderMix's one-track branch) use the same samples. Sources carry their own nudge plus their groups'; groups carry nothing themselves; returns only later; a track played live keeps only its own late nudge (no added delay while playing). Delay compensation off: the nudges still apply, alone. Freeze renders without the nudge (the frozen track keeps it); Bounce copies it to the new track.
+- Commands: "Timing nudge: selected channel 1 ms earlier / later / reset". Hook `LT_HOOKS.nudge(t)`. Edit script tools/engine-lab/lt/lt_h29.py.
+- Test taskLT_H29.py (two clicks hard left and right, 5 ms at 48 kHz = 240 samples): export, stem, live playback (master captured) and the live graph's delays all give the same offset, late and early, compensation on and off; undo; save and reopen. Exports without nudges unchanged (export_same: Fractals Kick and Bass identical; Plant, Sampler, Drum kit vary run to run as before). Lint clean; Electron start-up smoke (none, keyboard, 20 s) clean.
+- Old projects: the field is new and optional (missing = 0); the gate's test songs need no re-save.
+- For task NB: per track `ltNg` ms. Delay per source track = shift + (own nudge + nudges of the groups it goes through), shift = the largest early amount over all sources (not counting tracks played live, which get max(0, own path)); groups 0; returns max(0, own); samples = sign × round(|ms| × rate / 1000); added after the track's effects (where delay compensation sits), the same in live and render; compensation off still applies it.
+### Test: task LT H29 (engine)
+1. Command palette: select a track, "Timing nudge: selected channel 1 ms later" five times: that track plays 5 ms late (a hi-hat flams against a kick on the same beat).
+2. "Timing nudge: reset the selected channel": in time again.

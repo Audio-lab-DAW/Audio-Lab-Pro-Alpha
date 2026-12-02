@@ -6526,7 +6526,7 @@ async function freezeTrack(t,mode){if(t.frz){pushUndo();t.clips=t.frz.clips;if(t
   toast(`${t.name} is frozen (${(R.buf.length*8/1048576).toFixed(0)} MB)${pre?', effects stay live':t.fx.length?', sidechain stays live':''}. Right-click the track › Unfreeze to edit again.`)}
 let FRZBUSY=false;
 async function bounceTrack(t){toast('Bouncing '+t.name+'…');const R=await trackRender(t);if(!R){toast('Nothing to bounce on this track.');return}const id=addBuf(R.buf);pushUndo();
-  const nt=mkTrack('audio',null,t.name+' (bounced)',t.color);nt.vol=t.vol;nt.pan=t.pan;nt.clips.push(mkClip({start:0,len:R.buf.duration*S.bpm/60,name:t.name+' bounce',buf:id,dur:R.buf.duration,gain:0,fi:0,fo:0}));S.tracks.splice(S.tracks.indexOf(t)+1,0,nt);t.mute=true;selectTrack(nt.id);changed(true);toast(`Bounced ${t.name} to a new audio track. The original is muted, not deleted.`)}
+  const nt=mkTrack('audio',null,t.name+' (bounced)',t.color);nt.vol=t.vol;nt.pan=t.pan;if(t.ltNg)nt.ltNg=t.ltNg;/* task LT H29 */nt.clips.push(mkClip({start:0,len:R.buf.duration*S.bpm/60,name:t.name+' bounce',buf:id,dur:R.buf.duration,gain:0,fi:0,fo:0}));S.tracks.splice(S.tracks.indexOf(t)+1,0,nt);t.mute=true;selectTrack(nt.id);changed(true);toast(`Bounced ${t.name} to a new audio track. The original is muted, not deleted.`)}
 function trackMenu(x,y,t,beat){
   const idx=S.tracks.indexOf(t)+1;
   openMenu(x,y,[{head:t.name+({audio:' · audio track',inst:' · instrument track',group:' · group',return:' · return track'}[t.kind]||'')},
@@ -7920,7 +7920,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.470',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.471',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -9713,7 +9713,7 @@ async function renderMix(sr,b0,b1,tail,lim,only,fast,prog){SIDE_B0=b0;RQOFF=RQOK
   const mst=oc.createGain();mst.gain.value=fast?1:masterGain();let out=fast?mst:mxBmOff(oc,null,mst);SPDEST.set(oc,mst);
   for(const f of fast?[]:S.mfx||[]){if(!f.on)continue;const x=mkFxNode(oc,f.type);x.set(f.p);out.connect(x.in);out=x.out}
   if(lim){const l=oc.createDynamicsCompressor();l.threshold.value=-1;l.knee.value=0;l.ratio.value=20;l.attack.value=.001;l.release.value=.08;out.connect(l);out=l}
-  out.connect(oc.destination);const solo=S.tracks.some(t=>t.solo),NN=new Map(),PDC=only||fast?new Map():pdcMap(sr);
+  out.connect(oc.destination);const solo=S.tracks.some(t=>t.solo),NN=new Map(),PDC=only||fast?(typeof ltNgOnly==='function'?ltNgOnly(sr,only,fast):new Map()):pdcMap(sr);/* task LT H29: one-track renders keep the timing nudges */
   const ABK=only||fast?new Set():abxKeys(),ABD=[],FXN=new Map(),PX=PDC.mx||null;/* v0.205: a track that triggers a Ducker is built even when it is not heard (its fader at 0) */
   for(const t of S.tracks){const _aud=!!only||trkAudible(t,solo);if(only?t.id!==only:!_aud&&!ABK.has(t.id))continue;
     const tin=oc.createGain(),vol=oc.createGain(),pn=oc.createStereoPanner();vol.gain.value=_aud?t.vol:0;pn.pan.value=t.pan;let prev=tin,hin=tin;{const cc=PX?PX.c.get(t.id)||0:0;if(cc>0){const dl=oc.createDelay(1);dl.delayTime.value=cc/sr;hin=oc.createGain();tin.connect(dl);dl.connect(hin);prev=hin}}
@@ -28641,6 +28641,51 @@ function ltHxBub(){ltHxCvs();const b=LTHX.b;return b&&b.isConnected?b:null}
 /* the mixer's scroller position and width, kept by its scroll event and a ResizeObserver (reading them each frame forces a layout) */
 function ltMxSc(ms){let c=ms._ltSc;if(!c){const k=c=ms._ltSc={sl:ms.scrollLeft,cw:ms.clientWidth};ms.addEventListener('scroll',()=>{k.sl=ms.scrollLeft},{passive:true});try{new ResizeObserver(()=>{k.cw=ms.clientWidth}).observe(ms)}catch(e){}}return c}
 /* ===== end of lane J H15 A ===== */
+/* ===== task LT H29 (lane J): per-channel timing nudge in the mixer. docs/backlog-log.md 'task LT H29' =====
+   Each channel can be nudged a number of milliseconds EARLY or LATE (t.ltNg, ms, negative = early, saved with the song, default 0).
+   Late: an extra delay on that channel. Early: every other channel waits by the same amount (the song gets that much extra latency).
+   The numbers go into the same per-track delay map as delay compensation (pdcMap), so the live graph (syncGraph, N.pdc), render ahead
+   (it follows N.pdcV) and every render (renderMix: export, stems; bounces copy the nudge) use identical samples.
+   - Sources (tracks nobody routes into) carry the whole nudge of their path: their own plus that of every group they go through.
+   - Groups carry nothing themselves (their nudge is pushed into their members); returns can only be nudged later (their sound comes
+     from the sends, which are taken after the nudge).
+   - The early shift (the largest early nudge of a path) delays every source by the same amount, except a track you are playing live
+     (lane J's played-track rule): it keeps only its own late nudge, so playing stays immediate.
+   - Delay compensation off (UI.pdc===false): the nudges still apply, alone.
+   - Freeze renders the track without its nudge (the frozen track keeps it); stems are rendered with it. */
+const LTN={MAX:200,noBake:0,last:null};
+function ltNgMs(t){const v=+((t&&t.ltNg)||0);return isFinite(v)?Math.max(-LTN.MAX,Math.min(LTN.MAX,Math.round(v*100)/100)):0}
+function ltNgOwn(t){const v=ltNgMs(t);return t&&t.kind==='return'?Math.max(0,v):v}
+/* the plan: {any, sh (samples, the early shift), x: Map id -> samples added to that track's delay} */
+function ltNgPlan(sr,live){const TR=S.tracks,P={any:false,sh:0,x:new Map()};if(!TR.some(t=>ltNgMs(t)))return P;P.any=true;
+  const recv=new Set();for(const t of TR){let d=null;try{d=mxDestT(t)}catch(e){}if(d)recv.add(d.id)}
+  let LV=null;if(live&&UI.ltPdc!==false){try{const L=liveTracks();if(L&&L.length)LV=new Set(L.map(q=>q.id))}catch(e){LV=null}}
+  const path=t=>{let s=0,x=t,n=0;const seen=new Set();while(x&&!seen.has(x.id)&&n++<64){seen.add(x.id);s+=x===t?ltNgOwn(x):(x.kind==='return'?0:ltNgMs(x));let d=null;try{d=mxDestT(x)}catch(e){}x=d}return s};
+  const smp=ms=>Math.sign(ms)*Math.round(Math.abs(ms)*sr/1000);let sh=0;const src=[];
+  for(const t of TR){if(t.kind==='group'||recv.has(t.id))continue;if(t.kind==='return'){P.x.set(t.id,Math.max(0,smp(path(t))));continue}
+    const p=smp(path(t)),lv=!!(LV&&LV.has(t.id));src.push([t,p,lv]);if(!lv&&-p>sh)sh=-p}
+  for(const[t,p,lv] of src)P.x.set(t.id,lv?Math.max(0,p):sh+p);
+  P.sh=sh;return P}
+/* the same map for every render: the live graph and full renders through pdcMap; one-track renders (stems, analysis) through ltNgOnly */
+{const _pm=pdcMap;pdcMap=function(sr,live){const M=_pm.apply(this,arguments);try{const P=ltNgPlan(sr,live);if(live)LTN.last=P;if(P.any){
+  for(const[id,x] of P.x)if(x>0)M.set(id,Math.min(Math.floor(sr*.99),(M.get(id)||0)+x));M.target=(M.target||0)+P.sh;M.ltNg=P}}catch(e){console.error('AudioLab timing nudge',e)}return M}}
+function ltNgOnly(sr,only,fast){const M=new Map();M.target=0;if(fast||!only||LTN.noBake)return M;try{const P=ltNgPlan(sr,false);if(P.any){for(const[id,x] of P.x)if(x>0)M.set(id,Math.min(Math.floor(sr*.99),x));M.target=P.sh}}catch(e){}return M}
+/* freeze keeps the nudge on the track: the frozen recording must not carry it too */
+{const _tr=trackRender;trackRender=async function(){LTN.noBake++;try{return await _tr.apply(this,arguments)}finally{LTN.noBake--}}}
+
+/* ---- setting it ---- */
+function ltNgFmt(v){v=Math.round(v*100)/100;const a=Math.abs(v),s=a>=10||Number.isInteger(a)?String(Math.round(a*10)/10):a.toFixed(1);return v===0?'0':(v<0?'−':'+')+s}
+function ltNgSet(t,v){if(!t)return;v=+v;if(!isFinite(v))return;v=Math.max(-LTN.MAX,Math.min(LTN.MAX,Math.round(v*100)/100));if(t.kind==='return'&&v<0)v=0;
+  if(v===ltNgMs(t))return;pushUndo();if(v)t.ltNg=v;else delete t.ltNg;changed(false);try{if(typeof ltNgPaint==='function')ltNgPaint();mxLatPaint()}catch(e){}}
+function ltNgStep(t,dir,big){if(!t)return;if(t.kind==='return'&&dir<0&&ltNgMs(t)<=0){toast('A return can only be nudged later: its sound comes from the sends.');return}ltNgSet(t,ltNgMs(t)+dir*(big?10:1))}
+/* commands */
+setTimeout(()=>{try{if(typeof SCA==='undefined'||typeof SCM==='undefined'||SCM.has('lt.nudgeLate'))return;const sel=()=>trkById(selT);
+  const C=[['lt.nudgeEarly','Timing nudge: selected channel 1 ms earlier','the other channels wait; Shift in the mixer: 10 ms',()=>ltNgStep(sel(),-1)],
+    ['lt.nudgeLate','Timing nudge: selected channel 1 ms later','an extra delay on this channel only',()=>ltNgStep(sel(),1)],
+    ['lt.nudgeReset','Timing nudge: reset the selected channel','back in time (0 ms)',()=>ltNgSet(sel(),0)]];
+  for(const[id,l,d,run] of C){SCA.push({id,g:'edit',l,d,ic:'M3 10h14M7 6l-4 4 4 4M13 6l4 4-4 4',run:()=>{const t=sel();if(!t){toast('Select a track first.');return}run();toast(t.name+': timing nudge '+(ltNgMs(t)?Math.abs(ltNgMs(t))+' ms '+(ltNgMs(t)<0?'early':'late'):'0 ms'))}});SCM.set(id,SCA[SCA.length-1])}}catch(e){}},0);
+LT_HOOKS.nudge=function(t){t=typeof t==='string'?trkById(t):t;return{ms:ltNgMs(t),plan:LTN.last}};
+/* ===== end of lane J H29 ===== */
 /* ===== lane E (task IN-V): the Visualizer, the user's pick V1 (one frequency axis) with the viridis colour map =====
    - The spectrogram and the spectrum share one frequency axis: the spectrum lies sideways beside the spectrogram, on the same log rows from
      20 Hz (bottom) to 20 kHz (top), with the axis between them (long marks at decades, mid at 2 and 5, numbers where they fit, HZ in amber), so
