@@ -30,3 +30,5 @@ Plan: docs/design-round-2.md section 6, picks at its end (`A5 P4 B3 T3 | AC3 AW3
 - Gate tools need `npm install --prefix tools/release-gate/.deps acorn@8.14.0` and `npm ci` in desktop/ on a fresh clone; smoke: `xvfb-run -a python3 tools/release-gate/gate.py --quick --here --only c --scen none`.
 - Pull again right before push; other lanes bump VERSION meanwhile (re-apply the script, bump, rerun lint).
 - Tools: tools/design-lab/ds/release.sh (bump, sync, lint, smoke); screenshots via a Playwright script using tools/test-songs/alsong.py and AudioLab.run('...').
+
+- 2 Dec gate repairs run: fix 1 and 2 logged (tests/docs only). Next runs: only act on a NEW 'task RG' entry after v0.494/v0.479; smoke-4 (mackie-loop, mackie-loop-on, noise) needs its Actions log.

@@ -161,3 +161,6 @@ macros (DL8), toolbars, scripts (DL13) and the Assistant (DL15); docs/extensions
 | `sq.cleanAll` | Hi-Fi everywhere in this song (every device, one undo step) (lane N, task SQ1) |  |  | 0.296 |
 | `mx.dualPath` | Dual Path Latency on or off (lane K, task MX-5) |  |  | 0.352 |
 | `sq.classicAll` | Hi-Fi off everywhere in this song (every device, one undo step) (lane N, task SQ1) |  |  | 0.296 |
+| `lt.nudgeEarly` | Timing nudge: selected channel 1 ms earlier (lane J, task LT H29) |  |  | 0.471 |
+| `lt.nudgeLate` | Timing nudge: selected channel 1 ms later (lane J, task LT H29) |  |  | 0.471 |
+| `lt.nudgeReset` | Timing nudge: reset the selected channel (lane J, task LT H29) |  |  | 0.471 |
