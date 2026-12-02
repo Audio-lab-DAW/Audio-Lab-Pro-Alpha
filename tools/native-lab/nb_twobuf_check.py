@@ -241,5 +241,29 @@ check(tb1.get("liveNodes", 0) >= 1 and tb2.get("returns", 0) >= 1 and tb2.get("l
       "a played track goes back 4 s after its last key; the next key takes it live again", {"live": [tb1.get("liveNodes"), tb2.get("liveNodes"), tb3.get("liveNodes")], "returns": tb2.get("returns"), "handovers": tb3.get("handovers"), "applied": lv.get("applied")})
 check((TS or tb3.get("late") == 0) and pr.get("nonFinite", 1) == 0, "no late block, no NaN around the way back", {"late": tb3.get("late"), "protect": pr})
 
+
+# W (alengine 0.29, task NB Next 2): the playback thread joins the device's audio workgroup while it plays (the null device
+# pretends: any present device, cancelled when unplugged), leaves on stop, rejoins on another device; the sound is unchanged
+E, p, t = start("w")
+E.cmd(cmd="play", beat=0, inMs=100); time.sleep(1.0 * SLOW)
+w1 = E.cmd(cmd="status").get("twoBuf", {}).get("workgroup", {})
+E.cmd(cmd="stop"); time.sleep(0.3)
+w2 = E.cmd(cmd="status").get("twoBuf", {}).get("workgroup", {})
+check(w1.get("joined") is True and w1.get("device") == 1 and w1.get("joins") == 1, "playing: the playback thread is in the device's workgroup", w1)
+check(w2.get("joined") is False and w2.get("leaves") == w2.get("joins"), "stop: it left the workgroup (as often as it joined)", w2)
+E.cmd(cmd="open", uid="al-null-2", rate=48000, buffer=BUF); E.cmd(cmd="project", path=sp); E.cmd(cmd="twobuf", on=True, aheadMs=40)
+E.cmd(cmd="play", beat=0, inMs=100); time.sleep(1.0 * SLOW)
+w3 = E.cmd(cmd="status").get("twoBuf", {}).get("workgroup", {})
+E.cmd(cmd="null", change="unplug", id=2); time.sleep(0.5 * SLOW)
+w4 = E.cmd(cmd="status").get("twoBuf", {}).get("workgroup", {})
+E.cmd(cmd="null", change="plug", id=2); done(E)
+check(w3.get("joined") is True and w3.get("device") == 2, "another device: the thread joins that device's workgroup", w3)
+check(w4.get("joined") is False and (w4.get("rejoins", 0) >= 1 or w4.get("leaves", 0) >= 2), "the device unplugged (group cancelled): the thread leaves it", w4)
+E, p, t = start("w0")
+E.cmd(cmd="play", beat=0, inMs=100); time.sleep(3.5 * SLOW); E.cmd(cmd="stop")
+rec = done(E)
+n, worst, _ = same_from_start(rec, ref, 3)
+check(n > 2 * 48000 * 2 and worst == 0.0, "in the workgroup: still the offline render, sample for sample (3 s)", {"compared": n, "worst": worst})
+
 print(json.dumps({"passed": sum(1 for x in results if x[0]), "of": len(results)}))
 sys.exit(0 if all(x[0] for x in results) else 1)

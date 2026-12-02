@@ -8,6 +8,12 @@
 #include <CoreAudio/CoreAudio.h>
 #include <CoreFoundation/CoreFoundation.h>
 #include <mach/mach_time.h>
+#include <mach/mach.h>
+#include <mach/thread_policy.h>
+#include <os/workgroup.h>
+#include <pthread.h>
+#include <algorithm>
+#include <cstring>
 #include <unistd.h>
 
 namespace al {
@@ -592,6 +598,49 @@ void InputStream::stop() {
     AudioDeviceStop(dev, pid);
     AudioDeviceDestroyIOProcID(dev, pid);
     procId = nullptr; running = false;
+}
+
+
+// ---- task NB: the playback thread on the device's audio workgroup -----------------------------------------
+static bool rtPolicy(double periodSec) {
+    mach_timebase_info_data_t tb; mach_timebase_info(&tb);
+    const double ticksPerNs = (double)tb.denom / (double)tb.numer;
+    const double ns = std::max(0.0005, std::min(0.05, periodSec)) * 1e9;
+    thread_time_constraint_policy_data_t pol;
+    pol.period = (uint32_t)(ns * ticksPerNs); pol.computation = (uint32_t)(ns * 0.5 * ticksPerNs);
+    pol.constraint = (uint32_t)(ns * ticksPerNs); pol.preemptible = 1;
+    return thread_policy_set(pthread_mach_thread_np(pthread_self()), THREAD_TIME_CONSTRAINT_POLICY, (thread_policy_t)&pol, THREAD_TIME_CONSTRAINT_POLICY_COUNT) == KERN_SUCCESS;
+}
+bool joinDeviceWorkgroup(uint32_t dev, double periodSec, WorkgroupJoin& j, std::string& why) {
+    static_assert(sizeof(os_workgroup_join_token_s) <= sizeof(j.token), "token space");
+    if (j.joined) leaveDeviceWorkgroup(j);
+    j.realtime = rtPolicy(periodSec);
+    if (!dev) { why = "no device"; return false; }
+    if (__builtin_available(macOS 11.0, *)) {
+        AudioObjectPropertyAddress a = addr(kAudioDevicePropertyIOThreadOSWorkgroup);
+        if (!AudioObjectHasProperty(dev, &a)) { why = "the device has no workgroup"; return false; }
+        os_workgroup_t wg = nullptr; UInt32 sz = sizeof(wg);
+        OSStatus e = AudioObjectGetPropertyData(dev, &a, 0, nullptr, &sz, &wg);
+        if (e != noErr || !wg) { why = "no workgroup: " + osErr(e); return false; }
+        if (os_workgroup_testcancel(wg)) { os_release(wg); why = "the device's workgroup was cancelled"; return false; }
+        int r = os_workgroup_join(wg, (os_workgroup_join_token_t)j.token);
+        if (r != 0) { os_release(wg); why = "join refused (" + std::to_string(r) + ")"; return false; }
+        j.wg = (void*)wg; j.dev = dev; j.joined = true; why.clear(); return true;
+    }
+    why = "macOS 11 or later needed"; return false;
+}
+void leaveDeviceWorkgroup(WorkgroupJoin& j) {
+    if (!j.joined) return;
+    if (__builtin_available(macOS 11.0, *)) {
+        os_workgroup_t wg = (os_workgroup_t)j.wg;
+        os_workgroup_leave(wg, (os_workgroup_join_token_t)j.token); os_release(wg);
+    }
+    j.wg = nullptr; j.joined = false; std::memset(j.token, 0, sizeof(j.token));
+}
+bool workgroupCancelled(const WorkgroupJoin& j) {
+    if (!j.joined) return false;
+    if (__builtin_available(macOS 11.0, *)) return os_workgroup_testcancel((os_workgroup_t)j.wg);
+    return false;
 }
 
 }  // namespace al

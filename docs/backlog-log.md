@@ -9154,8 +9154,14 @@ Summary line: SC H31 e and f released (v0.490): contrast table for ten sets, the
 27. Draw an automation lane for Repeats or Cut high: it moves the echo while playing. Save, reopen: the device and its settings come back. Export the song: the echoes are in the file; export twice: same file.
 28. Turn the native engine off: the picture says "Echo Tape plays in the native engine only" and the sound passes through.
 29. Help > performance report with Echo Tape on two tracks while playing: paste it (CPU of the engine).
+30. New (alengine 0.29, the playback thread on the Mac's audio workgroup): with Dual buffer on (Settings > Audio), play Fractals for a minute while you use the page (open the Mixer, scroll, zoom): no crackle, Help > performance report shows twoBuf.workgroup joined true, realtime true. Paste it if joined is false (its 'why' says what the Mac refused).
 
 
 ## task OV run 6 (2 Dec): v0.493 OV7c device racks
 Dragging a device between Mixer racks now shows an amber line at the exact slot and a label 'Move/Copy <device> to <track>, slot n' (Alt or Shift copies). Drop logic unchanged. OV4 Keep working was done in v0.424; read-outs are lane G's. H31 a done earlier (v0.482, v0.487). Overlays complete.
 Test: task OV H31 a / OV7c: 1. Open the Mixer with two tracks that have effects. 2. Drag an effect over another strip: an amber line shows between slots and the label says 'Move Reverb to Drums, slot 2'. 3. Hold Alt while dragging: the label says Copy. 4. Press Esc or drop: the line goes away; the move works as before.
+
+## 2 December 2026: task NB run 31: the playback thread on the Mac audio workgroup (alengine 0.29, no page change)
+- task NB: no native-app build newer than 28 yet (latest native-app-28, 0.429): the build for 0.492 waits on GitHub's Mac machines; click Re-run failed jobs on the newest 'Native app' run, best 02:00 to 08:00 Brussels.
+- task NB Next 2: while the song plays, the render-ahead thread of the two buffers (H26) gives itself the real-time policy with the device's period and joins the device's own I/O workgroup (kAudioDevicePropertyIOThreadOSWorkgroup, os_workgroup_join), so macOS schedules it with the device's thread on the fast cores; it leaves on stop, rejoins on another device or when the system cancels the group (checked every 64 quanta), and AL_NO_WORKGROUP=1 skips it. Status twoBuf.workgroup {joined, device, realtime, joins, leaves, rejoins, fails, why}. The null device pretends for the checks. nb_twobuf_check 34/34 (5 new: join while playing, leave on stop, another device, unplugged, sound bit for bit). Mac step 30 added to the list above.
+- task NB summary for the scheduling chat: alengine 0.29, the playback thread joins the Mac audio workgroup; next the ports (Psy Bass v2, SND-4 EQ).

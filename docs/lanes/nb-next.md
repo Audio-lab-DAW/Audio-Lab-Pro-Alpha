@@ -27,11 +27,12 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
   lnE/vE/preIn/preFb, xs hand-over), Pulse (gOdd/gEven), Pattern tap swing + patpan. aletapecheck 46/46.
 - Run 30 (v0.492, alengine 0.28): H30 step 3: page NBET/nbEtDraw/nbEtHnd/nbEtArrange (wraps dv4 for 'etape'), Dock + More tray, 7 presets,
   FXCAT/FBG entry; engine reads sync in any case. aletapecheck 47/47 (CPU line noisy on 2-core cloud: use ETAPE_CPU_SLACK=3 as CI).
+- Run 31 (alengine 0.29): Next 2 workgroup: tbWorker tbWgJoin/tbWgLeave (coreaudio joinDeviceWorkgroup: RT policy + os_workgroup_join;
+  null device pretends), status twoBuf.workgroup. nb_twobuf_check 34/34. Mac step 30.
 ## Next (one or two per run)
 0. Check a native-app-N newer than 28 came out (git ls-remote --tags origin 'native-app-*'); none: log what to click.
 1. H30 step 4: the Mac list is in the log (run 30, items 21-29); fix what the user reports; then log 'native app complete' when a build newer than 28 is on top.
-2. Playback thread on os_workgroup;
-   ports: Psy Bass v2 (gd, bl/be, snp), SND-4 EQ. native app complete = items 8b + 9 released + a build newer than 28 on top.
+2. Ports: Psy Bass v2 (gd, bl/be, snp), then the SND-4 EQ (read lane L's log entries first). native app complete = items 8b + 9 released + a build newer than 28 on top.
 ## Anchors
 - Engine: engine/engine_main.cpp (renderProject, loadProject), mix/scene_load.h, mix/bus_graph.h, core/device.h.
 - Host: host/plugin_api.h (PluginInstance), host/vst3_format.cpp, host/scan.cpp. SDK tag v3.8.1_build_84.

@@ -81,6 +81,8 @@
 //   Also Acid v2 (lane L's SND-7): a diode-style ladder with the drive in the loop, the accent capacitor, Accent decay,
 //   Tracking, Soft attack, Sub (instruments/acid.cpp).
 // alengine 0.28 (task NB H30 step 3): Echo Tape reads Sync in either case ('free' as the page's Time knob writes it).
+// alengine 0.29 (task NB, Next 2): the playback thread joins the device's audio workgroup while it plays (macOS: real-time policy
+// and os_workgroup of kAudioDevicePropertyIOThreadOSWorkgroup); status twoBuf.workgroup {joined,device,realtime,joins,leaves,rejoins,fails,why}.
 // alengine 0.24 (task NB H29, lane J's timing nudge): a scene node's "nudgeUs" (the early shift plus its path's nudges,
 //   microseconds) is added to its delay where the delay compensation sits; "nudgeLeadUs" (the early shift) joins the lead
 //   (latencyFrames), so an export starts on the beat and a track nudged late stays late. Live and every render alike.
@@ -396,6 +398,9 @@ struct Eng {
     std::vector<float> cuRing; std::vector<uint8_t> cuMask; std::vector<const float*> cuSrcL, cuSrcR;
     std::atomic<long long> tbRetAt{-1}, tbRetOk{-1}; std::atomic<int> tbRetK{-1};
     std::atomic<uint64_t> tbReturns{0}, tbRetStops{0}, tbRetRenders{0};
+    // task NB: the playback thread on the Mac audio workgroup (status twoBuf.workgroup)
+    std::atomic<bool> wgJoined{false}, wgRt{false}; std::atomic<uint32_t> wgDev{0}; std::atomic<uint64_t> wgJoins{0}, wgLeaves{0}, wgCancels{0}, wgFails{0};
+    std::mutex wgM; std::string wgWhy;
 };
 static Eng E;
 static int64_t steadyNs();
@@ -819,17 +824,29 @@ static void meterLoop() {
 
 // task NB H26: the playback path's thread. Renders the playback nodes quantum by quantum ahead of the device, keeps the
 // loop's wrap itself, applies its own nodes' knobs and automation, and copies each playback node's output into the slot.
+// task NB (Next 2): while it plays, the thread joins the device's audio workgroup (macOS: real-time, scheduled with the device's
+// I/O thread); it leaves when the song stops, rejoins on another device or when the system cancels the group. AL_NO_WORKGROUP=1 skips it.
+static void tbWgLeave(WorkgroupJoin& wj) { if (!wj.joined) return; leaveDeviceWorkgroup(wj); E.wgLeaves++; E.wgJoined = false; E.wgDev = 0; }
+static void tbWgJoin(WorkgroupJoin& wj, double periodSec) {
+    static const bool off = std::getenv("AL_NO_WORKGROUP") && std::string(std::getenv("AL_NO_WORKGROUP")) == "1";
+    tbWgLeave(wj);
+    std::string why = off ? "off (AL_NO_WORKGROUP)" : "";
+    if (!off) { if (joinDeviceWorkgroup(E.dev.load(), periodSec, wj, why)) { E.wgJoins++; E.wgJoined = true; E.wgDev = wj.dev; } else E.wgFails++; }
+    E.wgRt = wj.realtime;
+    std::lock_guard<std::mutex> l(E.wgM); E.wgWhy = why;
+}
 static void tbWorker() {
     std::vector<uint8_t> want(Eng::TBN, 0), clo(Eng::TBN, 0), live(Eng::TBN, 0);
-    long long pos = 0; bool started = false;
+    long long pos = 0; bool started = false; WorkgroupJoin wj; uint64_t wgTick = 0;
     while (E.tbThRun.load()) {
         const int st = E.tbState.load(std::memory_order_acquire);
-        if (st == 3) { E.autoWUse.store(nullptr); int x = 3; E.tbState.compare_exchange_strong(x, 1, std::memory_order_acq_rel); started = false; continue; }
-        if (st != 2) { started = false; std::this_thread::sleep_for(std::chrono::microseconds(500)); continue; }
+        if (st == 3) { tbWgLeave(wj); E.autoWUse.store(nullptr); int x = 3; E.tbState.compare_exchange_strong(x, 1, std::memory_order_acq_rel); started = false; continue; }
+        if (st != 2) { tbWgLeave(wj); started = false; std::this_thread::sleep_for(std::chrono::microseconds(500)); continue; }
         BusGraph* g = E.graph;
         if (!g || E.tbK == 0) { std::this_thread::sleep_for(std::chrono::microseconds(500)); continue; }
         const int Q = g->quantum; const size_t N = std::min<size_t>(g->nodes.size(), Eng::TBN);
-        if (!started) { pos = E.tbStart.load(); std::fill(live.begin(), live.end(), (uint8_t)0); started = true; }
+        if (!started) { pos = E.tbStart.load(); std::fill(live.begin(), live.end(), (uint8_t)0); started = true; tbWgJoin(wj, Q / std::max(1.0, (double)g->sr)); }
+        else if (wj.joined && (++wgTick & 63) == 0 && (workgroupCancelled(wj) || wj.dev != E.dev.load())) { E.wgCancels++; tbWgJoin(wj, Q / std::max(1.0, (double)g->sr)); }
         const uint64_t w = E.tbW.load(std::memory_order_relaxed), r = E.tbR.load(std::memory_order_acquire);
         if (w - r >= (uint64_t)E.tbD.load(std::memory_order_relaxed)) { std::this_thread::sleep_for(std::chrono::microseconds((int64_t)(Q * 250000.0 / g->sr))); continue; }
         const long long la = E.loopA.load(std::memory_order_relaxed), lb = E.loopB.load(std::memory_order_relaxed);
@@ -856,6 +873,7 @@ static void tbWorker() {
         pos += sl.n;
         E.tbW.store(w + 1, std::memory_order_release); E.tbQuanta++;
     }
+    tbWgLeave(wj);
 }
 // the command thread: stop the playback path and wait until it has (the device's thread then owns every node)
 static void tbHalt() {
@@ -1581,6 +1599,9 @@ static std::string tbJson() {
            ",\"keysWaited\":" + std::to_string(E.tbDeferred.load()) + ",\"quanta\":" + std::to_string(E.tbQuanta.load()) + ",\"runs\":" + std::to_string(E.tbRuns.load()) +
            ",\"returns\":" + std::to_string(E.tbReturns.load()) + ",\"returnStops\":" + std::to_string(E.tbRetStops.load()) + ",\"returning\":" + std::string(tf(st == 2 && E.tbRetK.load() >= 0)) +
            ",\"primeMs\":" + jnum(E.tbPrimes.load() ? std::round(E.tbPrimeFrames.load() * 1000.0 / std::max(1.0, E.rate.load()) / E.tbPrimes.load() * 10) / 10 : 0) +
+           ",\"workgroup\":{\"joined\":" + std::string(tf(E.wgJoined.load())) + ",\"device\":" + std::to_string(E.wgDev.load()) + ",\"realtime\":" + tf(E.wgRt.load()) +
+           ",\"joins\":" + std::to_string(E.wgJoins.load()) + ",\"leaves\":" + std::to_string(E.wgLeaves.load()) + ",\"rejoins\":" + std::to_string(E.wgCancels.load()) + ",\"fails\":" + std::to_string(E.wgFails.load()) +
+           ",\"why\":" + [] { std::lock_guard<std::mutex> l(E.wgM); return jstr(E.wgWhy); }() + "}" +
            ",\"why\":" + jstr(!E.tbOn.load() ? "off" : (g && g->nodes.size() > (size_t)Eng::TBN) ? "over 512 tracks and buses: one path" : st == 1 ? "starts at the next Play or jump" : "") + "}";
 }
 static std::string statusJson() {
@@ -1758,7 +1779,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.28\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.29\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut

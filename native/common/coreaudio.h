@@ -109,4 +109,13 @@ struct InputStream {
 };
 uint32_t defaultInputDevice();
 
+// task NB (the lane's Next 2): the playback thread on the Mac audio workgroup. joinDeviceWorkgroup makes the calling thread
+// a real-time thread with the given period (time-constraint policy) and joins the device's I/O workgroup (macOS 11+), so
+// the system schedules it together with the device's own I/O thread (same deadline, kept on fast cores). The thread that
+// joined must leave. The null device pretends (joins any present device, cancelled when it is unplugged) for the checks.
+struct WorkgroupJoin { void* wg = nullptr; alignas(16) unsigned char token[64] = {}; uint32_t dev = 0; bool joined = false, realtime = false; };
+bool joinDeviceWorkgroup(uint32_t dev, double periodSec, WorkgroupJoin& j, std::string& why);
+void leaveDeviceWorkgroup(WorkgroupJoin& j);
+bool workgroupCancelled(const WorkgroupJoin& j);
+
 }  // namespace al

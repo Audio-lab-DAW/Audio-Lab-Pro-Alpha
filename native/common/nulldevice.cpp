@@ -309,5 +309,19 @@ std::string nullExternal(const std::string& what, double value, uint32_t dev) {
     return "";
 }
 
+
+// ---- task NB: the playback thread's workgroup, pretended (any present device; cancelled when it is unplugged) ----------
+bool joinDeviceWorkgroup(uint32_t dev, double, WorkgroupJoin& j, std::string& why) {
+    if (j.joined) leaveDeviceWorkgroup(j);
+    j.realtime = false;
+    { std::lock_guard<std::mutex> g(gLock); NullDev* d = find(dev); if (!d || !d->present) { why = "no device"; return false; } }
+    j.dev = dev; j.joined = true; why.clear(); return true;
+}
+void leaveDeviceWorkgroup(WorkgroupJoin& j) { j.joined = false; j.wg = nullptr; }
+bool workgroupCancelled(const WorkgroupJoin& j) {
+    if (!j.joined) return false;
+    std::lock_guard<std::mutex> g(gLock); NullDev* d = find(j.dev); return !d || !d->present;
+}
+
 }  // namespace al
 #endif
