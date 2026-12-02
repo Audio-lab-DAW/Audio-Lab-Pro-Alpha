@@ -6,6 +6,6 @@ Done: SC-I1 (v0.497: X6 `scx*`; X9 and X8 already exist as INS.fmt, INS.hz by la
 Done: SC-I2 (v0.500: X2 `scr*` knob rings, X1 fader ticks; numbers and mixer sliders not done).
 Done: SC-J (v0.505: X4 `scjBar`, X12 `scjCross`), SC-K1 (v0.511: X11 `scbBar` wraps drawClip, setting UI.scBars).
 Done: SC-K2 (v0.515: X7 `sclPaint` LFO orbit on the modulator scope, X5 `scpDot` newest-point dot on the stereo field and `scpTxt` angle on the correlation bar (the -1/+1 scale and angle already exist on the master strip, lane E); setting UI.scLfo; script sc_k2.py).
-Next, in order: X15 settling read-out with plus-minus (loudness, tempo detection, pitch), X14 sunrise arc (3 X not picked: X3 X13). SC-K status line (X10) is lane A's: leave. When all done log 'science look complete' and stop.
+Done: SC-L1 (v0.519: X15 `scs*`, loudness only; tempo and pitch are one-shot so none). Next: X14 sunrise arc (X3 X13 not picked). SC-K status line (X10) is lane A's: leave. When all done log 'science look complete' and stop.
 Rules: faint/normal per SCI_DEF; motion only on empty and waiting states; still in Light mode (W14 off = nothing drawn); SCI.view for canvases; screenshots 1254x651 at 1.75x, dark and Light (headless auto-adds body.lite: remove it for dark shots).
 Anchors: `SCI` block (before askChoice), `SCI_HOOKS`, `sciAboutPick`, `scDevField` (wraps renderFx/devHide), `scLane` in drawArr, `scClip` in drawClip. Edit scripts tools/design-lab/sc/. Lint needs `npm install --prefix tools/release-gate/.deps acorn@8.14.0`; Electron smoke cannot install in the cloud box.

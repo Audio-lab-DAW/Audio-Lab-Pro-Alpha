@@ -8027,7 +8027,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.518',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.519',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -9391,7 +9391,7 @@ if(UI.scaleAuto)UI.scale=lfAutoScale();
    the Workshop's values, the keyboard shortcuts, the layout of the transport bar, track headers, mixer and devices) start at AudioLab's
    defaults. Nothing is deleted: UI.toJSON writes the stored customisations back on every save, so they all return when safe mode ends.
    al-xt-start marks a start that has not reached its first frame yet; if it is still there at the next start, safe mode is offered. */
-const XT_SAFE=(function(){const K=["tips","splash","tutBtn","askClose","sink","buf","rq","sr","headroom","recOff","keepAwake","chase","limiter","ttF","ttV","ttType","ifMode","dac","bitPerfect","rateFollow","dcBlock","ceil","hq","inDev","inCh","inMon","outPair","bal","monoChk","swapChk","scale","zs","order","mapOff","viz","vizDock","trAuto","dawLook","dawRecol","mxs","mtr","trans","edge","bgL","tintH","tintA","clipA","gridB","subTicks","bars4","autosave","asMin","asFile","exOpt","exSeed","scPre","keys","mapZoom","followMode","followResume","ph","fpsCap","fpsHud","noteCache","fxSleep","bgFreeze","aoFreeze","aoVisuals","lkDens","lkMotion","mdCal","scOn","scOrb","scOrbC","scDelta","scRings","scGrid","scBars","scLfo","ltPlayBuf","ltOutChk","ltFast","bgfMB","capGap","capMax","countBars","mapH","velH","xtSet","trOrder","trCompact","trHide","trX","hcz","mxOpt","fxHide"],S={on:false,K,stored:null,offer:false,drop:false,shift:false};if(CHILD)return S;
+const XT_SAFE=(function(){const K=["tips","splash","tutBtn","askClose","sink","buf","rq","sr","headroom","recOff","keepAwake","chase","limiter","ttF","ttV","ttType","ifMode","dac","bitPerfect","rateFollow","dcBlock","ceil","hq","inDev","inCh","inMon","outPair","bal","monoChk","swapChk","scale","zs","order","mapOff","viz","vizDock","trAuto","dawLook","dawRecol","mxs","mtr","trans","edge","bgL","tintH","tintA","clipA","gridB","subTicks","bars4","autosave","asMin","asFile","exOpt","exSeed","scPre","keys","mapZoom","followMode","followResume","ph","fpsCap","fpsHud","noteCache","fxSleep","bgFreeze","aoFreeze","aoVisuals","lkDens","lkMotion","mdCal","scOn","scOrb","scOrbC","scDelta","scRings","scGrid","scBars","scLfo","scPm","ltPlayBuf","ltOutChk","ltFast","bgfMB","capGap","capMax","countBars","mapH","velH","xtSet","trOrder","trCompact","trHide","trX","hcz","mxOpt","fxHide"],S={on:false,K,stored:null,offer:false,drop:false,shift:false};if(CHILD)return S;
  try{S.on=sessionStorage.getItem('al-safe')==='1'}catch(e){}
  try{S.offer=!S.on&&!!localStorage.getItem('al-xt-start');localStorage.setItem('al-xt-start',String(Date.now()))}catch(e){}
  if(!S.on)return S;
@@ -15935,11 +15935,11 @@ function msuTD(X){const now=performance.now();if(now-X.tT<6)return;X.tT=now;X.an
 function msuBand(X,b){const em=X.bE[b*2],es=X.bE[b*2+1],s=em+es;if(s<1e-11)return null;return{corr:(em-es)/s,side:es/s,loss:10*Math.log10(Math.max(1e-9,em/s))}}
 const msuWord=c=>c>.95?'Mono':c>.7?'Narrow':c>.3?'Wide':c>0?'Very wide':'Out of phase';
 /* ---------- drawing pieces ---------- */
-function msuBig(g,x,y,lab,v,unit,col,sz){txt(g,lab,x,y,MSUC.dim,9);g.font='600 '+sz+'px Inter,system-ui,sans-serif';g.fillStyle=col;const s=msuF(v);g.fillText(s,x,y+sz+1);const tw=g.measureText(s).width;txt(g,unit,x+tw+4,y+sz+1,'rgba(255,255,255,.4)',9)}
+function msuBig(g,x,y,lab,v,unit,col,sz,pm){txt(g,lab,x,y,MSUC.dim,9);g.font='600 '+sz+'px Inter,system-ui,sans-serif';g.fillStyle=col;const s=msuF(v);g.fillText(s,x,y+sz+1);const tw=g.measureText(s).width;txt(g,unit,x+tw+4,y+sz+1,'rgba(255,255,255,.4)',9);if(pm)try{scsDraw(g,x,y,sz,tw,unit,pm)}catch(e){}}
 function msuKV(g,x,y,k,v,col,w){txt(g,k,x,y,MSUC.dim,9);g.font='600 11px ui-monospace,Menlo,monospace';g.fillStyle=col||MSUC.txt;g.textAlign='right';g.fillText(v,x+(w||170),y);g.textAlign='left'}
 /* numbers: integrated with its status, short-term, momentary, then the small ones */
 function msuNums(g,x,y,w,h,f,X,T,compact){const st=msuStat(X,T),tpl=msuTp(X,T),big=compact?24:28;
-  msuBig(g,x,y+10,'INTEGRATED',X.I,'LUFS',X.I>-69?st[1]:MSUC.txt,big);txt(g,st[0],x,y+big+26,st[1],11);if(st[2])txt(g,st[2],x,y+big+39,MSUC.dim,9);
+  msuBig(g,x,y+10,'INTEGRATED',X.I,'LUFS',X.I>-69?st[1]:MSUC.txt,big,scsPm(X));txt(g,st[0],x,y+big+26,st[1],11);if(st[2])txt(g,st[2],x,y+big+39,MSUC.dim,9);
   let yy=y+big+(st[2]?56:46);const row=(k,v,c)=>{if(yy>y+h-4)return;msuKV(g,x,yy,k,v,c,w-8);yy+=compact?14:15};
   row('Short-term',msuF(X.S)+' LUFS');if(!compact)row('Momentary',msuF(X.M)+' LUFS');
   row('True peak max',(X.tp>-89?X.tp.toFixed(1):'–')+' dBTP',X.tp>tpl?MSUC.red:null);row('Range (LRA)',X.I>-69?X.LRA.toFixed(1)+' LU'+(X.hn<600?' settling':''):'–',X.I>-69&&X.hn<600?MSUC.dim:null);/* IN-L: settling for 60 s (EBU Tech 3341) */
@@ -26249,6 +26249,21 @@ const SCL_ROWS=[{"id":"sclfo","l":"LFO orbit and stereo phase dot","pg":"layout"
 {const m=document.getElementById('scBarsChk'),row=m&&m.closest('.row');if(row&&!document.getElementById('scLfoChk')){const r=document.createElement('div');r.className='row';r.title=SCL_ROWS[0].h;r.innerHTML='<label class="chk" style="margin:0"><input type="checkbox" id="scLfoChk"> LFO orbit and stereo phase dot</label>';row.after(r);
   const c=r.querySelector('input');c.checked=UI.scLfo!==false;c.onchange=()=>{UI.scLfo=c.checked;saveUI();dirty=true}}}
 try{for(const r of SCL_ROWS)if(!STX.has(r.id)){STT.push(r);STX.set(r.id,r)}}catch(e){}
+/* task SC-L1 (lane G, science look): X15 settling read-out with plus-minus on the integrated loudness.
+   The plus-minus is the standard error of the integrated value: the spread of the gated 400 ms block energies (the Meter keeps one
+   reading every 100 ms, a 400 ms block spans four of them, so only a quarter of them count as independent), as LU, 10/ln(10)*sd/(mean*sqrt(n)).
+   It is an estimate of how far the number could still move, not a guarantee. It turns green below 0.1 LU: "settled".
+   Tempo detection and pitch are one-shot results with no growing measurement, so they get none. Setting UI.scPm. Computed at most twice a second. */
+function scsOn(){return typeof UI!=='object'||UI.scPm!==false}
+function scsPm(X){if(!scsOn()||!X||!(X.I>-69)||X.hn<20)return null;const now=performance.now();if(X._pmT&&now-X._pmT<500&&X._pmN<=X.n)return X._pm||null;X._pmT=now;X._pmN=X.n;
+  const gate=Math.max(-70,X.I-10);let n=0,s=0,s2=0;for(let i=0;i<X.hn;i++){const m=X.hM[i];if(m>gate){const e=Math.pow(10,m/10);n++;s+=e;s2+=e*e}}
+  if(n<20){X._pm=null;return null}const mean=s/n,sd=Math.sqrt(Math.max(0,s2/n-mean*mean)),ne=Math.max(1,n/4),pm=4.3429*sd/(mean*Math.sqrt(ne));
+  return X._pm={pm,ok:pm<0.1}}
+function scsDraw(g,x,y,sz,tw,unit,P){if(!P)return;g.font='9px Inter,system-ui,sans-serif';const ux=x+tw+4+g.measureText(unit).width+6;g.font='600 9px ui-monospace,Menlo,monospace';g.fillStyle=P.ok?MSUC.on:MSUC.dim;g.fillText('±'+(P.pm<10?P.pm.toFixed(P.pm<1?2:1):'9+')+' LU'+(P.ok?' settled':''),ux,y+sz+1)}
+const SCS_ROWS=[{"id":"scpm","l":"Settling plus-minus on loudness","pg":"layout","ap":"appearance","b":"Density and motion","sc":"app","k":"UI.scPm","c":"#scPmChk","t":"check","d":true,"h":"The Meter's integrated loudness shows a plus-minus: how far the number could still move. It shrinks as more of the song is measured and turns green below 0.1 LU, settled. It is an estimate from the spread of the 400 ms blocks.","w":"settling plus minus uncertainty integrated loudness lufs measure interface"}];
+{const m=document.getElementById('scLfoChk'),row=m&&m.closest('.row');if(row&&!document.getElementById('scPmChk')){const r=document.createElement('div');r.className='row';r.title=SCS_ROWS[0].h;r.innerHTML='<label class="chk" style="margin:0"><input type="checkbox" id="scPmChk"> Settling plus-minus on loudness</label>';row.after(r);
+  const c=r.querySelector('input');c.checked=UI.scPm!==false;c.onchange=()=>{UI.scPm=c.checked;saveUI();dirty=true}}}
+try{for(const r of SCS_ROWS)if(!STX.has(r.id)){STT.push(r);STX.set(r.id,r)}}catch(e){}
 /* task DS-T1 (lane A, design round 2, TT3 TB3 TL1): T+ mission clock with the bar line under it, tempo with the beat orbit
    (MD1's orbit drawing plus one tick per beat, once round per bar) and the beat length, hairlines between the bays.
    Only the AudioLab look and not the compact transport. Drawn from the clock update that already runs; text and orbit only when they change. */
