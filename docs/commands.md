@@ -169,3 +169,5 @@ macros (DL8), toolbars, scripts (DL13) and the Assistant (DL15); docs/extensions
 | `lt.nudgeEarly` | Timing nudge: selected channel 1 ms earlier (lane J, task LT H29) |  |  | 0.471 |
 | `lt.nudgeLate` | Timing nudge: selected channel 1 ms later (lane J, task LT H29) |  |  | 0.471 |
 | `lt.nudgeReset` | Timing nudge: reset the selected channel (lane J, task LT H29) |  |  | 0.471 |
+| `mix.guardToggle` | Headroom guard on the master: on or off (task MD H35) |  |  | 0.522 |
+| `mix.guardReset` | Headroom guard: reset to 0 dB (task MD H35) |  |  | 0.522 |
