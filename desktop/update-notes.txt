@@ -46,3 +46,4 @@ v0.491: task SND-8b: draw the Kick's pitch and level curves with the mouse in it
 v0.493: Mixer racks show where a dragged device lands.
 v0.495: task SC H31 g: the eight Fortuan drawings join 'Start screen drawings…'; the 4:2:1 mark (A0) and two-view drawing (C2) in empty list and About
 v0.496: task LT H15: fewer layout passes when you click a clip on another track; the Settings menu card no longer fails on the new splash drawings
+v0.497: task SC-I1: while you drag a knob, slider or fader, a small amber note shows the change (Δ +1.5 dB, × 1.189 for levels) and a dashed line marks the start

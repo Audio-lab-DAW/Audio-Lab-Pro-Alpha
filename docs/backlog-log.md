@@ -9207,3 +9207,9 @@ Summary line: SC H31 g released (v0.495): eight splash drawings on the start scr
 1. Open Fractals v7 and press Play. Click clips on different tracks: each track's devices show with the same widths, knobs and glass rails as before.
 2. Open Settings a few times: the AudioLab card at the top left shows a moving drawing, with no error.
 3. Help > performance report > Copy report (10 s) while you click clips on different tracks during playback, then paste it.
+
+## 2 December 2026, v0.497: task SC-I1 (lane G, science look): X6 change while dragging
+- Every control of the control layer (knob, slider, fader, pan, width; `CT`, `data-c`): while dragged, an amber chip over it shows the change from the start (`Δ +1.5 dB`), for levels the gain factor (`× 1.189`), and a dashed hairline marks the start on sliders and faders. Read from the control's own text, so units stay the control's (kHz goes through `INS.fmt`). Controls with text that is not a number (pan L/R) show nothing. One animation frame per move, nothing at rest. Setting `appearance.delta` (`UI.scDelta`, default on, Density and motion). `scx*`, `SCX`, `SCI1_ROWS`; script tools/design-lab/sc/sc_i1.py.
+- Checked headless: chip and dashed tick show on a header fader, Trim, Width; hidden after release. Lint clean (3,413 functions). Electron smoke cannot run in the cloud box; the page loads with no page error.
+Test: task SC-I1: drag any fader or knob (the track's volume, Trim, Width): the amber Δ note follows it and a dashed line shows where it started; let go and both vanish; Settings, Appearance, Density and motion, Change while dragging switches it off.
+- Next: X2 knob rings, then X4 X12 X11, X5 X15 X7, X14 (X1 fader scales after X2).

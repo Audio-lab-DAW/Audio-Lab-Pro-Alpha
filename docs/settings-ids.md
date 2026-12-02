@@ -104,6 +104,7 @@ Every setting of AudioLab has one stable id, shown in the Workshop's settings li
 | `appearance.density` | Density | `density` | 0.295 |
 | `appearance.motion` | Motion | `motion` | 0.295 |
 | `appearance.caliper` | Caliper while dragging | `caliper` | 0.295 |
+| `appearance.delta` | Change while dragging | `delta` | 0.497 |
 | `project.songLufs` | Loudness target of this song | `songLufs` | 0.295 |
 | `project.songRoot` | Key of this song: root | `songRoot` | 0.295 |
 | `project.songScale` | Key of this song: scale | `songScale` | 0.295 |
