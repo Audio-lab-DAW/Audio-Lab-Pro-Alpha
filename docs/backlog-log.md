@@ -9111,3 +9111,13 @@ Test: task OV H31 a: open About (menu or Help): the mark (three tilted orbits, b
 - New command `arr.placeAudio` (command palette, Settings shortcut list stays unchanged; no default key): opens the file picker and puts the file on the selected audio track (or a new track) at the playhead, the same place a drop would use. Files cannot be picked up with Space from inside a browser, so this is the keyboard way. Left of OV7: device racks drop target.
 - Lint clean, smoke clean, command opens the chooser.
 Test: task OV7: press Ctrl+K (command palette), type "place audio", Enter, choose an audio file: it appears on the selected audio track at the playhead.
+
+## 2 December 2026, v0.489: task LT H15 (lane J): performance round 1, the piano roll's share
+- While playing, the piano roll was painted completely every frame (rows, grid, all notes, keys, velocity lane, and a layout read for the lane menu) only to move the green playhead. Now the playhead is a thin overlay moved by transform (same colour, width, place and clip; checked to the pixel at 1x, 2x and zoom 1.65), and the roll is painted again only when what it shows changes (view, clip, notes, project change, any input, resize) and at least twice a second. Switch `UI.ltH15={pr:false}`.
+- Measured in the cloud, not on the Mac (Fractals remake, piano roll on the busiest clip, 128 notes, playing, tools/engine-lab/lt/lt_h15p_bench.py): drawPR 1.48 ms a frame before, 0.09 ms after (59 to 3.5 ms a second; scripts 263 to 237 ms a second).
+- Long frames after a click on the arrangement (next run): clicking a clip on another track rebuilds the device panel (selectTrack > renderFx, about 40 ms a click in the cloud): most of it is layout forced by fxswWire's scroll check and duFit measuring and writing device by device.
+- Edit script tools/engine-lab/lt/lt_h15p.py (+ .js). Lint clean; Electron start-up smoke (none, keyboard) clean.
+### Test on your Mac (task LT H15, v0.489)
+1. Open Fractals v7, open a busy clip in the piano roll, press Play: the green playhead moves smoothly over the notes as before (no lag, no double line); scroll and zoom the roll while playing: it follows.
+2. Help > performance report > Copy report (10 s) with the piano roll open while playing; paste it (drawPR should be far below 0.42 ms).
+3. Same report after clicking clips on different tracks a few times while playing (for the long frames after a click, next run).
