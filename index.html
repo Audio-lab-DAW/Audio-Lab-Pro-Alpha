@@ -7920,7 +7920,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.473',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.474',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -37789,6 +37789,7 @@ if(mgD()){const N=mgD();
    Play, Stop, a jump (a new Play) and the loop go to the engine, which plays the song on the Mac's output itself. While
    the transport runs the web engine's output is muted (MON.out); live playing from the keys outside playback stays on
    the web engine (pick L14). An edit sends the scene again (about once a second while it differs).
+   Timing nudges (lane J's H29) go as nudgeUs per node and nudgeLeadUs (alengine 0.24).
    Not yet: tempo changes (the engine plays at S.bpm), clip fades and envelopes, VST3 parameter lanes, pre-fader sends, devices
    and instruments without a native version (left out; the toast names them). Mac desktop app only. ===== */
 const NBE={failed:false,on:false,busy:false,ready:false,sent:'',keys:new WeakMap(),k:0,sentKeys:new Set(),last:{on:false,pass:-1},starts:0,loop:'',timer:null,q:Promise.resolve(),off:null,info:null};
@@ -37797,8 +37798,10 @@ function nbKey(buf){let k=NBE.keys.get(buf);if(!k){k='nb'+Date.now().toString(36
 function nbFx(list){return(list||[]).filter(f=>f&&f.on!==false&&f.type).map(f=>({type:f.type,p:f.p||{}}))}   /* a VST3 effect: {type:'vst3',p:{path,uid,name,key,state}} as the engine reads it */
 function nbScene(lite){   /* lite (the knob check every 25 ms): no clips, no sounds */
   const solo=S.tracks.some(t=>t.solo),ids=new Set(S.tracks.map(t=>String(t.id))),nodes=[],inputs={'@master':[]},bufs=[],add=(to,c)=>{(inputs[to]=inputs[to]||[]).push(c)};
+  let NG=null;if(!lite&&typeof ltNgPlan==='function'){try{const P=ltNgPlan(1e6,false);if(P&&P.any)NG=P}catch(e){NG=null}}   /* task NB H29: lane J's timing nudge, its plan at 1 MHz = microseconds (alengine 0.24) */
   for(const t of S.tracks){const id=String(t.id),aud=trkAudible(t,solo),bus=t.kind==='group'||t.kind==='return';
     const n={id,kind:bus?t.kind:(t.inst?'midi':'audio'),vol:aud?(+t.vol||0):0,pan:+t.pan||0,fx:nbFx(t.fx)};
+    if(NG){const x=NG.x.get(t.id);if(x>0)n.nudgeUs=x}
     if(lite){if(!bus&&t.inst)n.inst=t.inst}
     else if(!bus&&t.inst)n.inst=t.inst,n.clips=(t.clips||[]).filter(c=>c.notes&&!c.mute).map(c=>{const o={s:c.start,l:c.len,off:c.off||0,notes:c.notes};if(c.cc){const C={};for(const k in c.cc)if((k==='pb'||/^\d+$/.test(k))&&c.cc[k]&&c.cc[k].length)C[k]=c.cc[k];if(Object.keys(C).length)o.cc=C}return o});/* alengine 0.19: the clip's pitch bend and controller lanes play in the engine too */
     else if(!bus){n.aclips=[];for(const c of t.clips||[]){if(c.notes||c.mute)continue;const B=srcView(c);if(!B||!B.buf)continue;const key=nbKey(B.buf),[o1,d1]=clipAudioSpan(c,0);
@@ -37809,7 +37812,8 @@ function nbScene(lite){   /* lite (the knob check every 25 ms): no clips, no sou
     nodes.push(n);
     const d=mxDestT(t),to=d&&ids.has(String(d.id))&&String(d.id)!==id?String(d.id):'@master';add(to,{from:id});
     if(t.kind!=='return')for(const rid in t.sends||{}){const lv=t.sends[rid];if(!(lv>0)||!ids.has(String(rid))||String(rid)===id)continue;add(String(rid),{from:id,send:+lv})}}
-  return{scene:{sr:ctx?ctx.sampleRate:48000,quantum:128,bpm:S.bpm,master:masterGain(),masterFx:nbFx(S.mfx),nodes,inputs},bufs};
+  const scene={sr:ctx?ctx.sampleRate:48000,quantum:128,bpm:S.bpm,master:masterGain(),masterFx:nbFx(S.mfx),nodes,inputs};if(NG&&NG.sh>0)scene.nudgeLeadUs=NG.sh;
+  return{scene,bufs};
 }
 function nbRun(f){NBE.q=NBE.q.then(f).catch(e=>console.warn('AudioLab native engine',e));return NBE.q}
 /* task NB, live knobs (the user, 30 Nov 05:56: knobs and automation lag): a scene is split into its structure (tracks,

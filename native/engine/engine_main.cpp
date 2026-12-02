@@ -73,6 +73,9 @@
 //   one of the page's live tracks, its inputs on the playback path) goes back to the playback path: the device's thread
 //   renders it ahead two extra quanta per quantum up to the queue's frontier, where the playback thread takes it over.
 //   Sample-exact (same render, made earlier). status twoBuf: returns, returnStops, returning.
+// alengine 0.24 (task NB H29, lane J's timing nudge): a scene node's "nudgeUs" (the early shift plus its path's nudges,
+//   microseconds) is added to its delay where the delay compensation sits; "nudgeLeadUs" (the early shift) joins the lead
+//   (latencyFrames), so an export starts on the beat and a track nudged late stays late. Live and every render alike.
 // alengine 0.22 (task NB H26, two buffers, step 1): {"cmd":"twobuf","on":true,"aheadMs":40,"live":"[ids]"} splits the render in
 //   two: the playback path (tracks nobody plays) rendered ahead on its own thread into a queue of aheadMs, the live path
 //   (the page's live tracks, armed or listening ones, tracks keyed in the last 4 s, and all they feed: groups, returns,
@@ -1728,7 +1731,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.23\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.24\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut

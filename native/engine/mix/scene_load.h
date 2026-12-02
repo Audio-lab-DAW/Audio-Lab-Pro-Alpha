@@ -101,9 +101,12 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
     };
     if (!chainOf(s["masterFx"], g.masterChain, &g.masterFxMap)) return false;
     g.masterNow = g.master;
+    g.nudgeLead = s["nudgeLeadUs"].t == JValue::Number ? std::max(0, (int)std::lround(s["nudgeLeadUs"].num(0) * g.sr / 1e6)) : 0;   // task NB H29
     for (auto& n : s["nodes"].a) {
         BusNode b; b.id = n["id"].str(); b.kind = n["kind"].str("audio");
         b.vol = (float)n["vol"].num(1); b.pan = (float)n["pan"].num(0); b.delay = (int)n["delay"].num(0); b.volNow = b.vol; b.panNow = b.pan;
+        // task NB H29: the timing nudge comes in microseconds (the page's plan at 1 MHz), turned into samples at this rate
+        if (n["nudgeUs"].t == JValue::Number) b.nudge = std::max(0, std::min((int)(g.sr * 0.99), (int)std::lround(n["nudgeUs"].num(0) * g.sr / 1e6)));
         if (n["in"].t == JValue::String) {
             Wav w; if (!wavRead(sceneRel(dir, n["in"].s), w, err)) return false;
             size_t m = w.frames(); b.srcL.resize(m); b.srcR.resize(m);

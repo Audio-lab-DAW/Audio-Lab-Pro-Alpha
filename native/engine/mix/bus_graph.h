@@ -73,6 +73,9 @@ struct BusNode {
     bool isSource() const { return inst || hasSrc || !aclips.empty(); }
     uint8_t liveHeld[128] = {};              // task NB, live notes: keys held now (played live, not from clips)
     int userDelay = -1;                      // the delay the scene asked for; prepare() adds the instruments' alignment
+    // task NB H29 (lane J's timing nudge, v0.471): this node's nudge in samples (the early shift plus its path's own nudges,
+    // never below 0), added to the delay where the delay compensation sits; the same in playback and every render
+    int nudge = 0;
     // this quantum's output (after the pan): always stereo
     std::vector<float> oL, oR;
     // task NB, meters: sums since the meter thread last asked (device's thread only; engine_main.cpp publishes them)
@@ -92,6 +95,7 @@ struct BusGraph {
     std::unique_ptr<Chain> masterChain;
     std::vector<BusNode> nodes;
     std::vector<BusConn> masterIn;
+    int nudgeLead = 0;                       // task NB H29: the early shift in samples (every source waits it: part of the lead)
     std::vector<int> topo;                   // nodes in an order where every input is ready
 
     int find(const std::string& id) const { for (size_t i = 0; i < nodes.size(); i++) if (nodes[i].id == id) return (int)i; return -1; }
@@ -129,7 +133,7 @@ struct BusGraph {
         for (auto& n : nodes) {
             if (n.userDelay < 0) n.userDelay = n.delay;
             const bool source = n.isSource();
-            n.delay = n.userDelay + (source ? maxLat - lat(n) : 0);
+            n.delay = n.userDelay + (source ? maxLat - lat(n) : 0) + std::max(0, n.nudge);
             n.notePos = 0;
             // at one frame: note offs, then controllers, then note ons
             auto rk = [](const NoteEv& e) { return e.on == 0 ? 0 : e.on == 2 ? 1 : 2; };
@@ -144,7 +148,8 @@ struct BusGraph {
     }
 
     // the latency the graph adds before a source's first sample is heard (the instruments' and look-ahead alignment)
-    int sourceDelay() const { int d = 0; for (auto& n : nodes) if (n.isSource()) d = std::max(d, n.delay); return d; }
+    // (task NB H29: the nudges are left out of the maximum and the early shift is added: a track nudged late stays late)
+    int sourceDelay() const { int d = 0; for (auto& n : nodes) if (n.isSource()) d = std::max(d, n.delay - std::max(0, n.nudge)); return d + std::max(0, nudgeLead); }
 
     // task NB, the bridge: jump to a frame while the engine plays. Notes before it are skipped, every instrument is
     // silenced; devices keep their state (their tails ring on, as after a jump in the app). No allocation: safe on the
