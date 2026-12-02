@@ -203,11 +203,17 @@ E.cmd(cmd="stop"); done(E)
 
 # H (H26 step 3): back to the playback path while playing. H1: the page drops 'pad' from its live tracks: it goes back, and the
 # whole take is still the offline render, bit for bit
-E, p, t = start("h1", live=["pad"])
-E.cmd(cmd="play", beat=0, inMs=100); time.sleep(0.8 * SLOW)
-tb0 = E.cmd(cmd="status").get("twoBuf", {})
-E.cmd(cmd="twobuf", live="[]"); time.sleep(1.5 * SLOW)
-tb = E.cmd(cmd="status").get("twoBuf", {})
+# task NB (3 Dec): late blocks there come from a busy machine (ci_local, 1 of 4 runs): the step runs once more only then and says
+# so; a real fault (a wrong sample, no return) fails both tries
+for attempt in (1, 2):
+    E, p, t = start("h1", live=["pad"])
+    E.cmd(cmd="play", beat=0, inMs=100); time.sleep(0.8 * SLOW)
+    tb0 = E.cmd(cmd="status").get("twoBuf", {})
+    E.cmd(cmd="twobuf", live="[]"); time.sleep(1.5 * SLOW)
+    tb = E.cmd(cmd="status").get("twoBuf", {})
+    if attempt == 1 and tb.get("late", 0) > 0:
+        print("note: H1 had %d late quanta (a busy machine): running it once more" % tb.get("late")); E.cmd(cmd="stop"); done(E); continue
+    break
 check(tb0.get("liveNodes") == 1 and tb.get("returns", 0) >= 1 and tb.get("liveNodes") == 0 and tb.get("rendered") == NODES and tb.get("late") == 0,
       "a live track the page drops goes back to the playback path while playing", {"before": tb0.get("liveNodes"), "tb": tb})
 time.sleep(2.0 * SLOW); E.cmd(cmd="stop"); time.sleep(0.2)

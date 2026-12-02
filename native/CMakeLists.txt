@@ -118,6 +118,9 @@ target_link_libraries(almbcheck PRIVATE al_jsmath al_fdlibm)
 # task NB FX run 38: the Phaser and the Blur (dev_fx2.h)
 add_executable(alfx2check tests/fx2_check.cpp)
 target_link_libraries(alfx2check PRIVATE al_jsmath al_fdlibm)
+# task NB FX run 39: Filter v2 and the Auto Filter (dev_filt.h)
+add_executable(alfiltcheck tests/filt_check.cpp)
+target_link_libraries(alfiltcheck PRIVATE al_jsmath al_fdlibm)
 target_link_libraries(aletapecheck PRIVATE al_jsmath al_fdlibm)
 
 # the project document and its edit protocol (task NB-R7): the state the engine will own

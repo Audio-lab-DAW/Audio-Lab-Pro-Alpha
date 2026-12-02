@@ -22,3 +22,4 @@ v0.509: task NB RL3 (the Record button's false dropouts in native takes; the pac
 v0.516: the Kick designer v2 in the native engine (SND-8a and 8b: 4x, zap, drawn curves; alengine 0.32); task NB 2 Dec run 36
 v0.521: task NB FX run 37: OTT and Multiband Dynamics in the native engine (alengine 0.33); task NB 2 Dec run 37
 v0.524: task NB FX run 38: the Phaser and the Blur in the native engine (alengine 0.34), with task MD native run 1; task NB 2 Dec run 38
+v0.527: task NB FX run 39: Filter v2 and the Auto Filter in the native engine (alengine 0.35), with task MD native run 2 and task NI run 2; task NB 3 Dec run 39
