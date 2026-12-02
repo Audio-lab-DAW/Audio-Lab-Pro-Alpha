@@ -7920,7 +7920,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.474',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.475',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -23181,7 +23181,7 @@ function glfSlow(n){GLF.slowT=n;glfOff();const dock=[],disp=[],vw=innerWidth,vh=
   for(const cv of cvs){if(!cv.width||!cv.height||!cv.getClientRects().length)continue;const r=cv.getBoundingClientRect();if(r.width<24||r.height<16||r.right<0||r.bottom<0||r.left>vw||r.top>vh)continue;
     const R=glfR(r);if(!cv._glfS)cv._glfS='s:'+(++GLF.seq);disp.push({k:cv._glfS,R,cv,s:R.join(',')+'|'+cv.width+'x'+cv.height,a:R[2]*R[3]})}
   /* at most 12 displays, the largest */
-  disp.sort((a,b)=>b.a-a.a);if(disp.length>12)disp.length=12;GLF.dock=dock;GLF.disp=disp;uvPSlow(n)}
+  disp.sort((a,b)=>(a.cv.id==='map')-(b.cv.id==='map')||b.a-a.a);/* task UV H28 part 2: the Map after the device displays */if(disp.length>12)disp.length=12;GLF.dock=dock;GLF.disp=disp;uvPSlow(n)}
 /* where the backdrop comes from: the rectangle scene; in the overview a small copy of the arrangement canvas; with the piano roll in full screen a small copy of it */
 function glfSrc(){return GLE.ovw?'ovw':document.body.classList.contains('prfull')?'pr':'scene'}
 function glfSetSrc(L){const s=GLF.src;if(s==='scene'){glfFeed(L,false);return}const cv=s==='ovw'?arr:document.getElementById('prc');if(!cv)return;
@@ -34008,7 +34008,7 @@ function ov7Paint(){OV7.raf=0;const e=OV7.ev;if(!e||!OV7.el)return;try{const r=a
    Paint: box colours, borders, text, input values, SVG shapes (computed stroke, fill, dashes) and canvases. The device displays keep
    their own live flats (GLF disp): the copy leaves holes for them. UVP.n counts paints and their time (Developer measurements). */
 const UVP={on:true,s:.5,max:1600,dt:150,dtPlay:500,keep:10000,clr:.55,q:0,partW:320,partH:64,fullEvery:4000,dtCv:1000,
-  T:[{k:'tr',q:'#tr'},{k:'ft',q:'#fxTitle'},{k:'fi',q:'#fxin'},{k:'hd',q:'#hdrcol'}],
+  T:[{k:'tr',q:'#tr'},{k:'ft',q:'#fxTitle'},{k:'fi',q:'#fxin'},{k:'hd',q:'#hdrcol'},{k:'mp',q:'#mapw',dtCv:500}/* task UV H28 part 2 */],
   n:{paint:0,ms:0,maxMs:0,els:0,obs:0,cut:0,by:{}}};
 /* the docked panels' flat colour under a window: the header column is almost clear (the headers are see-through since v0.415), the transport
    bar and the devices half clear at Glass transparency 100 %; 0 % stays the old 0.85 */
@@ -34083,7 +34083,7 @@ function uvPRun(){UVP.q=0;const now=performance.now();for(const T of UVP.T)if(T.
 /* per floating layer, from glfFlats: copies its faces cover are painted if their content changed and passed on as flats */
 function uvPFlats(L,items,seen){if(!UVP.on)return;const now=performance.now(),W=items.filter(it=>it.lv===L.i&&!it.opaque);if(!W.length)return;L.uvpv||(L.uvpv=new Map());
   for(const T of UVP.T){if(!T.R||!T.el)continue;if(!W.some(it=>glfOvl(it.R,T.R)))continue;T.hit=true;T.covT=now;uvPWatch(T);
-    if(play.on&&T.hasCv&&now-(T.tc||0)>=UVP.dtCv){T.cvDue=true;T.tc=now}
+    if(play.on&&T.hasCv&&now-(T.tc||0)>=(T.dtCv||UVP.dtCv)){T.cvDue=true;T.tc=now}
     if((T.dirty||!T.cv||T.cvDue||T.parts&&T.parts.size)&&!T.want&&now-(T.t||0)>=(play.on&&T.cv?UVP.dtPlay:UVP.dt)){T.want=true;if(!UVP.q)UVP.q=setTimeout(uvPRun,0)}if(!T.cv)continue;
     const key='p:'+T.k;glfFlat(L,key,{rect:T.R,radius:0,source:T.cv},T.R.join(',')+'|'+T.cv.width+'x'+T.cv.height,seen);
     if(L.uvpv.get(key)!==T.ver){if(L.uvpv.has(key))L.g.markFlatDirty(key);L.uvpv.set(key,T.ver)}}}
@@ -34177,6 +34177,49 @@ function uvXBuild(L){const t0=performance.now();UVX.n.build++;const ex=[],lanes=
 {const _b=gleBuild;gleBuild=function(){const L=_b.apply(this,arguments);if(UVX.on&&L&&L.clips)try{uvXBuild(L)}catch(e){console.error('AudioLab glass content',e)}return L}}
 UV_HOOKS.glassContent=()=>({...UVX.n,cached:UVX.C.size,ver:UVX.ver});
 /* ===== end of lane O UV H28 part 1 ===== */
+/* ====================== task UV H28 part 2 (lane O, the user's H23 and H28): ruler, sections, loop, Master lane and Map behind floating glass ======================
+   The ruler strip (ruler, section names, tempo lane) is a small copy of the arrangement canvas (UVR, flat 'p:rul'), made only while a floating
+   face covers it and only when it changed; the loop range and the Master lane go into gleBuild's scene (scene units, rebuilt only when they change,
+   the Master analysis not while playing). Hook UV_HOOKS.glassRuler(). */
+const UVR={on:true,s:.5,dt:120,dtPlay:250,keep:10000,R:null,src:null,cv:null,g:null,sig:'',t:0,ver:0,want:false,hit:false,covT:0,n:{paint:0,ms:0}};
+const UVXM={cols:1200,id:0};
+/* the loop range and the Master lane as scene rectangles (appended last: over the clips and the darker area after the song end, as drawArr does) */
+function uvXTop(L){const BIG=1e6,out=[],P=loopShow();
+  if(P&&P.b>P.a){const on=P.on,t=on?[110/255,170/255,1,1]:[150/255,155/255,168/255,1],l=on?[130/255,190/255,1,1]:t;out.push({x:P.a,y:-BIG,w:P.b-P.a,h:2*BIG,color:t,alpha:on?.035:.015});
+    for(const b of[P.a,P.b])out.push({x:b,y:-BIG,w:1,h:2*BIG,color:l,alpha:on?.55:.2,mode:5})}
+  const D=MAP.d,MH=mshOf(),y=TOTH+MSY0,view=UI.mapView||'loud';L.lanes.push({y,h:MH,color:gleCol('#121418')});L.lanes.push({y,h:1,color:[207/255,211/255,219/255,.3]});
+  if(D&&D.N){const MG=masterGain(),pad=Math.max(3,Math.round(MH*.08)),mid=y+MH/2,hh=MH/2-pad,base=y+MH-pad,amp=Math.max(6,MH-pad*2-8),cb=Math.max(1,Math.ceil(D.N/UVXM.cols)),mgd=20*Math.log10(Math.max(1e-6,MG)),wc=[205/255,212/255,225/255,1];
+    for(let i0=0;i0<D.N;i0+=cb){const x=i0/4,w=Math.min(cb,D.N-i0)/4,i1=Math.min(D.N,i0+cb);
+      if(view==='loud'){let lu=-120,meas=false;for(let i=i0;i<i1;i++){if(D.lu[i]>lu)lu=D.lu[i];if(D.st[i]===2)meas=true}const f=clamp((lu+mgd+48)/48,0,1);if(f<=0)continue;
+        out.push({x,y:base-f*amp,w,h:f*amp,color:gleCol(heatCol(Math.round(f*32)/32)),alpha:meas?1:.42});continue}
+      let mn=0,mx=0,lo=0,md=0,hi=0;for(let i=i0;i<i1;i++){if(D.mn[i]<mn)mn=D.mn[i];if(D.mx[i]>mx)mx=D.mx[i];lo+=D.lo[i];md+=D.mid[i];hi+=D.hi[i]}
+      const a1=Math.tanh(mx*MG*1.3)*hh,a2=Math.tanh(-mn*MG*1.3)*hh;if(a1+a2<.4)continue;let col=wc;
+      if(view==='color'){const t=lo+md+hi+1e-9,q=v=>Math.round(v*8)/8,fl=q(lo/t),fm=q(md/t),fh=q(hi/t);col=[Math.min(1,(fl*255+fm*70+fh*110)/255),Math.min(1,(fl*80+fm*225+fh*190)/255),Math.min(1,(fl*60+fm*110+fh*255)/255),1]}
+      out.push({x,y:mid-a1,w,h:a1+a2+1,color:col,alpha:view==='outline'?.45:.8})}}
+  L.clips=L.clips.concat(out);return out.length}
+{const _sig=gleSig;gleSig=function(){let h=_sig.apply(this,arguments);if(!UVX.on)return h;const P=loopShow(),D=MAP.d;if(D&&!D._uvx)D._uvx=++UVXM.id;
+  return gleStr(h,'uvt'+(P?P.a+','+P.b+','+(P.on?1:0):'-')+'|'+(UI.mapView||'loud')+'|'+mshOf()+'|'+Math.round(masterGain()*1000)+'|'+(D?D._uvx+':'+D.N:'-'))}}
+{const _q=uvXQuick;uvXQuick=function(){let h=_q.apply(this,arguments);const D=MAP.d;if(D&&D.st&&!play.on){let m=0;for(let i=0;i<D.N;i+=4)if(D.st[i]===2)m++;h=gleStr(h,'m'+m)}return h}}
+{const _b=gleBuild;gleBuild=function(){const L=_b.apply(this,arguments);if(UVX.on&&L&&L.clips)try{uvXTop(L)}catch(e){console.error('AudioLab glass content (top)',e)}return L}}
+/* the ruler strip: where it is on the page (with GLF's slow read), its copy after the frame */
+function uvRRect(){UVR.R=null;if(!UVR.on||!arr||!arr.isConnected||!arr.width||!arr.height||AY-TY<4)return;const r=arr.getBoundingClientRect();if(r.width<8||r.height<8)return;
+  const iw=arr.width/DPX,ih=arr.height/DPX,kx=r.width/iw,ky=r.height/ih,x0=UI.tracksRight?0:HDRW,ww=Math.min(arrW,iw-x0);if(ww<8)return;
+  UVR.src=[x0*DPX,TY*DPX,ww*DPX,(AY-TY)*DPX];UVR.R=glfR({left:r.left+x0*kx,top:r.top+TY*ky,width:ww*kx,height:(AY-TY)*ky})}
+function uvRSig(){const P=loopShow();return [V.x.toFixed(3),V.ppb.toFixed(3),UVR.R.join(','),TY,AY,P?P.a+','+P.b+','+P.on:'-',UVX.ver,TH.ruler,LPV?1:0,ad&&ad.k||''].join('|')}
+function uvRPaint(){UVR.want=false;const R=UVR.R,S0=UVR.src;if(!R||!S0)return;const t0=performance.now(),w=Math.max(2,Math.ceil(R[2]*UVR.s)),h=Math.max(2,Math.ceil(R[3]*UVR.s));
+  let cv=UVR.cv;if(!cv){cv=UVR.cv=document.createElement('canvas');UVR.g=cv.getContext('2d')}if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  const g=UVR.g;g.clearRect(0,0,w,h);try{g.drawImage(arr,S0[0],S0[1],S0[2],S0[3],0,0,w,h)}catch(e){}UVR.ver++;UVR.t=t0;UVR.n.paint++;UVR.n.ms=+(UVR.n.ms+performance.now()-t0).toFixed(2)}
+{const _s=uvPSlow;uvPSlow=function(n){_s.apply(this,arguments);try{uvRRect()}catch(e){UVR.R=null}}}
+{const _f=uvPFlats;uvPFlats=function(L,items,seen){_f.apply(this,arguments);
+  const R=UVR.R,now=performance.now();if(R&&UVR.on){const W=items.filter(it=>it.lv===L.i&&!it.opaque);if(W.some(it=>glfOvl(it.R,R))){UVR.hit=true;UVR.covT=now;const sg=uvRSig();
+    if(!UVR.want&&(sg!==UVR.sig||!UVR.cv||now-UVR.t>=(play.on?UVR.dtPlay:1000))&&now-UVR.t>=UVR.dt){UVR.sig=sg;UVR.want=true;setTimeout(uvRPaint,0)}
+    if(UVR.cv){L.uvpv||(L.uvpv=new Map());const key='p:rul';glfFlat(L,key,{rect:R,radius:0,source:UVR.cv},R.join(',')+'|'+UVR.cv.width+'x'+UVR.cv.height,seen);if(L.uvpv.get(key)!==UVR.ver){if(L.uvpv.has(key))L.g.markFlatDirty(key);L.uvpv.set(key,UVR.ver)}}}}
+  /* copies of the page under the flats of lower windows: a 'w:' flat set before a 'p:' flat is set again (it goes last) */
+  let w0=false,bad=false;for(const k of L.flats.keys()){if(k[0]==='w'&&k[1]===':')w0=true;else if(w0&&k[0]==='p'&&k[1]===':'){bad=true;break}}
+  if(bad)for(const it of items)if(it.lv<L.i){const key='w:'+it.id;if(!L.flats.has(key))continue;L.flats.delete(key);L.g.removeFlat(key);const c=it.bg,a=Math.max(c[3],.85),col=[c[0],c[1],c[2],a];glfFlat(L,key,{rect:it.R,radius:it.rad,color:col},it.R.join(',')+'|'+it.rad+'|'+col.join(','),seen)}}}
+{const _a=uvPAfter;uvPAfter=function(now){_a.apply(this,arguments);if(UVR.hit){UVR.hit=false;return}if(UVR.cv&&now-UVR.covT>UVR.keep){UVR.cv=null;UVR.g=null}}}
+UV_HOOKS.glassRuler=()=>({...UVR.n,R:UVR.R,has:!!UVR.cv});
+/* ===== end of lane O UV H28 part 2 ===== */
 function askChoice(title,text,btns,icon){return new Promise(res=>{ovOpenerSave();const m=$('#cdlg');$('#cdT').textContent=title;$('#cdP').textContent=text;$('#cdI').innerHTML=icon||'';$('#cdI').hidden=!icon;$('#cdI').classList.toggle('del',/M4 7h16/.test(icon||''));
   $('#cdB').innerHTML=btns.map((b,i)=>`<button data-i="${i}" class="${b.cls||''}">${esc(b.label)}</button>`).join('');m.hidden=false;if(!m.querySelector('.ovkh'))$('#cdB').insertAdjacentHTML('afterend','<div class="ovkh cdk"></div>');m.querySelector('.cdk').textContent='Esc cancel · ↵ '+((btns.find(b=>/pri/.test(b.cls||''))||btns[0]).label);
   const done=v=>{m.hidden=true;ovOpenerBack();m.onclick=null;document.removeEventListener('keydown',kd,true);res(v)},kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null)}};document.addEventListener('keydown',kd,true);

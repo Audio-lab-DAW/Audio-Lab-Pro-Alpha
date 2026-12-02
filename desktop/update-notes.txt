@@ -32,3 +32,4 @@ v0.470 task SC-F: science look: a freeze stamp when the app sleeps in the backgr
 v0.471 task LT H29: per-channel timing nudge, the engine: a channel can play some ms early or late, identical in playback and every export (the mixer controls follow)
 v0.472 task LT H29: each mixer channel has a timing nudge: ‹ earlier, › later (Shift 10 ms), double-click the ms to type, a bar shows early or late
 v0.473 task SND-7: Acid v2: 18 dB diode-style ladder at 2x with the drive inside, accent that builds on consecutive accents, new knobs Accent decay, Tracking, Soft attack, Sub
+v0.475: the ruler, section names, loop, Master lane and the Map's analyser strip show through glass windows (task UV)

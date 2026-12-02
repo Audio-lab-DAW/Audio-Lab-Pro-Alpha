@@ -2,7 +2,8 @@
 """Task UV H23: frame time and main-thread CPU while playing, with and without a glass window over the transport, devices and headers.
    python3 tools/design-lab/uv/uv_h23_bench.py index.html [--secs 8] [--reps 2] [--trans 100] [--light]
    Scenarios: 'none' = no window; 'cover' = Settings moved over the track headers, the device chain and the transport bar;
-   'move' = the same window dragged in small steps (the copies must not repaint for that).
+   'move' = the same window dragged in small steps (the copies must not repaint for that);
+   'top' = the window over the ruler, section names and loop (task UV H28 part 2).
    CPU = main-thread script + task time per second of wall clock (CDP Performance metrics). Measured in the cloud (software WebGL,
    no vsync), not on the Mac: only before/after differences mean something."""
 import sys, os, json, argparse
@@ -33,7 +34,7 @@ with sync_playwright() as p:
         for sc in A.scen.split(','):
             if sc == 'none': R("$('#set').hidden=true")
             else:
-                R("openSettings('glass');const sh=document.querySelector('#set .sheet');sh.style.position='fixed';sh.style.left='60px';sh.style.top='420px';sh.style.width='900px';sh.style.margin='0';'ok'")
+                R("openSettings('glass');const sh=document.querySelector('#set .sheet');sh.style.position='fixed';sh.style.left='60px';sh.style.top='%s';sh.style.width='900px';sh.style.margin='0';'ok'" % ('14px' if sc == 'top' else '420px'))
             pg.wait_for_timeout(1500)
             if has: R("Object.assign(UVP.n,{paint:0,ms:0,maxMs:0,els:0})")
             mv = None
