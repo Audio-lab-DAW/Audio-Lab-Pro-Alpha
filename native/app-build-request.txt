@@ -11,3 +11,4 @@ v0.453: H25 step 3, the Native Test app installs a full update itself (previous 
 v0.463: H26 step 2, the Settings buffer rows drive the native engine's two paths (Live buffer device, song rendered ahead); task NB 1 Dec run 24
 v0.469: H26 step 3, a quiet live track goes back to the playback path while playing (alengine 0.23) + Auto for the native paths; task NB 2 Dec run 25
 v0.474: H29 timing nudge in the native engine (alengine 0.24); task NB 2 Dec run 26
+v0.480: the played-track rule (armed or keyboard track skips the compensation hold) + Acid v2 (alengine 0.25); task NB 2 Dec run 27

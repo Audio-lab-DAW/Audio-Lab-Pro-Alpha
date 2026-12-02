@@ -12,11 +12,9 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
 - Run 20 (v0.444, alengine 0.21): RL1 fixed: the graph keeps rendering muted while stopped when it holds a VST3 plug-in
   (plugKeep, liveGain; paused while bouncing); status "plugins" [{key,instance,active,processing,blocks,idleMs,why}];
   cmd plugrenew; kReloadComponent renews; page nbVbRun/nbVbRefresh/nbVbRetry (Try again). nb_vst3_late_add_check 17/17.
-- Run 21 (no page change): H25 step 1, the feed: tools/native-lab/native_manifest.js -> asset native-test-manifest.json on each
-  native-app-N + branch native-feed/native-test.json; desktop/native-update.js (feed, decide PAGE/FULL, lines, IPC al:nu-check,
-  preload nativeUpdateCheck; bin/alengine-version.json); feed test 13/13; v0.447 window+About (NBU, nbuGet, updPaint wrap).
-- Run 22 (v0.453): H25 step 3: al:nu-install/cancel/rollback in native-update.js (download, sha, space, unpack, check app name +
-  engine, swap.sh after quit keeps '(previous).app', Go back); page nbuInstall/nbuIstHtml; tests 12/12 + nu_window_check 9/9. ITEM 8 DONE.
+- Runs 21-22 (v0.447, v0.453): H25 updater, ITEM 8 DONE: native_manifest.js -> native-test-manifest.json + branch native-feed;
+  desktop/native-update.js (feed, PAGE/FULL, al:nu-check/install/cancel/rollback, sha, space, swap.sh keeps '(previous).app');
+  page NBU/nbuGet/nbuInstall; tests feed 13/13, installer 12/12, nu_window_check 9/9.
 - Run 23 (alengine 0.22, no page): H26 step 1: cmd twobuf {on,aheadMs,live:"[ids]"}; tbState 0 off/1 idle/2 run/3 halting; tbWorker
   renders !live nodes ahead into tbQ slots (frame,n,live mask,outputs); callback renderLive reads them (cbSrcL); BusGraph renderNode/
   liveClosure/renderPlayback/renderLive/seekSome; ctx.currentFrame per thread; parQ/auto/mon/live keys owned per path (cbOwns,
@@ -28,12 +26,13 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
   into cuRing, offers it at the frontier tbRetAt, playback thread takes it tbRetOk); status returns/returnStops/returning; page
   nbTwoTick + NBTA + ltTwoStep/ltTick wraps (Auto 128 -> 256 -> Dual off for now, clean minute back). twobuf 29/29 (+TSan), page 14/14.
 - Run 26 (v0.474, alengine 0.24): H29 nudge: scene nudgeUs per node (+ delay), nudgeLeadUs in sourceDelay(); page nbScene uses
-  ltNgPlan(1e6,false). nb_nudge_check 9/9, electron 38/38. Not done: played-track rule (live track drops the early shift).
+  ltNgPlan(1e6,false). nb_nudge_check 9/9, electron 38/38.
+- Run 27 (v0.480, alengine 0.25): cmd played {ids} (page nbPlayedSync/NBPL, liveTracks()): BusNode playedDelay = own late nudge, 20 ms tap
+  crossfade (dlCur/dlNext/dlFade), graph->played flags (null in renders). Acid v2 ladder + ad/trk/sa/sub. nb_played_check 7/7.
 ## Next (one or two per run)
 0. Check a native-app-N newer than 28 came out (git ls-remote --tags origin 'native-app-*'); none: log what to click.
 1. H26 step 4 done (Mac list items 8-9, 17). H30 Echo Tape when docs/research-echo-tape.md + picks are in. Optional later: playback thread on the Mac audio workgroup (os_workgroup).
-2. native app complete = RL1 + items 7 8 9 + glides + a build newer than 28 on top: log it and stop. Later: tempo map, VST3 lanes, SND-4 EQ port, Psy Bass v2 port (v0.460 notes: gd, bl/be, snp).
-
+2. native app complete = RL1 + items 7 8 9 + glides + a build newer than 28 on top: log it and stop. Later: tempo map, VST3 lanes, SND-4 EQ port, Psy Bass v2 port (v0.460 notes: gd, bl/be, snp). NBP is taken (knobs): new names NB<x>.
 ## Anchors
 - Engine: engine/engine_main.cpp (renderProject, loadProject), mix/scene_load.h, mix/bus_graph.h, core/device.h.
 - Host: host/plugin_api.h (PluginInstance), host/vst3_format.cpp, host/scan.cpp. SDK tag v3.8.1_build_84.

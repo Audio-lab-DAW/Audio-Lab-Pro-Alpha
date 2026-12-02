@@ -76,6 +76,8 @@
 // alengine 0.25 (task NB H29, lane J's played-track rule): {"cmd":"played","ids":"[ids]"} names the tracks the page plays
 //   (armed, or the computer keyboard's track). While named, a track's delay drops to its own late nudge alone (no
 //   compensation hold, no early shift), crossfaded over 20 ms; renders and exports never see it.
+//   Also Acid v2 (lane L's SND-7): a diode-style ladder with the drive in the loop, the accent capacitor, Accent decay,
+//   Tracking, Soft attack, Sub (instruments/acid.cpp).
 // alengine 0.24 (task NB H29, lane J's timing nudge): a scene node's "nudgeUs" (the early shift plus its path's nudges,
 //   microseconds) is added to its delay where the delay compensation sits; "nudgeLeadUs" (the early shift) joins the lead
 //   (latencyFrames), so an export starts on the beat and a track nudged late stays late. Live and every render alike.
