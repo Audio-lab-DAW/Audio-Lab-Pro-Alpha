@@ -53,3 +53,4 @@ v0.501: task MD H33: the Transient Shaper gets Attack time, Release time, look-a
 v0.502: task LT H26: render ahead and the two buffers now also work with Loop on
 v0.503: task FT-F20: Build designer: one window writes a 8, 16 or 32 bar build-up as normal automation (high-pass, reverb, noise riser, snare roll, pitch rise, bass filter) in four shapes; "Build up to this section" on the section menu
 v0.504: task SND-9: Venom unison up to 16 voices per oscillator (it stopped at 7) with JP-8000 style detune spacing; the distortion and the filter drive run at 2x
+v0.506: task MD H33 step 2: the Transient Shaper's new display: the incoming envelope, each detected hit, the gain applied, and one hit through your settings with dots for Attack time and Release time

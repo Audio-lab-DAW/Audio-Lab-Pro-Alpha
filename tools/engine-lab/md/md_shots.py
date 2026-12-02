@@ -5,7 +5,7 @@
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../test-songs')); from alsong import alsong
 from playwright.sync_api import sync_playwright
-IDX, OUT, TYPE, PRE = sys.argv[1:5]; PLAY = '--play' in sys.argv
+IDX, OUT, TYPE, PRE = sys.argv[1:5]; PLAY = '--play' in sys.argv; TRK = os.environ.get('MD_TRACK', 'bass')
 SRC = open(IDX, encoding='utf-8').read(); os.makedirs(OUT, exist_ok=True)
 ARGS = ["--autoplay-policy=no-user-gesture-required", "--enable-gpu-rasterization", "--ignore-gpu-blocklist", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
 INIT = "if(!localStorage.getItem('audiolab-ui'))localStorage.setItem('audiolab-ui',JSON.stringify({splash:false,lat3:1,glassChecked:1,wsShow:false}))"
@@ -19,9 +19,12 @@ with sync_playwright() as p:
         R = lambda c: pg.evaluate("c=>AudioLab.run(c)", c)
         R("openDemoFractals()"); pg.wait_for_timeout(6000); pg.evaluate("()=>{for(const i of['splash','liteNote','ws']){const s=document.getElementById(i);if(s)s.remove()}}")
         if mode == 'light': R("UI.lite=true;UI.liteMan=true;saveUI();applyLite();'ok'"); pg.wait_for_timeout(800)
-        fid = R("(()=>{const t=S.tracks.find(t=>/bass/i.test(t.name))||S.tracks[0];const f=mkFx('%s');const P=FXPRE['%s']&&FXPRE['%s']['%s'];if(P){Object.assign(f.p,JSON.parse(JSON.stringify(P[1])));f.p.pre='%s'}t.fx.push(f);selectTrack(t.id);changed(true);renderFx();return f.id})()" % (TYPE, TYPE, TYPE, PRE, PRE))
+        fid = R("(()=>{const t=S.tracks.find(t=>new RegExp('"+TRK+"','i').test(t.name))||S.tracks[0];const f=mkFx('%s');const P=FXPRE['%s']&&FXPRE['%s']['%s'];if(P){Object.assign(f.p,JSON.parse(JSON.stringify(P[1])));f.p.pre='%s'}t.fx.push(f);selectTrack(t.id);changed(true);renderFx();return f.id})()" % (TYPE, TYPE, TYPE, PRE, PRE))
         pg.wait_for_timeout(1500)
         if PLAY: R("$('#bPlay').click()"); pg.wait_for_timeout(2500)
+        if os.environ.get('MD_FAKE'):  # a still of the moving picture: 260 blocks of a hit every 250 ms through the device's own law (only for the picture)
+            R("(()=>{const fid='"+fid+"';const t=curT(),f=t.fx.find(q=>q.id===fid),X=vizInst(f);if(!X)return;const sr=48000,B=512,H=[];let fa=0,s=0,g=1;for(let k=0;k<260;k++){let pf=0,dm=-99,lo=9,hi=0;for(let i=0;i<B;i++){const n=(k*B+i)%12000,tt=n/sr,a=.5*(tt<.002?tt/.002:Math.exp(-(tt-.002)*12)),q=a;fa+=(q>fa?1-Math.exp(-1/38):1-Math.exp(-1/960))*(q-fa);s+=(q>s?1-Math.exp(-1/576):1-Math.exp(-1/6720))*(q-s);const d=20*Math.log10(Math.max(1e-9,fa))-20*Math.log10(Math.max(1e-9,s)),gg=Math.pow(10,(d>0?.6*d*.9:.1*d*.5)/20);g+=(gg-g)*.03;if(fa>pf)pf=fa;if(d>dm)dm=d;if(g<lo)lo=g;if(g>hi)hi=g}H.push({f:fa,s,g,lo,hi,pf,dm})}X.H=H;return 1})()")
+            pg.wait_for_timeout(300)
         R("document.querySelector('.dev[data-id=\"%s\"]').scrollIntoView();'ok'" % fid); pg.wait_for_timeout(800)
         el = pg.locator('.dev[data-id="%s"]' % fid)
         el.screenshot(path=os.path.join(OUT, '%s_%s_%s.png' % (TYPE, PRE, mode)))
