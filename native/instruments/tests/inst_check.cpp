@@ -16,6 +16,7 @@
 #include <string>
 #include <vector>
 #include "../instrument.h"
+#include "../hits.h"   // task NB (SND-8a, 8b): the Kick hit v2 checks
 
 using namespace al::inst;
 
@@ -358,6 +359,87 @@ int main(int argc, char** argv) {
         }
         if (vOk != vN) fails++;
         std::printf("psyb v2  %d of %d checks pass\n", vOk, vN);
+    }
+
+    // task NB (SND-8a, 8b port): the Kick designer's hit, second version: made at 4x (no fold-back when driven hard),
+    // the "zap" click, the drawn pitch and level curves, no peak above full scale
+    if (makeInstrument("kick")) {
+        int vOk = 0, vN = 0;
+        char buf[220];
+        auto line = [&](bool ok, const char* what, const std::string& d) { vN++; vOk += ok; std::printf("kick v2  %s %-36s %s\n", ok ? "ok  " : "FAIL", what, d.c_str()); };
+        auto fin = [](const std::vector<float>& v) { for (float x : v) if (!std::isfinite(x)) return false; return true; };
+        auto pk = [](const std::vector<float>& v, size_t a = 0, size_t b = (size_t)-1) { double m = 0; for (size_t i = a; i < std::min(b, v.size()); i++) m = std::max(m, (double)std::fabs(v[i])); return m; };
+        auto rms = [](const std::vector<float>& v, size_t a, size_t b) { double e = 0; b = std::min(b, v.size()); for (size_t i = a; i < b; i++) e += (double)v[i] * v[i]; return std::sqrt(e / std::max<size_t>(1, b - a)); };
+        auto ups = [](const std::vector<float>& v, size_t a, size_t b) { int n = 0; for (size_t i = a + 1; i < std::min(b, v.size()); i++) if (v[i - 1] < 0 && v[i] >= 0) n++; return n; };
+        {   // a steady 1100 Hz body driven at 100 %: energy away from its harmonics (fold-back) in 100 ms, old port against v2
+            al::kick::KickParams o; o.tune = 69 + 12 * std::log2(1100.0 / 440); o.start = 0; o.sweep = .008; o.len = .4; o.tail = 100; o.click = 0; o.drive = 100;
+            al::kick2::Params q; q.tune = o.tune; q.start = 0; q.sweep = .008; q.len = .4; q.tail = 100; q.click = 0; q.drive = 100;
+            const std::vector<float> a = al::kick::render(o, SR), b = al::kick2::render(q, SR);
+            auto alias = [&](const std::vector<float>& v) {
+                const size_t N = 4800, s0 = (size_t)(.05 * SR); double inH = 0, off = 0;
+                for (int k = 1; k < 2000; k++) {   // bins of 10 Hz up to 20 kHz, Hann window
+                    double re = 0, im = 0;
+                    for (size_t i = 0; i < N; i++) { const double w = .5 - .5 * std::cos(2 * M_PI * i / N), x = v[s0 + i] * w, ph = 2 * M_PI * k * i / N; re += x * std::cos(ph); im -= x * std::sin(ph); }
+                    const double e = re * re + im * im, hz = k * 10.0, r = std::fmod(hz, 1100.0);
+                    if (r <= 30 || r >= 1070) inH += e; else off += e;
+                }
+                return off / std::max(1e-30, inH + off);
+            };
+            const double fa = alias(a), fb = alias(b);
+            std::snprintf(buf, sizeof buf, "energy off the harmonics: first port %.2e, v2 %.2e (%.1f dB less)", fa, fb, 10 * std::log10(fa / std::max(1e-30, fb)));
+            line(fin(b) && fb < fa / 10, "Drive 100: no fold-back (4x, ADAA)", buf);
+        }
+        {   // the five clicks: each one sounds in the first 10 ms and differs from the others; zap is a falling chirp
+            al::kick2::Params q; q.click = 100; q.drive = 20;
+            std::vector<std::vector<float>> h; bool ok = true; std::string d;
+            for (const char* c : {"off", "tick", "snap", "knock", "noise", "zap"}) { q.ctype = c; h.push_back(al::kick2::render(q, SR)); ok = ok && fin(h.back()) && pk(h.back()) < 1.0; }
+            double minDiff = 1e9;
+            for (size_t i = 1; i < h.size(); i++) { double e = 0; for (size_t k = 0; k < (size_t)(.01 * SR); k++) { const double x = h[i][k] - h[0][k]; e += x * x; } minDiff = std::min(minDiff, std::sqrt(e / (.01 * SR))); }
+            const int z0 = ups(h[5], 0, (size_t)(.002 * SR)), z1 = ups(h[5], (size_t)(.008 * SR), (size_t)(.01 * SR));
+            std::snprintf(buf, sizeof buf, "smallest change from 'off' in 10 ms %.3f rms; zap's cycles 0-2 ms %d, 8-10 ms %d", minDiff, z0, z1);
+            line(ok && minDiff > .01 && z0 > z1, "five clicks, zap included", buf);
+        }
+        auto viaJson = [&](const char* pc, const char* ac, double tune) {   // the instrument, as the bridge hands it a project's object
+            auto I = fresh("kick");
+            al::JValue o; o.t = al::JValue::Object;
+            auto num = [&](const char* k, double v) { al::JValue x; x.t = al::JValue::Number; x.n = v; o.o.push_back({k, x}); };
+            auto cur = [&](const char* k, const char* spec) {   // "x:y,x:y"
+                if (!spec) return;
+                al::JValue arr; arr.t = al::JValue::Array; std::string s = spec; size_t a = 0;
+                while (a < s.size()) { size_t b = s.find(',', a); if (b == std::string::npos) b = s.size(); const std::string pr = s.substr(a, b - a); const size_t c = pr.find(':');
+                    al::JValue e; e.t = al::JValue::Array; al::JValue x0, y0; x0.t = y0.t = al::JValue::Number; x0.n = std::atof(pr.substr(0, c).c_str()); y0.n = std::atof(pr.c_str() + c + 1);
+                    e.a.push_back(x0); e.a.push_back(y0); arr.a.push_back(e); a = b + 1; }
+                o.o.push_back({k, arr});
+            };
+            num("tune", tune); num("len", .5); num("click", 0); num("drive", 0); num("tail", 60); num("gain", 1); cur("pc", pc); cur("ac", ac);
+            I->setJson(o);
+            const long total = (long)(.6 * SR); std::vector<float> L(total, 0), R(total, 0);
+            for (long pos = 0; pos < total; pos += 128) { if (pos == 0) I->noteOn(0, 36, 1.0); I->process(&L[pos], &R[pos], (int)std::min(128L, total - pos)); }
+            return L;
+        };
+        {   // a drawn pitch curve two octaves up for 40 ms; Tune +12 moves the whole curve up an octave
+            const auto flat = viaJson("0:0,0.5:0", nullptr, 33), drawn = viaJson("0:24,0.04:24,0.05:0,0.5:0", nullptr, 33), up = viaJson("0:24,0.04:24,0.05:0,0.5:0", nullptr, 45);
+            const size_t a = (size_t)(.005 * SR), b = (size_t)(.035 * SR), c = (size_t)(.1 * SR), d = (size_t)(.3 * SR);
+            const int f0 = ups(flat, a, b), f1 = ups(drawn, a, b), l1 = ups(drawn, c, d), l2 = ups(up, c, d);
+            std::snprintf(buf, sizeof buf, "cycles 5-35 ms: flat %d, drawn %d; 100-300 ms: %d, Tune +12: %d", f0, f1, l1, l2);
+            line(fin(drawn) && f1 >= 3 * f0 && std::abs(l2 - 2 * l1) <= 2, "drawn pitch curve, Tune moves it", buf);
+        }
+        {   // a drawn level curve that rises late: louder at 60 % of the length than at 5 %; the dots' curve the other way
+            const auto dots = viaJson(nullptr, nullptr, 33), drawn = viaJson(nullptr, "0:0.15,0.6:1,1:0", 33);
+            const size_t e0 = (size_t)(.01 * SR), e1 = (size_t)(.04 * SR), m0 = (size_t)(.28 * SR), m1 = (size_t)(.31 * SR);
+            const double a0 = rms(dots, e0, e1), a1 = rms(dots, m0, m1), b0 = rms(drawn, e0, e1), b1 = rms(drawn, m0, m1);
+            std::snprintf(buf, sizeof buf, "rms early/late: dots %.3f/%.3f, drawn %.3f/%.3f", a0, a1, b0, b1);
+            line(fin(drawn) && a1 < a0 && b1 > 2 * b0, "drawn level curve", buf);
+        }
+        {   // the hardest preset (Hardstyle: drive 96, punch 1300 Hz) never reaches full scale; the body sits near .95
+            al::kick2::Params q; q.tune = 30; q.start = 1300; q.sweep = .13; q.bend = 68; q.len = .5; q.tail = 52; q.click = 60; q.drive = 96;
+            const auto h = al::kick2::render(q, SR);
+            const double p = pk(h), body = pk(h, (size_t)(.006 * SR));
+            std::snprintf(buf, sizeof buf, "peak %.4f, body %.3f", p, body);
+            line(fin(h) && p < 1.0 && body > .85, "Hardstyle: no peak above full scale", buf);
+        }
+        if (vOk != vN) fails++;
+        std::printf("kick v2  %d of %d checks pass\n", vOk, vN);
     }
     std::printf("%s: %d of %zu instruments work\n", fails ? "FAIL" : "PASS", (int)only.size() - fails, only.size());
     return fails ? 1 : 0;

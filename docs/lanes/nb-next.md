@@ -12,12 +12,9 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
 - Run 20 (v0.444, alengine 0.21): RL1 fixed: the graph keeps rendering muted while stopped when it holds a VST3 plug-in
   (plugKeep, liveGain; paused while bouncing); status "plugins" [{key,instance,active,processing,blocks,idleMs,why}];
   cmd plugrenew; kReloadComponent renews; page nbVbRun/nbVbRefresh/nbVbRetry (Try again). nb_vst3_late_add_check 17/17.
-- Runs 21-27: H25 updater (native_manifest.js, native-feed, desktop/native-update.js, page NBU); H26 two buffers (cmd twobuf, tbWorker,
-  page nbTwoSync/NBTA); H29 nudge (nudgeUs); played-track rule (cmd played, NBPL); Acid v2. Details: docs/backlog-log.md.
-- Runs 28-32: H31 b Fortuan names + logo (nbFtMark); H30 Echo Tape steps 1-3 (core/dev_echotape.h, page NBET, aletapecheck 47/47,
-  ETAPE_CPU_SLACK=3 on 2 cores); workgroup (tbWgJoin, 0.29); Psy Bass v2 (0.30). Mac list "0.492 or later" items 1-31.
-- Run 33 RL2: nb_meters_check failed since run 27 (check rounded in double, engine in float32: check fixed). tools/native-lab/
-  ci_local.sh = the linux-packaged step's engine checks (the workflow calls it): RUN IT, PASS, log its line, then request a build.
+- Runs 21-32: H25 updater (native_manifest.js, native-feed, native-update.js, NBU); H26 two buffers (twobuf, NBTA); H29 nudge; played
+  rule (NBPL); Acid v2; H31 b names (nbFtMark); H30 Echo Tape (dev_echotape.h, NBET, aletapecheck 47/47); workgroup; Psy Bass v2.
+- Run 33 RL2: nb_meters_check rounds in float32 like the engine. ci_local.sh = the linux-packaged step's checks: RUN IT before requests.
 - Run 33 build machine: native-app.yml mac job on [self-hosted, macOS, ARM64] (the user's Mac mini, M4, macOS 27); hosted macos-15
   only via dispatch machine: github; publish job on ubuntu (write token never on the Mac); guards: repo + no PR events; main.js
   self-check headless (temp appData, no window/dock/permission/device); Mac mini skips vst3_engine_check/late_add (open device).
@@ -28,10 +25,14 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
   workflow + ci_local.sh --app, 3 runs in a row pinned to 2 cores); each FAIL line its own annotation. RUN ci_local.sh --app.
 - Run 35 rename ready: mac lock = github.repository_owner; table in docs/native-mac-build.md "Renaming the repository". Addresses baked
   into installed apps (native-update.js REPO, main.js UPD_API/UPD_RAW/RELEASES, package.json publish) change in a build AFTER the rename.
+- Run 36: native-app-44 out (0.509, alengine 0.31, the first Mac mini build): 'echo tape complete', 'native app complete'. SND-8a/8b Kick
+  port: instruments/kick_hit.h (4x, ADAA tanh, IIR halfbands, zap, drawn pc/ac; engine/core/inst_kick.h stays for alnodes), alengine 0.32,
+  inst_check "kick v2" 5/5. The drum DESIGNERS (snare/clap/hat/tom presets, PZL: Vel to tone, Variation) have no native instrument yet.
 ## Next (one or two per run)
 0. Before a build request: bash tools/native-lab/ci_local.sh --app (engine 9/9 + packaged app 3/3). Check a native-app-N newer than 28 (git ls-remote --tags origin 'native-app-*'); none: the runner may be offline (log it).
-1. H30 step 4: the Mac list is in the log (run 30, items 21-29); fix what the user reports; then log 'native app complete' when a build newer than 28 is on top.
-2. Ports: SND-8a and 8b drums (read lane L's log entries first), then H32-H35 after their 'task MD' entries. native app complete = items 8b + 9 released + a build newer than 28 on top.
+1. Fix what the user reports from native-app-44 or later (RL1 first, Mac list items 1-34).
+2. Ports: the drum designers (snare, clap, hat, tom; SND-8a B20/B21), then H34 Clipper (its 'Native (NB)' line in the v0.512 entry),
+   H32 Shaper, H33 Transient shaper, H35 after its 'task MD' entry; SND-6b Sub Top if the Sub plays natively.
 ## Anchors
 - Engine: engine/engine_main.cpp (renderProject, loadProject), mix/scene_load.h, mix/bus_graph.h, core/device.h.
 - Host: host/plugin_api.h (PluginInstance), host/vst3_format.cpp, host/scan.cpp. SDK tag v3.8.1_build_84.

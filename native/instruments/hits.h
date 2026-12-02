@@ -4,7 +4,8 @@
 #pragma once
 #include <memory>
 #include <vector>
-#include "../engine/core/inst_kick.h"   // the Kick's hit, ported by task NB-N3j: kept as it is
+#include "../engine/core/inst_kick.h"   // the Kick's settings (task NB-N3j's first port stays for alnodes)
+#include "kick_hit.h"                   // the hit itself, second version (SND-8a and 8b: 4x, ADAA drive, zap, drawn curves)
 
 namespace al {
 namespace inst {
@@ -12,7 +13,24 @@ namespace inst {
 using Hit = std::shared_ptr<const std::vector<float>>;
 
 inline Hit renderKickHit(const kick::KickParams& k, double sr, double tr) {
-    return std::make_shared<const std::vector<float>>(kick::render(k, sr, tr));
+    kick2::Params q;
+    q.tune = k.tune; q.start = k.start; q.sweep = k.sweep; q.bend = k.bend; q.len = k.len; q.tail = k.tail;
+    q.click = k.click; q.drive = k.drive; q.ctype = k.ctype; q.pc = k.pc; q.ac = k.ac;
+    return std::make_shared<const std::vector<float>>(kick2::render(q, sr, tr));
+}
+
+// task NB (SND-8b): a drawn curve from the project ([[x, y], ...]); an empty one when it is missing or too short
+template <class J>
+inline std::vector<std::pair<double, double>> curveFrom(const J& v) {
+    std::vector<std::pair<double, double>> c;
+    if (v.t != J::Array) return c;
+    for (auto& e : v.a) {
+        if (e.t != J::Array || e.a.size() < 2 || e.a[0].t != J::Number || e.a[1].t != J::Number) return {};
+        if (!c.empty() && e.a[0].n < c.back().first) return {};
+        c.push_back({e.a[0].n, e.a[1].n});
+    }
+    if (c.size() < 2) c.clear();
+    return c;
 }
 
 struct HitPlayer {

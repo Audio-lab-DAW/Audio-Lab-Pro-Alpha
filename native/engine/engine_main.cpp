@@ -82,6 +82,8 @@
 //   Tracking, Soft attack, Sub (instruments/acid.cpp).
 // alengine 0.28 (task NB H30 step 3): Echo Tape reads Sync in either case ('free' as the page's Time knob writes it).
 // alengine 0.30 (task NB, Next 3): Psy Bass v2, lane L's SND-6a ported (Ladder drive, Blip, Blip time, Snap attack).
+// alengine 0.32 (task NB run 36): the Kick designer's hit v2 (lane L's SND-8a and 8b: 4x, ADAA drive, the zap click, drawn curves;
+// instruments/kick_hit.h).
 // alengine 0.31 (task NB run 34): the Pro EQ on lane L's SND-4 matched filters and true Butterworth cuts (dev_eq.h, written fresh).
 // alengine 0.29 (task NB, Next 2): the playback thread joins the device's audio workgroup while it plays (macOS: real-time policy
 // and os_workgroup of kAudioDevicePropertyIOThreadOSWorkgroup); status twoBuf.workgroup {joined,device,realtime,joins,leaves,rejoins,fails,why}.
@@ -1781,7 +1783,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.31\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.32\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut

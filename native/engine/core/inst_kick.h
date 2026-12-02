@@ -10,6 +10,7 @@
 #pragma once
 #include <cmath>
 #include <string>
+#include <utility>
 #include <vector>
 #include "jsmath.h"
 
@@ -21,6 +22,7 @@ struct KickParams {
     std::string ctype = "tick";
     bool kt = false;
     double gain = 0.9;
+    std::vector<std::pair<double, double>> pc, ac;   // task NB: SND-8b's drawn curves (used by instruments/kick_hit.h only)
 };
 
 inline double hz(double n) { return 440 * js::pow(2, (n - 69) / 12); }

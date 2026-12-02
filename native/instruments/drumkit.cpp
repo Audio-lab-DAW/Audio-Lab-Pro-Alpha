@@ -97,6 +97,7 @@ public:
                     kp.tune = k["tune"].num(kp.tune); kp.start = k["start"].num(kp.start); kp.sweep = k["sweep"].num(kp.sweep);
                     kp.bend = k["bend"].num(kp.bend); kp.len = k["len"].num(kp.len); kp.tail = k["tail"].num(kp.tail);
                     kp.click = k["click"].num(kp.click); kp.drive = k["drive"].num(kp.drive); kp.ctype = k["ctype"].str(kp.ctype);
+                    kp.pc = curveFrom(k["pc"]); kp.ac = curveFrom(k["ac"]);   // task NB (SND-8b)
                     pad_[i].dirty = true;
                 }
             }

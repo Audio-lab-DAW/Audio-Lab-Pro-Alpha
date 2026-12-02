@@ -3,6 +3,7 @@
 // before it choked in 4 ms, key tracking (Key track on: the hit follows the note, C1 = 36 is the set pitch).
 // task NB (H20): Level glides on the sounding hit (5 ms); a sound knob turned while a hit sounds renders the new hit
 // and crossfades the sounding one into it at the same place (6 ms, at most every 25 ms while a knob keeps moving).
+// task NB (SND-8a, 8b): the hit is now kick_hit.h's second version (4x, ADAA drive, the "zap" click, drawn curves "pc"/"ac").
 #include <map>
 #include "hits.h"
 #include "inst_dsp.h"
@@ -24,7 +25,10 @@ public:
     void setText(const std::string& key, const std::string& v) override {
         if (key == "ctype") { ctype_ = v; dirty_ = true; }
     }
-    void setJson(const JValue& o) override { Instrument::setJson(o); rebuild(); }   // control side: render the hit now
+    void setJson(const JValue& o) override {   // control side: render the hit now
+        pc_ = curveFrom(o["pc"]); ac_ = curveFrom(o["ac"]);   // task NB (SND-8b): the drawn curves; missing = the dots
+        Instrument::setJson(o); rebuild();
+    }
 
 protected:
     void reset() override { hp_.clear(); rebuild(); gS_.init(5, sr_); gS_.snap(p("gain")); morph_ = false; since_ = 1L << 30; }
@@ -54,6 +58,7 @@ private:
         kick::KickParams k;
         k.tune = p("tune"); k.start = p("start"); k.sweep = p("sweep"); k.bend = p("bend"); k.len = p("len");
         k.tail = p("tail"); k.click = p("click"); k.drive = p("drive"); k.ctype = ctype_; k.kt = p("kt") >= .5; k.gain = p("gain");
+        k.pc = pc_; k.ac = ac_;
         return k;
     }
     void rebuild() { cache_.clear(); cache_[0] = renderKickHit(kp(), sr_, 0); dirty_ = false; }
@@ -66,6 +71,7 @@ private:
         return cache_[k] = renderKickHit(kp(), sr_, tr);
     }
     std::string ctype_ = "tick";
+    std::vector<std::pair<double, double>> pc_, ac_;
     std::map<int, Hit> cache_;
     bool dirty_ = true, morph_ = false;
     int pitch_ = 36;
