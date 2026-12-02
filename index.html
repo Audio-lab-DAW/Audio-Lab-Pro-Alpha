@@ -2571,6 +2571,8 @@ body.lite .lmgC{box-shadow:none;background:#16171d}
 #scOrb{position:fixed;width:132px;height:136px;z-index:45;cursor:grab;touch-action:none;background:none;border:0}#scOrb:active{cursor:grabbing}body.lite #scOrb{display:none}
 #fxin.scDevE{isolation:isolate}#fxin>canvas.scDevCv{z-index:-1}
 body.lite .sciv{display:none}
+#scFzC{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:99999;display:block}body.lite #scFzC{display:none}
+#set .setw{isolation:isolate}#set .scStCv{z-index:-1}
 #scDgC{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:8999;display:block}body.lite #scDgC{display:none}
 /* lane D (task NI-8): the mono-loss map. Instrument look: drafting grid, dB on every number, loss colours cyan, grey, amber, red */
 #niMono .fwb{flex-direction:column;gap:6px;padding:6px 10px 10px;overflow:auto}
@@ -7918,7 +7920,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.469',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.470',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -27475,6 +27477,28 @@ function scDgOn(){if(scDg.v||!SCI.on()||!(SCI.level('W13')>0)||!document.body)re
  arr.addEventListener('dragover',e=>{if(!isF(e))return;scDgOn();if(!scDg.v)return;scDg.ev={clientX:e.clientX,clientY:e.clientY};if(SCI.still()&&!scDg.raf)scDg.raf=requestAnimationFrame(()=>{scDg.raf=0;if(scDg.v)scDg.v.redraw()})},true);
  for(const t of['dragleave','drop','dragend'])window.addEventListener(t,e=>{if(t==='dragleave'&&e.relatedTarget&&arr.contains(e.relatedTarget))return;scDgOff()},true);
  document.addEventListener('keydown',e=>{if(e.key==='Escape')scDgOff()},true)}
+/* ===== v0.470 (task SC-F, lane G): the science look's W9 freeze stamp and W4 Settings header (docs/science-look-round-2.md, steps SC-E2 and SC-F) =====
+   W9 (faint, still): when the app freezes in the background (task AO level 2, nothing plays) one still picture is drawn over the window: amber calibration
+   corners and a small stamp "HOLD · IN BACKGROUND" with a dashed orbit whose body stands still. It is drawn once on freezing, removed on return; nothing is
+   drawn while frozen. aoLevel and aoFront are wrapped, their code is not changed.
+   W4 (faint, still): the Settings window gets an orbit corner from its top right behind the header and between the cards (the sheet's own background,
+   under the content). One still picture (SCI.view move:false), made when Settings first opens. W3 (mixer master) is off by the user's pick. */
+let scFzC=null;
+function scFzOff(){if(scFzC){scFzC.remove();scFzC=null}}
+function scFzOn(){try{if(scFzC||!SCI.on()||!document.body)return;const k=SCI.level('W9');if(!(k>0))return;const cv=document.createElement('canvas');cv.id='scFzC';document.body.appendChild(cv);scFzC=cv;
+  const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h){scFzOff();return}const r=cv.getBoundingClientRect(),z=r.width/w,sc=Math.min((window.devicePixelRatio||1)*(z>.3&&z<4?z:1),2);cv.width=Math.round(w*sc);cv.height=Math.round(h*sc);
+  const g=cv.getContext('2d');g.setTransform(sc,0,0,sc,0,0);const AM=a=>SCI.A(SCI.C.AM,a*k),L=22,m=12;g.lineWidth=1;g.strokeStyle=AM(.8);g.beginPath();
+  for(const[x,y,sx,sy]of[[m,m,1,1],[w-m,m,-1,1],[m,h-m,1,-1],[w-m,h-m,-1,-1]]){g.moveTo(x+sx*L+.5,y+.5);g.lineTo(x+.5,y+.5);g.lineTo(x+.5,y+sy*L+.5)}
+  for(const[x,y]of[[w/2,m],[w/2,h-m],[m,h/2],[w-m,h/2]]){g.moveTo(x-3+.5,y+.5);g.lineTo(x+4+.5,y+.5);g.moveTo(x+.5,y-3+.5);g.lineTo(x+.5,y+4+.5)}g.stroke();
+  const cx=w/2,cy=h-m-24,R=7;g.setLineDash([2,2]);g.strokeStyle=SCI.A(SCI.C.LB,.7*k);g.beginPath();g.arc(cx-62,cy,R,0,Math.PI*2);g.stroke();g.setLineDash([]);
+  SCI.D.dot(g,cx-62+Math.cos(-.9)*R,cy+Math.sin(-.9)*R,1.8,SCI.A(SCI.C.OR,.9));g.font='500 9px "JetBrains Mono",ui-monospace,Menlo,monospace';g.textAlign='left';g.textBaseline='middle';
+  if('letterSpacing' in g)g.letterSpacing='0.12em';g.fillStyle=AM(.95);g.fillText('HOLD · IN BACKGROUND',cx-48,cy)}catch(e){scFzOff()}}
+{const _l=aoLevel;aoLevel=function(lv){const r=_l.apply(this,arguments);try{if(lv===2)scFzOn();else scFzOff()}catch(e){}return r};
+ const _f=aoFront;aoFront=function(){const r=_f.apply(this,arguments);try{scFzOff()}catch(e){}return r}}
+let scStV=null;
+function scStHead(){try{const sh=document.querySelector('#set .sheet');if(!sh||(scStV&&scStV.cv.isConnected))return;const cv=document.createElement('canvas');cv.className='sciv scStCv';sh.prepend(cv);
+  scStV=SCI.view({cv,place:'W4',move:false,paint:(g,w,h,t,k)=>{const W=Math.min(340,w*.42);SCI.D.corner(g,w+14,-14,W,Math.min(1,k*1.6),3)}})}catch(e){}}
+{const _o=openSettings;openSettings=function(){const r=_o.apply(this,arguments);scStHead();return r}}
 /* W11: baseline with beat ticks in an empty lane (y = top of the lane, w = width of the view) */
 function scLane(g,y,w){const k=SCI.level('W11');if(!(k>0)||!(V.ppb>0))return;const by=Math.round(y+V.th-8)+.5,a=.5*k;g.save();g.lineWidth=1;g.strokeStyle='rgba('+SCI.C.LB+','+(.34*k).toFixed(3)+')';
   g.beginPath();g.moveTo(X0,by);g.lineTo(w,by);let step=1;while(step*V.ppb<7)step*=2;const b0=Math.floor(V.x/step)*step,b1=V.x+(w-X0)/V.ppb;

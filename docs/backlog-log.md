@@ -8863,3 +8863,14 @@ Headless, 2194x1139 at 1.75x, Fractals, Orbit night (dark) and Chart paper (Ligh
 15. Settings > General and About show three lines: Page, Engine (alengine · protocol), App shell. Check for updates shows Installed / Offered and a label PAGE UPDATE or FULL UPDATE.
 16. When a newer native build is out, Check for updates > Full update (restarts): a progress bar, the app quits and the new one opens; "AudioLab Pro Native Test (previous)" is kept; "Go back to the previous app" works once.
 
+
+## 2 December 2026, v0.470: task SC-F (lane G, science look): W9 freeze stamp, W4 Settings header
+Edit script `tools/design-lab/sc/sc_f.py` (block `sc_f_block.js`). No audio change; no test file (streamlining). Lint clean; headless 2194x1139 at 1.75x, dark and Light, looked at, no console errors; Electron smoke runs in the gate.
+- **W9 (faint, still):** when the app freezes in the background (nothing playing), one still picture over the window: amber corner marks, centre ticks and a small "HOLD · IN BACKGROUND" stamp with a dashed orbit whose body stands still, at the bottom centre. Drawn once on freezing, removed on return (`aoLevel`/`aoFront` wrapped); nothing drawn while frozen; nothing in Light mode.
+- **W4 (faint, still):** Settings gets a quiet orbit corner from its top right behind the header and the cards (sheet's own background). One still picture, made when Settings first opens. W3 stays off (the user's pick).
+- Next: SC-G W10 project list, then the X details not built by MD1.
+### Test (task SC-F, for the user)
+1. Open Settings: in the top right of the window, very faint rings with tiny ticks curve behind the header and the cards (text stays solid and readable).
+2. Press Play never; switch to another app and wait about 3 seconds, then look at AudioLab (a second window beside it or the app switcher): thin amber corner marks and "HOLD · IN BACKGROUND" near the bottom centre.
+3. Click back into AudioLab: the marks vanish at once.
+4. Switch to Light mode: neither Settings rings nor the stamp show.
