@@ -9313,3 +9313,13 @@ Test: task SC-I2: knobs show a thin tick ring with an amber dot at the value; tu
 - native-ci's bus step had been red on every native push since the devices were written fresh: run_bus.py keeps the 14 routing scenes bit for bit and checks the 12 fresh-device scenes for "works" (same length, finite, byte-identical twice, level within 12 dB of the web: all within 0.1 dB); last line "ALL PASS (...)". The by-hand core and Mac compares now show the EQ cases as different, as N5 allows.
 - Mac list: item 32 added (the EQ). Summary for the scheduling chat: alengine 0.31, the SND-4 EQ ported to the native engine; native-ci's bus check fixed for devices written fresh; next the SND-8a/8b drum ports.
 
+
+## 2 December 2026, v0.504: Venom 16-voice unison and 2x drive (task SND-9, lane L, B10 and B12)
+- **Built:** Venom's Unison knobs already went to 16 but the engine stopped at 7; now 16 voices per oscillator, spaced on a JP-8000 style curve (inner voices close, outer voices far), `UNC` in the worklet. The distortion and every filter drive (ladder, state variable, comb, formant) now run at 2x with a halfband (`Os`, `AP9`, block /*SND9*/ in `VWL`). Unison 1 is bit for bit as before. Not wired to the Hi-Fi switch (always on, the distortion costs two small filters per block, the drive about 1.4x a voice).
+- The old "unison 7 reads -43 dB": measured, it is the single peak line (energy spreads over the voices); total level of unison 7 is only 2.6 dB above one voice (now 1.5 dB lower than before because the inner voices sit closer).
+- Test `tools/ui-tests/taskSND_9.py` (7/7): unison 1/7/16 finite and within 4 dB; distortion alias 14 dB lower (-31.2 vs -16.9 dB), ladder drive alias 1.5 dB lower. Lint clean, smoke ok. No gate pin: no test song uses Venom.
+- **Test:**
+  1. Add a Venom, preset Init, play a held chord. Raise Unison A to 16 and turn Detune up: it thickens smoothly, with no jump after 7.
+  2. Switch Distortion on (Tanh, Drive full) and play high notes: less harsh fizz than before. Turn the filter Drive up with a bright wave: it stays smooth.
+- **NB needs:** `UNC` curve, 16 voices, a 12-coefficient polyphase halfband around the distortion (per channel) and around each voice's filter drive (ladder runs twice per sample at half the prewarp).
+- **Summary for the scheduling chat:** v0.504 SND-9 released: Venom 16-voice unison with JP-8000 spacing, 2x distortion and filter drive; next SND-11 (SND-10 wavetable import is allowed now but SND-11 is smaller).
