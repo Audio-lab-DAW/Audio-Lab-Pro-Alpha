@@ -75,6 +75,15 @@ async function windows(app, page) {
     const errs = (await page.evaluate((n) => window.__HF.errs.slice(n), e0));
     if (typeof r === 'string' && r.startsWith('ERR')) out.fail.push(name + ': ' + r); else if (errs.length) out.fail.push(name + ': ' + errs.join(' | ').slice(0, 300)); else out.ok.push(name + (vis ? '' : ' (nothing visible)'));
   }
+  /* the Settings card with every splash drawing forced (a drawing without a fit in the card must never throw: gate v0.494) */
+  const kinds = await page.evaluate(() => { try { return (SPLBG.KINDS || []).slice(); } catch (e) { return []; } });
+  for (const k of kinds) {
+    const e0 = await errsN(); await R("try{AB2.force('" + k + "')}catch(e){};openSettings();0"); await sleep(700);
+    const shown = await page.evaluate(() => { try { return AB2.kind(); } catch (e) { return 'ERR'; } });
+    await closeAll(); await R("try{AB2.force(null)}catch(e){};0");
+    const errs = await page.evaluate((n) => window.__HF.errs.slice(n), e0);
+    if (errs.length || shown === 'ERR' || !shown) out.fail.push('Settings card forced ' + k + ': ' + (errs.join(' | ').slice(0, 250) || 'no drawing (' + shown + ')')); else out.ok.push('Settings card ' + k + ' -> ' + shown);
+  }
   /* the update window with 40 long lines of notes, at the user's size and in a small window */
   const long = Array.from({ length: 40 }, (_, i) => 'Line ' + (i + 1) + ': ' + 'a long release note that goes on and on about what changed in this version, '.repeat(4)).join('\n');
   for (const [w, h] of [[2194, 1139], [1280, 720], [900, 560]]) {
