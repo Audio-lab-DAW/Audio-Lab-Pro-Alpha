@@ -9155,6 +9155,7 @@ Summary line: SC H31 e and f released (v0.490): contrast table for ten sets, the
 28. Turn the native engine off: the picture says "Echo Tape plays in the native engine only" and the sound passes through.
 29. Help > performance report with Echo Tape on two tracks while playing: paste it (CPU of the engine).
 30. New (alengine 0.29, the playback thread on the Mac's audio workgroup): with Dual buffer on (Settings > Audio), play Fractals for a minute while you use the page (open the Mixer, scroll, zoom): no crackle, Help > performance report shows twoBuf.workgroup joined true, realtime true. Paste it if joined is false (its 'why' says what the Mac refused).
+31. New (alengine 0.30, Psy Bass v2 in the native engine): with View > Play Through the Native Engine on, add a Psy Bass and play a rolling bass. Sound tab: turn Resonance to about 70 %, then Ladder drive from 0 to 80 %: the squeal gets rounder and thicker, no click while you turn. Blip 7 st, Blip time 15 ms: each note starts with a short pitch click; 0 takes it away. Snap attack on with Attack at 50 ms: notes still start at once, no click. Save, reopen: the settings come back.
 
 
 ## task OV run 6 (2 Dec): v0.493 OV7c device racks
@@ -9190,3 +9191,9 @@ Summary line: SC H31 g released (v0.495): eight splash drawings on the start scr
     at setLoop (audiolab://app/inde
 - Likely: one of 28 releases since v0.466, newest b0d1b8d v0.494: task LT H15 (lane J): duFit's knob fit kept per device signature, checked , oldest 2a79e82 v0.467: task OV H27 (lane F): the Mixer window snaps to the compact or full size w
 - Installed apps keep v0.466. The scheduling chat refires the lane named above; the gate runs again by itself at the next slot.
+
+## 2 December 2026: task NB run 32: Psy Bass v2 in the native engine (alengine 0.30, no page change)
+- task NB: no native-app build newer than 28 yet (latest native-app-28, 0.429): GitHub > Actions > the newest 'Native Mac app (test build)' run > Re-run failed jobs, best 02:00 to 08:00 Brussels. Build requested again (native/app-build-request.txt).
+- task NB Next 3, port of lane L's SND-6a (v0.460) into native/instruments/psybass.cpp: Ladder drive (ld, default 25 %: tanh before each of the ladder's four stages at gain 3 x knob, glides on the sounding note like the other knobs; 0 % is the old ladder), Blip and Blip time (bl, bt: the note starts bl semitones high and falls back, the app's formula), Snap attack (snap: 0.3 ms smoothstep attack in place of Attack). No page change: the bridge already sends every key of the instrument's object. Projects without these keys now get Ladder drive 25 %, as in the web engine.
+- Checks: inst_check PASS 5 of 5 (new 'psyb v2' 4/4: 95 % resonance peak 3.31 at 0 %, 1.58 at 80 %; Blip 12 st on A4: 16 cycles against 12 in the first 30 ms, the same 88 later; Snap: 1.12 of full level at 1.5 to 5.5 ms against 0.47 with Attack alone, no start click; the project's values arrive), glide 27/27 (Ladder drive added), ASan+UBSan clean; song_check all ok; nb_bend_check 15/15. Mac step 31 added to the list above.
+- task NB summary for the scheduling chat: alengine 0.30, Psy Bass v2 ported to the native engine; next the SND-4 EQ port.

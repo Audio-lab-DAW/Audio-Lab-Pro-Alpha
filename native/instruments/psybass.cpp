@@ -8,6 +8,10 @@
 // Mono with two voices: a new note chokes the one before in 1.5 ms. Cutoff, Resonance, Square, Sub, Drive, Saturate
 // and Level glide on the sounding note (task NB, lane L's H20 list: one-pole, about 5 ms; Sub, Drive and Saturate
 // can start from 0 on a held note); the envelope settings reach the next note.
+// Psy Bass v2 (task NB, port of lane L's SND-6a, v0.460): Ladder drive (ld, %: tanh before each of the ladder's four
+// stages at gain 3 x knob; glides like the others), Blip and Blip time (bl st, bt s: each note starts bl semitones high
+// and falls back exponentially, pitch factor exp(0.0577623 * bl * e), e falling by exp(-1/(bt fs)) a sample), Snap
+// attack (snap: a 0.3 ms smoothstep attack in place of Attack).
 // Not yet (next week, N9): the roll pattern (pon, pat, poc, pdv). Licences: no third-party code.
 #include <cmath>
 #include "inst_dsp.h"
@@ -31,7 +35,8 @@ public:
             {"ph", "Start phase", "deg", 0, 360, 0, false}, {"fa", "Open time", "s", .0001, .05, .0001, false},
             {"fs", "Stays open", "x%", 0, 1, 0, false}, {"fc", "Close curve", "%", 0, 100, 60, false},
             {"aa", "Attack", "s", .0001, .05, .0005, false}, {"ac", "Curve", "%", 0, 100, 60, false},
-            {"acc", "Accent", "dB", 0, 12, 4, false}};
+            {"acc", "Accent", "dB", 0, 12, 4, false},
+            {"ld", "Ladder drive", "%", 0, 100, 25}, {"bl", "Blip", "st", 0, 24, 0}, {"bt", "Blip time", "s", .002, .15, .02, false}};
         return P;
     }
     void setText(const std::string& key, const std::string& v) override {
@@ -46,27 +51,28 @@ protected:
         else if (key == "so") so_ = std::lround(v) == 1;
         else if (key == "rt") rt_ = v >= .5;
         else if (key == "go") go_ = v >= .5;
+        else if (key == "snap") snap_ = v >= .5;
     }
     void reset() override {
         for (V& v : v_) v.on = false;
         hb_.reset();
         phase_ = 0;
         const double fs = 2 * sr_;
-        Smooth* S[] = {&cutS_, &resS_, &mixS_, &subS_, &lvS_, &drvS_, &satS_};
-        const char* K[] = {"cut", "res", "mix", "sub", "lv", "drv", "sat"};
-        for (int i = 0; i < 7; i++) { S[i]->init(5, fs); S[i]->snap(p(K[i])); }
+        Smooth* S[] = {&cutS_, &resS_, &mixS_, &subS_, &lvS_, &drvS_, &satS_, &ldS_};
+        const char* K[] = {"cut", "res", "mix", "sub", "lv", "drv", "sat", "ld"};
+        for (int i = 0; i < NS; i++) { S[i]->init(5, fs); S[i]->snap(p(K[i])); }
         shared(true);
     }
     void settle() override {
-        Smooth* S[] = {&cutS_, &resS_, &mixS_, &subS_, &lvS_, &drvS_, &satS_};
-        const char* K[] = {"cut", "res", "mix", "sub", "lv", "drv", "sat"};
-        for (int i = 0; i < 7; i++) S[i]->snap(p(K[i]));
+        Smooth* S[] = {&cutS_, &resS_, &mixS_, &subS_, &lvS_, &drvS_, &satS_, &ldS_};
+        const char* K[] = {"cut", "res", "mix", "sub", "lv", "drv", "sat", "ld"};
+        for (int i = 0; i < NS; i++) S[i]->snap(p(K[i]));
         shared(true);
     }
     void changed(const std::string& key) override {
         if (key == "cut") cutS_.t = p(key); else if (key == "res") resS_.t = p(key); else if (key == "mix") mixS_.t = p(key);
         else if (key == "sub") subS_.t = p(key); else if (key == "lv") lvS_.t = p(key); else if (key == "drv") drvS_.t = p(key);
-        else if (key == "sat") satS_.t = p(key);
+        else if (key == "sat") satS_.t = p(key); else if (key == "ld") ldS_.t = p(key);
     }
     void onNoteOn(int pitch, double vel) override { onNoteOnLen(pitch, vel, -1); }
     void onNoteOnLen(int pitch, double vel, long len) override {
@@ -90,7 +96,9 @@ protected:
         s.fe = p("fe"); s.tk6 = p("tk") / 100 * 6;
         s.ladder = !ft12_;
         s.lc.set(p("lc"), .7071, fs);
-        s.A.start(p("aa") * fs, p("ad") * fs, p("as"), p("ac") / 100 * 8);
+        s.bl = p("bl"); s.be = 1; s.rb = s.bl > 0 ? std::exp(-1 / (p("bt") * fs)) : 0;
+        s.snp = snap_;
+        s.A.start((snap_ ? .0003 : p("aa")) * fs, p("ad") * fs, p("as"), p("ac") / 100 * 8);
         s.F.start(p("fa") * fs, p("fd") * fs, p("fs"), p("fc") / 100 * 8);
         s.T.start(0, .003 * fs, 0, 4);
         s.rel = p("ar") * fs;
@@ -125,15 +133,17 @@ protected:
 private:
     using Smooth = dsp::Smooth;
     // the knobs that glide, at the oversampled rate, and what follows from them (shared by the two voices)
-    Smooth cutS_, resS_, mixS_, subS_, lvS_, drvS_, satS_;
-    struct Sh { double cut = 420, krL = 0, krS = 1.41, sq = 0, sub = 0, lvG = 1, dk = 1, dn = 1, dw = 0, sk = 1, sn = 1, sw = 0; } G_;
-    double last_[7] = {-1, -1, -1, -1, -1, -1, -1};
+    static constexpr int NS = 8;
+    Smooth cutS_, resS_, mixS_, subS_, lvS_, drvS_, satS_, ldS_;
+    struct Sh { double gd = .75, cut = 420, krL = 0, krS = 1.41, sq = 0, sub = 0, lvG = 1, dk = 1, dn = 1, dw = 0, sk = 1, sn = 1, sw = 0; } G_;
+    double last_[NS] = {-1, -1, -1, -1, -1, -1, -1, -1};
     void shared(bool force) {
-        Smooth* S[] = {&cutS_, &resS_, &mixS_, &subS_, &lvS_, &drvS_, &satS_};
+        Smooth* S[] = {&cutS_, &resS_, &mixS_, &subS_, &lvS_, &drvS_, &satS_, &ldS_};
         bool moved = force;
-        for (int i = 0; i < 7; i++) { const double v = S[i]->tick(); if (v != last_[i]) { last_[i] = v; moved = true; } }
+        for (int i = 0; i < NS; i++) { const double v = S[i]->tick(); if (v != last_[i]) { last_[i] = v; moved = true; } }
         if (!moved) return;
         const double res = last_[1] / 100, drv = last_[5] / 100, sat = last_[6] / 100;
+        G_.gd = 3 * last_[7] / 100;
         G_.cut = last_[0]; G_.krL = res * 3.9; G_.krS = 1.41421356 * (1 - .96 * res);
         G_.sq = last_[2] / 100; G_.sub = last_[3] / 100; G_.lvG = dsp::dbToGain(last_[4]);
         // drive and saturation fade in over their first 10 %, so they can start from 0 without a step
@@ -141,7 +151,8 @@ private:
         G_.sk = 1 + 9 * sat * sat; G_.sn = 1 / std::tanh(G_.sk); G_.sw = std::min(1.0, sat * 10);
     }
     struct V {
-        bool on = false, ladder = true; int pitch = 0;
+        bool on = false, ladder = true, snp = false; int pitch = 0;
+        double bl = 0, be = 1, rb = 0;   // the blip
         dsp::Osc o; double subPh = 0, subInc = 0, dt0 = 0, sub0 = 0;
         double lev = 1, cut = 1, fe = 2, tk6 = 1.5, lastFc = -1, lastKr = -1, g = 0;
         double s1 = 0, s2 = 0, s3 = 0, s4 = 0;   // ladder
@@ -167,10 +178,14 @@ private:
             s.A.release(r); s.F.release(r);
         }
         s.n++;
-        const double a = s.A.tick(), fe = s.F.tick(), tk = s.T.tick();
+        double a = s.A.tick();
+        const double fe = s.F.tick(), tk = s.T.tick();
+        if (s.snp && s.A.st == dsp::Adsr::Att) a = a * a * (3 - 2 * a);
         if (s.A.st == dsp::Adsr::Done) { s.on = false; return 0; }
         // the wave: saw blended into square, then the drive on the wave
-        if (pm_ != 1 || s.o.dt != s.dt0) { s.o.dt = std::min(.45, s.dt0 * pm_); s.subInc = s.sub0 * pm_; }
+        double bf = 1;
+        if (s.bl > 0) { bf = std::exp(.05776226504666211 * s.bl * s.be); s.be *= s.rb; if (s.be < .001) s.bl = 0; }
+        if (pm_ != 1 || bf != 1 || s.o.dt != s.dt0) { s.o.dt = std::min(.45, s.dt0 * pm_ * bf); s.subInc = s.sub0 * pm_; }
         const double dt = s.o.dt, t = s.o.ph;
         double saw = 2 * t - 1 - dsp::blep(t, dt);
         double sqr = 0;
@@ -188,10 +203,20 @@ private:
             const double g = s.g, Gz = g / (1 + g), m = 1 - Gz, k = kr;
             const double S = Gz * Gz * Gz * m * s.s1 + Gz * Gz * m * s.s2 + Gz * m * s.s3 + m * s.s4, G4 = Gz * Gz * Gz * Gz;
             const double u = (x - k * S) / (1 + k * G4);
-            double w = (u - s.s1) * Gz, y = w + s.s1; s.s1 = dsp::flush(y + w);
-            w = (y - s.s2) * Gz; y = w + s.s2; s.s2 = dsp::flush(y + w);
-            w = (y - s.s3) * Gz; y = w + s.s3; s.s3 = dsp::flush(y + w);
-            w = (y - s.s4) * Gz; y = w + s.s4; s.s4 = dsp::flush(y + w);
+            const double gd = G.gd;
+            double w, y;
+            if (gd > 1e-4) {   // Ladder drive: tanh before each stage (v2)
+                const double ig = 1 / gd;
+                w = (std::tanh(gd * u) * ig - s.s1) * Gz; y = w + s.s1; s.s1 = dsp::flush(y + w);
+                w = (std::tanh(gd * y) * ig - s.s2) * Gz; y = w + s.s2; s.s2 = dsp::flush(y + w);
+                w = (std::tanh(gd * y) * ig - s.s3) * Gz; y = w + s.s3; s.s3 = dsp::flush(y + w);
+                w = (std::tanh(gd * y) * ig - s.s4) * Gz; y = w + s.s4; s.s4 = dsp::flush(y + w);
+            } else {
+                w = (u - s.s1) * Gz; y = w + s.s1; s.s1 = dsp::flush(y + w);
+                w = (y - s.s2) * Gz; y = w + s.s2; s.s2 = dsp::flush(y + w);
+                w = (y - s.s3) * Gz; y = w + s.s3; s.s3 = dsp::flush(y + w);
+                w = (y - s.s4) * Gz; y = w + s.s4; s.s4 = dsp::flush(y + w);
+            }
             x = y * (1 + k);
         } else {
             x = s.svf.tick(x);
@@ -209,7 +234,7 @@ private:
     V v_[2];
     dsp::Halfband2x hb_;
     double phase_ = 0, pm_ = 1;
-    bool ft12_ = false, rt_ = true, go_ = true, so_ = false;
+    bool ft12_ = false, rt_ = true, go_ = true, so_ = false, snap_ = false;
     int oc_ = 0;
 };
 

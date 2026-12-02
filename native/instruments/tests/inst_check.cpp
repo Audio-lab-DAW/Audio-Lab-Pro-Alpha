@@ -209,7 +209,7 @@ int main(int argc, char** argv) {
             {"analog", "", "gain", .2}, {"analog", "", "s", .2},
             {"acid", "", "cut", 1500}, {"acid", "", "res", 4}, {"acid", "", "dist", 90}, {"acid", "", "gain", .1},
             {"psyb", "as=.8", "cut", 1500}, {"psyb", "as=.8", "res", 60}, {"psyb", "as=.8", "mix", 80}, {"psyb", "as=.8", "sub", 60},
-            {"psyb", "as=.8", "lv", -8}, {"psyb", "as=.8", "drv", 60}, {"psyb", "as=.8;sat=0", "sat", 70},
+            {"psyb", "as=.8", "lv", -8}, {"psyb", "as=.8", "drv", 60}, {"psyb", "as=.8;sat=0", "sat", 70}, {"psyb", "as=.8;res=70", "ld", 80},
             {"kick", "len=1.5", "tune", 36}, {"kick", "len=1.5", "start", 2000}, {"kick", "len=1.5", "sweep", .15}, {"kick", "len=1.5", "bend", 20},
             {"kick", "len=1.5", "len", 2}, {"kick", "len=1.5", "tail", 80}, {"kick", "len=1.5", "drive", 70},
             {"kick", "len=1.5", "gain", .3}, {"drums", "", "gain", .3}};
@@ -304,6 +304,60 @@ int main(int argc, char** argv) {
         }
         if (bOk != bN) fails++;
         std::printf("bend     %d of %d bend and mod wheel checks pass\n", bOk, bN);
+    }
+    // task NB: Psy Bass v2 (lane L's SND-6a): Ladder drive rounds a screaming resonance, Blip starts the note high and
+    // comes back, Snap attack starts at once without a click, Ladder drive 0 is the old ladder
+    if (makeInstrument("psyb")) {
+        const long blk = 128, total = (long)(.6 * SR);
+        auto run = [&](const char* setup, int pitch = 45) {
+            auto I = fresh("psyb");
+            std::string st = setup; size_t a = 0;
+            while (a < st.size()) { size_t b = st.find(';', a); if (b == std::string::npos) b = st.size(); const std::string kv = st.substr(a, b - a);
+                const size_t e = kv.find('='); if (e != std::string::npos) I->set(kv.substr(0, e), std::atof(kv.c_str() + e + 1)); a = b + 1; }
+            Render r; r.L.assign(total, 0); r.R.assign(total, 0);
+            for (long pos = 0; pos < total; pos += blk) { if (pos == 0) I->noteOn(0, pitch, 1.0); I->process(&r.L[pos], &r.R[pos], (int)std::min(blk, total - pos)); }
+            return r;
+        };
+        auto ups = [](const Render& r, long x, long y) { int n = 0; for (long i = x + 1; i < y; i++) if (r.L[i - 1] < 0 && r.L[i] >= 0) n++; return n; };
+        auto stepMax = [](const Render& r, long x, long y) { double m = 0; for (long i = x + 1; i < y; i++) m = std::max(m, (double)std::fabs(r.L[i] - r.L[i - 1])); return m; };
+        int vOk = 0, vN = 0;
+        auto line = [&](bool ok, const char* what, const std::string& d) { vN++; vOk += ok; std::printf("psyb v2  %s %-34s %s\n", ok ? "ok  " : "FAIL", what, d.c_str()); };
+        char buf[200];
+        {   // the ladder at 95 % resonance: drive rounds the ringing
+            const Render a = run("as=.9;res=95;ld=0;sat=0"), b = run("as=.9;res=95;ld=80;sat=0");
+            const double pa = peakOf(a), pb = peakOf(b);
+            std::snprintf(buf, sizeof buf, "peak %.2f at 0 %%, %.2f at 80 %%", pa, pb);
+            line(finite(b) && pb < .9 * pa && pb > .05, "Ladder drive rounds resonance", buf);
+        }
+        {   // Blip 12 st, 15 ms: the first 30 ms run faster than later; by 200 ms it is the plain note
+            const char* base = "as=.9;fe=0;tk=0;cut=3000;sub=0;sat=0;res=0";
+            const Render a = run(base, 69), b = run((std::string(base) + ";bl=12;bt=.015").c_str(), 69);
+            const long w0 = (long)(.002 * SR), w1 = (long)(.03 * SR), l0 = (long)(.2 * SR), l1 = (long)(.4 * SR);
+            const int ea = ups(a, w0, w1), eb = ups(b, w0, w1), la = ups(a, l0, l1), lb = ups(b, l0, l1);
+            std::snprintf(buf, sizeof buf, "cycles in 2-30 ms: %d plain, %d blip; 200-400 ms: %d, %d", ea, eb, la, lb);
+            line(finite(b) && eb >= ea * 1.3 && std::abs(la - lb) <= 1, "Blip starts high and comes back", buf);
+        }
+        {   // Snap attack with Attack at 50 ms: full level within about 1 ms, no click
+            const char* base = "as=.9;aa=.05;fe=0;tk=0;cut=1500;sub=0";
+            const Render a = run(base), b = run((std::string(base) + ";snap=1").c_str());
+            const long lat = 20, t1 = lat + (long)(.0015 * SR);
+            const double full = peakOf(b, (long)(.1 * SR), (long)(.2 * SR));
+            double eb = 0, ea = 0; for (long i = t1; i < t1 + (long)(.004 * SR); i++) { eb = std::max(eb, (double)std::fabs(b.L[i])); ea = std::max(ea, (double)std::fabs(a.L[i])); }
+            const double s0 = stepMax(b, 0, lat + (long)(.002 * SR)), sRef = stepMax(b, (long)(.1 * SR), (long)(.2 * SR));
+            std::snprintf(buf, sizeof buf, "1.5-5.5 ms level %.2f of full (Attack alone %.2f), start step %.3f (sounding %.3f)", eb / full, ea / full, s0, sRef);
+            line(finite(b) && eb > .6 * full && eb > 1.5 * ea && s0 <= 1.6 * sRef + 1e-4, "Snap attack: at once, no click", buf);
+        }
+        {   // the knobs reach a project's object (setJson): ld, bl, bt, snap
+            auto I = fresh("psyb");
+            al::JValue o; o.t = al::JValue::Object;
+            auto num = [&](const char* k, double v) { al::JValue x; x.t = al::JValue::Number; x.n = v; o.o.push_back({k, x}); };
+            num("ld", 60); num("bl", 7); num("bt", .03); { al::JValue x; x.t = al::JValue::Bool; x.b = true; o.o.push_back({"snap", x}); }
+            I->setJson(o);
+            std::snprintf(buf, sizeof buf, "ld %g, bl %g, bt %g", I->get("ld"), I->get("bl"), I->get("bt"));
+            line(I->get("ld") == 60 && I->get("bl") == 7 && I->get("bt") == .03, "project values reach the engine", buf);
+        }
+        if (vOk != vN) fails++;
+        std::printf("psyb v2  %d of %d checks pass\n", vOk, vN);
     }
     std::printf("%s: %d of %zu instruments work\n", fails ? "FAIL" : "PASS", (int)only.size() - fails, only.size());
     return fails ? 1 : 0;

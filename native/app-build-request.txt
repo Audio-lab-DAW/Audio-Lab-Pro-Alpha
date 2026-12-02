@@ -16,3 +16,4 @@ v0.482: H31 b, the update window and About say Fortuan (app shell); H30 step 1, 
 v0.486: H31 b, the Fortuan logo in the update window's header; H30 step 2, Echo Tape's Swing, Pulse and Pattern pan shapes (alengine 0.27, no panel yet); task NB 2 Dec run 29
 v0.492: H30 Echo Tape step 3, the Dock panel, browser entry, presets (alengine 0.28); task NB 2 Dec run 30
 v0.493: the playback thread on the Mac audio workgroup (alengine 0.29); task NB 2 Dec run 31
+v0.495: Psy Bass v2 in the native engine (Ladder drive, Blip, Snap attack; alengine 0.30); task NB 2 Dec run 32
