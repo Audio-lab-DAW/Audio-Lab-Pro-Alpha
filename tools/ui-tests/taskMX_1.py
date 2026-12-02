@@ -67,7 +67,7 @@ with sync_playwright() as p:
     fr = J(R, "S.tracks.map(t=>t.name)")
     ok('Kick' in fr and 'Bass' in fr, 'Fractals open', fr[:6])
     ids = J(R, "Object.fromEntries(S.tracks.map(t=>[t.name,t.id]))")
-    for nm, ref in (('Kick', '573f42d6cc92'), ('Bass', 'f0fd39415e29')):
+    for nm, ref in (('Kick', '618b92532706'), ('Bass', 'f0fd39415e29')):
         x = render(pg, 64, 96, ids[nm]); h = hashlib.md5(x.T.tobytes() if False else b''.join(c.tobytes() for c in x)).hexdigest()[:12]
         ok(True, 'Fractals %s %.5f dB %s (reference %s)' % (nm, db(float(np.sqrt(np.mean(x.astype(np.float64) ** 2)))), h, ref))
     full = render(pg, 64, 72); print('Fractals full mix beats 64 to 72: %.5f dB %s' % (db(float(np.sqrt(np.mean(full.astype(np.float64) ** 2)))), hashlib.md5(b''.join(c.tobytes() for c in full)).hexdigest()[:12]))

@@ -177,14 +177,14 @@ if 'e' in ONLY:
     fx = [l for l in en[0] if l.startswith('Fractals') and 'master put back' not in l]
     # the pinned numbers were measured on the 2-core cloud machine; another CPU (a GitHub runner) may round one sample differently.
     # There the Fractals lines must equal the reference build's on the same machine and stay within 0.001 dB of the pinned levels.
-    pinned = any('-18.41741 dB  573f42d6cc92' in l for l in fx) and any('-36.72277 dB  f0fd39415e29' in l for l in fx)
+    pinned = any('-18.45925 dB  618b92532706' in l for l in fx) and any('-36.72277 dB  f0fd39415e29' in l for l in fx)
     lvl = lambda l: float(re.search(r'(-?[\d.]+) dB', l).group(1))
     rfx = {key(l): l for l in rn[0] if l.startswith('Fractals') and 'master put back' not in l}
-    near = len(fx) == 2 and all((rfx.get(key(l)) == l or key(l) in allow) for l in fx) and all(abs(lvl(l) - (-18.41741 if 'Kick' in l else -36.72277)) < 0.001 for l in fx)
+    near = len(fx) == 2 and all((rfx.get(key(l)) == l or key(l) in allow) for l in fx) and all(abs(lvl(l) - (-18.45925 if 'Kick' in l else -36.72277)) < 0.001 for l in fx)
     fixed = (pinned or near) and not any(k.startswith('Fractals') for k in unstable)
     RES['exportUnstable'] = unstable
     step('e Fractals levels and exports', bool(en[0]) and fixed and not diff,
-         (('Kick -18.41741 dB, Bass -36.72277 dB, same checksums' if pinned else 'Fractals Kick and Bass equal to v%s on this machine (%s)' % (REFV, ' | '.join(fx))) + '; %d repeatable export lines bit-identical to v%s%s' % (len(same), REFV, '; not repeatable from run to run on either build, so not compared: ' + ', '.join(unstable) if unstable else '')) if bool(en[0]) and fixed and not diff
+         (('Kick -18.45925 dB, Bass -36.72277 dB, same checksums' if pinned else 'Fractals Kick and Bass equal to v%s on this machine (%s)' % (REFV, ' | '.join(fx))) + '; %d repeatable export lines bit-identical to v%s%s' % (len(same), REFV, '; not repeatable from run to run on either build, so not compared: ' + ', '.join(unstable) if unstable else '')) if bool(en[0]) and fixed and not diff
          else 'changed: ' + ('; '.join(diff) if diff else ' | '.join(fx) + ' (reference: ' + ' | '.join(rfx.values()) + ')' or en[1].stderr[-300:]))
 
 # ---------- g) task GT1, the light gate: save and reopen, export without silence with byte-identical repeats ----------

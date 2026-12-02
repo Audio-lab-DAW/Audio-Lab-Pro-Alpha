@@ -4987,7 +4987,7 @@ function drum(c,dest,p,w,v){
 /* ---------- Kick designer engine ---------- */
 const KP={tune:[21,45,30,'note'],start:[80,4000,900,'Hz',1],sweep:[.008,.3,.045,'s',1],bend:[0,100,55,'%'],len:[.08,2,.32,'s',1],tail:[0,100,35,'%'],click:[0,100,40,'%'],drive:[0,100,20,'%'],gain:[0,1,.9,'x%']};
 const KPL={tune:'Pitch',start:'Punch',sweep:'Sweep',bend:'Curve',len:'Length',tail:'Body',click:'Click',drive:'Drive',gain:'Level'};
-const KCLK={tick:'Tick',snap:'Snap',knock:'Knock',noise:'Noise',off:'No click'};
+const KCLK={tick:'Tick',snap:'Snap',knock:'Knock',noise:'Noise',zap:'Zap',off:'No click'};
 const KPRE={
   psyzap:{n:'Psy · Zap',tune:30,start:3000,sweep:.05,bend:78,len:.3,tail:22,click:45,drive:28,ctype:'tick',kt:false},
   psyroll:{n:'Psy · Rolling',tune:31,start:2200,sweep:.032,bend:82,len:.24,tail:12,click:40,drive:24,ctype:'tick',kt:false},
@@ -5003,25 +5003,32 @@ const KPRE={
 const kickParams=k=>{const p={...KPRE[k]};delete p.n;return{...p,kp:k}};
 const hz=n=>440*Math.pow(2,(n-69)/12);
 const KCACHE=new Map();
+/*SND8*/let SND8_K=null;
 function kickRender(I,sr,tr){tr=tr||0;
-  const key=[sr,tr,I.tune,I.start,I.sweep,I.bend,I.len,I.tail,I.click,I.drive,I.ctype].join('|');let b=KCACHE.get(key);if(b)return b;
-  const n=Math.ceil(I.len*sr)+8,d=new Float32Array(n),fE=hz(I.tune+tr),fS=Math.max(fE*1.02,I.start*Math.pow(2,tr/12)),lE=Math.log(fE),lS=Math.log(fS);
+  const key=[sr,tr,I.tune,I.start,I.sweep,I.bend,I.len,I.tail,I.click,I.drive,I.ctype,'c4'].join('|');let b=KCACHE.get(key);if(b)return b;
+  const K=SND8_K||(SND8_K=sndKitCore()),OS=4,S=sr*OS,n1=Math.ceil(I.len*sr)+8,n=n1*OS,d=new Float64Array(n),fE=hz(I.tune+tr),fS=Math.max(fE*1.02,I.start*Math.pow(2,tr/12)),lE=Math.log(fE),lS=Math.log(fS);
   const cp=1+I.bend/100*5,att=.0005,hold=I.len*(.04+.22*I.tail/100),tp=2.8-2.4*I.tail/100,fade=Math.min(.006,I.len*.05),TAU=2*Math.PI;
   let ph=0;
-  for(let i=0;i<n;i++){const t=i/sr,x=Math.min(1,t/I.sweep),f=Math.exp(lE+(lS-lE)*Math.pow(1-x,cp));ph+=TAU*f/sr;if(ph>TAU)ph-=TAU;
+  for(let i=0;i<n;i++){const t=i/S,x=Math.min(1,t/I.sweep),f=Math.exp(lE+(lS-lE)*Math.pow(1-x,cp));ph+=TAU*f/S;if(ph>TAU)ph-=TAU;
     let a=t<att?t/att:1;const y=clamp((t-hold)/Math.max(1e-4,I.len-hold),0,1);a*=Math.pow(1-y,tp);if(t>I.len-fade)a*=Math.max(0,(I.len-t)/fade);
     d[i]=Math.sin(ph)*a}
+  /* click layer at 4x: the filters keep the old corner frequencies (one-pole high pass 585 / 1560 / 210 Hz, low pass 4.2 kHz); noise is 2x louder per sample so the audio band keeps its level */
   const cl=I.click/100*.9,ct=I.ctype||'tick';
-  if(cl>0&&ct!=='off'){let xp=0,yp=0,lp=0;const m=Math.min(n,Math.ceil(sr*.06));let seed=12345;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x3fffffff-1};
-    for(let i=0;i<m;i++){const t=i/sr,nz=rnd();let s=0;
-      if(ct==='tick'){yp=.92*(yp+nz-xp);xp=nz;s=Math.sin(TAU*3400*t)*Math.exp(-t/.0012)*.9+yp*Math.exp(-t/.0018)*.6}
-      else if(ct==='snap'){yp=.8*(yp+nz-xp);xp=nz;lp+=.45*(yp-lp);s=lp*Math.exp(-t/.007)*1.4}
+  if(cl>0&&ct!=='off'){let xp=0,yp=0,lp=0;const m=Math.min(n,Math.ceil(S*.06));let seed=12345;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return(seed/0x3fffffff-1)*2},hpA=fc=>Math.exp(-TAU*fc/S),lpA=1-Math.exp(-TAU*4200/S);
+    const aT=hpA(585),aS=hpA(1560),aN=hpA(210);let zp=0;
+    for(let i=0;i<m;i++){const t=i/S,nz=rnd();let s=0;
+      if(ct==='tick'){yp=aT*(yp+nz-xp);xp=nz;s=Math.sin(TAU*3400*t)*Math.exp(-t/.0012)*.9+yp*Math.exp(-t/.0018)*.6}
+      else if(ct==='snap'){yp=aS*(yp+nz-xp);xp=nz;lp+=lpA*(yp-lp);s=lp*Math.exp(-t/.007)*1.4}
       else if(ct==='knock'){s=Math.sin(TAU*(260-1200*t)*t)*Math.exp(-t/.018)*.9}
-      else{yp=.97*(yp+nz-xp);xp=nz;s=yp*Math.exp(-t/.012)*.5}
+      else if(ct==='zap'){const f0=420+3200*Math.exp(-t/.004);zp+=TAU*f0/S;s=Math.sin(zp+2.6*Math.exp(-t/.005)*Math.sin(zp*2.3))*Math.exp(-t/.0065)*.85}
+      else{yp=aN*(yp+nz-xp);xp=nz;s=yp*Math.exp(-t/.012)*.5}
       d[i]+=s*cl}}
-  const g=1+I.drive/100*14,tg=Math.tanh(g);let pk=0;for(let i=0;i<n;i++){d[i]=Math.tanh(d[i]*g)/tg;pk=Math.max(pk,Math.abs(d[i]))}
-  const nm=pk>0?.95/pk:1;for(let i=0;i<n;i++)d[i]*=nm;
-  const c=new AudioBuffer({length:n,sampleRate:sr,numberOfChannels:1});c.copyToChannel(d,0);
+  /* drive: tanh through first-order ADAA at 4x, the same law as before (gain 1 + drive x 14 over its own peak) */
+  const g=1+I.drive/100*14,tg=Math.tanh(g),ad=new K.Adaa(0),os=new K.Os4(),o4=new Float64Array(4),out=new Float32Array(n1),b6=Math.min(n1-1,Math.floor(sr*.006));let pk=0;
+  for(let i=0;i<n1;i++){for(let j=0;j<4;j++)o4[j]=ad.tick(d[i*4+j]*g)/tg;const y=os.down(o4);out[i]=y;const q=y<0?-y:y;if(i>=b6&&q>pk)pk=q;if((i&2047)===2047)os.flush()}
+  /* the level is set by the body (after 6 ms): the band-limited first millisecond may overshoot a little (Gibbs on a hard-driven chirp); that overshoot is rounded off above 0.9 instead of making the whole kick quieter */
+  const nm=pk>0?.95/pk:1;for(let i=0;i<n1;i++){let y=out[i]*nm;const q=y<0?-y:y;if(q>.9){const r=.9+.1*Math.tanh((q-.9)/.1);y=y<0?-r:r}out[i]=y}
+  const c=new AudioBuffer({length:n1,sampleRate:sr,numberOfChannels:1});c.copyToChannel(out,0);
   if(KCACHE.size>80)KCACHE.delete(KCACHE.keys().next().value);KCACHE.set(key,c);return c}
 const KCHOKE=new WeakMap(),KHIT=new WeakMap();
 function kickPlay(c,I,dest,p,w,v,chokeKey){const tr=I.kt?p-36:0,s=c.createBufferSource(),g=c.createGain();s.buffer=kickRender(I,c.sampleRate,tr);g.gain.value=v;s.connect(g);g.connect(dest);
@@ -8008,7 +8015,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.484',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.485',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -37384,31 +37391,34 @@ function pzRng(seed){let s=seed|0||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;retur
 function pzLP(f,sr){return 1-Math.exp(-2*Math.PI*Math.min(f,sr*.45)/sr)}
 function pzSVF(f,q,sr){const g=Math.tan(Math.PI*Math.min(f,sr*.45)/sr),k=1/Math.max(.3,q),a1=1/(1+g*(g+k)),a2=g*a1,a3=g*a2;let i1=0,i2=0;return x=>{const v3=x-i2,v1=a1*i1+a2*v3,v2=i2+a2*i1+a3*v3;i1=2*v1-i1;i2=2*v2-i2;return v1*k}}
 function pzDrive(x,k){return k>0?Math.tanh(x*(1+k/22))/Math.tanh(1+k/22):x}
+/*SND8*/function pzBlep(t,dt){if(t<dt){t/=dt;return t+t-t*t-1}if(t>1-dt){t=(t-1)/dt;return t*t+t+t+1}return 0}
+let PZ8K=null;
 const PZR={
- snare(P,sr){const L=P.dec*1.3+.06,n=Math.ceil(sr*L),d=new Float32Array(n),R=pzRng(7),hp=pzLP(P.nhp,sr),lp=pzLP(Math.min(16000,P.nhp*3+4000),sr),bp=pzSVF(P.nhp*1.6,.9,sr);let p1=0,p2=0,a=0,b=0,c=0;
+ snare(P,sr){const L=P.dec*1.3+.06,n=Math.ceil(sr*L),d=new Float32Array(n),R=pzRng(7+(P.sd|0)*7919),hp=pzLP(P.nhp,sr),lp=pzLP(Math.min(16000,P.nhp*3+4000),sr),bp=pzSVF(P.nhp*1.6,.9,sr);let p1=0,p2=0,a=0,b=0,c=0;
   for(let i=0;i<n;i++){const t=i/sr,fm=P.tune*(1+P.sweep/100*2.6*Math.exp(-t/.014));p1+=2*Math.PI*fm/sr;p2+=2*Math.PI*fm*1.62/sr;
    const body=(Math.sin(p1)*.85+Math.sin(p2)*.3*P.tone/100)*Math.exp(-t/(P.dec*.34+.008));
    let nz=R();a+=hp*(nz-a);const h=nz-a;b+=lp*(h-b);const nf=(b*.7+bp(nz)*.5*P.rattle/100)*Math.min(1,t/.0006)*Math.exp(-t/(P.nd*.45+.01));
    const ck=R()*Math.exp(-t/.0016)*P.click/100;
    d[i]=pzDrive(body*P.body/100*1.1+nf*P.snap/100*1.2+ck*.9,P.drive)}return d},
- clap(P,sr){const nb=Math.round(P.bursts),L=nb*P.spread/1000+P.tail*1.5+.1,n=Math.ceil(sr*L),d=new Float32Array(n),R=pzRng(11),bp=pzSVF(P.freq,P.q,sr),bp2=pzSVF(P.freq*1.9,1.2,sr),lp=pzLP(P.freq*3.5,sr);let a=0;
+ clap(P,sr){const nb=Math.round(P.bursts),L=nb*P.spread/1000+P.tail*1.5+.1,n=Math.ceil(sr*L),d=new Float32Array(n),R=pzRng(11+(P.sd|0)*7919),bp=pzSVF(P.freq,P.q,sr),bp2=pzSVF(P.freq*1.9,1.2,sr),lp=pzLP(P.freq*3.5,sr);let a=0;
   for(let i=0;i<n;i++){const t=i/sr;let env=0;for(let k=0;k<nb;k++){const tk=k*P.spread/1000*(1+.12*Math.sin(k*5.1)),dt=t-tk;if(dt<0)continue;if(k<nb-1)env+=Math.exp(-dt/(P.bd/1000+.0008))*(dt<.0006?dt/.0006:1)*.8;else env+=Math.exp(-dt/(P.tail*.4+.01))*(dt<.0008?dt/.0008:1)}
    const nz=R();a+=lp*(bp(nz)+bp2(nz)*.35-a);d[i]=pzDrive(a*env*(1+.0),P.drive)+nz*.05*Math.exp(-(t-(nb-1)*P.spread/1000)/(P.room*.5+.01))*P.room/100*(t>(nb-1)*P.spread/1000?1:0)}
   return d},
- hat(P,sr){const L=P.dec*1.5+.05,n=Math.ceil(sr*L),d=new Float32Array(n),R=pzRng(13),fr=[205.3,304.4,369.6,522.7,540,800].map(f=>f*P.pitch/9),hp=pzLP(P.hp,sr),bp=pzSVF(P.tone,1.1,sr),ph=[0,0,0,0,0,0];let a=0,a2=0;
-  for(let i=0;i<n;i++){const t=i/sr;let m=0;for(let k=0;k<6;k++){ph[k]+=fr[k]/sr;m+=(ph[k]%1<.5?1:-1)*(k%2?.8:1)}m/=5;
+ hat(P,sr){const L=P.dec*1.5+.05,n=Math.ceil(sr*L),d=new Float32Array(n),R=pzRng(13+(P.sd|0)*7919),fr=[205.3,304.4,369.6,522.7,540,800].map(f=>f*P.pitch/9),hp=pzLP(P.hp,sr),bp=pzSVF(P.tone,1.1,sr),ph=[0,0,0,0,0,0];let a=0,a2=0;
+  /*SND8*/const K=PZ8K||(PZ8K=sndKitCore()),gk=1+P.drive/22,tgk=Math.tanh(gk),sh=P.drive>0?new K.Shaper(0,2,true):null;
+  for(let i=0;i<n;i++){const t=i/sr;let m=0;for(let k=0;k<6;k++){const dt=fr[k]/sr;let q=ph[k]+dt;if(q>=1)q-=1;ph[k]=q;m+=((q<.5?1:-1)+pzBlep(q,dt)-pzBlep(q<.5?q+.5:q-.5,dt))*(k%2?.8:1)}m/=5;
    const nz=R();let x=m*(1-P.noise/100)+nz*P.noise/100;a+=hp*(x-a);x=x-a;x=x*.6+bp(x)*1.3;
-   const env=Math.exp(-t/(P.dec*.45+.003))*(t<.0004?t/.0004:1);d[i]=pzDrive(x*env,P.drive)}return d},
- tom(P,sr){const L=P.dec*1.3+.06,n=Math.ceil(sr*L),d=new Float32Array(n),R=pzRng(17),hp=pzLP(2500,sr);let p1=0,p2=0,a=0;
+   const env=Math.exp(-t/(P.dec*.45+.003))*(t<.0004?t/.0004:1);d[i]=sh?sh.tick(x*env*gk)/tgk:x*env;if(sh&&(i&2047)===2047)sh.flush()}return d},
+ tom(P,sr){const L=P.dec*1.3+.06,n=Math.ceil(sr*L),d=new Float32Array(n),R=pzRng(17+(P.sd|0)*7919),hp=pzLP(2500,sr);let p1=0,p2=0,a=0;
   for(let i=0;i<n;i++){const t=i/sr,fm=P.tune*(1+P.sweep/100*1.8*Math.exp(-t/(.03+P.sweep/100*.03)));p1+=2*Math.PI*fm/sr;p2+=2*Math.PI*fm*1.5/sr;
    const e=Math.exp(-t/(P.dec*.4+.01)),nz=R();a+=hp*(nz-a);const ck=(nz-a)*Math.exp(-t/.004)*P.click/100;
    d[i]=pzDrive(Math.sin(p1)*e*P.body/100+Math.sin(p2)*e*e*.25*P.skin/100+ck*.6+R()*.1*P.noise/100*Math.exp(-t/(P.dec*.2+.01)),P.drive)}return d}};
 const PZP={
- snare:{tune:[100,420,190,'Hz',1],sweep:[0,100,45,'%'],body:[0,100,70,'%'],tone:[0,100,50,'%'],snap:[0,100,75,'%'],nhp:[600,9000,2200,'Hz',1],nd:[.04,.6,.16,'s',1],rattle:[0,100,35,'%'],click:[0,100,35,'%'],dec:[.06,.8,.2,'s',1],drive:[0,100,15,'%'],gain:[0,1,.8,'x%']},
- clap:{bursts:[2,8,4,''],spread:[5,24,11,'ms'],bd:[2,20,6,'ms'],tail:[.04,.7,.18,'s',1],freq:[600,4000,1500,'Hz',1],q:[.4,6,1.6,''],room:[0,100,30,'%'],drive:[0,100,12,'%'],gain:[0,1,.8,'x%']},
- hat:{pitch:[4,20,9,''],tone:[3000,14000,8000,'Hz',1],hp:[2000,12000,6500,'Hz',1],noise:[0,100,20,'%'],dec:[.015,1.2,.08,'s',1],drive:[0,100,10,'%'],gain:[0,1,.7,'x%']},
- tom:{tune:[60,520,120,'Hz',1],sweep:[0,100,40,'%'],body:[0,100,90,'%'],skin:[0,100,30,'%'],click:[0,100,30,'%'],noise:[0,100,10,'%'],dec:[.08,1.4,.4,'s',1],drive:[0,100,10,'%'],gain:[0,1,.8,'x%']}};
-const PZL={tune:'Tune',sweep:'Pitch drop',body:'Body',tone:'Overtone',snap:'Snap',nhp:'Noise colour',nd:'Noise decay',rattle:'Rattle',click:'Click',dec:'Decay',drive:'Drive',gain:'Level',bursts:'Hands',spread:'Spread',bd:'Burst',tail:'Tail',freq:'Tone',q:'Focus',room:'Room',pitch:'Pitch',hp:'Low cut',noise:'Noise',skin:'Skin'};
+ snare:{tune:[100,420,190,'Hz',1],sweep:[0,100,45,'%'],body:[0,100,70,'%'],tone:[0,100,50,'%'],snap:[0,100,75,'%'],nhp:[600,9000,2200,'Hz',1],nd:[.04,.6,.16,'s',1],rattle:[0,100,35,'%'],click:[0,100,35,'%'],dec:[.06,.8,.2,'s',1],drive:[0,100,15,'%'],gain:[0,1,.8,'x%'],vt:[0,100,0,'%'],rr:[0,100,0,'%']},
+ clap:{bursts:[2,8,4,''],spread:[5,24,11,'ms'],bd:[2,20,6,'ms'],tail:[.04,.7,.18,'s',1],freq:[600,4000,1500,'Hz',1],q:[.4,6,1.6,''],room:[0,100,30,'%'],drive:[0,100,12,'%'],gain:[0,1,.8,'x%'],vt:[0,100,0,'%'],rr:[0,100,0,'%']},
+ hat:{pitch:[4,20,9,''],tone:[3000,14000,8000,'Hz',1],hp:[2000,12000,6500,'Hz',1],noise:[0,100,20,'%'],dec:[.015,1.2,.08,'s',1],drive:[0,100,10,'%'],gain:[0,1,.7,'x%'],vt:[0,100,0,'%'],rr:[0,100,0,'%']},
+ tom:{tune:[60,520,120,'Hz',1],sweep:[0,100,40,'%'],body:[0,100,90,'%'],skin:[0,100,30,'%'],click:[0,100,30,'%'],noise:[0,100,10,'%'],dec:[.08,1.4,.4,'s',1],drive:[0,100,10,'%'],gain:[0,1,.8,'x%'],vt:[0,100,0,'%'],rr:[0,100,0,'%']}};
+const PZL={tune:'Tune',sweep:'Pitch drop',body:'Body',tone:'Overtone',snap:'Snap',nhp:'Noise colour',nd:'Noise decay',rattle:'Rattle',click:'Click',dec:'Decay',drive:'Drive',gain:'Level',bursts:'Hands',spread:'Spread',bd:'Burst',tail:'Tail',freq:'Tone',q:'Focus',room:'Room',pitch:'Pitch',hp:'Low cut',noise:'Noise',skin:'Skin',vt:'Vel to tone',rr:'Variation'};
 const PZI={snare:{name:'Snare designer',col:'#ff9a3c',pk:'zsnare',desc:'Design a snare: body, noise snap, rattle and drive',kt:0},clap:{name:'Clap designer',col:'#f5c84c',pk:'zclap',desc:'Design a clap: hands, spread, tail and room',kt:0},hat:{name:'Hat designer',col:'#3ecf8e',pk:'zhat',desc:'Design a hi-hat: metallic oscillators, tone and decay',kt:0},tom:{name:'Tom designer',col:'#b583ff',pk:'ztom',desc:'Design a tom, conga or timbale',kt:1}};
 const PZPRE={snare:{},clap:{},hat:{},tom:{}};
 const pzp=(ty,k,n,o)=>{const d={};for(const[q,v] of Object.entries(PZP[ty]))d[q]=v[2];PZPRE[ty][k]=Object.assign({n},d,o)};
@@ -37447,14 +37457,16 @@ pzp('tom','elec','Electro tom',{tune:150,sweep:100,dec:.3,skin:10,click:20,drive
 pzp('tom','psy','Psy tom',{tune:120,sweep:80,dec:.2,body:100,click:60,drive:50});
 pzp('tom','timb','Timbale',{tune:440,sweep:12,dec:.35,skin:70,click:70,noise:20,drive:20});
 const PZRC=new Map();
-function pzKey(I){const ty=PZD[I.preset];return ty+'|'+Object.keys(PZP[ty]).map(k=>I[k]??PZP[ty][k][2]).join(',')}
-function pzBuf(I,sr){const ty=PZD[I.preset],P={};for(const k of Object.keys(PZP[ty]))P[k]=+(I[k]??PZP[ty][k][2]);const key=pzKey(I)+'|'+sr;let d=PZRC.get(key);if(!d){d=PZR[ty](P,sr);let pk=0;for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>pk)pk=a}const nm=pk>0?.95/pk:1,fd=Math.min(d.length,Math.floor(sr*.004));for(let i=0;i<d.length;i++)d[i]*=nm;for(let i=0;i<fd;i++)d[d.length-1-i]*=i/fd;if(PZRC.size>120)PZRC.delete(PZRC.keys().next().value);PZRC.set(key,d)}return d}
+function pzKey(I,sd){const ty=PZD[I.preset];return ty+'|'+Object.keys(PZP[ty]).filter(k=>k!=='vt'&&k!=='rr').map(k=>I[k]??PZP[ty][k][2]).join(',')+(sd?'|s'+sd:'')}
+function pzBuf(I,sr,sd){sd=sd|0;const ty=PZD[I.preset],P={};for(const k of Object.keys(PZP[ty]))P[k]=+(I[k]??PZP[ty][k][2]);P.sd=sd;const key=pzKey(I,sd)+'|'+sr;let d=PZRC.get(key);if(!d){d=PZR[ty](P,sr);let pk=0;for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>pk)pk=a}const nm=pk>0?.95/pk:1,fd=Math.min(d.length,Math.floor(sr*.004));for(let i=0;i<d.length;i++)d[i]*=nm;for(let i=0;i<fd;i++)d[d.length-1-i]*=i/fd;if(PZRC.size>120)PZRC.delete(PZRC.keys().next().value);PZRC.set(key,d)}return d}
 const PZAB=new Map();
-function pzPlay(c,I,dest,p,w,v){const d=pzBuf(I,c.sampleRate);let ab=PZAB.get(c);if(!ab){ab=new Map();PZAB.set(c,ab)}const key=pzKey(I);let b=ab.get(key);if(!b){b=new AudioBuffer({length:d.length,sampleRate:c.sampleRate,numberOfChannels:1});b.copyToChannel(d,0);if(ab.size>40)ab.delete(ab.keys().next().value);ab.set(key,b)}
- const s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.playbackRate.value=I.kt?Math.pow(2,(p-60)/12):1;g.gain.value=v;s.connect(g);g.connect(dest);
+const PZRR=new WeakMap();
+function pzPlay(c,I,dest,p,w,v,vel){/*SND8*/let sd=0,rate=1;const rr=+(I.rr||0);if(rr>0){let h=Math.imul(Math.round(w*1e4)|0,0x9E3779B1)>>>0;sd=(h>>>27)&3;const L=PZRR.get(c);if(L&&L.I===I&&L.sd===sd&&Math.abs(L.w-w)>1e-4)sd=(sd+1)&3;PZRR.set(c,{I,sd,w});rate=1+[0,.004,-.003,.002][sd]*rr/100}
+ const d=pzBuf(I,c.sampleRate,sd);let ab=PZAB.get(c);if(!ab){ab=new Map();PZAB.set(c,ab)}const key=pzKey(I,sd);let b=ab.get(key);if(!b){b=new AudioBuffer({length:d.length,sampleRate:c.sampleRate,numberOfChannels:1});b.copyToChannel(d,0);if(ab.size>40)ab.delete(ab.keys().next().value);ab.set(key,b)}
+ const s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.playbackRate.value=(I.kt?Math.pow(2,(p-60)/12):1)*rate;g.gain.value=v;/*SND8*/const vt=+(I.vt||0);if(vt>0&&vel!=null){const lf=c.createBiquadFilter();lf.type='lowpass';lf.Q.value=.5;const fq=22000*Math.pow(.04,vt/100*(1-Math.min(1,Math.max(0,vel))));if(fq<20000){lf.frequency.value=fq;s.connect(lf);lf.connect(g)}else s.connect(g)}else s.connect(g);g.connect(dest);
  const ck=I.preset+':'+dest.__pz,pv=KCHOKE.get(dest);if(I.preset==='zhat'&&pv&&pv.c===c&&pv.w<w){pv.g.gain.setValueAtTime(pv.v,Math.max(pv.w,w-.003));pv.g.gain.linearRampToValueAtTime(0,w+.004)}if(I.preset==='zhat')KCHOKE.set(dest,{g,c,w,v});
  s.start(w);reg(c,s);hitMark(c,I,w,p,Math.min(2,d.length/c.sampleRate))}
-{const _s=synth0;synth0=function(c,I,dest,p,w,dur,v){return PZD[I.preset]?pzPlay(c,I,dest,p,w,v*I.gain*1.1):_s(c,I,dest,p,w,dur,v)}}
+{const _s=synth0;synth0=function(c,I,dest,p,w,dur,v){return PZD[I.preset]?pzPlay(c,I,dest,p,w,v*I.gain*1.1,v):_s(c,I,dest,p,w,dur,v)}}
 for(const[ty,def] of Object.entries(PZI)){const pk='z'+ty;PZD[pk]=ty;const par=k=>{const p={...PZPRE[ty][k]};delete p.n;return p};
  PRESETS[pk]={name:def.name,cat:'Drums',desc:def.desc,gain:.9,kt:def.kt,...par(Object.keys(PZPRE[ty])[0]),ipk:Object.keys(PZPRE[ty])[0]};IPRE[pk]=[PZPRE[ty],par];
  LOGO[pk]=[def.col,'#ffffff',{snare:'<circle cx="24" cy="26" r="14" stroke-width="2.4"/><path d="M12 24c8 4 16 4 24 0M12 29c8 4 16 4 24 0" stroke-width="1.6" opacity=".7"/>',clap:'<path d="M12 30l8-14 4 2M36 30l-8-14-4 2M18 36c4 4 12 4 16 0" stroke-width="2.4"/><path d="M24 6v5M14 9l3 4M34 9l-3 4" stroke-width="2"/>',hat:'<ellipse cx="24" cy="18" rx="16" ry="5" stroke-width="2.4"/><ellipse cx="24" cy="26" rx="16" ry="5" stroke-width="2.4"/><path d="M24 31v12" stroke-width="2.4"/>',tom:'<ellipse cx="24" cy="16" rx="15" ry="6" stroke-width="2.4"/><path d="M9 16v16c0 3 7 6 15 6s15-3 15-6V16" stroke-width="2.4"/>'}[ty],def.name.split(' ')[0].toUpperCase()];
