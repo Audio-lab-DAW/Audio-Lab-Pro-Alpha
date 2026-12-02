@@ -9014,3 +9014,16 @@ Edit script `tools/design-lab/sc/sc_g.py` (block `sc_g_block.js`). No audio chan
 17. New (0.474), timing nudge: View > Play Through the Native Engine on. Mixer: on the hi-hat channel click › five times (+5 ms): the hats come a little after the kick. Shift-click ‹ (−5 ms): they come first. File > Export: the file sounds the same as playback and starts on the beat.
 18. New (0.480), the played track: View > Play Through the Native Engine on, a song with a slow effect on some track (Settings > Audio shows Delay compensation above 0 ms). Arm an instrument track (or select it with the computer keyboard on) and play it during playback: the keys feel as quick as with the song stopped. Disarm it: the song stays in time, no click.
 19. New (0.480), Acid v2 in the native engine: an Acid track, preset Psy twister, play a line with a few loud notes: it squelches with a round filter; two loud notes in a row: the second is brighter. Reso and Drive to the top: it screams but never runs away. Accent decay, Tracking, Soft attack and Sub each change the sound.
+
+## 2 December 2026, task RG: release gate on GitHub, v0.479 nightly full suite failed (a warning, nothing blocked)
+- Snapshot f1855bc399 (v0.479) against v0.466; run https://github.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha/actions/runs/46805625776 (logs in its artifacts).
+- Failed: e Fractals levels and exports [core]: changed: Acid: -23.28311 dB  41f00350de8d -> -26.32605 dB  3f254876e570
+- Failed: b UI tests 2/10 (22 run, 2 skipped) [ui-2]: regressions: taskXT_DL2.py
+- Failed: b UI tests 5/10 (23 run, 0 skipped) [ui-5]: regressions: taskFT_F16a.py, taskLT_5a.py
+- Failed: b UI tests 6/10 (22 run, 1 skipped) [ui-6]: regressions: taskFT_F16b.py
+- Harness: smoke scenarios without a result: mackie-loop, mackie-loop-on, noise
+- Likely: taskFT_F16a.py: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
+- Likely: taskFT_F16b.py: the test was last changed by: 92c1375 tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.json
+- Likely: taskLT_5a.py: the test was last changed by: 9e76489 v0.353: task LT-5a (lane J, live playing, AE2 pick L9): render ahead, the window renderer and playback
+- Likely: taskXT_DL2.py: the test was last changed by: fcf2392 tools (task XT, lane H): the tests' '# for:' lines (DL1, DL2, DL3, DL4, DL12)
+- Installed apps keep v0.466. The scheduling chat refires the lane named above; the gate runs again by itself at the next slot.
