@@ -118,11 +118,15 @@ rec = wav_floats(REC)
 seq = []
 for m in L3: seq.extend(pcm(m))
 if len(seq) > 4000:
-    q = [int(round(max(-1, min(1, x)) * 32767)) for x in rec]
+    # task NB RL2 (2 Dec): quantize exactly as the engine does (engine_main.cpp: lrint(clamp(x) * 32767.f), float32
+    # product, ties to even). Rounding in double put ties such as 17524.5 one step off; since Acid v2 (run 27) changed the
+    # test song, the loud probe window held such a tie and the exact probe search found nothing (foundAt -1, run #42).
+    f32 = struct.Struct("<f")
+    q = [int(round(f32.unpack(f32.pack(max(-1.0, min(1.0, x)) * 32767.0))[0])) for x in rec]
     j = max(range(0, len(seq) - 64, 2), key=lambda i: sum(abs(x) for x in seq[i:i + 64:8]))   # a loud spot, never silence
     probe = seq[j:j + 64]; at = -1
-    for i in range(0, len(q) - 64, 2):
-        if q[i] == probe[0] and q[i:i + 64] == probe: at = i; break
+    for i in range(0, len(q) - 64, 2):   # the probe matches within the same 1 step the verdict below allows
+        if abs(q[i] - probe[0]) <= 1 and all(abs(a - b) <= 1 for a, b in zip(q[i:i + 64], probe)): at = i; break
     ref = q[at - j:at - j + len(seq)] if at >= j else []
     diff = [abs(x - y) for x, y in zip(ref, seq)] if len(ref) == len(seq) else [99999]
     check(max(diff) <= 1, "the master samples in the lines are what the device played (16-bit, within 1 step of rounding), in order, no gap",

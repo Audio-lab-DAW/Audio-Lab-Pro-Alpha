@@ -12,25 +12,18 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
 - Run 20 (v0.444, alengine 0.21): RL1 fixed: the graph keeps rendering muted while stopped when it holds a VST3 plug-in
   (plugKeep, liveGain; paused while bouncing); status "plugins" [{key,instance,active,processing,blocks,idleMs,why}];
   cmd plugrenew; kReloadComponent renews; page nbVbRun/nbVbRefresh/nbVbRetry (Try again). nb_vst3_late_add_check 17/17.
-- Runs 21-22 (v0.447, v0.453): H25 updater, ITEM 8 DONE: native_manifest.js -> native-test-manifest.json + branch native-feed;
-  desktop/native-update.js (feed, PAGE/FULL, al:nu-check/install/cancel/rollback, sha, space, swap.sh keeps '(previous).app');
-  page NBU/nbuGet/nbuInstall; tests feed 13/13, installer 12/12, nu_window_check 9/9.
-- Runs 23-25 (alengine 0.22-0.23, v0.463, v0.469): H26 two buffers: cmd twobuf {on,aheadMs,live}; tbWorker renders !live nodes
-  ahead (tbQ), callback renderLive; cuStep/cuRender returns a quiet live node; page nbTwoSync/nbTwoTick/NBTA (Auto 128->256->
-  Dual off). nb_twobuf_check 29/29 (+TSan), nb_twobuf_page_check 14/14. Details: docs/backlog-log.md runs 23-25.
-- Run 26 (v0.474, alengine 0.24): H29 nudge: scene nudgeUs per node (+ delay), nudgeLeadUs in sourceDelay(); page nbScene uses
-  ltNgPlan(1e6,false). nb_nudge_check 9/9, electron 38/38.
-- Run 27 (v0.480, alengine 0.25): cmd played {ids} (page nbPlayedSync/NBPL, liveTracks()): BusNode playedDelay = own late nudge, 20 ms tap
-  crossfade (dlCur/dlNext/dlFade), graph->played flags (null in renders). Acid v2 ladder + ad/trk/sa/sub. nb_played_check 7/7.
-- Run 28 (alengine 0.26): H31 b shell names + rename analysis (log); H30 step 1 core/dev_echotape.h 'etape' (et::EchoTape), in native-ci.
-- Run 29 (v0.486, alengine 0.27): H31 b DONE (logo in the update window: nbFtMark/nbFtLogo, theme mapping). H30 step 2: Swing (parity loop
-  lnE/vE/preIn/preFb, xs hand-over), Pulse (gOdd/gEven), Pattern tap swing + patpan. aletapecheck 46/46.
-- Run 30 (v0.492, alengine 0.28): H30 step 3: page NBET/nbEtDraw/nbEtHnd/nbEtArrange (wraps dv4 for 'etape'), Dock + More tray, 7 presets,
-  FXCAT/FBG entry; engine reads sync in any case. aletapecheck 47/47 (CPU line noisy on 2-core cloud: use ETAPE_CPU_SLACK=3 as CI).
-- Run 31 (0.29): Next 2 workgroup (tbWgJoin/tbWgLeave, status twoBuf.workgroup; nb_twobuf_check 34/34). Run 32 (0.30): Next 3
-  Psy Bass v2 ported (psybass.cpp: ld glides in shared(), bl/be/rb blip, snap); inst_check psyb v2 4/4. Mac steps 30, 31.
+- Runs 21-27: H25 updater (native_manifest.js, native-feed, desktop/native-update.js, page NBU); H26 two buffers (cmd twobuf, tbWorker,
+  page nbTwoSync/NBTA); H29 nudge (nudgeUs); played-track rule (cmd played, NBPL); Acid v2. Details: docs/backlog-log.md.
+- Runs 28-32: H31 b Fortuan names + logo (nbFtMark); H30 Echo Tape steps 1-3 (core/dev_echotape.h, page NBET, aletapecheck 47/47,
+  ETAPE_CPU_SLACK=3 on 2 cores); workgroup (tbWgJoin, 0.29); Psy Bass v2 (0.30). Mac list "0.492 or later" items 1-31.
+- Run 33 RL2: nb_meters_check failed since run 27 (check rounded in double, engine in float32: check fixed). tools/native-lab/
+  ci_local.sh = the linux-packaged step's engine checks (the workflow calls it): RUN IT, PASS, log its line, then request a build.
+- Run 33 build machine: native-app.yml mac job on [self-hosted, macOS, ARM64] (the user's Mac mini, M4, macOS 27); hosted macos-15
+  only via dispatch machine: github; publish job on ubuntu (write token never on the Mac); guards: repo + no PR events; main.js
+  self-check headless (temp appData, no window/dock/permission/device); Mac mini skips vst3_engine_check/late_add (open device).
+  No other workflow may use a self-hosted label. Docs: docs/native-mac-build.md "The build machine".
 ## Next (one or two per run)
-0. Check a native-app-N newer than 28 came out (git ls-remote --tags origin 'native-app-*'); none: log what to click.
+0. Check a native-app-N newer than 28 (git ls-remote --tags origin 'native-app-*'); none: the runner may be offline (log it).
 1. H30 step 4: the Mac list is in the log (run 30, items 21-29); fix what the user reports; then log 'native app complete' when a build newer than 28 is on top.
 2. Ports: the SND-4 EQ (Pro EQ matched filters, true Butterworth cuts; log v0.449, read lane L's entry first). native app complete = items 8b + 9 released + a build newer than 28 on top.
 ## Anchors

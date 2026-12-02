@@ -12,7 +12,8 @@ on:
         default: '90'
       runner:
         description: 'macOS runner label (Apple Silicon)'
-        type: string
+        type: choice   # task NB build machine (2 Dec): GitHub's hosted Macs only, never the self-hosted Mac mini
+        options: [macos-15, macos-latest, macos-26]
         default: 'macos-15'
 
 permissions:

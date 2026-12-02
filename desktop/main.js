@@ -8,6 +8,11 @@ const fs = require('fs');
 /* The app was called AudioLab Studio before v0.167. Its settings, projects list and downloaded updates stay in the folder with the old name,
    so nothing is lost when the app is installed under the new name. */
 if (process.env.AL_TEST_APPDATA) { try { app.setPath('appData', process.env.AL_TEST_APPDATA); } catch (e) {} }   // task MG1: tests only
+/* task NB build machine (2 Dec): the packaged app's self-check (AL_NATIVE_SELFCHECK) now runs on the user's own Mac mini. It never uses
+   his settings folder (a temporary one unless AL_TEST_APPDATA names one, so it also never meets his running app's single-instance lock),
+   opens no window, asks for no permission, does not show in the Dock and never opens the audio device: it writes the file and quits. */
+const AL_SELFCHECK = !!process.env.AL_NATIVE_SELFCHECK;
+if (AL_SELFCHECK && !process.env.AL_TEST_APPDATA) { try { app.setPath('appData', fs.mkdtempSync(path.join(require('os').tmpdir(), 'al-selfcheck-'))); } catch (e) {} }
 try { app.setPath('userData', path.join(app.getPath('appData'), 'AudioLab Studio')); } catch (e) {}
 /* task NB, the names (the user, 30 Nov 07:36): this app's releases are "AudioLab Pro Developer Release <VERSION>"; the native test
    app (productName "AudioLab Pro Native Test", tools/native-lab/make_native_test_pkg.js) is "AudioLab Pro Native Test <VERSION>".
@@ -798,6 +803,11 @@ if (!gotLock) {
   });
 
   app.whenReady().then(async () => {
+    if (AL_SELFCHECK) {   // task NB build machine: headless, see the top of this file
+      try { if (process.platform === 'darwin' && app.dock) app.dock.hide(); } catch (e) { /* ignore */ }
+      try { require('./native-engine').setup({ ipcMain, app }); } catch (e) { console.warn('native engine', e); app.exit(1); }
+      return;
+    }
     pickContent();
     lfRead(); lfStartWatch();
     registerScheme();

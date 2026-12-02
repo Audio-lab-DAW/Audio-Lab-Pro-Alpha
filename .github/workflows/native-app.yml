@@ -4,16 +4,23 @@
 # A separate app, "AudioLab Pro Native Test <VERSION>" (the user, 30 Nov: "Test" stays until he confirms VST3 on his Mac;
 # appId com.audiolab.nativetest; the settings folder is the one main.js sets, '<appData>/AudioLab Studio');
 # desktop.yml (the real app's releases) is not changed. Published as a pre-release 'native-app-<run number>'.
-# Started by hand (workflow_dispatch) or by a pushed tag native-build-*; task NB starts it once per batch.
+#
+# task NB build machine (the user, 2 Dec 16:23 Brussels): the Mac build runs on the user's own Mac mini (a GitHub Actions
+# self-hosted runner, labels self-hosted, macOS, ARM64). GitHub's hosted Mac stays as a second way, only when asked for
+# (Run workflow, machine: github); it never holds up the normal build. Safety (the repo is public): this workflow starts
+# only from a push to main (native/app-build-request.txt), a native-build-* tag or by hand; never from a pull request;
+# the self-hosted job also checks the repository and the event. The Mac job only builds and checks (read access); the
+# release is published by a job on GitHub's Linux machine, so the write token never reaches the Mac.
+# Everything after the build is unchanged: the pre-release on the Releases page, native-test-manifest.json, the
+# native-feed branch and the in-app updater (H25). See docs/native-mac-build.md, "The build machine".
 name: Native Mac app (test build)
 
 on:
-  # task NB, 30 Nov: a scheduled run may have git but not the GitHub API (no workflow_dispatch from there): pushing a tag
-  # native-build-<anything> starts the same build and publishes it
   push:
+    # task NB, 30 Nov: pushing a tag native-build-<anything> starts the same build and publishes it
     tags: ['native-build-*']
-    # task NB, 30 Nov run 10: tags are refused from the scheduled runs too; a push to main that changes this one file
-    # (native/app-build-request.txt: one line, the reason) starts the build. Only task NB writes that file.
+    # task NB, 30 Nov run 10: a push to main that changes this one file (native/app-build-request.txt: one line, the
+    # reason) starts the build. Only task NB writes that file.
     branches: [main]
     paths: ['native/app-build-request.txt']
   workflow_dispatch:
@@ -22,53 +29,34 @@ on:
         description: 'Publish a pre-release with the zip'
         type: boolean
         default: true
+      machine:
+        description: 'Which Mac builds it: own (the Mac mini, the normal way) or github (GitHub''s hosted Mac, the second way)'
+        type: choice
+        options: [own, github]
+        default: own
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  # task NB, 30 Nov: native-app-9 went out without the bridge ("the bridge is not in this build"). This job packages
-  # the same app for Linux and plays a song through the PACKAGED app (its own app.asar and resources/bin/alengine,
-  # nb_electron_check.js --packaged). The Mac app is only built and published when this passes.
+  # task NB, 30 Nov: packages the same app for Linux and plays a song through the PACKAGED app. The Mac app is only built
+  # and published when this passes. task NB RL2 (2 Dec): the engine checks are tools/native-lab/ci_local.sh, the same
+  # script task NB runs locally before every build request; a failing check names itself on the run's summary page.
   linux-packaged:
+    if: github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444   # v5
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: desktop/package-lock.json
-      - name: Build the engine (Linux, its null device)
+      - name: Build the engine (Linux, its null device) and run every engine check (tools/native-lab/ci_local.sh)
         run: |
-          cmake -S native -B build -DCMAKE_BUILD_TYPE=Release > cmake.txt 2>&1 || { tail -40 cmake.txt; exit 1; }
-          cmake --build build --target alengine albus -j 4
+          CI_JOBS=4 bash tools/native-lab/ci_local.sh
           mkdir -p desktop/bin && cp build/alengine desktop/bin/alengine
-          # task NB, 30 Nov: every check gets an ABSOLUTE out dir (songs name their audio clips by path; a relative one was
-          # read against the song's own folder and doubled, runs #12 to #14). Each failing check line also becomes a
-          # GitHub ::error:: annotation, so the run's summary page says what failed; all checks run, then the step fails.
-          bad=0
-          chk() { n=$1; shift; python3 "$@" 2>&1 | tee "chk-$n.txt"; r=${PIPESTATUS[0]}
-            if [ "$r" != 0 ]; then bad=1; grep -E '^FAIL|Error|failed' "chk-$n.txt" | head -8 | while IFS= read -r l; do echo "::error title=$n::${l:0:300}"; done
-              grep -qE '^FAIL|Error|failed' "chk-$n.txt" || echo "::error title=$n::exit code $r (see the log)"; fi; }
-          # live knobs: values reach the playing project in one callback, without a reload, with no click
-          chk nb_params_check tools/native-lab/nb_params_check.py build/alengine build/albus "$PWD/out-params"
-          # automation in the engine: lanes read every quantum, a step within half a quantum, no click
-          chk nb_auto_check tools/native-lab/nb_auto_check.py build/alengine build/albus "$PWD/out-auto"
-          # export (alengine 'bounce'): offline render equals the reference, byte-identical twice, cancel
-          chk nb_export_check tools/native-lab/nb_export_check.py build/alengine build/albus "$PWD/out-export"
-          # recording: takes through the null device's loop-back input, placed to within 1 ms, no stop at the loop end
-          chk nb_record_check tools/native-lab/nb_record_check.py build/alengine build/albus "$PWD/out-record"
-          # live notes (alengine 0.13): keys sound with the transport standing and while playing, no reload, no answer flood
-          chk nb_live_check tools/native-lab/nb_live_check.py build/alengine build/albus "$PWD/out-live"
-          # meters from the engine (alengine 0.14): ~60 lines a second, post-fader track meters, the master's samples as played
-          chk nb_meters_check tools/native-lab/nb_meters_check.py build/alengine build/albus "$PWD/out-meters"
-          chk nb_twobuf_check tools/native-lab/nb_twobuf_check.py build/alengine build/albus "$PWD/out-twobuf"
-          # timing nudge (alengine 0.24, lane J's H29): late, early (in the lead), 44.1 kHz, byte-identical exports
-          chk nb_nudge_check tools/native-lab/nb_nudge_check.py build/alengine build/albus "$PWD/out-nudge"
-          # the played-track rule (alengine 0.25): a played track skips the hold and the early shift, no click, exports unchanged
-          chk nb_played_check tools/native-lab/nb_played_check.py build/alengine build/albus "$PWD/out-played"
-          exit $bad
       - run: npm ci
         working-directory: desktop
       - name: Package the test app for Linux (the same files as the Mac app)
@@ -79,55 +67,106 @@ jobs:
         run: |
           sudo apt-get install -y -q xvfb > /dev/null
           H=$(mktemp -d); HOME=$H XDG_CONFIG_HOME=$H AL_NATIVE_SELFCHECK=$PWD/selfcheck.json timeout 90 xvfb-run -a desktop/dist/linux-unpacked/audiolab-native-test --no-sandbox > /dev/null 2>&1 || true
-          node tools/native-lab/selfcheck_verify.js selfcheck.json
+          node tools/native-lab/selfcheck_verify.js selfcheck.json || { echo "::error title=linux selfcheck::the packaged app did not load the engine, the bridge or the feeder"; exit 1; }
           mkdir -p /tmp/pw && npm i --prefix /tmp/pw --no-save playwright@1.56.1 > /dev/null
-          NODE_PATH=/tmp/pw/node_modules xvfb-run -a node tools/native-lab/nb_electron_check.js desktop/dist/linux-unpacked/audiolab-native-test - --packaged
+          NODE_PATH=/tmp/pw/node_modules xvfb-run -a node tools/native-lab/nb_electron_check.js desktop/dist/linux-unpacked/audiolab-native-test - --packaged || { echo "::error title=nb_electron_check::the packaged app did not play the song (see the log)"; exit 1; }
       - name: A note for the run's summary (the Mac job's machine)
         if: success()
+        env:
+          MACHINE: ${{ (github.event_name == 'workflow_dispatch' && inputs.machine == 'github') && 'github' || 'own' }}
         run: |
-          echo "Linux checks passed. If the **mac** job then fails after about 15 to 18 minutes with *The job was not acquired by Runner* or *Internal server error*, GitHub had no Mac machine free (capacity, not the code): click **Re-run failed jobs** later, best between 02:00 and 08:00 Brussels." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$MACHINE" = own ]; then
+            echo "Linux checks passed. The **mac** job now runs on the **Mac mini**. If it stays *Queued*, the Mac is asleep or off, or its runner service is not running: wake it (the job then starts by itself)." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Linux checks passed. The **mac** job runs on **GitHub's hosted Mac** (asked for by hand). If it fails with *The job was not acquired by Runner*, GitHub had no Mac free: re-run it, or run the workflow again with machine: own." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   mac:
     needs: linux-packaged
-    runs-on: macos-15
-    timeout-minutes: 120   # task NB, 1 Dec: a hung build ends; the wait for a machine does not count
+    # SAFETY (task NB build machine): the self-hosted Mac never runs code from strangers: only this repository, never a PR
+    if: github.repository == 'Audio-lab-DAW/Audio-Lab-Pro-Alpha' && github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
+    # both ways: the Mac mini by default; GitHub's hosted Mac only when the run was started by hand with machine: github
+    runs-on: ${{ (github.event_name == 'workflow_dispatch' && inputs.machine == 'github') && 'macos-15' || fromJSON('["self-hosted","macOS","ARM64"]') }}
+    timeout-minutes: 120   # a hung build ends; the wait in the queue (the Mac asleep) does not count
+    # one native Mac build at a time per machine; a newer request replaces a WAITING older one, never a running one
+    concurrency:
+      group: native-mac-build-${{ (github.event_name == 'workflow_dispatch' && inputs.machine == 'github') && 'github' || 'own' }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    env:
+      MACHINE: ${{ (github.event_name == 'workflow_dispatch' && inputs.machine == 'github') && 'github' || 'own' }}
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'   # never the keychain: ad hoc signing only
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      # The Mac mini keeps its files between builds: everything this job writes stays in the runner's work folder
+      # (caches in <work>/al-cache, temporary files in RUNNER_TEMP); nothing goes to /Applications, ~/Library, the user's
+      # settings folder or his projects; no sudo, no password, no permission dialog.
+      - name: Tools on this Mac
+        run: |
+          for d in /opt/homebrew/bin /usr/local/bin "$HOME/.cargo/bin"; do [ -d "$d" ] && echo "$d" >> "$GITHUB_PATH"; done
+          export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.cargo/bin:$PATH"
+          miss=""; cmd=""; b=""
+          { xcode-select -p > /dev/null 2>&1 && command -v clang > /dev/null; } || { miss="$miss Xcode-command-line-tools(clang)"; cmd="xcode-select --install; "; }
+          for t in cmake:cmake cargo:rust python3:python git:git; do command -v "${t%%:*}" > /dev/null || { miss="$miss ${t%%:*}"; b="$b ${t#*:}"; }; done
+          [ -n "$b" ] && cmd="${cmd}brew install${b}"
+          if [ -n "$miss" ]; then
+            echo "::error title=build Mac::missing on the build Mac:$miss. Run once in Terminal: $cmd"
+            { echo "### The build Mac is missing a tool"; echo; echo "Missing:$miss"; echo; echo "Run once in Terminal on the Mac mini, then re-run this job:"; echo; echo "    $cmd"; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "Built on: $([ "$MACHINE" = own ] && echo "the Mac mini (self-hosted runner '$RUNNER_NAME')" || echo "GitHub's hosted Mac (macos-15)")" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Start clean (old SDK copies, temporary folders; caches inside the work folder)
+        run: |
+          rm -rf "$RUNNER_TEMP"/vst3sdk* "$RUNNER_TEMP/tmp" "$RUNNER_TEMP/appdata"
+          C="$(cd "$GITHUB_WORKSPACE/.." && pwd)/al-cache"; mkdir -p "$C" "$RUNNER_TEMP/tmp" "$RUNNER_TEMP/appdata"
+          N=$(sysctl -n hw.ncpu); J=$((N - 2)); [ "$J" -lt 2 ] && J=2   # leave the Mac some cores while it builds
+          { echo "npm_config_cache=$C/npm"; echo "ELECTRON_CACHE=$C/electron"; echo "ELECTRON_BUILDER_CACHE=$C/electron-builder"
+            echo "CARGO_HOME=$C/cargo"; echo "TMPDIR=$RUNNER_TEMP/tmp"; echo "AL_TEST_APPDATA=$RUNNER_TEMP/appdata"
+            echo "AL_ENGINE_NO_UI=1"; echo "JOBS=$J"; } >> "$GITHUB_ENV"
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          clean: true
+      - name: Remove what an older build left
+        run: rm -rf build out desktop/dist desktop/bin desktop/app selfcheck.json machine.txt publish
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444   # v5
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: desktop/package-lock.json
       - name: Machine
         run: |
-          { echo "arch: $(uname -m)"; sw_vers; clang --version | head -1; cargo --version; cmake --version | head -1; } | tee machine.txt
+          node -e 'if (+process.versions.node.split(".")[0] < 22) { console.log("::error title=build Mac::node 22 or newer is needed: brew install node"); process.exit(1) }'
+          { echo "machine: $MACHINE"; echo "arch: $(uname -m)"; sw_vers; clang --version | head -1; cargo --version; cmake --version | head -1; echo "jobs: $JOBS"; } | tee machine.txt
       - name: "Get Steinberg's VST 3 SDK (MIT licence; task NB, N4, the engine hosts VST3 plug-ins)"
         run: git clone --quiet --depth 1 --branch v3.8.1_build_84 --recursive --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git "$RUNNER_TEMP/vst3sdk"
       - name: Build the engine (alengine, with VST3) and its checks
         run: |
+          renice -n 10 -p $$ > /dev/null || true   # a build never gets in the way of the user's work on the Mac
           cmake -S native -B build -DVST3_SDK_ROOT="$RUNNER_TEMP/vst3sdk" -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_BUILD_TYPE=Release > cmake.txt 2>&1 || { tail -40 cmake.txt; exit 1; }
-          cmake --build build --target alengine albus mda-vst3 adelay al-strict-synth -j 4
+          cmake --build build --target alengine albus mda-vst3 adelay al-strict-synth -j "$JOBS"
           file build/alengine
           build/alengine selftest | tail -1
           mkdir -p out
-          # task NB, 30 Nov run 12: like the Linux job, every failing Mac check becomes a red ::error:: line on the run's
-          # summary page (all checks run, then the step fails)
+          # every failing Mac check becomes a red ::error:: line on the run's summary page (all checks run, then the step fails)
           bad=0
           err() { echo "::error title=$1::${2:0:300}"; bad=1; }
           python3 tools/native-lab/song_check.py build/albus "$PWD/out/song" > out/song.json || { cat out/song.json; err song_check "$(grep -o '"failed"[^]]*]' out/song.json | head -1)"; }
           python3 tools/native-lab/fx_check.py build/albus "$PWD/out/fx" > out/fx.json || { cat out/fx.json; err fx_check "$(grep -o '"failed"[^]]*]' out/fx.json | head -1)"; }
-          # the engine loads the test song and answers (no sound device is needed for this)
+          # the engine loads the test song and answers (no sound device is opened for this)
           printf '%s\n' "{\"cmd\":\"project\",\"path\":\"$PWD/out/song/song.json\"}" '{"cmd":"status"}' '{"cmd":"quit"}' | build/alengine | tee out/engine-project.txt
           grep -q '"re":"project","ok":true' out/engine-project.txt || err engine_project "$(head -c 300 out/engine-project.txt)"
-          # task NB, N4: plug-ins in the engine (the SDK's examples, on the Mac's null-free path: Core Audio may have no device here)
-          # alengine 0.9: also the plug-in's own window (the engine's main thread runs the window loop); a failure stops the build
-          r=0; python3 tools/native-lab/vst3_engine_check.py build/alengine build/VST3/Release "$PWD/out/vst3" > out/vst3.txt 2>&1 || r=$?
-          cat out/vst3.txt
-          if [ "$r" != 0 ]; then grep -E '^FAIL|Error|Traceback' out/vst3.txt | head -8 | while IFS= read -r l; do echo "::error title=vst3_engine_check::${l:0:300}"; done; err vst3_engine_check "exit code $r (see the log)"; fi
-          # task NB RL1: a plug-in added into an open song is switched on and called at once (blocking on Linux in native-ci; here a warning only, so the build still comes out)
-          r=0; python3 tools/native-lab/nb_vst3_late_add_check.py build/alengine build/VST3/Release "$PWD/out/late" > out/late.txt 2>&1 || r=$?
-          cat out/late.txt
-          if [ "$r" != 0 ]; then grep -E '^FAIL|Error|Traceback' out/late.txt | head -6 | while IFS= read -r l; do echo "::warning title=nb_vst3_late_add_check::${l:0:300}"; done; fi
+          if [ "$MACHINE" = own ]; then
+            # On the user's own Mac these two checks would open his audio device (Core Audio; the null device exists only
+            # in non-Mac builds) and plug-in windows over his work: they run on Linux in native-ci (blocking, also under
+            # ASan) and here only on GitHub's hosted Mac (machine: github).
+            echo "vst3_engine_check and nb_vst3_late_add_check: skipped on the Mac mini (they open the audio device); they run in native-ci on Linux" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            r=0; python3 tools/native-lab/vst3_engine_check.py build/alengine build/VST3/Release "$PWD/out/vst3" > out/vst3.txt 2>&1 || r=$?
+            cat out/vst3.txt
+            if [ "$r" != 0 ]; then grep -E '^FAIL|Error|Traceback' out/vst3.txt | head -8 | while IFS= read -r l; do echo "::error title=vst3_engine_check::${l:0:300}"; done; err vst3_engine_check "exit code $r (see the log)"; fi
+            r=0; python3 tools/native-lab/nb_vst3_late_add_check.py build/alengine build/VST3/Release "$PWD/out/late" > out/late.txt 2>&1 || r=$?
+            cat out/late.txt
+            if [ "$r" != 0 ]; then grep -E '^FAIL|Error|Traceback' out/late.txt | head -6 | while IFS= read -r l; do echo "::warning title=nb_vst3_late_add_check::${l:0:300}"; done; fi
+          fi
           [ "$bad" = 0 ] || exit 1
           mkdir -p desktop/bin && cp build/alengine desktop/bin/alengine && codesign --force --sign - desktop/bin/alengine
       - run: npm ci
@@ -151,11 +190,10 @@ jobs:
       - name: Build the app
         working-directory: desktop
         run: |
+          renice -n 10 -p $$ > /dev/null || true
           # without the Icon Composer icon the release check in afterPack.js would stop the build: the test app may go without it
           if [ "${{ steps.icon.outcome }}" != "success" ]; then unset CI; fi
           npx electron-builder --mac --arm64 --publish never
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - name: Check what is inside the app
         run: |
           A=$(ls -d desktop/dist/mac-arm64/*.app | head -1); echo "$A"
@@ -164,13 +202,29 @@ jobs:
           codesign --verify --deep --strict "$A" && echo "signature valid"
           "$A/Contents/Resources/bin/alengine" selftest | tail -1
           ls -la desktop/dist/*.zip
-          # the packaged app itself says what it can load ('al:native-available'): engine, bridge and feeder must all be there
+          # the packaged app says what it can load and quits. Self-check mode (desktop/main.js) is headless: a temporary
+          # settings folder (AL_TEST_APPDATA), no window, no Dock icon, no permission request, no audio device.
           X=$(ls "$A/Contents/MacOS/" | head -1)
           AL_NATIVE_SELFCHECK="$PWD/selfcheck.json" "$A/Contents/MacOS/$X" > /dev/null 2>&1 &
+          P=$!
           for i in $(seq 1 90); do [ -s selfcheck.json ] && break; sleep 1; done
-          sleep 1; kill %1 2>/dev/null || true
+          sleep 1; kill "$P" 2>/dev/null || true
           node tools/native-lab/selfcheck_verify.js selfcheck.json || { echo "::error title=mac selfcheck::the packaged Mac app did not load the engine, the bridge or the feeder: $(head -c 250 selfcheck.json 2>/dev/null)"; exit 1; }
-      - uses: actions/upload-artifact@v4
+          grep -q "$RUNNER_TEMP" selfcheck.json || { echo "::error title=mac selfcheck::the self-check did not use its temporary settings folder"; exit 1; }
+      - name: Prepare the release files (published by the next job, on GitHub's Linux machine)
+        run: |
+          mkdir -p publish
+          T="native-app-${{ github.run_number }}"
+          Z=$(ls desktop/dist/*.zip | head -1); cp "$Z" publish/
+          N=$(node -p "require('./desktop/package.json').productName")
+          V=$(sed -n "s/.*const VERSION='\([0-9.]*\)'.*/\1/p" index.html | head -1)
+          W=$([ "$MACHINE" = own ] && echo "the Mac mini" || echo "GitHub's hosted Mac")
+          printf '%s %s, native build %s (task NB): the desktop app with the native engine inside. Unsigned (ad hoc): right-click the app, Open, then Open. View > Play Through the Native Engine (on/off). Built from %s on %s.\n' "$N" "$V" "${{ github.run_number }}" "${GITHUB_SHA::10}" "$W" > publish/notes.txt
+          # task NB H25 step 1: the feed of the Native Test app's updater (desktop/native-update.js)
+          node tools/native-lab/native_manifest.js "$Z" "$T" "${{ github.run_number }}" publish/native-test-manifest.json
+          echo "$N $V (build ${{ github.run_number }})" > publish/title.txt
+          echo "$T" > publish/tag.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
         with:
           name: audiolab-native-test
           path: |
@@ -178,25 +232,38 @@ jobs:
             out/
             machine.txt
             selfcheck.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        with:
+          name: native-publish
+          path: publish/
+      - name: Leave nothing behind
+        if: always()
+        run: rm -rf "$RUNNER_TEMP"/vst3sdk* "$RUNNER_TEMP/tmp" "$RUNNER_TEMP/appdata" desktop/dist
+
+  # The release, the manifest and the feed exactly as before (H25), from GitHub's Linux machine: the write token never
+  # reaches the Mac mini.
+  publish:
+    needs: mac
+    if: github.event_name != 'pull_request' && github.event_name != 'pull_request_target' && (inputs.publish || github.event_name == 'push')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+        with:
+          name: native-publish
+          path: publish
       - name: Publish the pre-release
-        if: inputs.publish || github.event_name == 'push'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          T="native-app-${{ github.run_number }}"
-          Z=$(ls desktop/dist/*.zip | head -1)
-          N=$(node -p "require('./desktop/package.json').productName")
-          V=$(sed -n "s/.*const VERSION='\([0-9.]*\)'.*/\1/p" index.html | head -1)
-          printf '%s %s, native build %s (task NB): the desktop app with the native engine inside. Unsigned (ad hoc): right-click the app, Open, then Open. View > Play Through the Native Engine (on/off). Built from %s.\n' "$N" "$V" "${{ github.run_number }}" "${GITHUB_SHA::10}" > notes.txt
-          # task NB, 30 Nov (the user could not find native-app-10/11; 'AudioLab Native Test 9' stayed on top): every native
-          # test build is a pre-release that is never "Latest" (the normal app's updater follows the latest FULL release),
-          # created last so it is the top entry of the Releases page. Older native builds are tidied the same way: a draft
-          # is published, a full release (which GitHub pins as "Latest" in the repository's side bar) becomes a pre-release.
-          # task NB H25 step 1: the feed of the Native Test app's full updater (desktop/native-update.js). The manifest goes up
-          # with the zip (asset native-test-manifest.json; a release without it reads "still being published" in the app) and
-          # on the branch 'native-feed' (native-test.json, the raw fallback when the releases list cannot be read).
-          node tools/native-lab/native_manifest.js "$Z" "$T" "${{ github.run_number }}" native-test-manifest.json
-          gh release create "$T" --prerelease --latest=false --title "$N $V (build ${{ github.run_number }})" --notes-file notes.txt --target "$GITHUB_SHA" "$Z" native-test-manifest.json
+          cd publish
+          T=$(cat tag.txt); Z=$(ls *.zip | head -1)
+          # task NB, 30 Nov: every native test build is a pre-release that is never "Latest" (the normal app's updater
+          # follows the latest FULL release), created last so it is the top entry of the Releases page.
+          gh release create "$T" --prerelease --latest=false --title "$(cat title.txt)" --notes-file notes.txt --target "$GITHUB_SHA" "$Z" native-test-manifest.json
           ( F="$RUNNER_TEMP/feed"; rm -rf "$F"; mkdir -p "$F"; cp native-test-manifest.json "$F/native-test.json"; cd "$F"
             git init -q -b native-feed; git config user.name Audio-lab-DAW; git config user.email 360039460+Audio-lab-DAW@users.noreply.github.com
             git add native-test.json; git commit -qm "native feed: $T"
@@ -205,17 +272,30 @@ jobs:
             [ "$t" = "$T" ] && continue
             echo "tidy $t: published as a pre-release, not Latest"; gh release edit "$t" --draft=false --prerelease --latest=false || true
           done
-          { echo "### Newest native test build: [$N $V (build ${{ github.run_number }})](https://github.com/$GITHUB_REPOSITORY/releases/tag/$T)"; echo; echo "Releases page, newest first:"; echo
+          { echo "### Newest native test build: [$(cat title.txt)](https://github.com/$GITHUB_REPOSITORY/releases/tag/$T)"; echo; echo "Releases page, newest first:"; echo
             gh api "repos/$GITHUB_REPOSITORY/releases?per_page=8" --jq '.[] | "- \(.tag_name): \(.name)\(if .prerelease then " (pre-release)" else "" end)\(if .draft then " (DRAFT)" else "" end)"'; } >> "$GITHUB_STEP_SUMMARY"
 
-  # task NB, 1 Dec: when the mac job fails without a check's red line it usually never got a machine (GitHub capacity, not code).
+  # task NB: says on the run's summary page why no build came out, so a screenshot shows the cause.
   capacity-note:
-    needs: mac
+    needs: [linux-packaged, mac]
     if: failure()
     runs-on: ubuntu-24.04
     steps:
-      - run: |
-          { echo "### The Mac job did not finish"; echo
-            echo "If its log says *The job was not acquired by Runner* or *Internal server error*, GitHub had no Mac machine free (capacity, not our code)."
-            echo "Fix: open this run in the morning (02:00 to 08:00 Brussels is usually free) and click **Re-run failed jobs**."
-            echo "A red line from a check (song, fx, engine project, VST3, selfcheck) is a code problem for task NB."; } >> "$GITHUB_STEP_SUMMARY"
+      - env:
+          LINUX: ${{ needs.linux-packaged.result }}
+          MACHINE: ${{ (github.event_name == 'workflow_dispatch' && inputs.machine == 'github') && 'github' || 'own' }}
+        run: |
+          {
+            if [ "$LINUX" = failure ]; then
+              echo "### linux-packaged failed on a check: a code problem for task NB"; echo
+              echo "Not GitHub capacity. The check's name and its FAIL line are in the linux-packaged job's summary above. The mac job was skipped because it needs linux-packaged."
+            elif [ "$MACHINE" = own ]; then
+              echo "### The Mac job did not finish on the Mac mini"; echo
+              echo "A red line from a check (song, fx, engine project, selfcheck, a missing tool) is a code or set-up problem for task NB; the summary above names it."
+              echo "Without one: is the Mac mini awake and is its runner service running? Then click **Re-run failed jobs**."
+            else
+              echo "### The Mac job did not finish on GitHub's hosted Mac"; echo
+              echo "If its log says *The job was not acquired by Runner* or *Internal server error*, GitHub had no Mac machine free (capacity, not our code): re-run later, or run the workflow with machine: own."
+              echo "A red line from a check is a code problem for task NB."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

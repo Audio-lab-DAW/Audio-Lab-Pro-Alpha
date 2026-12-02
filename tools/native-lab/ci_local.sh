@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# task NB RL2 (2 Dec): the checks of native-app.yml's linux-packaged job, in ONE place. The workflow runs this script, and
+# task NB runs the same script on its Linux build before every build request, so the two can never drift.
+#
+#   bash tools/native-lab/ci_local.sh            build the engine (Release, as the workflow) and run every check
+#   bash tools/native-lab/ci_local.sh --no-build  run the checks on an existing build/
+#
+# Prints one result line at the end: "ci_local: PASS 9/9 checks" or "ci_local: FAIL 8/9: nb_meters_check ...".
+# On GitHub (GITHUB_STEP_SUMMARY set) every failing check also becomes an ::error:: annotation and a table row on the
+# run's summary page that names the check and its FAIL line, so a screenshot of the summary shows the cause.
+set -u
+cd "$(dirname "$0")/../.."
+if [ "${1:-}" != "--no-build" ]; then
+  J=${CI_JOBS:-4}
+  cmake -S native -B build -DCMAKE_BUILD_TYPE=Release > cmake.txt 2>&1 || { tail -40 cmake.txt; echo "ci_local: FAIL cmake"; exit 1; }
+  cmake --build build --target alengine albus -j "$J" || { echo "ci_local: FAIL build"; exit 1; }
+fi
+# every check gets an ABSOLUTE out dir (songs name their audio clips by path; a relative one doubled, runs #12 to #14)
+CHECKS=(
+  "nb_params_check:out-params"    # live knobs reach the playing project in one callback, no reload, no click
+  "nb_auto_check:out-auto"        # automation read every quantum, a step within half a quantum, no click
+  "nb_export_check:out-export"    # offline render equals the reference, byte-identical twice, cancel
+  "nb_record_check:out-record"    # takes through the null device's loop-back input, within 1 ms, no stop at loop end
+  "nb_live_check:out-live"        # live notes with the transport standing and playing, no reload, no answer flood
+  "nb_meters_check:out-meters"    # ~60 lines a second, post-fader meters, the master's samples exactly as played
+  "nb_twobuf_check:out-twobuf"    # two buffers (H26) and the workgroup lines
+  "nb_nudge_check:out-nudge"      # timing nudge (H29): late, early, 44.1 kHz, byte-identical exports
+  "nb_played_check:out-played"    # played-track rule: skips the hold and the early shift, no click, exports unchanged
+)
+n=0; ok=0; failed=()
+for c in "${CHECKS[@]}"; do
+  name=${c%%:*}; dir=${c#*:}; n=$((n + 1))
+  python3 "tools/native-lab/$name.py" build/alengine build/albus "$PWD/$dir" 2>&1 | tee "chk-$name.txt"; r=${PIPESTATUS[0]}
+  # a check may print FAIL lines and still exit 0 (older scripts): a FAIL line counts as a failure too
+  if [ "$r" = 0 ] && ! grep -qE '^FAIL' "chk-$name.txt"; then ok=$((ok + 1)); continue; fi
+  first=$(grep -E '^FAIL|Error|Traceback|failed' "chk-$name.txt" | head -1); [ -n "$first" ] || first="exit code $r (see the log)"
+  failed+=("$name")
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    grep -E '^FAIL|Error|failed' "chk-$name.txt" | head -8 | while IFS= read -r l; do echo "::error title=$name::${l:0:300}"; done
+    grep -qE '^FAIL|Error|failed' "chk-$name.txt" || echo "::error title=$name::exit code $r (see the log)"
+    echo "$name|${first:0:300}" >> failed-checks.txt
+  fi
+done
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ] && [ -s failed-checks.txt ]; then
+  { echo "### linux-packaged failed on a check: a code problem for task NB (not GitHub capacity)"; echo
+    echo "| Check | Its FAIL line |"; echo "|---|---|"
+    while IFS='|' read -r a b; do echo "| \`$a\` | ${b//|/\\|} |"; done < failed-checks.txt; echo
+    echo "The mac job is skipped because it needs this job. Task NB runs the same checks locally (tools/native-lab/ci_local.sh)."; } >> "$GITHUB_STEP_SUMMARY"
+fi
+if [ ${#failed[@]} = 0 ]; then echo "ci_local: PASS $ok/$n checks"; exit 0; fi
+echo "ci_local: FAIL $ok/$n: ${failed[*]}"; exit 1
