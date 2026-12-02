@@ -13,3 +13,4 @@ H29 (live session, 2 Dec, per-channel timing nudge) was handed to the tasks mana
 - H16 automation selection and copy: done (task UV, lane O, part 1 in H8.3, part 2 v0.422, part 3 v0.432). Automation selection complete.
 - H5, H18, H24 track header grid and mini buttons: done (task DS, v0.423).
 - H21 the other built-in instruments follow knobs live: done (task SND, v0.402, v0.403, v0.427, v0.428). Not live by design: Balls / Voices, Start speed, Release.
+- H17 light between tracks: done (task DS, v0.481).

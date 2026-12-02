@@ -9027,3 +9027,14 @@ Edit script `tools/design-lab/sc/sc_g.py` (block `sc_g_block.js`). No audio chan
 - Likely: taskLT_5a.py: the test was last changed by: 9e76489 v0.353: task LT-5a (lane J, live playing, AE2 pick L9): render ahead, the window renderer and playback
 - Likely: taskXT_DL2.py: the test was last changed by: fcf2392 tools (task XT, lane H): the tests' '# for:' lines (DL1, DL2, DL3, DL4, DL12)
 - Installed apps keep v0.466. The scheduling chat refires the lane named above; the gate runs again by itself at the next slot.
+
+## 2 December 2026, v0.481: task DS H17 step 2, light between tracks (lane A)
+- The user's mix (L5 base, L4 dispersion, a touch of L1/L3, neighbours' colours): the selected header's two edges split into a warm and a cool fringe on the neighbour's side; each neighbour picks up its own track colour at the shared edge, with a faint refracted band a little inside; the selected lane gets two 1 px edge lines in the selection colour with a faint warm/cool fringe outside. Static CSS plus one drawing call per repaint of the selected row; 1 px outline, no inner glow, no glow into the arrangement, row stays black at 30 %, `--lfsel3` followed. Replaces the live fix's blue neighbour gradients (removed). `dsH17Lane`, `DS17C`; script tools/design-lab/ds/ds_h17.py, shots_h17.py.
+- Measured in the cloud, not on the Mac: gv_bench before/after the same (scroll 7.5 vs 8.1 fps, zoom 6.9 vs 7.1, pinch 6.3 vs 6.8); screenshots 2194x1139 at 1.75x, dark and light, checked. Lint clean, smoke clean.
+- Test (task DS H17):
+  1. Update to v0.481 and click a track in the middle of the list.
+  2. Its header keeps the thin yellow outline; on the edges facing the tracks above and below you see a fine warm (orange) and cool (blue) colour fringe, brightest in the middle.
+  3. The neighbour tracks show a hint of their own colour along the shared edge.
+  4. The selected lane in the arrangement has a thin line at its top and bottom edge, no glow.
+  5. Change the selection colour in Settings > Appearance and a Light theme: the lines follow; tell us if the fringes are too strong or too faint.
+- design round 2 complete.

@@ -23,12 +23,8 @@ Plan: docs/design-round-2.md section 6, picks at its end (`A5 P4 B3 T3 | AC3 AW3
 
 - 2 Dec run: DS-B2 v0.476 released (ds_b2.py, test_b2.py). Next: H17 step 2 only, then log 'design round 2 complete'.
 
-## Next (one per daily run; two if both small)
-- DS-B1b: S3 pop-up browser where you click (focus in search, frecency per word, Enter inserts there); uses lane F's sheet and focus code.
-- DS-B2: BM2 preset menu (what a preset changes).
-- DS-A1: AG2 grid and ruler (shared function; one step with GL1 if its picks are in, see docs/design-grid-lines.md).
-- DS-A2: AP2 playhead and selection (MD1 released). DS-T1: TT3 TB3 TL1 clock and tempo (reuse MD1's orbit drawing).
-- Then log 'design round 2 complete' and stop.
+## Next
+- Nothing: all done and released (DS-A1, A2, B1b, B2, T1, H9, H5/H18/H24, live checks, H17 step 2 v0.481). Design round 2 complete; the daily run only logs and stops.
 
 ## Notes
 - Gate tools need `npm install --prefix tools/release-gate/.deps acorn@8.14.0` and `npm ci` in desktop/ on a fresh clone; smoke: `xvfb-run -a python3 tools/release-gate/gate.py --quick --here --only c --scen none`.
