@@ -2442,6 +2442,7 @@ body.dst1 #tr .mgrp{position:relative}
 .mdorb.mdp .o1{transition:stroke-dasharray .2s linear}
 .mdorb:not(.mdp) .o1{display:none}.mdorb.mdoE .nu{r:2.1}
 .mdorb:not(.mdp) .nu{offset-rotate:0deg;offset-path:path('M15,0A15,15 0 1,0 -15,0A15,15 0 1,0 15,0');animation:mdoD 2s linear infinite}
+.scsun{display:block;flex:none;height:auto;aspect-ratio:44/25;overflow:visible}.scsun path{fill:none;stroke-linecap:round}.scsun .sh{stroke:var(--tm-dis,#7B7D88);stroke-width:1;opacity:.6}.scsun .sk{stroke:var(--tm-dis,#7B7D88);stroke-width:.8;opacity:.8}.scsun .s0{stroke:var(--tm-dis,#7B7D88);stroke-width:1.6;opacity:.55}.scsun .s1{stroke:var(--tm-unit,#ffb547);stroke-width:2.4;transition:stroke-dasharray .2s linear}.scsun .sn{fill:var(--tm-sel,#f5c84c);r:2.6}
 .mdorb.mdoE:not(.mdp) .nu{offset-path:path('M16,0A16,6.72 0 1,0 -16,0A16,6.72 0 1,0 16,0')}
 @keyframes mdoD{from{offset-distance:0%}to{offset-distance:100%}}
 @media (prefers-reduced-motion:reduce){.mdorb:not(.mdp) .nu{animation:none}}
@@ -8027,7 +8028,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.519',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.520',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -9391,7 +9392,7 @@ if(UI.scaleAuto)UI.scale=lfAutoScale();
    the Workshop's values, the keyboard shortcuts, the layout of the transport bar, track headers, mixer and devices) start at AudioLab's
    defaults. Nothing is deleted: UI.toJSON writes the stored customisations back on every save, so they all return when safe mode ends.
    al-xt-start marks a start that has not reached its first frame yet; if it is still there at the next start, safe mode is offered. */
-const XT_SAFE=(function(){const K=["tips","splash","tutBtn","askClose","sink","buf","rq","sr","headroom","recOff","keepAwake","chase","limiter","ttF","ttV","ttType","ifMode","dac","bitPerfect","rateFollow","dcBlock","ceil","hq","inDev","inCh","inMon","outPair","bal","monoChk","swapChk","scale","zs","order","mapOff","viz","vizDock","trAuto","dawLook","dawRecol","mxs","mtr","trans","edge","bgL","tintH","tintA","clipA","gridB","subTicks","bars4","autosave","asMin","asFile","exOpt","exSeed","scPre","keys","mapZoom","followMode","followResume","ph","fpsCap","fpsHud","noteCache","fxSleep","bgFreeze","aoFreeze","aoVisuals","lkDens","lkMotion","mdCal","scOn","scOrb","scOrbC","scDelta","scRings","scGrid","scBars","scLfo","scPm","ltPlayBuf","ltOutChk","ltFast","bgfMB","capGap","capMax","countBars","mapH","velH","xtSet","trOrder","trCompact","trHide","trX","hcz","mxOpt","fxHide"],S={on:false,K,stored:null,offer:false,drop:false,shift:false};if(CHILD)return S;
+const XT_SAFE=(function(){const K=["tips","splash","tutBtn","askClose","sink","buf","rq","sr","headroom","recOff","keepAwake","chase","limiter","ttF","ttV","ttType","ifMode","dac","bitPerfect","rateFollow","dcBlock","ceil","hq","inDev","inCh","inMon","outPair","bal","monoChk","swapChk","scale","zs","order","mapOff","viz","vizDock","trAuto","dawLook","dawRecol","mxs","mtr","trans","edge","bgL","tintH","tintA","clipA","gridB","subTicks","bars4","autosave","asMin","asFile","exOpt","exSeed","scPre","keys","mapZoom","followMode","followResume","ph","fpsCap","fpsHud","noteCache","fxSleep","bgFreeze","aoFreeze","aoVisuals","lkDens","lkMotion","mdCal","scOn","scOrb","scOrbC","scDelta","scRings","scGrid","scBars","scLfo","scPm","scSun","ltPlayBuf","ltOutChk","ltFast","bgfMB","capGap","capMax","countBars","mapH","velH","xtSet","trOrder","trCompact","trHide","trX","hcz","mxOpt","fxHide"],S={on:false,K,stored:null,offer:false,drop:false,shift:false};if(CHILD)return S;
  try{S.on=sessionStorage.getItem('al-safe')==='1'}catch(e){}
  try{S.offer=!S.on&&!!localStorage.getItem('al-xt-start');localStorage.setItem('al-xt-start',String(Date.now()))}catch(e){}
  if(!S.on)return S;
@@ -26075,7 +26076,7 @@ function mdJob(key,text,p){const J=MD1.jobs;J.set(key,{text,p,at:performance.now
   clearTimeout(MD1.jt);MD1.jt=setTimeout(()=>{for(const[k,v] of J)if(performance.now()-v.at>60000)mdJobEnd(k)},61000)}
 function mdJobEnd(key){MD1.jobs.delete(key);const b=document.getElementById('mdJob');if(!b)return;if(!MD1.jobs.size){b.hidden=true;b.dataset.k='';return}const[k,v]=[...MD1.jobs][MD1.jobs.size-1];b.dataset.k='';mdJob(k,v.text,v.p)}
 /* export: the orbit with the real progress in the top pill, the export window and the full-screen render */
-function mdExpSet(p){for(const[sel,px,lab] of[['#exTop',16,'Export progress'],['#exWave',16,'Export progress'],['#exFz .fzr',64,'Render progress']]){const h=document.querySelector(sel);if(!h)continue;if(!h.querySelector('.mdorb'))h.insertAdjacentHTML('afterbegin',mdOrb(px,0,lab));mdOrbSet(h,p)}}
+function mdExpSet(p){for(const[sel,px,lab] of[['#exTop',16,'Export progress'],['#exWave',16,'Export progress'],['#exFz .fzr',64,'Render progress']]){const h=document.querySelector(sel);if(!h)continue;if(px>=64&&scsunOn()){if(!h.querySelector('.scsun')){const o=h.querySelector('.mdorb');if(o)o.remove();h.insertAdjacentHTML('afterbegin',scSun(px,0,lab))}scSunSet(h,p);continue}{const o=h.querySelector('.scsun');if(o)o.remove()}if(!h.querySelector('.mdorb'))h.insertAdjacentHTML('afterbegin',mdOrb(px,0,lab));mdOrbSet(h,p)}}
 /* M1: unit labels in the transport (static, nothing per frame) */
 function mdTrLabels(){const mk=(t,tip)=>{const u=document.createElement('span');u.className='mdu';u.textContent=t;u.setAttribute('aria-hidden','true');if(tip)u.title=tip;return u};
   const pb=document.getElementById('posBars'),pt=document.getElementById('posTime'),bp=document.getElementById('bpm');
@@ -26264,6 +26265,19 @@ const SCS_ROWS=[{"id":"scpm","l":"Settling plus-minus on loudness","pg":"layout"
 {const m=document.getElementById('scLfoChk'),row=m&&m.closest('.row');if(row&&!document.getElementById('scPmChk')){const r=document.createElement('div');r.className='row';r.title=SCS_ROWS[0].h;r.innerHTML='<label class="chk" style="margin:0"><input type="checkbox" id="scPmChk"> Settling plus-minus on loudness</label>';row.after(r);
   const c=r.querySelector('input');c.checked=UI.scPm!==false;c.onchange=()=>{UI.scPm=c.checked;saveUI();dirty=true}}}
 try{for(const r of SCS_ROWS)if(!STX.has(r.id)){STT.push(r);STX.set(r.id,r)}}catch(e){}
+/* task SC-L2 (lane G, science look): X14 sunrise arc, the progress picture of the long job (the Render progress of an export).
+   A horizon line, a half circle with a tick every 10 %, an amber arc that grows with the progress and a sun (the sel dot) at its head,
+   rising from the left to the right. Plain SVG, colours from the theme's tokens, nothing animated. Unknown progress: the sun waits on the horizon.
+   Setting UI.scSun. Works from 28 px wide; the orbit loader stays for the small places. */
+function scsunOn(){return typeof UI!=='object'||UI.scSun!==false}
+function scSun(px,p,lab){const k=p!=null,q=k?Math.max(0,Math.min(1,+p||0)):0,l=String(lab||'Working').replace(/[&<>"]/g,''),a=Math.PI*q,hx=(-16*Math.cos(a)).toFixed(2),hy=(-16*Math.sin(a)).toFixed(2);let tk='';for(let i=0;i<=10;i++){const b=Math.PI*i/10,c=Math.cos(b),s=Math.sin(b),L=i%5?1.4:2.6;tk+='M'+(-(16+1.6)*c).toFixed(2)+' '+(-(16+1.6)*s).toFixed(2)+'L'+(-(16+1.6+L)*c).toFixed(2)+' '+(-(16+1.6+L)*s).toFixed(2)}
+  return `<svg class="scsun" style="width:${Math.max(28,Math.round(px||28))}px" viewBox="-22 -22 44 25" role="${k?'progressbar':'img'}" aria-label="${l}"${k?` aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(q*100)}"`:''}><title>${l}</title><path class="sh" d="M-21 0H21"/><path class="sk" d="${tk}"/><path class="s0" d="M-16 0A16 16 0 0 1 16 0" pathLength="100"/><path class="s1" d="M-16 0A16 16 0 0 1 16 0" pathLength="100" style="stroke-dasharray:${(q*100).toFixed(1)} 100"/><circle class="sn" cx="${hx}" cy="${hy}"/></svg>`}
+function scSunSet(root,p){const el=root&&root.querySelector&&root.querySelector('.scsun');if(!el)return;const q=Math.max(0,Math.min(1,+p||0)),v=(q*100).toFixed(1);if(el.__p===v)return;el.__p=v;const o=el.querySelector('.s1'),n=el.querySelector('.sn');if(o)o.style.strokeDasharray=v+' 100';if(n){n.setAttribute('cx',(-16*Math.cos(Math.PI*q)).toFixed(2));n.setAttribute('cy',(-16*Math.sin(Math.PI*q)).toFixed(2))}
+  if(p!=null&&el.getAttribute('role')!=='progressbar'){el.setAttribute('role','progressbar');el.setAttribute('aria-valuemin','0');el.setAttribute('aria-valuemax','100')}el.setAttribute('aria-valuenow',String(Math.round(q*100)))}
+const SCU_ROWS=[{"id":"scsun","l":"Sunrise arc on long jobs","pg":"layout","ap":"appearance","b":"Density and motion","sc":"app","k":"UI.scSun","c":"#scSunChk","t":"check","d":true,"h":"The big Render progress of an export is drawn as a sun rising along an arc over a horizon, with a tick every 10 percent. Off: the orbit loader again.","w":"sunrise arc progress render export long job loader interface"}];
+{const m=document.getElementById('scPmChk'),row=m&&m.closest('.row');if(row&&!document.getElementById('scSunChk')){const r=document.createElement('div');r.className='row';r.title=SCU_ROWS[0].h;r.innerHTML='<label class="chk" style="margin:0"><input type="checkbox" id="scSunChk"> Sunrise arc on long jobs</label>';row.after(r);
+  const c=r.querySelector('input');c.checked=UI.scSun!==false;c.onchange=()=>{UI.scSun=c.checked;saveUI();dirty=true;const h=document.querySelector('#exFz .fzr');if(h){const o=h.querySelector('.mdorb,.scsun');if(o)o.remove()}}}}
+try{for(const r of SCU_ROWS)if(!STX.has(r.id)){STT.push(r);STX.set(r.id,r)}}catch(e){}
 /* task DS-T1 (lane A, design round 2, TT3 TB3 TL1): T+ mission clock with the bar line under it, tempo with the beat orbit
    (MD1's orbit drawing plus one tick per beat, once round per bar) and the beat length, hairlines between the bays.
    Only the AudioLab look and not the compact transport. Drawn from the clock update that already runs; text and orbit only when they change. */

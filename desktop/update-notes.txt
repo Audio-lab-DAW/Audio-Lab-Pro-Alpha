@@ -63,3 +63,4 @@ v0.514: task FT-F25b: reference tracks part 2: listen as mono, side, sub only or
 v0.516: task MD H34 step 2: the Clipper's own display (curve with the live level, a strip of what was cut and the dB cut now over the in and out scope), its presets in the menu groups
 v0.517: task SND-11: Venom modulation: 16 matrix slots, Env 3 and 4, a drawn MSEG (points, curves, loop, sync) and FM between the two oscillators
 v0.519: task SC-L1: settling plus-minus on the Meter's integrated loudness
+v0.520: task SC-L2: sunrise arc for the big Render progress of an export
