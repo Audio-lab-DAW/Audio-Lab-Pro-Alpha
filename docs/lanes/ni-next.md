@@ -1,0 +1,30 @@
+# NI (native instruments, lane J's second task) cheat sheet — at most 40 lines
+Owns native/instruments/ for the new instruments (NB keeps native/dsp, the bridge, the build). Goal: every built-in instrument plays
+natively by the end of the week (the user, 2 Dec 20:45). Not effects (NB). Prefix ni. Old lane D "NI-31" commits are another task.
+
+## The list: 32 instruments (Object.keys(PRESETS) minus vst3); native now 19 of 32
+- Native (NB2/NB): saw square sub bass reese pad strings pluck keys (Analog), drums, kick, acid, psyb. NI run 1: plant, sfx, zsnare, zclap, zhat, ztom.
+- A missing one: scene_load (lenient) skips it, names it "instrument <preset> (track id)" in 'skipped': the track is SILENT natively.
+- Order (Fractals uses plant 8, sfx 6, zhat 3, zsnare 2, ztom 2, zclap 1, kick, drums, acid):
+  1-2. done (run 1): plant, sfx (space.h), the drum designers (pzdrums.cpp; hits rendered per setting like the Kick)
+  3. sampler classic + one-shot (needs the sample's file: check how the bridge sends audio clips, add a marked block if not)
+  4. sampler grain mode   5. sbass (Sub, with Top, SND-6b)   6. venom part 1 (2 osc, sub, filter, dist)   7. venom part 2 (SND-11 matrix, MSEG, FM)
+  8. wtab (built-in tables)   9. wtab user tables (SND-10a/b; bridge block)   10. growl   11. perc (modal)   12. crk (Fractal)
+  13. orb (Orbit)   14. vfm (Vector FM)   15. bball (Bounce)   16. grid (modular, big: part 1 the common modules)   17. emit   18. vgrain
+- Each: native/instruments/<name>.cpp on native/dsp (not inst_dsp.h, that is NB2's), REGISTER_AL_INSTRUMENT("<preset>"), add to
+  CMakeLists (al_instruments) and inst_check's default list, glide cases, json case, presets in tests/presets_ni.h.
+
+## Checks (all must pass before a push)
+- cmake -S native/instruments -B $S/bi && cmake --build $S/bi && $S/bi/inst_check  (PASS n of n; preset, glide, bend lines)
+- ASan+UBSan: -DCMAKE_CXX_FLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined" (+ linker flags), inst_check <names>
+- CI_JOBS=2 bash tools/native-lab/ci_local.sh --app (engine 9/9 + packaged app 3/3), ~25 min on 2 cores: start it in the background.
+- Never request a build: write 'for the next build' in the log entry (NB requests, 60-minute rule).
+
+## Notes
+- ci_local --app on 2 cores here: the app_check Record and knob-latency checks are timing-flaky under load: never run other
+  heavy work beside it; on a FAIL run app_check.sh alone (AL_LIKE_RUNNER=1 ... 3) before judging.
+- space.h: the Plant's and FX's own room (chorus + 8-line FDN, RT60 1.5 s); Space glides on the RETURN.
+- The engine sends numbers with set() (live and at load), texts and objects once with setJson (nbSkel): keep setJson for arrays.
+- inst_check's generic checks need: same bits at 37/128/512 frames (per-sample state only, coefficient grid on a global counter),
+  'ends' under -100 dB 3 s after the last note, every main knob changes the sound (knobs that need another one: main=false).
+- Log: docs/backlog-log.md entry 'task NI', 'instruments native: N of 32', a Test on your Mac step each, ONE summary line.

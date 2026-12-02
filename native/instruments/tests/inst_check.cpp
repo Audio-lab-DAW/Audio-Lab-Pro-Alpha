@@ -17,6 +17,7 @@
 #include <vector>
 #include "../instrument.h"
 #include "../hits.h"   // task NB (SND-8a, 8b): the Kick hit v2 checks
+#include "presets_ni.h"   // task NI: the presets of the instruments it ports
 
 using namespace al::inst;
 
@@ -129,7 +130,7 @@ int main(int argc, char** argv) {
         else only.push_back(argv[i]);
     }
     // this week's five (the other names registered are the same instruments under the app's preset keys)
-    if (only.empty()) for (const char* k : {"kick", "drums", "psyb", "acid", "analog"}) if (makeInstrument(k)) only.push_back(k);
+    if (only.empty()) for (const char* k : {"kick", "drums", "psyb", "acid", "analog", "plant", "sfx", "zsnare", "zclap", "zhat", "ztom"}) if (makeInstrument(k)) only.push_back(k);
     int fails = 0;
     for (const std::string& name : only) {
         if (!makeInstrument(name)) { std::printf("%-8s FAIL not registered\n", name.c_str()); fails++; continue; }
@@ -186,6 +187,9 @@ int main(int argc, char** argv) {
             {"psyb", "{\"preset\":\"psyb\",\"ft\":\"12\",\"cut\":600,\"res\":40,\"fe\":3,\"sub\":30,\"so\":1,\"oc\":-1,\"rt\":false,\"go\":true,\"gt\":50,\"lv\":-3}"},
             {"acid", "{\"preset\":\"acid\",\"wave\":\"square\",\"cut\":260,\"res\":18,\"env\":60,\"dec\":0.22,\"acc\":55,\"slide\":0.06,\"dist\":50,\"gain\":0.35}"},
             {"kick", "{\"preset\":\"kick\",\"tune\":36,\"click\":80,\"ctype\":\"knock\",\"kt\":true,\"gain\":0.5}"},
+            {"plant", "{\"preset\":\"plant\",\"w1\":\"sine\",\"w2\":\"sine\",\"morph\":0,\"uni\":2,\"det\":6,\"width\":60,\"cut\":14000,\"res\":0.7,\"fenv\":0,\"a\":0.002,\"d\":1.8,\"s\":0,\"r\":1.6,\"lfo\":0.3,\"lamt\":0,\"space\":55,\"sub\":0,\"noise\":0,\"fm\":62,\"ratio\":3.5,\"gain\":0.5,\"pp\":\"bell\"}"},
+            {"sfx", "{\"preset\":\"sfx\",\"kind\":\"laser\",\"tone\":60,\"space\":40,\"gain\":0.5,\"pc\":[1,[0.2,0.6],0],\"ac\":[1,[0.5,0.9],0.2]}"},
+            {"zhat", "{\"preset\":\"zhat\",\"pitch\":11,\"tone\":11500,\"hp\":8000,\"noise\":25,\"dec\":0.6,\"drive\":25,\"gain\":0.7,\"vt\":0,\"rr\":0,\"ipk\":\"bopen\"}"},
             {"drums", "{\"preset\":\"drums\",\"gain\":0.5,\"pads\":[{\"type\":\"kd\",\"k\":{\"tune\":28,\"len\":0.6},\"tune\":0,\"dec\":1,\"tone\":0.5,\"lvl\":0.8,\"pan\":0},{\"type\":\"clap\",\"tune\":3,\"lvl\":1,\"pan\":-0.5,\"mute\":false}]}"}};
         for (auto& c : cases) {
             if (!makeInstrument(c[0])) continue;
@@ -200,6 +204,47 @@ int main(int argc, char** argv) {
             if (!ok) fails++;
         }
     }
+    // task NI: every preset of the instruments task NI ported, as the project hands it (setJson): one low and one
+    // middle note with their lengths, then a long tail. Each one: finite, sounds (peak above -40 dB), no runaway (peak
+    // under +3 dB), ends (last 100 ms under -100 dB), and no click at the note's start or end (the biggest sample step in
+    // the 3 ms after the start and after the end stays within 2 x the biggest step while the note sounds; the FX kinds
+    // Thud, Tom drop and Rim and the Tom designer with Click up start with a click on purpose)
+    {
+        int pOk = 0, pN = 0;
+        std::string all = kNiPresets; size_t a = 0;
+        while (a < all.size()) {
+            size_t b = all.find('\n', a); if (b == std::string::npos) b = all.size();
+            const std::string line = all.substr(a, b - a); a = b + 1;
+            if (line.size() < 3) continue;
+            al::JValue v; std::string err;
+            if (!al::parseJson(line, v, err)) { std::printf("preset   FAIL json: %s\n", err.c_str()); fails++; continue; }
+            const std::string in = v["preset"].str(), nm = v["kind"].t == al::JValue::String ? v["kind"].s : v["pp"].str("?");
+            if (!makeInstrument(in)) continue;
+            pN++;
+            auto I = fresh(in); I->setJson(v);
+            const double t0 = .05, d = .6, t1 = 1.2;
+            const Render r = render(*I, {{t0, d, 48, .9}, {t1, d, 60, .7}}, 128, 2.0, std::max(4.5, 3 + 1.8 * v["r"].num(0)));   // a long release: its own time
+            const double pk = peakOf(r), endPk = peakOf(r, (long)r.L.size() - (long)(.1 * SR));
+            auto step = [&](double x, double y) { double m = 0; for (long i = std::max(1L, (long)(x * SR)); i < (long)(y * SR); i++) m = std::max(m, (double)std::max(std::fabs(r.L[i] - r.L[i - 1]), std::fabs(r.R[i] - r.R[i - 1]))); return m; };
+            const double body = std::max(step(t0 + .003, t0 + d), 1e-4);
+            const double sOn = step(t0, t0 + .003), sOff = step(t0 + d, t0 + d + .003);
+            std::vector<std::string> bad;
+            if (!finite(r)) bad.push_back("NaN");
+            if (pk < .01) bad.push_back("silent");
+            if (pk > 1.41) bad.push_back("too loud");
+            if (endPk > 1e-5) bad.push_back("does not end");
+            const bool clickKind = (in == "sfx" && (nm == "thud" || nm == "tom" || nm == "rim")) || (in == "ztom" && v["click"].num(0) > 0);   // their click IS the attack (the app's too)
+            if (sOn > 2 * body + 1e-4 && !clickKind) bad.push_back("click at the start");
+            if (sOff > 2 * body + 1e-4) bad.push_back("click at the end");
+            if (bad.empty()) pOk++;
+            std::printf("preset   %s %-6s %-9s peak %5.1f dB, steps start %.3f end %.3f (sounding %.3f)%s", bad.empty() ? "ok  " : "FAIL", in.c_str(), nm.c_str(),
+                        20 * std::log10(std::max(1e-9, pk)), sOn, sOff, body, bad.empty() ? "\n" : ":");
+            for (size_t k = 0; k < bad.size(); k++) std::printf(" %s%s", bad[k].c_str(), k + 1 < bad.size() ? "," : "\n");
+            if (!wav.empty()) writeWav(wav + "/" + in + "-" + nm + ".wav", r);
+        }
+        if (pOk != pN) fails++;
+        std::printf("preset   %d of %d presets work\n", pOk, pN);
+    }
     // task NB (H20, lane L's list): a knob turned while a note sounds reaches the sounding voice within 10 ms (plus
     // the instrument's latency) and without a click (the biggest step in the 30 ms after the turn stays within 1.6 x the
     // biggest of the unchanged note and of the changed sound 40 to 90 ms later)
@@ -213,7 +258,18 @@ int main(int argc, char** argv) {
             {"psyb", "as=.8", "lv", -8}, {"psyb", "as=.8", "drv", 60}, {"psyb", "as=.8;sat=0", "sat", 70}, {"psyb", "as=.8;res=70", "ld", 80},
             {"kick", "len=1.5", "tune", 36}, {"kick", "len=1.5", "start", 2000}, {"kick", "len=1.5", "sweep", .15}, {"kick", "len=1.5", "bend", 20},
             {"kick", "len=1.5", "len", 2}, {"kick", "len=1.5", "tail", 80}, {"kick", "len=1.5", "drive", 70},
-            {"kick", "len=1.5", "gain", .3}, {"drums", "", "gain", .3}};
+            {"kick", "len=1.5", "gain", .3}, {"drums", "", "gain", .3},
+            // task NI: Plant and FX (FX: a long riser, so the note sounds through the turn)
+            {"plant", "a=.005", "cut", 600}, {"plant", "a=.005", "res", 12}, {"plant", "a=.005", "uni", 1}, {"plant", "a=.005;uni=1", "uni", 7},
+            {"plant", "a=.005", "det", 50}, {"plant", "a=.005", "morph", 1}, {"plant", "a=.005", "fm", 70}, {"plant", "a=.005;fm=50", "ratio", 3.5},
+            {"plant", "a=.005", "sub", 90}, {"plant", "a=.005", "noise", 60}, {"plant", "a=.005", "s", .2}, {"plant", "a=.005", "lamt", 80},
+            {"plant", "a=.005", "space", 90}, {"plant", "a=.005", "gain", .1}, {"plant", "a=.005", "width", 0},
+            {"sfx", "", "tone", 5}, {"sfx", "", "len", 3}, {"sfx", "", "wob", 80}, {"sfx", "", "space", 90}, {"sfx", "", "gain", .1},
+            // task NI: the drum designers (long settings, so the hit still sounds at the turn)
+            {"zsnare", "dec=.8;nd=.6", "tune", 300}, {"zsnare", "dec=.8;nd=.6", "snap", 10}, {"zsnare", "dec=.8;nd=.6", "gain", .2},
+            {"zclap", "tail=.7", "freq", 3000}, {"zclap", "tail=.7", "gain", .2}, {"zhat", "dec=1.2", "tone", 4000},
+            {"zhat", "dec=1.2", "drive", 90}, {"zhat", "dec=1.2", "gain", .2}, {"ztom", "dec=1.4", "tune", 300}, {"ztom", "dec=1.4", "body", 20},
+            {"ztom", "dec=1.4", "gain", .2}, {"ztom", "dec=1.4", "vt", 100}};
         // (the Kick's Click sounds only at the hit's start: it reaches the next hit; a drum pad's own knobs too)
         int gOk = 0, gN = 0;
         for (const G& c : cases) {
@@ -232,7 +288,7 @@ int main(int argc, char** argv) {
                 for (long pos = 0; pos < total; pos += blk) {
                     if (pos == 0) {
                         if (in == "drums") { for (int k = 36; k < 52; k++) I->noteOn(0, k, .9); }
-                        else if (in == "kick") I->noteOn(0, 36, 1);
+                        else if (in == "kick" || in[0] == 'z') I->noteOn(0, in == "ztom" ? 60 : 36, in == "ztom" ? .6 : 1);
                         else I->noteOn(0, 45, .8);
                     }
                     if (turn && pos == t0) I->set(c.key, c.to);
@@ -272,7 +328,7 @@ int main(int argc, char** argv) {
             return SR / (bl + d);
         };
         int bOk = 0, bN = 0;
-        const char* insts[] = {"analog", "acid", "psyb"};
+        const char* insts[] = {"analog", "acid", "psyb", "plant"};
         for (const char* in : insts) {
             if (!makeInstrument(in)) continue;
             const long blk = 128, t0 = (long)(.5 * SR) / blk * blk, total = (long)(1.4 * SR);
@@ -280,6 +336,7 @@ int main(int argc, char** argv) {
                 auto I = fresh(in);
                 if (std::string(in) == "acid") { I->set("res", 0); I->set("env", 0); I->set("cut", 3000); }
                 if (std::string(in) == "psyb") { I->set("as", .9); I->set("fe", 0); I->set("cut", 2500); I->set("sub", 0); }
+                if (std::string(in) == "plant") { for (auto kv : {std::make_pair("uni", 1.0), {"fenv", 0.0}, {"lamt", 0.0}, {"space", 0.0}, {"sub", 0.0}, {"cut", 3000.0}, {"a", .005}}) I->set(kv.first, kv.second); I->setJson(al::JValue()); }
                 Render r; r.L.assign(total, 0); r.R.assign(total, 0);
                 for (long pos = 0; pos < total; pos += blk) {
                     if (pos == 0) I->noteOn(0, 45, .8);

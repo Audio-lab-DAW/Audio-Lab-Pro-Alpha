@@ -10,7 +10,8 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 set(AL_NATIVE ${CMAKE_CURRENT_SOURCE_DIR}/..)
 # an OBJECT library, so the linker keeps every instrument's registration
-add_library(al_instruments OBJECT kick.cpp drumkit.cpp analog.cpp psybass.cpp acid.cpp)
+add_library(al_instruments OBJECT kick.cpp drumkit.cpp analog.cpp psybass.cpp acid.cpp
+  plant.cpp sfx.cpp pzdrums.cpp)   # task NI: the rest of the app's instruments
 # the Kick's hit (engine/core/inst_kick.h) uses the browser's maths functions: LLVM libc, header only (as al_jsmath)
 target_include_directories(al_instruments PUBLIC ${AL_NATIVE}/third_party/llvm-libc ${AL_NATIVE}/third_party/llvm-libc/include)
 target_compile_definitions(al_instruments PUBLIC LIBC_NAMESPACE=__llvm_libc_al)
