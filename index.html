@@ -181,6 +181,7 @@ body.tr-right #hglass{border-right:0;border-left:1px solid rgba(255,255,255,.1)}
 .kpre button{border:0;border-radius:0;min-width:20px;padding:0 5px;background:transparent}
 .kpre select{border:0;border-radius:0;background:#14151a;min-width:122px;font-weight:var(--fw6)}
 .kseg button{min-height:22px;padding:0 9px;font-size:var(--fs1)}
+.devh .kdw.on{color:#ffb454;border-color:#ffb454}
 .kviz{width:380px;height:134px;border-radius:5px;background:#0b0c10;touch-action:none;flex:none;cursor:pointer}
 .kside{display:flex;flex-direction:column;gap:10px;justify-content:center;font-size:var(--fs1);color:var(--mut);width:84px}
 .kside label{display:flex;flex-direction:column;gap:3px}
@@ -5004,13 +5005,15 @@ const kickParams=k=>{const p={...KPRE[k]};delete p.n;return{...p,kp:k}};
 const hz=n=>440*Math.pow(2,(n-69)/12);
 const KCACHE=new Map();
 /*SND8*/let SND8_K=null;
+/*SND8B*/function snd8Ip(a,x){const n=a.length;if(x<=a[0][0])return a[0][1];if(x>=a[n-1][0])return a[n-1][1];let lo=0,hi=n-1;while(hi-lo>1){const m=(lo+hi)>>1;if(a[m][0]>x)hi=m;else lo=m}return a[lo][1]+(a[hi][1]-a[lo][1])*(x-a[lo][0])/Math.max(1e-9,a[hi][0]-a[lo][0])}
+const snd8Ok=a=>Array.isArray(a)&&a.length>=2;
 function kickRender(I,sr,tr){tr=tr||0;
-  const key=[sr,tr,I.tune,I.start,I.sweep,I.bend,I.len,I.tail,I.click,I.drive,I.ctype,'c4'].join('|');let b=KCACHE.get(key);if(b)return b;
+  const key=[sr,tr,I.tune,I.start,I.sweep,I.bend,I.len,I.tail,I.click,I.drive,I.ctype,'c4',snd8Ok(I.pc)?JSON.stringify(I.pc):'',snd8Ok(I.ac)?JSON.stringify(I.ac):''].join('|');let b=KCACHE.get(key);if(b)return b;
   const K=SND8_K||(SND8_K=sndKitCore()),OS=4,S=sr*OS,n1=Math.ceil(I.len*sr)+8,n=n1*OS,d=new Float64Array(n),fE=hz(I.tune+tr),fS=Math.max(fE*1.02,I.start*Math.pow(2,tr/12)),lE=Math.log(fE),lS=Math.log(fS);
   const cp=1+I.bend/100*5,att=.0005,hold=I.len*(.04+.22*I.tail/100),tp=2.8-2.4*I.tail/100,fade=Math.min(.006,I.len*.05),TAU=2*Math.PI;
-  let ph=0;
-  for(let i=0;i<n;i++){const t=i/S,x=Math.min(1,t/I.sweep),f=Math.exp(lE+(lS-lE)*Math.pow(1-x,cp));ph+=TAU*f/S;if(ph>TAU)ph-=TAU;
-    let a=t<att?t/att:1;const y=clamp((t-hold)/Math.max(1e-4,I.len-hold),0,1);a*=Math.pow(1-y,tp);if(t>I.len-fade)a*=Math.max(0,(I.len-t)/fade);
+  let ph=0;const PC=snd8Ok(I.pc)?I.pc:null,AC=snd8Ok(I.ac)?I.ac:null;
+  for(let i=0;i<n;i++){const t=i/S,x=Math.min(1,t/I.sweep),f=PC?fE*Math.pow(2,snd8Ip(PC,t)/12):Math.exp(lE+(lS-lE)*Math.pow(1-x,cp));ph+=TAU*f/S;if(ph>TAU)ph-=TAU;
+    let a=t<att?t/att:1;const y=clamp((t-hold)/Math.max(1e-4,I.len-hold),0,1);a*=AC?Math.max(0,snd8Ip(AC,t/I.len)):Math.pow(1-y,tp);if(t>I.len-fade)a*=Math.max(0,(I.len-t)/fade);
     d[i]=Math.sin(ph)*a}
   /* click layer at 4x: the filters keep the old corner frequencies (one-pole high pass 585 / 1560 / 210 Hz, low pass 4.2 kHz); noise is 2x louder per sample so the audio band keeps its level */
   const cl=I.click/100*.9,ct=I.ctype||'tick';
@@ -7120,6 +7123,8 @@ const TIPS={
  '.kviz':'Kick graph|Drag the white dots to shape the kick. Top dot: how high the punch starts. Bottom dot: the kick\'s note and how fast it drops. Middle dot: the curve of the drop.',
  '[data-km=amp]':'Amp view|Shows the loudness over time. Drag the end dot for length, the middle dot for body.',
  '[data-km=pitch]':'Pitch view|Shows the pitch drop of the kick over time.',
+ '[data-kk=draw]':'Draw|Switch on, then draw the pitch or the loudness curve of the kick with the mouse in the graph. Drawing over a part changes just that part. The end of a pitch curve snaps to the nearest note.',
+ '[data-kk=clr]':'Reset curve|Removes the curve you drew in this view and brings the dots back.',
  '[data-s=kkt]':'Key track|On: the notes you play change the kick\'s pitch (C3 = the set pitch). Off: every note plays the same kick.',
  '.pad':'Drum pad|Click to play and edit this pad. Hover for the M button to mute it.',
  '[data-dk=stack]':'Stack a Kick designer|Puts a full Kick designer on the kick pad, so you can design the kick inside this drum kit.',
@@ -8015,7 +8020,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.490',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.491',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -8166,6 +8171,7 @@ function kickDev(t,I,kn,sub){
   const ko=!!(t.inst&&t.inst.kOpen!==false);return`<div class="dev kdev idev hidek${ko?' kopen':''}${sub?' stk':''}" data-d="inst" style="--c:${sub?'#ff4d6d':t.color}"><div class="devh"><span>Kick designer${sub?`<small class="kdsub">in pad ${esc(sub)}</small>`:''}</span><button class="kbtn${ko?' on':''}" data-ikt title="${ko?'Hide':'Show'} all parameters as sliders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
 <div class="kpre"><button data-kk="prev" title="Previous preset" aria-label="Previous preset">‹</button><select data-s="kpre" aria-label="Kick preset">${opts}</select><button data-kk="next" title="Next preset" aria-label="Next preset">›</button></div>
 <div class="seg kseg"><button data-km="pitch"${KV.mode==='pitch'?' class="on"':''}>Pitch</button><button data-km="amp"${KV.mode==='amp'?' class="on"':''}>Amp</button></div>
+<button data-kk="draw" class="kdw${KV.draw?' on':''}" title="Draw the curve">✎ Draw</button><button data-kk="clr" class="kdw" title="Reset the curve">Reset</button>
 <button data-kk="play" title="Play the kick">▶</button>${sub?'':'<button data-s="browse">Change…</button>'}</div>
 <div class="devb"><canvas class="kviz" title="Drag the dots to shape the kick · click anywhere else to hear it"></canvas>
 <div class="kside"><label>Click<select data-s="kclk">${Object.entries(KCLK).map(([k,n])=>`<option value="${k}"${k===(I.ctype||'tick')?' selected':''}>${n}</option>`).join('')}</select></label>
@@ -8181,7 +8187,7 @@ function kitDev(t,I,kn){ensurePads(I);const sel=I.psel,pd=I.pads[sel],col=DTYPE[
 <div class="pars">${kns}</div></div></div></div>`}
 function curKick(){const t=curT();if(!t||!t.inst)return null;const I=t.inst;if(I.preset==='kick')return I;if(I.preset==='drums'&&I.pads){const pd=I.pads[I.psel];if(pd&&pd.type==='kd'){if(!pd.k)pd.k=kickParams('psyzap');return pd.k}}return null}
 function kHear(){const t=curT();if(!t||!t.inst)return;if(t.inst.preset==='drums')padHear(t,t.inst.psel);else preview(t,36,.9)}
-function kickApply(I,k){pushUndo();Object.assign(I,kickParams(k));changed(false);renderFx()}
+function kickApply(I,k){pushUndo();delete I.pc;delete I.ac;Object.assign(I,kickParams(k));changed(false);renderFx()}
 function padHear(t,i){ensureCtx();if(ctx.state!=='running')ctx.resume();if(!NODES.get(t.id))syncGraph();const N=NODES.get(t.id);if(N)padPlay(ctx,t.inst,N.in,i,ctx.currentTime,.9*t.inst.gain)}
 fxin.addEventListener('change',e=>{const el=e.target,t=curT();if(!t||!t.inst)return;const s=el.dataset.s,I=/^k/.test(s||'')?curKick():t.inst;if(!I)return;
   if(s==='kpre')kickApply(I,el.value);
@@ -8191,7 +8197,7 @@ fxin.addEventListener('change',e=>{const el=e.target,t=curT();if(!t||!t.inst)ret
   else if(s==='pkp'){pushUndo();I.pads[I.psel].kp=el.value;changed(false);renderFx();padHear(t,I.psel)}});
 fxin.addEventListener('click',e=>{if(e.target.closest('[data-s=fxbrowse]')){const t0=curT();if(t0)openFxBrowser(t0);return}const t=curT();if(!t||!t.inst)return;const I=t.inst,KI=curKick();
   const km=e.target.closest('[data-km]');if(km){KV.mode=km.dataset.km;for(const b of km.parentNode.children)b.classList.toggle('on',b===km);return}
-  const kk=e.target.closest('[data-kk]');if(kk&&KI){const a=kk.dataset.kk;if(a==='play'){kHear();return}const ks=Object.keys(KPRE);let i=ks.indexOf(KI.kp);i=(i+(a==='next'?1:-1)+ks.length)%ks.length;kickApply(KI,ks[i]);return}
+  const kk=e.target.closest('[data-kk]');if(kk&&KI){const a=kk.dataset.kk;if(a==='play'){kHear();return}if(a==='draw'){KV.draw=!KV.draw;kk.classList.toggle('on',KV.draw);return}if(a==='clr'){const q=KV.mode==='pitch'?'pc':'ac';if(KI[q]){pushUndo();delete KI[q];changed(false);renderFx();kHear()}return}const ks=Object.keys(KPRE);let i=ks.indexOf(KI.kp);i=(i+(a==='next'?1:-1)+ks.length)%ks.length;kickApply(KI,ks[i]);return}
   const dk=e.target.closest('[data-dk]');if(dk){if(dk.dataset.dk==='play')padHear(t,I.psel);else if(dk.dataset.dk==='stack'){pushUndo();const pd=I.pads[0];pd.type='kd';pd.name='Kick';pd.k=kickParams('psyzap');pd.mute=false;I.psel=0;changed(false);renderFx();padHear(t,0);toast('Kick designer stacked on the C3 pad. Shape it in the panel on the right.')}else{pushUndo();I.pads=defaultPads();changed(false);renderFx();toast('Default kit loaded.')}return}
   const pm=e.target.closest('[data-pm]');if(pm){pushUndo();const pd=I.pads[+pm.dataset.pm];pd.mute=!pd.mute;changed(false);renderFx()}});
 fxin.addEventListener('pointerdown',e=>{const b=e.target.closest('.pad');if(!b||e.button!==0||e.target.closest('[data-pm]'))return;const t=curT();if(!t||!t.inst)return;const i=+b.dataset.pad;
@@ -8202,10 +8208,10 @@ const KG={R:38,top:14,bot:16};
 function kGeo(I,w,h){const T=KV.drag?KV.T:Math.max(.12,I.len*1.08),pw=w-KG.R,fy0=20,fy1=5000;
   return{T,pw,X:s=>s/T*pw,xT:x=>x/pw*T,Y:f=>h-KG.bot-Math.log(f/fy0)/Math.log(fy1/fy0)*(h-KG.top-KG.bot),fY:y=>fy0*Math.pow(fy1/fy0,(h-KG.bot-y)/(h-KG.top-KG.bot)),
     A:y=>h-KG.bot-y*(h-KG.top-KG.bot)}}
-function kFreq(I,t){const fE=hz(I.tune),fS=Math.max(fE*1.02,I.start),x=Math.min(1,t/I.sweep);return Math.exp(Math.log(fE)+(Math.log(fS)-Math.log(fE))*Math.pow(1-x,1+I.bend/100*5))}
-function kAmp(I,t){const hold=I.len*(.04+.22*I.tail/100),tp=2.8-2.4*I.tail/100,y=clamp((t-hold)/Math.max(1e-4,I.len-hold),0,1);return Math.pow(1-y,tp)}
-function kNodes(I,G){if(KV.mode==='pitch'){const tc=I.sweep*.3;return[{k:'A',x:G.X(0)+5,y:G.Y(Math.max(hz(I.tune)*1.02,I.start))},{k:'C',x:G.X(tc),y:G.Y(kFreq(I,tc))},{k:'B',x:G.X(I.sweep),y:G.Y(hz(I.tune))}]}
-  const hold=I.len*(.04+.22*I.tail/100),tb=hold+(I.len-hold)*.4;return[{k:'D',x:G.X(tb),y:G.A(kAmp(I,tb))},{k:'L',x:G.X(I.len),y:G.A(0)}]}
+function kFreq(I,t){if(snd8Ok(I.pc))return hz(I.tune)*Math.pow(2,snd8Ip(I.pc,t)/12);const fE=hz(I.tune),fS=Math.max(fE*1.02,I.start),x=Math.min(1,t/I.sweep);return Math.exp(Math.log(fE)+(Math.log(fS)-Math.log(fE))*Math.pow(1-x,1+I.bend/100*5))}
+function kAmp(I,t){if(snd8Ok(I.ac))return Math.max(0,snd8Ip(I.ac,t/I.len));const hold=I.len*(.04+.22*I.tail/100),tp=2.8-2.4*I.tail/100,y=clamp((t-hold)/Math.max(1e-4,I.len-hold),0,1);return Math.pow(1-y,tp)}
+function kNodes(I,G){if(KV.mode==='pitch'&&snd8Ok(I.pc))return[];if(KV.mode==='pitch'){const tc=I.sweep*.3;return[{k:'A',x:G.X(0)+5,y:G.Y(Math.max(hz(I.tune)*1.02,I.start))},{k:'C',x:G.X(tc),y:G.Y(kFreq(I,tc))},{k:'B',x:G.X(I.sweep),y:G.Y(hz(I.tune))}]}
+  const hold=I.len*(.04+.22*I.tail/100),tb=hold+(I.len-hold)*.4;const ND=[{k:'D',x:G.X(tb),y:G.A(kAmp(I,tb))},{k:'L',x:G.X(I.len),y:G.A(0)}];return snd8Ok(I.ac)?ND.slice(1):ND}
 function drawKick(){const cv=KVIZ;if(!cv||!cv.isConnected||!cvVis(cv))return;const I=curKick();if(!I)return;const{g,w,h}=fit(cv),G=kGeo(I,w,h);
   g.fillStyle='#0b0c10';g.fillRect(0,0,w,h);g.font='9px Inter,system-ui,sans-serif';
   if(w<60||h<40)return;let st=.025;for(let q=0;q<20&&G.X(st)<34;q++)st*=2;g.fillStyle='rgba(255,255,255,.28)';
@@ -8220,27 +8226,36 @@ function drawKick(){const cv=KVIZ;if(!cv||!cv.isConnected||!cvVis(cv))return;con
   g.fillStyle='rgba(0,0,0,.45)';g.fillRect(G.X(I.len),KG.top-4,Math.max(0,G.pw-G.X(I.len)),h);
   for(const n of kNodes(I,G)){const hot=KV.drag&&KV.drag.k===n.k||KV.hover===n.k;g.beginPath();g.arc(n.x,n.y,hot?6:4.5,0,7);g.fillStyle=n.k==='C'||n.k==='D'?'#0b0c10':'#fff';g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}
   g.font='600 10px Inter,system-ui,sans-serif';g.fillStyle='#fff';
-  if(KV.mode==='pitch'){const B=kNodes(I,G)[2];g.fillText(nname(Math.round(I.tune))+' · '+Math.round(hz(I.tune))+' Hz',Math.min(G.pw-80,B.x+8),B.y-7);const A=kNodes(I,G)[0];g.fillText(fmt(Math.max(hz(I.tune)*1.02,I.start),'Hz'),A.x+8,Math.max(24,A.y+4))}
+  if(KV.mode==='pitch'){const B=kNodes(I,G)[2]||{x:G.X(snd8Ok(I.pc)?I.pc[I.pc.length-1][0]:0),y:G.Y(hz(I.tune))};g.fillText(nname(Math.round(I.tune))+' · '+Math.round(hz(I.tune))+' Hz',Math.min(G.pw-80,B.x+8),B.y-7);const A=kNodes(I,G)[0];if(A)g.fillText(fmt(Math.max(hz(I.tune)*1.02,I.start),'Hz'),A.x+8,Math.max(24,A.y+4))}
   else{g.fillText(fmt(I.len,'s'),Math.min(G.pw-44,G.X(I.len)-44),h-KG.bot-6)}
   const hit=KHIT.get(I);if(hit&&ctx){const e=ctx.currentTime-hit.w;if(e>=0&&e<=I.len){g.fillStyle='rgba(255,255,255,.7)';g.fillRect(G.X(e),KG.top,1.5,h-KG.top-KG.bot)}}
   g.fillStyle='rgba(255,255,255,.4)';g.font='9px Inter,system-ui,sans-serif';g.fillText(KV.mode==='pitch'?'PITCH':'AMP',6,h-4)}
 function drawPads(){if(!PADEL.length||!ctx||!PADEL[0].isConnected)return;const t=curT();if(!t||!t.inst)return;const h=PADHIT.get(t.inst);if(!h)return;const now=ctx.currentTime;
   for(const el of PADEL){const e=now-h[+el.dataset.pad],a=e>=0&&e<.18?1-e/.18:0;el.style.setProperty('--hit',a.toFixed(3))}}
 fxin.addEventListener('pointerdown',e=>{const cv=e.target.closest('canvas.kviz');if(!cv||e.button!==0)return;const I=curKick();if(!I)return;const r=cv.getBoundingClientRect(),z=ZOOM,x=(e.clientX-r.left)/z,y=(e.clientY-r.top)/z,w=r.width/z,h=r.height/z,G=kGeo(I,w,h);
+  if(KV.draw){pushUndo();cv.setPointerCapture(e.pointerId);KV.T=G.T;KV.stk={c:snd8Cols(I,G),x:null,pit:KV.mode==='pitch'};KV.drag={k:'S',cv,y0:y,p0:{...I}};snd8Stroke(I,G,x,y);changed(false);return}
   let best=null,bd=12;for(const n of kNodes(I,G)){const dd=Math.hypot(n.x-x,n.y-y);if(dd<bd){bd=dd;best=n}}
   if(!best){kHear();return}
   pushUndo();cv.setPointerCapture(e.pointerId);KV.T=G.T;KV.drag={k:best.k,cv,y0:y,p0:{...I}}});
 fxin.addEventListener('pointermove',e=>{const cv=e.target.closest&&e.target.closest('canvas.kviz');const I=curKick();if(!I)return;
   const c2=KV.drag?KV.drag.cv:cv;if(!c2)return;const r=c2.getBoundingClientRect(),z=ZOOM,w=r.width/z,h=r.height/z,x=clamp((e.clientX-r.left)/z,0,w),y=clamp((e.clientY-r.top)/z,0,h),G=kGeo(I,w,h);
-  if(!KV.drag){let hv=null;for(const n of kNodes(I,G))if(Math.hypot(n.x-x,n.y-y)<12)hv=n.k;KV.hover=hv;c2.style.cursor=hv?(hv==='L'?'ew-resize':hv==='C'||hv==='D'?'ns-resize':'move'):'pointer';return}
+  if(!KV.drag){let hv=null;for(const n of kNodes(I,G))if(Math.hypot(n.x-x,n.y-y)<12)hv=n.k;KV.hover=hv;c2.style.cursor=KV.draw?'crosshair':hv?(hv==='L'?'ew-resize':hv==='C'||hv==='D'?'ns-resize':'move'):'pointer';return}
   const D=KV.drag,p0=D.p0;
+  if(D.k==='S'){snd8Stroke(I,G,x,y);changed(false);return}
   if(D.k==='A')I.start=clamp(G.fY(y),80,4000);
   if(D.k==='B'){I.sweep=clamp(G.xT(x),.008,.3);I.tune=clamp(Math.round(69+12*Math.log2(G.fY(y)/440)),21,45)}
   if(D.k==='C')I.bend=clamp(p0.bend+(y-D.y0)/h*220,0,100);
   if(D.k==='L')I.len=clamp(G.xT(x),.08,2);
   if(D.k==='D')I.tail=clamp(p0.tail-(y-D.y0)/h*180,0,100);
   for(const el of fxin.querySelectorAll('[data-c^="fx:k:"]'))paintCtl(el);changed(false)});
-const kUp=()=>{if(KV.drag){KV.drag=null;kHear()}};fxin.addEventListener('pointerup',kUp);fxin.addEventListener('pointercancel',kUp);
+/*SND8B*/function snd8Cols(I,G){const pit=KV.mode==='pitch',n=Math.ceil(G.X(I.len))+1,c=new Float32Array(n);for(let i=0;i<n;i++){const s=G.xT(i);c[i]=pit?G.Y(kFreq(I,s)):G.A(kAmp(I,s))}return c}
+function snd8Stroke(I,G,x,y){const S=KV.stk,c=S.c,n=c.length,xi=Math.round(clamp(x,0,n-1)),y1=clamp(y,KG.top,G.A(0));
+  if(S.x==null)c[xi]=y1;else{const a=S.x,ya=S.y,d=xi-a;if(d===0)c[xi]=y1;else{const sg=d>0?1:-1;for(let i=a;i!==xi+sg;i+=sg)c[i]=ya+(y1-ya)*(i-a)/d}}
+  S.x=xi;S.y=y1;const pts=[];for(let i=0;i<n;i+=4)pts.push(i);if(pts[pts.length-1]!==n-1)pts.push(n-1);
+  if(S.pit){const b=hz(I.tune);I.pc=pts.map(i=>[+G.xT(i).toFixed(5),+(12*Math.log2(G.fY(c[i])/b)).toFixed(3)])}
+  else I.ac=pts.map(i=>[+Math.min(1,G.xT(i)/I.len).toFixed(4),+clamp((G.A(0)-c[i])/(G.A(0)-G.A(1)),0,1).toFixed(4)])}
+function snd8End(I){const S=KV.stk;KV.stk=null;if(!I||!S||!S.pit||!snd8Ok(I.pc))return;const pc=I.pc,nt=clamp(Math.round(I.tune+pc[pc.length-1][1]),21,45),sh=I.tune-nt;I.tune=nt;I.pc=pc.map(q=>[q[0],+(q[1]+sh).toFixed(3)]);I.pc[I.pc.length-1][1]=0;changed(false);for(const el of fxin.querySelectorAll('[data-c^="fx:k:"]'))paintCtl(el)}
+const kUp=()=>{if(KV.drag){if(KV.drag.k==='S')snd8End(curKick());KV.drag=null;kHear()}};fxin.addEventListener('pointerup',kUp);fxin.addEventListener('pointercancel',kUp);
 const vizHelp={side:'Drag up/down for depth, left/right for how long the duck lasts',ott:'Drag up/down to set depth',tdelay:'Drag sideways to set the echo time, up/down for feedback',blur:'Drag sideways for loop size, up/down for blur',eq:'Drag a dot to set frequency and gain · scroll on a dot for Q (width) · double-click a dot to switch the band on or off',comp:'Drag left/right for threshold, up/down for ratio',delay:'Drag the first echo sideways for time · drag up/down for feedback',reverb:'Drag the start marker for pre-delay · drag elsewhere for decay length'};
 let fxPan=null;
 fxin.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('[data-c],input,select,button,canvas,label,.eqc,.eqov2,.eqbh'))return;fxPan={x0:e.clientX,s0:fxin.scrollLeft};fxin.setPointerCapture(e.pointerId);fxin.style.cursor='grabbing'});

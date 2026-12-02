@@ -42,3 +42,4 @@ v0.482: the app is now called Fortuan 4:2:1 in every visible text (task OV H31 a
 v0.483: the mixer's cable dots and the track meters restyle the page less often while playing (task LT H15)
 v0.485: task SND-8a: the Kick at 4x with ADAA drive and a Zap click, the Hat designer band-limited, Vel to tone and Variation on the drum designers (lane L)
 v0.490: task SC H31 f: the loader is now the outer orbit that fills (amber arc counter-clockwise, selection dot at its head; ellipse from 60 px, ring below)
+v0.491: task SND-8b: draw the Kick's pitch and level curves with the mouse in its graph (Draw, Reset); the pitch end snaps to a note (lane L)
