@@ -9154,3 +9154,8 @@ Summary line: SC H31 e and f released (v0.490): contrast table for ten sets, the
 27. Draw an automation lane for Repeats or Cut high: it moves the echo while playing. Save, reopen: the device and its settings come back. Export the song: the echoes are in the file; export twice: same file.
 28. Turn the native engine off: the picture says "Echo Tape plays in the native engine only" and the sound passes through.
 29. Help > performance report with Echo Tape on two tracks while playing: paste it (CPU of the engine).
+
+
+## task OV run 6 (2 Dec): v0.493 OV7c device racks
+Dragging a device between Mixer racks now shows an amber line at the exact slot and a label 'Move/Copy <device> to <track>, slot n' (Alt or Shift copies). Drop logic unchanged. OV4 Keep working was done in v0.424; read-outs are lane G's. H31 a done earlier (v0.482, v0.487). Overlays complete.
+Test: task OV H31 a / OV7c: 1. Open the Mixer with two tracks that have effects. 2. Drag an effect over another strip: an amber line shows between slots and the label says 'Move Reverb to Drums, slot 2'. 3. Hold Alt while dragging: the label says Copy. 4. Press Esc or drop: the line goes away; the move works as before.

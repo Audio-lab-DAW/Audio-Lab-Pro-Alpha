@@ -25,7 +25,10 @@ H31 a part 1 v0.482: visible strings renamed to Fortuan 4:2:1 (script /tmp only,
 H31 a part 2 v0.487: logo lockup in About and on the start band (ov_h31a2.py, `ovLg*`). H31 a complete.
 ## Done later (2 Dec, run 5b)
 OV7 keyboard v0.488: command `arr.placeAudio` (palette). Left of OV7: device racks.
+## Done later (2 Dec, run 6)
+OV7c v0.493: device racks show an amber insertion line and one label (Move/Copy x to track, slot n) during a Mixer rack drag (ov7c.py, `#ov7d`, `ov7d*`). OV7 complete (arrangement, Mixer reference, racks, palette command `arr.placeAudio`). OV4: Keep working already in notify (v0.424); dialog read-outs belong to lane G. OVERLAYS COMPLETE.
 ## Next (one per daily run; two if small)
+- Nothing left: log 'overlays complete' and stop. LM1 to LM3 wait with lane M.
 - OV7 left: keyboard pick-up, mixer reference slot, device racks. E20 switch needs lane B hook.
 - OV4 rest: "Keep working" sends a job to notify; read-outs.
 - OV5 left: only lane G's `mdJob` pill (not mine).
