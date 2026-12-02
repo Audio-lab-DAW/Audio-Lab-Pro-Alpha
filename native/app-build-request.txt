@@ -9,3 +9,4 @@ v0.444: RL1, a VST3 plug-in added into an open song plays at once (alengine 0.21
 v0.447: RL1 (alengine 0.21) + H25 steps 1-2: update window says PAGE or FULL update, About shows page/engine/shell, first native-test-manifest.json; task NB 1 Dec run 21
 v0.453: H25 step 3, the Native Test app installs a full update itself (previous app kept, Go back) + RL1; task NB 1 Dec run 22
 v0.463: H26 step 2, the Settings buffer rows drive the native engine's two paths (Live buffer device, song rendered ahead); task NB 1 Dec run 24
+v0.469: H26 step 3, a quiet live track goes back to the playback path while playing (alengine 0.23) + Auto for the native paths; task NB 2 Dec run 25

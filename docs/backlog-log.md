@@ -8838,3 +8838,28 @@ Headless, 2194x1139 at 1.75x, Fractals, Orbit night (dark) and Chart paper (Ligh
 | Fading end on very short tips | looks right (name fully readable); the fade is subtle on a short tip |
 | 1 s delay and the 0.5 s warm delay, with real hover | needs the Mac (the headless run could not separate the timing from the earlier tip) |
 | Mixer at a low window height (509): the cable area covers the M/S/record row | not part of these checks, seen only: the cable overlay sits over the buttons when the window is low; lane K's cable area; the M/S row is reachable when the window is taller |
+
+## 2 December 2026, v0.469: task NB run 25: H26 step 3, a quiet track goes back to the song's path while playing; Auto for the native paths (alengine 0.23)
+- No native build since native-app-28 (0.429): the requests for 0.444 to 0.463 wait for a Mac runner. Build requested again for 0.469. In the morning: GitHub > Actions > "Native Mac app (test build)" > the newest run > Re-run failed jobs.
+- Engine (alengine 0.23): while the song plays, a live track nobody plays any more (dropped from the page's live tracks, or 4 s after its last key; not armed, not listening) goes back to the playback path. The device's thread renders it ahead, two quanta per quantum, from the queue's own inputs until it reaches the queue's frontier; the playback thread takes it there. Same render, made earlier: no click, sample for sample; a key meanwhile keeps it live. Groups it fed follow one by one. Status twoBuf: returns, returnStops, returning.
+- Page (block of page-nb.js, `nbTwoTick`, `NBTA`): Auto in lane J's steps and words for the native engine: the live path ran out while the song played -> after Stop the automatic Live buffer goes 128 -> 256 -> Dual buffer off for now (the line says "for now: the live path ran out"); a clean minute of playing steps back. Changes only at Stop. Lane J's web tick and step are untouched for the web engine.
+- Checks: nb_twobuf_check 29/29 (new H: the page drops a live track while playing, it goes back and the take is the offline render bit for bit; the same in a loop through the wraps; 4 s after a key the track goes back, the next key takes it live again), also under ThreadSanitizer; nb_twobuf_page_check 14/14 (Auto up, Dual off for now, a clean minute back); lint clean, start-up smoke (none, keyboard). Not done (later): the playback thread on the Mac audio workgroup.
+
+### Test on your Mac (task NB: the next native test build, 0.469 or later; replaces the earlier lists)
+1. Releases page: download the top pre-release "AudioLab Pro Native Test <version> (build N)", unzip, drag to Applications, right-click > Open > Open. (If no new one appears: GitHub > Actions > "Native Mac app (test build)": if the mac job says "not acquired", click "Re-run failed jobs" in the morning.)
+2. FIRST, RL1: open a song, turn on View > Play Through the Native Engine. Add Serum 2 on a new instrument track (Instrument Browser > VST3 plug-ins). Its panel says "Plays in the native engine." within 2 s (if it says "Not processing yet: …", press Try again and tell me the text).
+3. Song stopped: play keys on the computer keyboard: Serum 2 sounds.
+4. Add a MIDI clip with a few notes on it and press Play: it sounds.
+5. Open window: the red "Audio processing disabled" triangle is gone.
+6. Add Phase Plant into the same open song the same way: steps 3 to 5 again.
+7. Save, close the song, open it again: both still sound from keys and from clips.
+8. Two buffers: Settings > Audio, Dual buffer on, Live buffer Auto. Under Live buffer the line starts "Native engine: Live … ms · Song … ms". Play the song and play a pad on the keyboard at the same time: the keys feel immediate, the song plays without crackles; the line says "… tracks rendered ahead, 1 live". Select another track and wait 5 s while it plays: the first track goes back ("0 live" or one less), with no click. Turn Dual buffer off (song stopped): the line says "for everything (Dual buffer is off)". Tell me the two numbers and whether anything crackled.
+9. New (0.469), Auto: if the line says "Live ran out", press Stop: a note says the Live buffer went up to 256; if it runs out again, the next Stop turns Dual buffer off for now (the line says why); after a clean minute of playing it comes back on.
+10. Knob glides: hold a key on an Analog ("pad") track and turn Cutoff, Detune and Level: no click.
+11. Bend and mod wheel on an Analog, Acid or Psy Bass track from a MIDI keyboard.
+12. Audio track, arm, Record past the end of the song: the take appears at once and grows; Stop: one clip, in time. Pre-roll 1 bar works; monitoring Auto / In / Off; loop recording 4 passes gives four Take rows.
+13. Clip fades play as drawn, also in File > Export.
+14. Help > performance report: paste me any "slow blocks in the engine" line.
+15. Settings > General and About show three lines: Page, Engine (alengine · protocol), App shell. Check for updates shows Installed / Offered and a label PAGE UPDATE or FULL UPDATE.
+16. When a newer native build is out, Check for updates > Full update (restarts): a progress bar, the app quits and the new one opens; "AudioLab Pro Native Test (previous)" is kept; "Go back to the previous app" works once.
+

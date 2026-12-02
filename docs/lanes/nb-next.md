@@ -24,12 +24,14 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
 - Run 24 (v0.463, no engine change): H26 step 2: page nbTwoSync (every 500 ms; while stopped/not rec/export: 'open' same uid at ltPB()
   frames, 'twobuf' on/aheadMs = Song buffer ms or 40 Auto; Dual off = device back to NBT.dev0; live ids any time), nbTwoLine wraps
   ltTwoLine; 'twobuf' in COMMANDS. nb_twobuf_page_check 11/11, nb_twobuf_check 24/24 (G = page reopen), nb_electron_check 37/37.
+- Run 25 (v0.469, alengine 0.23): H26 step 3: cuStep/cuRender (device's thread renders a quiet live node ahead 2 quanta per quantum
+  into cuRing, offers it at the frontier tbRetAt, playback thread takes it tbRetOk); status returns/returnStops/returning; page
+  nbTwoTick + NBTA + ltTwoStep/ltTick wraps (Auto 128 -> 256 -> Dual off for now, clean minute back). twobuf 29/29 (+TSan), page 14/14.
 ## Next (one or two per run)
 0. Check a native-app-N newer than 28 came out (git ls-remote --tags origin 'native-app-*'); none: log what to click.
-1. H26 step 3: Auto in the page (NBE.st.twoBuf.liveRuns rising while playing -> after Stop Live buffer Auto 128 -> 256 -> Dual off for
-   Play; a clean minute back, as LT2.pbA/heavyA; toast in lane J's words); engine: the 4 s return to playback while playing (catch-up
-   render), worker joins the Mac audio workgroup (os_workgroup) / more threads. Step 4: the Mac list (already item 8 of the list).
-3. native app complete = RL1 + items 7 8 9 + glides + a build on top: log and stop. Later: tempo map, VST3 lanes, SND-4 EQ port.
+1. H26 step 4 = the Mac list (in the backlog list, item 8-9). Optional later: playback thread on the Mac audio workgroup (os_workgroup).
+2. native app complete = RL1 + items 7 8 9 + glides + a build on top: when a build newer than 28 is on top, log it and stop.
+   Later: tempo map, VST3 lanes, SND-4 EQ port, Psy Bass v2 port (v0.460 notes: gd, bl/be, snp).
 
 ## Anchors
 - Engine: engine/engine_main.cpp (renderProject, loadProject), mix/scene_load.h, mix/bus_graph.h, core/device.h.
