@@ -58,3 +58,4 @@ v0.507: task MD H33 step 3: the Transient Shaper's band strip (drag the crossove
 v0.508: task SND-10a: the Wavetable synth's tables are full band now (256 harmonics, so low notes keep their top end) and Venom and Wavetable read their tables with a smoother cubic
 v0.510: task FT-F25a: Reference tracks: up to eight reference songs matched in loudness, Shift+X flips between the mix and a reference at the same song position or its cue, no click
 v0.512: task MD H34 step 1: the Clipper rebuilt: Drive, Ceiling, Shape from hard to soft, oversampling up to 8x (linear or minimum phase), true peak safe output, Gain match, Hear what is cut
+v0.513: task SND-10b: your own wavetables: import an audio file or copy a table, edit frames by drawing the wave or the harmonics, saved in the project, for Wavetable and Venom (Tables... button)
