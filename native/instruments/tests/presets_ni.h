@@ -1,5 +1,5 @@
 // task NI: the app's presets of the instruments task NI ported, one project object per line (the app's PLPRE for the
-// Plant, the four drum designers' PZPRE, every FX kind with the FX preset's Tone, Space and Level). Made from index.html; re-make when presets are added.
+// Plant, SBSPRE for the Sub (sbsParams), PCPRE for Percussion (percParams, Level 0.6), the four drum designers' PZPRE, every FX kind with the FX preset's Tone, Space and Level). Made from index.html; re-make when presets are added.
 #pragma once
 static const char* kNiPresets = R"NI(
 {"preset":"plant","w1":"sawtooth","w2":"triangle","morph":0.35,"uni":7,"det":22,"width":90,"cut":1800,"res":1,"fenv":20,"a":0.7,"d":1,"s":0.85,"r":2.2,"lfo":0.2,"lamt":18,"space":65,"sub":0,"noise":4,"fm":0,"ratio":2,"gain":0.42,"pp":"lush"}
@@ -74,4 +74,37 @@ static const char* kNiPresets = R"NI(
 {"preset":"ztom","tune":150,"sweep":100,"body":90,"skin":10,"click":20,"noise":10,"dec":0.3,"drive":30,"gain":0.8,"vt":0,"rr":0,"pp":"elec"}
 {"preset":"ztom","tune":120,"sweep":80,"body":100,"skin":30,"click":60,"noise":10,"dec":0.2,"drive":50,"gain":0.8,"vt":0,"rr":0,"pp":"psy"}
 {"preset":"ztom","tune":440,"sweep":12,"body":90,"skin":70,"click":70,"noise":20,"dec":0.35,"drive":20,"gain":0.8,"vt":0,"rr":0,"pp":"timb"}
+{"preset":"sbass","wv":"t","gm":"l","rt":true,"oc":0,"stab":"t","shp":0,"h2":0,"h3":0,"ss":0,"tp":0,"drv":0,"asy":0,"oct":0,"pa":0,"pt":0.04,"gl":0.06,"ph":0,"att":0.005,"dec":0.4,"sus":1,"rel":0.06,"vs":30,"kt":0,"cut":20000,"lc":10,"wid":0,"r":0.08,"ipk":"pure"}
+{"preset":"sbass","wv":"t","gm":"l","rt":true,"oc":0,"stab":"t","shp":0,"h2":12,"h3":6,"ss":0,"tp":0,"drv":15,"asy":30,"oct":0,"pa":0,"pt":0.04,"gl":0.06,"ph":0,"att":0.005,"dec":0.4,"sus":1,"rel":0.06,"vs":30,"kt":0,"cut":400,"lc":10,"wid":0,"r":0.08,"ipk":"warm"}
+{"preset":"sbass","wv":"t","gm":"l","rt":true,"oc":0,"stab":"t","shp":0,"h2":0,"h3":5,"ss":0,"tp":0,"drv":0,"asy":0,"oct":0,"pa":0,"pt":0.04,"gl":0.06,"ph":0,"att":0.005,"dec":0.4,"sus":1,"rel":0.06,"vs":30,"kt":50,"cut":20000,"lc":10,"wid":0,"r":0.08,"ipk":"even"}
+{"preset":"sbass","wv":"t","gm":"l","rt":true,"oc":0,"stab":"t","shp":35,"h2":0,"h3":0,"ss":0,"tp":0,"drv":0,"asy":0,"oct":0,"pa":0,"pt":0.04,"gl":0.06,"ph":0,"att":0.004,"dec":0.35,"sus":0.7,"rel":0.08,"vs":30,"kt":0,"cut":300,"lc":10,"wid":0,"r":0.1,"ipk":"house"}
+{"preset":"sbass","wv":"t","gm":"l","rt":true,"oc":0,"stab":"t","shp":0,"h2":25,"h3":30,"ss":0,"tp":0,"drv":0,"asy":0,"oct":0,"pa":0,"pt":0.04,"gl":0.06,"ph":0,"att":0.003,"dec":0.25,"sus":0.6,"rel":0.07,"vs":30,"kt":0,"cut":700,"lc":10,"wid":0,"r":0.09000000000000001,"ipk":"organ"}
+{"preset":"sbass","wv":"q","gm":"l","rt":true,"oc":0,"stab":"t","shp":45,"h2":0,"h3":0,"ss":0,"tp":0,"drv":0,"asy":0,"oct":0,"pa":0,"pt":0.04,"gl":0.06,"ph":0,"att":0.004,"dec":0.3,"sus":0.75,"rel":0.06,"vs":30,"kt":0,"cut":220,"lc":10,"wid":0,"r":0.08,"ipk":"garage"}
+{"preset":"sbass","wv":"t","gm":"l","rt":true,"oc":0,"stab":"t","shp":0,"h2":0,"h3":0,"ss":0,"tp":0,"drv":45,"asy":20,"oct":0,"pa":0,"pt":0.04,"gl":0.06,"ph":0,"att":0.03,"dec":0.5,"sus":0.85,"rel":0.18,"vs":30,"kt":0,"cut":160,"lc":10,"wid":0,"r":0.19999999999999998,"ipk":"rumble"}
+{"preset":"sbass","wv":"t","gm":"l","rt":true,"oc":0,"stab":"t","shp":0,"h2":0,"h3":0,"ss":0,"tp":0,"drv":70,"asy":0,"oct":0,"pa":0,"pt":0.04,"gl":0.06,"ph":0,"att":0.003,"dec":0.3,"sus":0.8,"rel":0.05,"vs":30,"kt":0,"cut":500,"lc":10,"wid":0,"r":0.07,"ipk":"hardt"}
+{"preset":"sbass","wv":"t","gm":"l","rt":true,"oc":0,"stab":"t","shp":0,"h2":0,"h3":0,"ss":0,"tp":0,"drv":0,"asy":0,"oct":0,"pa":0,"pt":0.04,"gl":0.04,"ph":0,"att":0.003,"dec":0.4,"sus":1,"rel":0.04,"vs":30,"kt":30,"cut":20000,"lc":10,"wid":0,"r":0.06,"ipk":"dnb"}
+{"preset":"sbass","wv":"t","gm":"l","rt":true,"oc":0,"stab":"t","shp":60,"h2":0,"h3":0,"ss":0,"tp":0,"drv":20,"asy":0,"oct":0,"pa":0,"pt":0.04,"gl":0.06,"ph":0,"att":0.003,"dec":0.4,"sus":1,"rel":0.05,"vs":30,"kt":0,"cut":250,"lc":10,"wid":0,"r":0.07,"ipk":"jungle"}
+{"preset":"sbass","wv":"t","gm":"l","rt":true,"oc":0,"stab":"t","shp":0,"h2":0,"h3":0,"ss":0,"tp":0,"drv":0,"asy":0,"oct":35,"pa":0,"pt":0.04,"gl":0.12,"ph":0,"att":0.006,"dec":0.4,"sus":1,"rel":0.09,"vs":30,"kt":0,"cut":20000,"lc":10,"wid":0,"r":0.11,"ipk":"dub"}
+{"preset":"sbass","wv":"t","gm":"l","rt":true,"oc":0,"stab":"t","shp":0,"h2":0,"h3":0,"ss":0,"tp":0,"drv":35,"asy":35,"oct":0,"pa":0,"pt":0.04,"gl":0.12,"ph":0,"att":0.006,"dec":0.4,"sus":1,"rel":0.09,"vs":30,"kt":0,"cut":300,"lc":10,"wid":0,"r":0.11,"ipk":"dubw"}
+{"preset":"sbass","wv":"t","gm":"a","rt":true,"oc":0,"stab":"t","shp":0,"h2":0,"h3":0,"ss":0,"tp":0,"drv":40,"asy":30,"oct":0,"pa":4,"pt":0.045,"gl":0.08,"ph":0,"att":0.001,"dec":3,"sus":0,"rel":0.25,"vs":50,"kt":0,"cut":800,"lc":10,"wid":0,"r":0.27,"ipk":"l808"}
+{"preset":"sbass","wv":"t","gm":"o","rt":true,"oc":0,"stab":"t","shp":0,"h2":0,"h3":0,"ss":0,"tp":0,"drv":30,"asy":25,"oct":0,"pa":3,"pt":0.025,"gl":0.06,"ph":0,"att":0.001,"dec":0.6,"sus":0,"rel":0.12,"vs":50,"kt":0,"cut":700,"lc":10,"wid":0,"r":0.13999999999999999,"ipk":"s808"}
+{"preset":"sbass","wv":"t","gm":"o","rt":true,"oc":0,"stab":"t","shp":0,"h2":0,"h3":10,"ss":0,"tp":0,"drv":55,"asy":30,"oct":0,"pa":24,"pt":0.03,"gl":0.06,"ph":0,"att":0.001,"dec":1.5,"sus":0,"rel":0.2,"vs":50,"kt":0,"cut":1200,"lc":10,"wid":0,"r":0.22,"ipk":"k808"}
+{"preset":"sbass","wv":"t","gm":"a","rt":true,"oc":0,"stab":"t","shp":0,"h2":0,"h3":0,"ss":0,"tp":0,"drv":35,"asy":30,"oct":0,"pa":2,"pt":0.03,"gl":0.14,"ph":0,"att":0.001,"dec":2.5,"sus":0,"rel":0.2,"vs":50,"kt":0,"cut":800,"lc":10,"wid":0,"r":0.22,"ipk":"g808"}
+{"preset":"sbass","wv":"t","gm":"o","rt":true,"oc":0,"stab":"t","shp":0,"h2":0,"h3":0,"ss":0,"tp":0,"drv":0,"asy":0,"oct":0,"pa":0,"pt":0.04,"gl":0.06,"ph":0,"att":0.002,"dec":0.12,"sus":0,"rel":0.02,"vs":0,"kt":0,"cut":20000,"lc":10,"wid":0,"r":0.04,"ipk":"psy"}
+{"preset":"sbass","wv":"s","gm":"o","rt":true,"oc":0,"stab":"t","shp":100,"h2":0,"h3":0,"ss":0,"tp":0,"drv":0,"asy":0,"oct":0,"pa":0,"pt":0.04,"gl":0.06,"ph":0,"att":0.002,"dec":0.1,"sus":0,"rel":0.015,"vs":0,"kt":0,"cut":350,"lc":10,"wid":0,"r":0.035,"ipk":"psys"}
+{"preset":"sbass","wv":"t","gm":"o","rt":true,"oc":0,"stab":"t","shp":0,"h2":0,"h3":8,"ss":0,"tp":0,"drv":0,"asy":0,"oct":0,"pa":0,"pt":0.04,"gl":0.06,"ph":0,"att":0.002,"dec":0.16,"sus":0.25,"rel":0.025,"vs":0,"kt":0,"cut":20000,"lc":10,"wid":0,"r":0.045,"ipk":"psyr"}
+{"preset":"sbass","wv":"t","gm":"l","rt":true,"oc":0,"stab":"t","shp":0,"h2":0,"h3":0,"ss":45,"tp":0,"drv":0,"asy":0,"oct":0,"pa":0,"pt":0.04,"gl":0.06,"ph":0,"att":0.005,"dec":0.4,"sus":1,"rel":0.06,"vs":30,"kt":0,"cut":2000,"lc":10,"wid":0,"r":0.08,"ipk":"small"}
+{"preset":"sbass","wv":"t","gm":"l","rt":true,"oc":0,"stab":"t","shp":0,"h2":8,"h3":0,"ss":70,"tp":0,"drv":20,"asy":40,"oct":0,"pa":0,"pt":0.04,"gl":0.06,"ph":0,"att":0.005,"dec":0.4,"sus":1,"rel":0.06,"vs":30,"kt":0,"cut":1500,"lc":10,"wid":0,"r":0.08,"ipk":"phone"}
+{"preset":"sbass","wv":"t","gm":"l","rt":true,"oc":0,"stab":"t","shp":0,"h2":0,"h3":0,"ss":30,"tp":55,"drv":0,"asy":0,"oct":0,"pa":0,"pt":0.04,"gl":0.06,"ph":0,"att":0.005,"dec":0.4,"sus":1,"rel":0.06,"vs":30,"kt":0,"cut":3000,"lc":10,"wid":0,"r":0.08,"ipk":"top"}
+{"preset":"sbass","wv":"t","gm":"l","rt":true,"oc":0,"stab":"t","shp":0,"h2":0,"h3":0,"ss":40,"tp":0,"drv":30,"asy":20,"oct":0,"pa":0,"pt":0.04,"gl":0.06,"ph":0,"att":0.005,"dec":0.4,"sus":1,"rel":0.06,"vs":30,"kt":0,"cut":1200,"lc":10,"wid":80,"r":0.08,"ipk":"wide"}
+{"preset":"perc","rt":"marimba","tune":0,"decay":1,"mat":22,"pos":0.28,"stiff":42,"noise":6,"inh":0,"bright":8000,"pk":"marimba","gain":0.6}
+{"preset":"perc","rt":"beam","tune":0,"decay":3.6,"mat":86,"pos":0.22,"stiff":30,"noise":3,"inh":-8,"bright":9000,"pk":"vibes","gain":0.6}
+{"preset":"perc","rt":"beam","tune":24,"decay":2.6,"mat":96,"pos":0.2,"stiff":72,"noise":4,"inh":0,"bright":16000,"pk":"glock","gain":0.6}
+{"preset":"perc","rt":"beam","tune":12,"decay":0.9,"mat":62,"pos":0.12,"stiff":55,"noise":8,"inh":-15,"bright":9000,"pk":"kalimba","gain":0.6}
+{"preset":"perc","rt":"plate","tune":0,"decay":1.6,"mat":80,"pos":0.4,"stiff":50,"noise":6,"inh":12,"bright":8000,"pk":"steel","gain":0.6}
+{"preset":"perc","rt":"membrane","tune":-12,"decay":0.55,"mat":28,"pos":0.35,"stiff":55,"noise":22,"inh":0,"bright":5000,"pk":"tom","gain":0.6}
+{"preset":"perc","rt":"tube","tune":0,"decay":5.5,"mat":95,"pos":0.15,"stiff":82,"noise":5,"inh":22,"bright":14000,"pk":"tubular","gain":0.6}
+{"preset":"perc","rt":"pipe","tune":12,"decay":0.16,"mat":8,"pos":0.5,"stiff":85,"noise":25,"inh":0,"bright":9000,"pk":"block","gain":0.6}
+{"preset":"perc","rt":"string","tune":0,"decay":2.2,"mat":50,"pos":0.12,"stiff":60,"noise":4,"inh":0,"bright":7000,"pk":"harp","gain":0.6}
+{"preset":"perc","rt":"plate","tune":12,"decay":4,"mat":100,"pos":0.31,"stiff":90,"noise":2,"inh":30,"bright":18000,"pk":"crystal","gain":0.6}
 )NI";

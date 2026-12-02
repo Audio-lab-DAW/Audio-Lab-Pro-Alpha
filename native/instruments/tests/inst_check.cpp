@@ -130,7 +130,7 @@ int main(int argc, char** argv) {
         else only.push_back(argv[i]);
     }
     // this week's five (the other names registered are the same instruments under the app's preset keys)
-    if (only.empty()) for (const char* k : {"kick", "drums", "psyb", "acid", "analog", "plant", "sfx", "zsnare", "zclap", "zhat", "ztom"}) if (makeInstrument(k)) only.push_back(k);
+    if (only.empty()) for (const char* k : {"kick", "drums", "psyb", "acid", "analog", "plant", "sfx", "zsnare", "zclap", "zhat", "ztom", "sbass", "perc"}) if (makeInstrument(k)) only.push_back(k);
     int fails = 0;
     for (const std::string& name : only) {
         if (!makeInstrument(name)) { std::printf("%-8s FAIL not registered\n", name.c_str()); fails++; continue; }
@@ -189,6 +189,8 @@ int main(int argc, char** argv) {
             {"kick", "{\"preset\":\"kick\",\"tune\":36,\"click\":80,\"ctype\":\"knock\",\"kt\":true,\"gain\":0.5}"},
             {"plant", "{\"preset\":\"plant\",\"w1\":\"sine\",\"w2\":\"sine\",\"morph\":0,\"uni\":2,\"det\":6,\"width\":60,\"cut\":14000,\"res\":0.7,\"fenv\":0,\"a\":0.002,\"d\":1.8,\"s\":0,\"r\":1.6,\"lfo\":0.3,\"lamt\":0,\"space\":55,\"sub\":0,\"noise\":0,\"fm\":62,\"ratio\":3.5,\"gain\":0.5,\"pp\":\"bell\"}"},
             {"sfx", "{\"preset\":\"sfx\",\"kind\":\"laser\",\"tone\":60,\"space\":40,\"gain\":0.5,\"pc\":[1,[0.2,0.6],0],\"ac\":[1,[0.5,0.9],0.2]}"},
+            {"sbass", "{\"preset\":\"sbass\",\"wv\":\"s\",\"gm\":\"o\",\"rt\":false,\"oc\":-1,\"shp\":100,\"cut\":350,\"att\":0.002,\"dec\":0.1,\"sus\":0,\"rel\":0.015,\"vs\":0,\"og\":-3,\"ipk\":\"psys\"}"},
+            {"perc", "{\"preset\":\"perc\",\"rt\":\"plate\",\"tune\":12,\"decay\":4,\"mat\":100,\"pos\":0.31,\"stiff\":90,\"noise\":2,\"inh\":30,\"bright\":18000,\"pk\":\"crystal\",\"gain\":0.6}"},
             {"zhat", "{\"preset\":\"zhat\",\"pitch\":11,\"tone\":11500,\"hp\":8000,\"noise\":25,\"dec\":0.6,\"drive\":25,\"gain\":0.7,\"vt\":0,\"rr\":0,\"ipk\":\"bopen\"}"},
             {"drums", "{\"preset\":\"drums\",\"gain\":0.5,\"pads\":[{\"type\":\"kd\",\"k\":{\"tune\":28,\"len\":0.6},\"tune\":0,\"dec\":1,\"tone\":0.5,\"lvl\":0.8,\"pan\":0},{\"type\":\"clap\",\"tune\":3,\"lvl\":1,\"pan\":-0.5,\"mute\":false}]}"}};
         for (auto& c : cases) {
@@ -218,12 +220,12 @@ int main(int argc, char** argv) {
             if (line.size() < 3) continue;
             al::JValue v; std::string err;
             if (!al::parseJson(line, v, err)) { std::printf("preset   FAIL json: %s\n", err.c_str()); fails++; continue; }
-            const std::string in = v["preset"].str(), nm = v["kind"].t == al::JValue::String ? v["kind"].s : v["pp"].str("?");
+            const std::string in = v["preset"].str(), nm = v["kind"].t == al::JValue::String ? v["kind"].s : v["pp"].t == al::JValue::String ? v["pp"].s : v["ipk"].t == al::JValue::String ? v["ipk"].s : v["pk"].str("?");
             if (!makeInstrument(in)) continue;
             pN++;
             auto I = fresh(in); I->setJson(v);
             const double t0 = .05, d = .6, t1 = 1.2;
-            const Render r = render(*I, {{t0, d, 48, .9}, {t1, d, 60, .7}}, 128, 2.0, std::max(4.5, 3 + 1.8 * v["r"].num(0)));   // a long release: its own time
+            const Render r = render(*I, {{t0, d, 48, .9}, {t1, d, 60, .7}}, 128, 2.0, std::max({4.5, 3 + 1.8 * v["r"].num(0), 1.3 * v["decay"].num(0)}));   // a long release or ring: its own time
             const double pk = peakOf(r), endPk = peakOf(r, (long)r.L.size() - (long)(.1 * SR));
             auto step = [&](double x, double y) { double m = 0; for (long i = std::max(1L, (long)(x * SR)); i < (long)(y * SR); i++) m = std::max(m, (double)std::max(std::fabs(r.L[i] - r.L[i - 1]), std::fabs(r.R[i] - r.R[i - 1]))); return m; };
             const double body = std::max(step(t0 + .003, t0 + d), 1e-4);
@@ -233,7 +235,8 @@ int main(int argc, char** argv) {
             if (pk < .01) bad.push_back("silent");
             if (pk > 1.41) bad.push_back("too loud");
             if (endPk > 1e-5) bad.push_back("does not end");
-            const bool clickKind = (in == "sfx" && (nm == "thud" || nm == "tom" || nm == "rim")) || (in == "ztom" && v["click"].num(0) > 0);   // their click IS the attack (the app's too)
+            const bool clickKind = (in == "sfx" && (nm == "thud" || nm == "tom" || nm == "rim")) || (in == "ztom" && v["click"].num(0) > 0)
+                                   || (in == "perc" && v["noise"].num(0) >= 20);   // Percussion's strike noise (Tom, Wood block)   // their click IS the attack (the app's too)
             if (sOn > 2 * body + 1e-4 && !clickKind) bad.push_back("click at the start");
             if (sOff > 2 * body + 1e-4) bad.push_back("click at the end");
             if (bad.empty()) pOk++;
@@ -269,7 +272,15 @@ int main(int argc, char** argv) {
             {"zsnare", "dec=.8;nd=.6", "tune", 300}, {"zsnare", "dec=.8;nd=.6", "snap", 10}, {"zsnare", "dec=.8;nd=.6", "gain", .2},
             {"zclap", "tail=.7", "freq", 3000}, {"zclap", "tail=.7", "gain", .2}, {"zhat", "dec=1.2", "tone", 4000},
             {"zhat", "dec=1.2", "drive", 90}, {"zhat", "dec=1.2", "gain", .2}, {"ztom", "dec=1.4", "tune", 300}, {"ztom", "dec=1.4", "body", 20},
-            {"ztom", "dec=1.4", "gain", .2}, {"ztom", "dec=1.4", "vt", 100}};
+            {"ztom", "dec=1.4", "gain", .2}, {"ztom", "dec=1.4", "vt", 100},
+            // task NI run 2: the Sub (a held note) and Percussion (a long ring; Material and Inharmonic glide too, but
+            // what they change, how fast the upper modes fall and a few % of their pitch, needs more than 10 ms to show)
+            {"sbass", "", "shp", 100}, {"sbass", "", "h2", 60}, {"sbass", "", "h3", 60}, {"sbass", "", "drv", 80},
+            {"sbass", "drv=50", "asy", 80}, {"sbass", "", "oct", 80}, {"sbass", "", "ss", 100}, {"sbass", "", "tp", 100},
+            {"sbass", "shp=60", "wid", 100}, {"sbass", "", "kt", 100}, {"sbass", "", "cut", 60}, {"sbass", "", "lc", 80},
+            {"sbass", "", "sus", .2}, {"sbass", "", "og", -12},
+            {"perc", "decay=4", "tune", 7}, {"perc", "decay=4", "decay", .3}, {"perc", "decay=4", "pos", .5},
+            {"perc", "decay=4", "stiff", 95}, {"perc", "decay=4", "bright", 600}, {"perc", "decay=4", "gain", .2}};
         // (the Kick's Click sounds only at the hit's start: it reaches the next hit; a drum pad's own knobs too)
         int gOk = 0, gN = 0;
         for (const G& c : cases) {
@@ -328,7 +339,7 @@ int main(int argc, char** argv) {
             return SR / (bl + d);
         };
         int bOk = 0, bN = 0;
-        const char* insts[] = {"analog", "acid", "psyb", "plant"};
+        const char* insts[] = {"analog", "acid", "psyb", "plant", "sbass"};
         for (const char* in : insts) {
             if (!makeInstrument(in)) continue;
             const long blk = 128, t0 = (long)(.5 * SR) / blk * blk, total = (long)(1.4 * SR);

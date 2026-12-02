@@ -2,14 +2,15 @@
 Owns native/instruments/ for the new instruments (NB keeps native/dsp, the bridge, the build). Goal: every built-in instrument plays
 natively by the end of the week (the user, 2 Dec 20:45). Not effects (NB). Prefix ni. Old lane D "NI-31" commits are another task.
 
-## The list: 32 instruments (Object.keys(PRESETS) minus vst3); native now 19 of 32
-- Native (NB2/NB): saw square sub bass reese pad strings pluck keys (Analog), drums, kick, acid, psyb. NI run 1: plant, sfx, zsnare, zclap, zhat, ztom.
+## The list: 32 instruments (Object.keys(PRESETS) minus vst3); native now 21 of 32
+- Native (NB2/NB): saw square sub bass reese pad strings pluck keys (Analog), drums, kick, acid, psyb. NI run 1: plant, sfx, zsnare, zclap, zhat, ztom. NI run 2: sbass (sbass.cpp), perc (perc.cpp).
 - A missing one: scene_load (lenient) skips it, names it "instrument <preset> (track id)" in 'skipped': the track is SILENT natively.
 - Order (Fractals uses plant 8, sfx 6, zhat 3, zsnare 2, ztom 2, zclap 1, kick, drums, acid):
   1-2. done (run 1): plant, sfx (space.h), the drum designers (pzdrums.cpp; hits rendered per setting like the Kick)
-  3. sampler classic + one-shot (needs the sample's file: check how the bridge sends audio clips, add a marked block if not)
-  4. sampler grain mode   5. sbass (Sub, with Top, SND-6b)   6. venom part 1 (2 osc, sub, filter, dist)   7. venom part 2 (SND-11 matrix, MSEG, FM)
-  8. wtab (built-in tables)   9. wtab user tables (SND-10a/b; bridge block)   10. growl   11. perc (modal)   12. crk (Fractal)
+  3. sampler classic + one-shot: I.buf is '@choir' '@glass' '@rain' (made by the page's sampleBuf: port the generators) or a user
+     sample (BUFS); files: scene_load.h loadAudioFile (NB's) -> a marked 'task NI' block handing the instrument a buffer
+  4. sampler grain mode   5. done (run 2)   6. venom part 1 (2 osc, sub, filter, dist)   7. venom part 2 (SND-11 matrix, MSEG, FM)
+  8. wtab (built-in tables)   9. wtab user tables (SND-10a/b; bridge block)   10. growl   11. done (run 2)   12. crk (Fractal)
   13. orb (Orbit)   14. vfm (Vector FM)   15. bball (Bounce)   16. grid (modular, big: part 1 the common modules)   17. emit   18. vgrain
 - Each: native/instruments/<name>.cpp on native/dsp (not inst_dsp.h, that is NB2's), REGISTER_AL_INSTRUMENT("<preset>"), add to
   CMakeLists (al_instruments) and inst_check's default list, glide cases, json case, presets in tests/presets_ni.h.
