@@ -9173,3 +9173,10 @@ Test: task OV H31 a / OV7c: 1. Open the Mixer with two tracks that have effects.
 ### Test on your Mac (task LT H15, v0.494)
 1. Open Fractals v7 and press Play. Click clips on different tracks a few times: the device panel shows each track's devices with the same layout of knobs as before (same widths, rows and columns).
 2. Help > performance report > Copy report (10 s) while clicking clips on different tracks during playback, then paste it (the long frames after a click should be shorter than in the v0.489 report).
+
+## 2 December 2026, v0.495: task SC H31 g (lane G): A0 and C2 placements, the eight splash drawings in 'Start screen drawings…'
+- The eight Fortuan drawings (G1 to G6, splash W1, splash W2) are on the 'Start screen drawings…' list with the same switch and 'Only this one' (34 entries now). On the start screen they use hairlines of one device pixel, all five signs lit, still = time 0; when the loading splash shows one that is switched on, its picture carries on into the start screen. A theme change redraws a still one. Edits in lane Q's wsFn, wsPaint, wsOpen (permission given).
+- A0 (top view with 4:2:1, `scA0`) is the mark in the start screen's empty project list and beside the Sound engine heading of About; C2 (two views, `scC2`) sits under the Sound engine list with an honest caption. Drawn once and once per theme change (TM_HOOKS.applied). There is no logo menu in the app, so none was changed; Help and other empty states can take them later. Lint clean, start-up in headless Chromium: no errors, screenshots looked at (1254x651 at 1.75x). Script tools/design-lab/sc/sc_h31g.py.
+- fortuan splash complete.
+Test: task SC H31 g: Settings, General, Start screen drawings…: eight Fortuan entries with a switch and Only this one; open the start screen after choosing one: it shows that drawing; empty project list shows the small 4:2:1 mark; About, Sound engine tab: small mark by the heading, two-view drawing at the bottom.
+Summary line: SC H31 g released (v0.495): eight splash drawings on the start screen list, A0 and C2 placed; fortuan splash complete; next the X measurement details.
