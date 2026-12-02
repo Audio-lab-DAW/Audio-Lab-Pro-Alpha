@@ -9323,3 +9323,8 @@ Test: task SC-I2: knobs show a thin tick ring with an amber dot at the value; tu
   2. Switch Distortion on (Tanh, Drive full) and play high notes: less harsh fizz than before. Turn the filter Drive up with a bright wave: it stays smooth.
 - **NB needs:** `UNC` curve, 16 voices, a 12-coefficient polyphase halfband around the distortion (per channel) and around each voice's filter drive (ladder runs twice per sample at half the prewarp).
 - **Summary for the scheduling chat:** v0.504 SND-9 released: Venom 16-voice unison with JP-8000 spacing, 2x distortion and filter drive; next SND-11 (SND-10 wavetable import is allowed now but SND-11 is smaller).
+
+## 2 December 2026, v0.505: task SC-J (lane G, science look): X4 scale bar, X12 grid coordinates
+- X4: the ruler already revealed bars, beats and sixteenths on zoom (lane A); added a scale bar at its right end in amber ("1 beat = 414 ms", "4 bars = 6.62 s", real tempo map). X12: hold ` over the arrangement: a tiny cross at every bar-line and track-line crossing with its bar . track number; release and it is gone. Setting 'Grid coordinates on a key' (Appearance, Density and motion). Code `scj*` (wraps dsA1Ruler and thUnder), script tools/design-lab/sc/sc_j.py. Lint clean; headless shot checked; Electron smoke not runnable in the cloud box.
+Test: task SC-J: zoom the arrangement: the ruler's right end shows an amber scale bar with its length in seconds; hold the ` key with tracks present: amber crosses with "bar · track" appear at the crossings; let go: gone; Settings, Appearance, Grid coordinates on a key switches both off.
+Summary line: SC-J released v0.505: ruler scale bar and held-key grid coordinates. Next: X11, X5 X15 X7, X14.
