@@ -55,3 +55,4 @@ v0.503: task FT-F20: Build designer: one window writes a 8, 16 or 32 bar build-u
 v0.504: task SND-9: Venom unison up to 16 voices per oscillator (it stopped at 7) with JP-8000 style detune spacing; the distortion and the filter drive run at 2x
 v0.506: task MD H33 step 2: the Transient Shaper's new display: the incoming envelope, each detected hit, the gain applied, and one hit through your settings with dots for Attack time and Release time
 v0.507: task MD H33 step 3: the Transient Shaper's band strip (drag the crossovers, tap a band to shape it or not) and eight presets for psytrance and EDM
+v0.508: task SND-10a: the Wavetable synth's tables are full band now (256 harmonics, so low notes keep their top end) and Venom and Wavetable read their tables with a smoother cubic

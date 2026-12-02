@@ -9351,3 +9351,15 @@ Summary line: SC-J released v0.505: ruler scale bar and held-key grid coordinate
   4. On the drums group try 'Kick tail out': the kick's tail gets shorter while the hits keep their level.
 - Open choices: (1) one Attack and Sustain pair for the ticked bands (now) or a pair per band? (2) look-ahead 2 ms by default or off by default? (3) hide Speed now that Attack time and Release time exist? (4) a Ceiling knob for the soft clip?
 - task MD H33 summary for the scheduling chat: v0.507, H33 complete (core, display, band strip, eight psy/EDM presets); next H34 Clipper step 1.
+
+## 2 December 2026, v0.508: Wavetable full-band tables and cubic table reads (task SND-10a, lane L, B14 and B11 first half)
+- **Built:** Wavetable (`wtab`) tables go from 64 to 256 harmonics in 9 band-limited levels (256, 128 ... 1) of 1024 points; the note picks the level that fits below Nyquist, so a low note keeps its top end (A1 had nothing above harmonic 63, now it runs to 255). The worklet reads them with a 4-point cubic (tables carry one point before and two after, so no wrap code). `wtMips` builds a table in one pass with the sine recurrence (no Math.sin per harmonic). Venom's table read is now the same cubic (method `cu` in `VWL`): 24 dB less read error at mip 2 (-78.0 vs -53.6 dB). The browser fallback (`wtPlay`, PeriodicWave) is full band too; the 3D picture still draws the first 64 harmonics. Block ==SND10== markers; tools/engine-lab/snd/snd10_edit.py.
+- Level: the Basic table is within 0.15 dB; the Digital table (presets Spectral pad, Digital edge arp, Digital pad) is 4.5 dB quieter because it now has real highs. No gate pin moves (no test song uses Wavetable or Venom).
+- Test `tools/ui-tests/taskSND_10.py` (11/11, `# for: task SND-10`): finite, levels, A1 harmonic 100 present (-64.7 vs -150.5 dB), C7 no more in-between energy, the cubic read error. Lint clean, smoke ok.
+- **Left in SND-10 (10b):** importing a wavetable (audio file or single cycles, shared by Venom and Wavetable, saved in the project) and the table editor.
+- **Test:**
+  1. Add a Wavetable, preset Init, table Basic shapes, Position all the way right (saw). Play A1 or C2: the top end is bright and open now (it was dull below about 3.5 kHz). Play C6: no change.
+  2. Preset "Digital edge arp": a bit quieter than before, brighter.
+  3. Venom, any preset with a bright table (Saw Stack, Hoover Sync) on low notes: the same sound, slightly cleaner. Nothing should click or change level.
+- **NB needs:** 256-harmonic tables with levels at 256>>n, level pick `floor(sr/2/f)` harmonics, Catmull-Rom 4-point read on tables (guard 1 before, 2 after) for al-poly wavetable (1024 points) and Venom (2048 points, wrap).
+- **Summary for the scheduling chat:** v0.508 SND-10a released: Wavetable full-band tables and cubic reads in Wavetable and Venom; import and editor (10b) next, then SND-11.
