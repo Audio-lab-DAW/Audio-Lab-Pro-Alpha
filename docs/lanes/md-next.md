@@ -1,0 +1,20 @@
+# Lane O, task MD (new mixing devices H32 to H35, prefix md / MD): cheat sheet
+
+Rules: CLAUDE.md, docs/streamline-2026-11-28.md, docs/devices-display-first.md section 11, docs/lanes/snd-next.md (worklet pattern). Not ours: Fit to headroom (L5), native/ (NB), gate repairs (A), performance (J). The old task UV (view engine) is finished: do not touch it.
+Note: `md` names are shared with lane G's MD1 (mdOrb, mdJob): new top-level names use `mdSh`, `mdTr`, `mdCl`, `mdHg` (one per device).
+
+## Status
+- H32 Shaper: DONE as the existing Volume Shaper (fx 'ftvs', lane C FT-F16a/b, v0.293/0.294) extended, not a second device (v0.496): lengths 1/16 to 4 bars, 6 ms glide on a changed setting, snap inside short cycles (`mdShStep`, wrapper of HND.ftvs), preset groups without product names, six psytrance/EDM presets (`mdkick` `mdroll` `mdlead` `mdmast` `md16` `mdrise`). Edit script tools/engine-lab/md/md_h32.py (block ==MDH32== before the first `FT_HOOKS.volumeShaper=`), test tools/ui-tests/taskMD_H32.py (+ .pin.json).
+- H33 Transient shaper: next. App already has fx 'trans' (in FXCAT Dynamics): check it first, extend or replace (R1) instead of a second device.
+- H34 Clipper: app already has fx 'clip' (Colour & distortion): check it first; oversampling rules in docs/quality-build.md (lane N).
+- H35 Master headroom guard: engine on the master, before the limiter; lanes K and E areas with the user's permission.
+
+## How to work
+- Pattern: plain-arithmetic core run on the main thread from the worklet's own source (see CORE in taskMD_H32.py: `new Function(...,'with(G){'+SRC+'}')`), test that offline worklet bits equal it, a pinned render (rms + sha256 prefix).
+- Release: fresh clone, `python3 tools/engine-lab/md/md_<step>.py index.html`, VERSION + 0.001, `node desktop/scripts/sync-app.js` (never app-version.json), lint `node tools/release-gate/lint.js index.html` (needs `npm install --prefix tools/release-gate/.deps acorn@8.14.0`), smoke `xvfb-run -a node tools/release-gate/smoke_electron.js --desktop desktop --secs 20 --scen none,keyboard,push1-loop` (`npm ci` in desktop/), docs, commit, `git pull --rebase`, push to the old name audio-lab-beta.
+- Shots: `python3 tools/engine-lab/md/md_shots.py index.html OUT TYPE PRESET [--play]` (2194x1139 at 1.75x, dark and Light mode).
+
+## Open choices to ask (H32)
+- Retire the older 'Sidechain' pump effect (fx 'side', browser nodes) now that the Volume Shaper does all it does?
+- A Mix knob was not added: for a pure volume change Mix equals Depth. Want it anyway for habit?
+- Show the lengths 1/16 and 1/8 as a repeated pattern on a full beat instead of one tiny cycle?

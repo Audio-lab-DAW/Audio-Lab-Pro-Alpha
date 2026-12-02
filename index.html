@@ -8026,7 +8026,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.497',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.498',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -36881,7 +36881,7 @@ function shApply(f){const X=vizInst(f);try{X&&X.set(f.p)}catch(e){}}
    Presets in the style of Kickstart and LFOTool. The worklet only reports levels while there is sound; nothing runs while the song is silent.
    Part 2 (FT-F16b): triggered by notes of another track or by audio, up to three bands. */
 const FTVS={NB:192,url:null,
-  CYC:[['1/4','1/4 note',1],['1/2','1/2 note',2],['1','1 bar',4],['2','2 bars',8]],
+  CYC:[['1/16','1/16 note',.25],['1/8','1/8 note',.5],['1/4','1/4 note',1],['1/2','1/2 note',2],['1','1 bar',4],['2','2 bars',8],['4','4 bars',16]],/* task MD H32: 1/16 to 4 bars */
   TIP:{cyc:'How long one cycle of the curve is. The cycles start on the bar lines of the song.',snap:'Where points land when you drag them sideways: on 16ths or 32nds of the song, or anywhere.'}};
 const ftVsBeats=p=>{const c=FTVS.CYC.find(q=>q[0]===String(p&&p.cyc));return c?c[2]:1};
 /* the worklet: gain from the song's beat, for every sample */
@@ -36896,9 +36896,9 @@ function bq(k,f,sr){const w=2*Math.PI*Math.min(f,sr*.45)/sr,cs=Math.cos(w),al=Ma
  if(k===0){b0=(1-cs)/2;b1=1-cs;b2=b0}else if(k===1){b0=(1+cs)/2;b1=-(1+cs);b2=b0}else{b0=1-al;b1=-2*cs;b2=1+al}const a0=1+al;return[b0/a0,b1/a0,b2/a0,-2*cs/a0,(1-al)/a0]}
 class FtVs extends AudioWorkletProcessor{
  constructor(o){super();const po=(o&&o.processorOptions)||{};this.p=null;this.T=[{b:0,s:0,bpm:120,ramp:0}];this.A=[{t:0,b:0,s:0,on:1}];this.on=1;this.g=-1;this.bi=new Float32Array(NB);this.bo=new Float32Array(NB);this.lb=-1;this.loud=0;this.left=0;
-  this.tb=[];this.ti=-1;this.lt=-1;this.es=Infinity;this.pk=0;this.arm=1;this.kl=0;this.trg=0;this.C=null;this.st=new Float64Array(36);
+  this.tb=[];this.ti=-1;this.lt=-1;this.es=Infinity;this.pk=0;this.arm=1;this.kl=0;this.trg=0;this.C=null;this.st=new Float64Array(36);this.gl=0;
   this.apply(po);for(const m of(po.q||[]))this.apply(m);this.port.onmessage=e=>this.apply(e.data)}
- apply(d){if(!d)return;if(d.tm&&d.tm.length)this.T=d.tm;if(d.p){const o=this.p;this.p=d.p;if(!o||o.bn!==d.p.bn||o.f1!==d.p.f1||o.f2!==d.p.f2){const sr=sampleRate,f1=d.p.f1||150,f2=d.p.f2||2500;this.C=[bq(0,f1,sr),bq(1,f1,sr),bq(0,f2,sr),bq(1,f2,sr),bq(2,f2,sr)];this.st.fill(0)}}
+ apply(d){if(!d)return;if(d.tm&&d.tm.length)this.T=d.tm;if(d.p){const o=this.p;this.p=d.p;if(o&&JSON.stringify(o)!==JSON.stringify(d.p))this.gl=Math.round(.006*sampleRate);/* task MD H32: glide */if(!o||o.bn!==d.p.bn||o.f1!==d.p.f1||o.f2!==d.p.f2){const sr=sampleRate,f1=d.p.f1||150,f2=d.p.f2||2500;this.C=[bq(0,f1,sr),bq(1,f1,sr),bq(0,f2,sr),bq(1,f2,sr),bq(2,f2,sr)];this.st.fill(0)}}
   if(d.tb){this.tb=d.tb;this.ti=-1}if(typeof d.lt==='number')this.lt=d.lt;if(typeof d.on==='number'){this.on=d.on;if(!d.on){const t=currentTime;this.A=this.A.filter((x,i)=>!i||x.t<=t);while(this.A.length>1&&this.A[1].t<=t)this.A.shift()}}
   if(d.a){const a=d.a;this.A=this.A.filter(x=>x.t<a.t);this.A.push({t:a.t,b:a.b,s:sOf(this.T,a.b),on:a.on==null?1:a.on})}
   if(d.tm)for(const a of this.A)a.s=sOf(this.T,a.b)}
@@ -36909,7 +36909,7 @@ class FtVs extends AudioWorkletProcessor{
   const md=this.f(C[2],o+8,this.f(C[2],o+10,hi)),hh=this.f(C[3],o+12,this.f(C[3],o+14,hi));lo=this.f(C[4],o+16,lo);return lo*(bs[0]?g:1)+md*(bs[1]?g:1)+hh*(bs[2]?g:1)}
  process(ins,outs){const I=ins[0]||[],O=outs[0],n=O[0].length,p=this.p;const i0=I[0],i1=I[1]||I[0];
   if(!p||!p.pts||p.pts.length<2){for(let c=0;c<O.length;c++){const s=c?i1:i0;if(s)O[c].set(s);else O[c].fill(0)}return true}
-  const sr=sampleRate,F=currentFrame,T=this.T,A=this.A,P=p.pts,cy=p.cb,ph=p.ph||0,d=p.d,sm=!!p.sm,k=p.k,flat=T.length<2,bins=this.bi,bout=this.bo,o0=O[0],o1=O[1]||null;let g=this.g,lb=this.lb,loud=0,x=0;
+  const sr=sampleRate,F=currentFrame,T=this.T,A=this.A,P=p.pts,cy=p.cb,ph=p.ph||0,d=p.d,sm=!!p.sm,k=p.k,flat=T.length<2,bins=this.bi,bout=this.bo,o0=O[0],o1=O[1]||null;let g=this.g,lb=this.lb,loud=0,x=0,gl=this.gl;const kg=1-Math.exp(-1/(.0015*sr));
   const tg=p.tg|0,bn=p.bn|0,bs=p.bs||[1,1,1],sh=bn>1&&!p.all,K=ins[1]||[],k0=K[0],k1=K[1]||K[0],TB=this.tb,nT=TB.length;let ti=this.ti,es=this.es,pk=this.pk,arm=this.arm,kl=this.kl,trg=0;
   const th=p.th||.063,pkR=Math.exp(-1/(.04*sr)),gap=Math.round(.06*sr),lt=this.lt;let bpm=0;
   for(let i=0;i<n;i++){const tt=(F+i)/sr;while(A.length>1&&A[1].t<=tt){A.shift();this.on=A[0].on}const a=A[0];
@@ -36921,10 +36921,10 @@ class FtVs extends AudioWorkletProcessor{
     else{const kx=k0?Math.max(k0[i]<0?-k0[i]:k0[i],k1[i]<0?-k1[i]:k1[i]):0;pk=kx>pk?kx:pk*pkR;if(pk<1e-9)pk=0;if(pk>kl)kl=pk;if(es<Infinity)es++;
      if(arm&&pk>th&&es>=gap){es=0;arm=0;trg=1}else if(!arm&&pk<th*.5)arm=1;if(es<Infinity)e=es/sr*bpm/60}
     q=e===Infinity?1:Math.min(1,e/cy+ph)}
-   x=q;const v=ev(P,q,sm),tg2=1-d+d*v;if(g<0||k>=1)g=tg2;else g+=(tg2-g)*k;
+   x=q;const v=ev(P,q,sm),tg2=1-d+d*v;if(gl>0){gl--;g=g<0?tg2:g+(tg2-g)*(k<kg?k:kg)}else if(g<0||k>=1)g=tg2;else g+=(tg2-g)*k;
    const l=i0?i0[i]:0,r=i1?i1[i]:0;if(sh){o0[i]=this.split(l,0,g,bs,bn);if(o1)o1[i]=this.split(r,1,g,bs,bn)}else{o0[i]=l*g;if(o1)o1[i]=r*g}
    const bb=Math.min(NB-1,Math.floor(q*NB));if(bb!==lb){lb=bb;bins[bb]=0;bout[bb]=0}const m=Math.max(l<0?-l:l,r<0?-r:r);if(m>bins[bb])bins[bb]=m;const mo=m*g;if(mo>bout[bb])bout[bb]=mo;if(m>1e-5)loud=1}
-  this.g=g;this.lb=lb;this.ti=ti;this.es=es;this.pk=pk;this.arm=arm;this.kl=kl;if(trg)this.trg=1;if(loud||(tg===2&&kl>1e-5))this.loud=1;this.left-=n;
+  this.g=g;this.gl=gl;this.lb=lb;this.ti=ti;this.es=es;this.pk=pk;this.arm=arm;this.kl=kl;if(trg)this.trg=1;if(loud||(tg===2&&kl>1e-5))this.loud=1;this.left-=n;
   if(this.left<=0){this.left=Math.round(sr/20);if(this.loud){this.loud=0;this.port.postMessage({bi:bins.slice(),bo:bout.slice(),x,kl:this.kl,tr:this.trg});this.kl=0;this.trg=0}}
   return true}}
 registerProcessor('al-ftvs',FtVs)})();`;
@@ -36977,16 +36977,16 @@ ND('ftvs',{name:'Volume Shaper',vw:560,grp:['Modulation','#3ecf8e'],desc:'Draw h
     dbl:f=>ftVsEdit(f,p=>{const P=p.pts,o=[];for(let r=0;r<2;r++)P.forEach((q,i)=>{if(r&&!i)return;o.push({x:(q.x+r)/2,y:q.y,c:q.c||0})});p.pts=o}),
     flat:f=>ftVsEdit(f,p=>{p.pts=[{x:0,y:1,c:0},{x:1,y:1,c:0}]})},
   pre:mergePre(
-    PRS('Sidechain (Kickstart style)',[['k4','Kick duck 1/4',ftVsPre('1/4',[0,0,-.35,.5,1,0,1,1,0])],['kshort','Short duck',ftVsPre('1/4',[0,0,-.5,.28,1,0,1,1,0])],
+    PRS('Sidechain',[['k4','Kick duck 1/4',ftVsPre('1/4',[0,0,-.35,.5,1,0,1,1,0])],['kshort','Short duck',ftVsPre('1/4',[0,0,-.5,.28,1,0,1,1,0])],
       ['klong','Long pump',ftVsPre('1/4',[0,0,.25,.85,1,0,1,1,0])],['kgentle','Gentle pump',ftVsPre('1/4',[0,0,-.35,.5,1,0,1,1,0],{depth:55})],
       ['khalf','Half-time pump',ftVsPre('1/2',[0,0,-.35,.4,1,0,1,1,0])],['kroll','Psy roll gap (first 16th off)',ftVsPre('1/4',[0,0,0,.25,0,0,.25,1,0,1,1,0],{soft:.5})]]),
-    PRS('Gates (LFOTool style)',[['g8','Gate 1/8',ftVsPre('1',shPulse(8,.5,1,0).flatMap(q=>[q.x,q.y,q.c]))],['g16','Gate 1/16',ftVsPre('1',shPulse(16,.5,1,0).flatMap(q=>[q.x,q.y,q.c]))],
+    PRS('Gates',[['g8','Gate 1/8',ftVsPre('1',shPulse(8,.5,1,0).flatMap(q=>[q.x,q.y,q.c]))],['g16','Gate 1/16',ftVsPre('1',shPulse(16,.5,1,0).flatMap(q=>[q.x,q.y,q.c]))],
       ['off8','Off-beat 1/8',ftVsPre('1/4',[0,0,0,.5,0,0,.5,1,0,1,1,0])],['t332','Trance 3-3-2',ftVsPre('1/2',[0,1,0,.125,1,0,.125,0,0,.1875,0,0,.1875,1,0,.3125,1,0,.3125,0,0,.375,0,0,.375,1,0,.5,1,0,.5,0,0,.5625,0,0,.5625,1,0,.6875,1,0,.6875,0,0,.75,0,0,.75,1,0,.875,1,0,.875,0,0,1,0,0])]]),
     PRS('Swells',[['sw1','Swell 1 bar',ftVsPre('1',[0,0,.4,.97,1,0,1,0,0],{soft:3})],['sw2','Swell 2 bars',ftVsPre('2',[0,0,.4,.97,1,0,1,0,0],{soft:3})],['tremo','Tremolo 1/8',ftVsPre('1/4',shSine(2).flatMap(q=>[q.x,q.y,q.c]),{depth:60,smooth:true})]])),
   node:(c)=>ftVsNode(c),
   draw:(g,w,h,f,X)=>{const p=f.p,P=p.pts||[],L=lkT(),x0=8,x1=w-8,T=16,B=h-16,W=x1-x0,H=B-T,X0=x=>x0+x*W,Y0=v=>T+(1-v)*H,cb=ftVsBeats(p),col=L.ok;vbg(g,w,h);
     /* grid: beats and 16ths of the song inside the cycle */
-    const n16=Math.round(cb*4);for(let k=0;k<=n16;k++){const x=Math.round(X0(k/n16))+.5;g.strokeStyle=k%4===0?L.gMaj:L.gMin;g.lineWidth=1;g.beginPath();g.moveTo(x,T);g.lineTo(x,B);g.stroke()}
+    const n16=cb<1?8:Math.round(cb*4);for(let k=0;k<=n16;k++){const x=Math.round(X0(k/n16))+.5;g.strokeStyle=k%4===0?L.gMaj:L.gMin;g.lineWidth=1;g.beginPath();g.moveTo(x,T);g.lineTo(x,B);g.stroke()}
     for(let k=0;k<=4;k++){const y=Math.round(T+k/4*H)+.5;g.strokeStyle=k%2?L.gMin:L.gMid;g.beginPath();g.moveTo(x0,y);g.lineTo(x1,y);g.stroke()}
     /* the curve behind, as a gain (depth applied) */
     const d=clamp((p.depth??100)/100,0,1),gy=x=>1-d+d*shEval(P,x,p.smooth),SS=Math.max(64,Math.min(600,Math.floor(W)));
@@ -37005,6 +37005,19 @@ ND('ftvs',{name:'Volume Shaper',vw:560,grp:['Modulation','#3ecf8e'],desc:'Draw h
       if(!last&&(P[i+1].x-q.x)>.02){const mx=(q.x+P[i+1].x)/2,my=shEval(P,mx,p.smooth);o.push({x:x0+mx*W,y:T+(1-my)*H,c:'#f5c84c',l:'Bend',v:(q.c||0).toFixed(2),sm:1,drag:(x,y,w2,h2,dy,p0)=>{const c0=(p0&&p0.pts&&p0.pts[i]?p0.pts[i].c:0)||0;q.c=clamp(c0+(dy||0)/60*(P[i+1].y>q.y?1:-1),-1,1)}})}});return o}});
 /* tooltips on the Length, Snap and Smooth segments controls of the device's bar */
 {const _tb=ndTb;ndTb=function(f){let s=_tb.apply(this,arguments);try{if(f&&f.type==='ftvs'){s=s.replace('<label>Length <','<label title="'+FTVS.TIP.cyc+'">Length <').replace('<label>Snap <','<label title="'+FTVS.TIP.snap+'">Snap <').replace('<label><input type="checkbox" data-x="smooth"','<label title="Round every segment off (an S shape) instead of straight lines"><input type="checkbox" data-x="smooth"')}}catch(e){}return s}}
+/* ==MDH32== */
+/* task MD H32 (lane O): presets for psytrance and EDM, snap inside cycles shorter than a beat (an eighth of the cycle at most) */
+Object.assign(FXPRE.ftvs,PRS('Psytrance and EDM',[
+  ['mdkick','Kick room, rolling bass',ftVsPre('1/4',[0,0,-.4,.22,1,0,1,1,0],{soft:.5})],
+  ['mdroll','Rolling bass, soft edge',ftVsPre('1/4',[0,0,0,.2,0,0,.3,1,-.5,1,1,0],{soft:1})],
+  ['mdlead','Lead pump, 6 dB',ftVsPre('1/4',[0,0,-.35,.5,1,0,1,1,0],{depth:50,soft:2})],
+  ['mdmast','Master breathe, 2 dB',ftVsPre('1/4',[0,0,-.35,.6,1,0,1,1,0],{depth:20,soft:3})],
+  ['md16','Chop 1/16',ftVsPre('1/16',[0,1,0,.45,1,0,.55,0,0,.9,0,0,1,1,0],{soft:1})],
+  ['mdrise','Riser swell 4 bars',ftVsPre('4',[0,0,.4,.97,1,0,1,0,0],{soft:3})]]));
+function mdShStep(p){const cb=ftVsBeats(p),sn=+p.snap||0;if(!sn)return 0;let st=(4/sn)/cb;while(st>.125+1e-9)st/=2;return st}
+{const _h=HND.ftvs;HND.ftvs=function(p,w,h){const o=_h.apply(this,arguments);if(ftVsBeats(p)>=1||!mdShStep(p))return o;const x0=8,W=w-16,P=p.pts||[];
+  for(const H of o){const m=/^Point (\d+)$/.exec(H.l||'');if(!m)continue;const i=+m[1]-1;if(i<=0||i>=P.length-1)continue;const d0=H.drag;
+   H.drag=function(x){d0.apply(this,arguments);const st=mdShStep(p),q=P[i];if(st)q.x=+clamp(Math.round(((x-x0)/W)/st)*st,P[i-1].x,P[i+1].x).toFixed(6)}}return o}}
 FT_HOOKS.volumeShaper={type:'ftvs',beats:ftVsBeats,gainAt:(p,beat)=>{const q0=beat/ftVsBeats(p)+(+p.phase||0)/100,q=q0-Math.floor(q0),d=clamp((p.depth??100)/100,0,1);return 1-d+d*shEval(p.pts||[],q,p.smooth)}};
 /* v0.297 (task FT-F16b): Volume shaper, part 2 (starred card F16). The curve can start on the notes of another track (a ghost kick: a muted
    MIDI track whose notes only start the curve) or on the hits of another track's sound (the kick itself, after its effects and before its
