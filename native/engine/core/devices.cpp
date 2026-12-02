@@ -10,6 +10,7 @@
 #include "dev_tdelay.h"
 #include "dev_nb.h"
 #include "dev_echotape.h"
+#include "dev_mb.h"
 
 namespace al {
 template <class T> static ProcessorFactory mk() { return [](RenderContext& c) { return std::unique_ptr<Processor>(new T(c)); }; }
@@ -48,5 +49,8 @@ void registerCoreDevices() {
     deviceRegistry()["util"] = mk<nb::Util>();
     // task NB H30 (2 Dec): Echo Tape, an effect built only for the native engine (no web version)
     deviceRegistry()["etape"] = mk<et::EchoTape>();
+    // task NB FX run 37 (2 Dec): lane L's SND-3 OTT and Multiband Dynamics, written fresh on the toolkit (dev_mb.h)
+    deviceRegistry()["ott"] = mk<mb::Ott>();
+    deviceRegistry()["mband"] = mk<mb::Multiband>();
 }
 }  // namespace al

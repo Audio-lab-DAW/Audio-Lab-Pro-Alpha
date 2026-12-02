@@ -113,6 +113,8 @@ target_link_libraries(albus PRIVATE al_jsmath al_fdlibm al_rustfft al_instrument
 add_executable(aldspcheck tests/dsp_check.cpp)
 # task NB H30: Echo Tape's checks (the research's test signals)
 add_executable(aletapecheck tests/echotape_check.cpp)
+add_executable(almbcheck tests/mb_check.cpp)
+target_link_libraries(almbcheck PRIVATE al_jsmath al_fdlibm)
 target_link_libraries(aletapecheck PRIVATE al_jsmath al_fdlibm)
 
 # the project document and its edit protocol (task NB-R7): the state the engine will own

@@ -174,7 +174,9 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
         }
         if (!chainOf(n["fx"], b.chain, &b.fxMap)) return false;
         if (n["fx"].t == JValue::Array)        // the Ducker's trigger track (f.p.src), by its slot in the chain as built
-            for (size_t k = 0; k < b.chain->size(); k++) { const JValue& d = b.chain->slot(k).params; if (b.chain->slot(k).type == "duck" && d["src"].t == JValue::String) b.keyNames.push_back({k, d["src"].s}); }
+            for (size_t k = 0; k < b.chain->size(); k++) { const JValue& d = b.chain->slot(k).params; if (b.chain->slot(k).type == "duck" && d["src"].t == JValue::String) b.keyNames.push_back({k, d["src"].s});
+                // task NB FX run 37: OTT and Multiband read lane K's sidechain row (f.p.sc.src) the same way
+                else if ((b.chain->slot(k).type == "ott" || b.chain->slot(k).type == "mband") && d["sc"].t == JValue::Object && d["sc"]["src"].t == JValue::String && !d["sc"]["src"].s.empty()) b.keyNames.push_back({k, d["sc"]["src"].s}); }
         // the track's own trim, width and phase (mxUtilOff in the app), after its devices
         if (n["trim"].t == JValue::Number || n["width"].t == JValue::Number || (n["phase"].t == JValue::Bool && n["phase"].b)) {
             JValue up; std::string e2;

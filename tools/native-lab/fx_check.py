@@ -11,6 +11,7 @@ ALBUS = sys.argv[1] if len(sys.argv) > 1 else 'build/albus'
 OUT = os.path.abspath(sys.argv[2] if len(sys.argv) > 2 else 'out/fx')   # task NB: absolute, songs name their clips by full path
 os.makedirs(OUT, exist_ok=True)
 SR = 48000
+AL_RT = float(os.environ.get("AL_RT", "20"))   # the real-time margin; a sanitizer build runs with AL_RT=1
 
 def wav_write(path, L, R=None):
     R = L if R is None else R
@@ -76,7 +77,7 @@ check("filter_freq_knob_opens_8kHz_dB", abs(db(rms(L2, SR // 4)) - db(rms(sine(8
 wav_write(os.path.join(OUT, 'sin1k.wav'), sine(1000, 1))
 La, _, _ = render([track("a", "sin1k.wav", F(1000, 0))], SR); Lb, _, _ = render([track("a", "sin1k.wav", F(1000, 12))], SR)
 check("filter_q_knob_raises_the_peak_dB", db(rms(Lb, SR // 4)) - db(rms(La, SR // 4)) > 8, db(rms(Lb, SR // 4)) - db(rms(La, SR // 4)))
-check("filter_faster_than_real_time", info["timesRealTime"] > 20, info["timesRealTime"])
+check("filter_faster_than_real_time", info["timesRealTime"] > AL_RT, info["timesRealTime"])
 
 # ---- Echo delay ----
 D = lambda **p: [{"type": "delay", "p": dict({"time": 0.25, "feedback": 50, "mix": 50, "lowcut": 20, "highcut": 20000, "sync": "free"}, **p)}]
@@ -97,7 +98,7 @@ L, R, info = render([track("a", "loud.wav", D(feedback=95, mix=100, time=0.5, lo
 pk = max(abs(v) for v in L + R)
 check("delay_feedback_95_no_runaway_peak", pk < 2.5, pk)
 check("delay_feedback_95_still_rings_at_9s", rms(L, SR * 9) > 1e-3, rms(L, SR * 9))
-check("delay_faster_than_real_time", info["timesRealTime"] > 20, info["timesRealTime"])
+check("delay_faster_than_real_time", info["timesRealTime"] > AL_RT, info["timesRealTime"])
 
 # ---- Ducker (trigger track 'k', ducked 'p') ----
 def duck(**p): return [{"type": "duck", "p": dict({"src": "k", "amt": 100, "th": -30, "gain": 0, "at": 1, "hd": 30, "rl": 150, "cv": 0, "la": 0, "ff": 120, "fo": "all"}, **p)}]
@@ -128,7 +129,7 @@ L, _, _ = render(duck_scene(duck(fo="high", ff=4000)), SR * 2, inputs=DUCK_IN)
 check("duck_listen_to_highs_ignores_a_kick_dB", db(on_hit(L)) - db(between(L)) > -3, db(on_hit(L)) - db(between(L)))
 L, _, _ = render(duck_scene(duck(fo="low", ff=120)), SR * 2, inputs=DUCK_IN)
 check("duck_listen_to_lows_hears_a_kick_dB", db(on_hit(L)) - db(between(L)) < -20, db(on_hit(L)) - db(between(L)))
-check("duck_faster_than_real_time", info["timesRealTime"] > 20, info["timesRealTime"])
+check("duck_faster_than_real_time", info["timesRealTime"] > AL_RT, info["timesRealTime"])
 
 # ---- Utility ----
 U = lambda **p: [{"type": "util", "p": p}]
@@ -145,7 +146,7 @@ check("util_pan_right_left_silent", rms(L, 2000) < 1e-6 and abs(db(rms(R, 2000))
 L, R, _ = render([track("a", "stereo.wav", [], trim=-6, width=0, phase=True)], SR)
 mid_ref = [-(a + b) / 2 * 10 ** (-6 / 20) for a, b in zip(st_l, st_r)]
 check("util_track_trim_width_phase", max(abs(a - b) for a, b in zip(L[2000:], mid_ref[2000:])) < 1e-4, max(abs(a - b) for a, b in zip(L[2000:], mid_ref[2000:])))
-check("util_faster_than_real_time", info["timesRealTime"] > 20, info["timesRealTime"])
+check("util_faster_than_real_time", info["timesRealTime"] > AL_RT, info["timesRealTime"])
 
 # ---- Echo Tape (task NB H30): the native-only echo through the engine's bus graph; its own checks: build/aletapecheck ----
 ET = lambda **p: [{"type": "etape", "p": dict({"mach": "Clean", "mode": "One", "sync": "Free", "time": 250, "rep": 50, "blend": 100, "lowc": 20, "highc": 20000, "warm": 0, "fade": 0, "drag": 0, "spread": 0}, **p)}]
@@ -162,9 +163,8 @@ L1, R1, info = render([track("a", "loud.wav", ET(mach="Worn", mode="Two", rep=11
 L2, R2, _ = render([track("a", "loud.wav", ET(mach="Worn", mode="Two", rep=115, age=60, drag=70, note="1/8", noteR="1/4", sync="Note"))], SR * 10)
 check("etape_repeats_115_bounded", max(abs(v) for v in L1 + R1) < 1.12, max(abs(v) for v in L1 + R1))
 check("etape_two_renders_bit_identical", L1 == L2 and R1 == R2, L1 == L2 and R1 == R2)
-check("etape_faster_than_real_time", info["timesRealTime"] > 20, info["timesRealTime"])
+check("etape_faster_than_real_time", info["timesRealTime"] > AL_RT, info["timesRealTime"])
 
-ok = all(c["ok"] for c in checks)
 # ---- Pro EQ (task NB run 34: lane L's SND-4 matched filters and Butterworth cuts, ported) ----
 def EQ(*bands, **kw):
     p = {"bands": [dict({"on": True, "q": 1, "g": 0, "sl": 12, "pl": "st"}, **b) for b in bands], "out": 0}; p.update(kw)
@@ -198,7 +198,83 @@ Mm, _, _ = render([track("a", "sin1k.wav", EQ({"t": "peaking", "f": 1000, "g": -
 check("eq_mid_only_band_cuts_a_mono_signal (dB)", db(rms(Mm, SR // 2)) - db(rms(sine(1000, 1), SR // 2)) < -11, db(rms(Mm, SR // 2)) - db(rms(sine(1000, 1), SR // 2)))
 big = [dict(t="peaking", f=100 * (k + 1), g=(3 if k % 2 else -3)) for k in range(8)] + [dict(t="highpass", f=30, sl=48), dict(t="lowpass", f=18000, sl=48)]
 Lb, _, inf = render([track("a", "pad.wav", EQ(*big))], 2 * SR)
-check("eq_ten_bands_finite_and_faster_than_real_time (x)", all(math.isfinite(v) for v in Lb) and inf["timesRealTime"] > 20, inf["timesRealTime"])
+check("eq_ten_bands_finite_and_faster_than_real_time (x)", all(math.isfinite(v) for v in Lb) and inf["timesRealTime"] > AL_RT, inf["timesRealTime"])
 
+# ---- OTT and Multiband Dynamics (task NB FX run 37: lane L's SND-3, native/engine/core/dev_mb.h) ----
+OTT_PRE = {"classic": dict(depth=100, time=120, up=70, down=75, lo=0, mid=0, hi=0, out=0), "gentle": dict(depth=30, time=200, up=30, down=35, lo=0, mid=0, hi=0, out=0),
+           "air": dict(depth=60, time=90, up=60, down=50, lo=-3, mid=0, hi=4, out=0), "bass": dict(depth=70, time=150, up=20, down=70, lo=2, mid=-1, hi=-2, out=0),
+           "smash": dict(depth=100, time=60, up=100, down=100, lo=1, mid=1, hi=2, out=-3)}
+def mbp(mode, x1, x2, b):
+    q = {"mode": mode, "x1": x1, "x2": x2, "solo": 0}
+    for i in range(3):
+        v = b[i] if i < len(b) else [0, 1, 20, 200, 0]
+        q["t%d" % (i + 1)], q["r%d" % (i + 1)], q["a%d" % (i + 1)], q["l%d" % (i + 1)], q["g%d" % (i + 1)] = v[0], v[1], v[2], v[3], (v[4] if len(v) > 4 else 0)
+    return q
+MB_PRE = {"glue": mbp('multi', 150, 3000, [[-22, 1.6, 30, 250, 0], [-20, 1.5, 20, 180, 0], [-22, 1.4, 10, 120, 0]]), "trans": mbp('multi', 120, 2800, [[-26, 1.3, 40, 300, 0], [-24, 1.3, 25, 200, 0], [-26, 1.3, 15, 150, 0]]),
+          "loud": mbp('multi', 140, 3200, [[-28, 3, 15, 150, 2], [-26, 2.6, 10, 120, 1], [-28, 2.2, 5, 80, 1]]), "de": mbp('multi', 200, 3500, [[-10, 1, 20, 200, 0], [-24, 3, 6, 90, 0], [-14, 1.2, 10, 100, 0]]),
+          "wide": mbp('ms', 200, 3000, [[-24, 2, 20, 200, 0], [-26, 2.5, 12, 140, 0]]), "drum": mbp('multi', 120, 3500, [[-22, 2.4, 25, 140, 1], [-22, 2.2, 12, 100, 0], [-24, 2, 4, 70, 1]]),
+          "bass": mbp('multi', 100, 900, [[-22, 4, 25, 160, 0], [-16, 2, 20, 160, 0], [-6, 1, 10, 100, 0]]), "vox": mbp('multi', 250, 4500, [[-30, 1.5, 25, 200, 0], [-26, 2.4, 12, 140, 0], [-30, 3.2, 3, 90, 0]]),
+          "gtr": mbp('multi', 180, 3500, [[-20, 1.8, 20, 180, 0], [-22, 2, 12, 130, 0], [-22, 2.2, 8, 110, 0]]), "sub": mbp('multi', 80, 800, [[-28, 5, 20, 200, 0], [-6, 1, 20, 160, 0], [-6, 1, 10, 100, 0]]),
+          "msw": mbp('ms', 200, 3000, [[-6, 1, 20, 200, 0], [-24, 3.2, 10, 150, -1]]), "pump": mbp('multi', 160, 3000, [[-34, 6, 5, 380, 3], [-20, 1.6, 25, 200, 0], [-20, 1.6, 25, 200, 0]]),
+          "squash": mbp('multi', 160, 3200, [[-34, 8, 2, 100, 4], [-34, 8, 2, 80, 4], [-34, 8, 1, 60, 4]]), "expand": mbp('multi', 200, 3000, [[-20, 1, 30, 200, 0], [-20, 1, 30, 200, 0], [-20, 1, 30, 200, 0]])}
+import random
+rnd = random.Random(7)
+# a drum-and-synth-like test loop: kicks, a hat noise, a chord, with quiet tails (2 s, stereo)
+mixL = [0.0] * (2 * SR); mixR = [0.0] * (2 * SR)
+for b in range(8):
+    t0 = b * SR // 4
+    for i in range(int(0.08 * SR)):
+        k = 0.8 * math.sin(2 * math.pi * 55 * i / SR) * math.exp(-i / (0.03 * SR)); mixL[t0 + i] += k; mixR[t0 + i] += k
+    for i in range(int(0.03 * SR)):
+        h = 0.2 * (rnd.random() * 2 - 1) * math.exp(-i / (0.008 * SR)); mixL[t0 + SR // 8 + i] += h; mixR[t0 + SR // 8 + i] += 0.7 * h
+for i in range(2 * SR):
+    env = 0.12 * math.exp(-(i % SR) / (0.4 * SR))
+    mixL[i] += env * (math.sin(2 * math.pi * 330 * i / SR) + math.sin(2 * math.pi * 415 * i / SR)); mixR[i] += env * (math.sin(2 * math.pi * 330 * i / SR) + math.sin(2 * math.pi * 494 * i / SR))
+wav_write(os.path.join(OUT, 'mix.wav'), mixL, mixR)
+def clicks(x, ref):   # the biggest sample-to-sample step against the input's own biggest step (a click shows as a much larger one)
+    st = lambda y: max(abs(y[i + 1] - y[i]) for i in range(len(y) - 1))
+    return st(x) / max(1e-9, st(ref))
+mix_db = db(rms(mixL))
+for kind, pres in (("ott", OTT_PRE), ("mband", MB_PRE)):
+    for nm, pp in pres.items():
+        L, R, info = render([track("a", "mix.wav", [{"type": kind, "p": dict(pp)}])], 2 * SR)
+        lv = db(rms(L)) - mix_db; pk = max(abs(v) for v in L + R)
+        good = all(math.isfinite(v) for v in L + R) and rms(L) > 1e-3 and -12 < lv < 12 and pk < 2.0 and clicks(L, mixL) < 4 and info["timesRealTime"] > AL_RT
+        check("%s_preset_%s_works (level dB vs dry)" % (kind, nm), good, lv)
+# OTT knobs act as named
+wav_write(os.path.join(OUT, 'quiet1k.wav'), sine(1000, 2, 10 ** (-50 / 20)))
+wav_write(os.path.join(OUT, 'loud1k.wav'), sine(1000, 2, 0.9))
+O = lambda **p: [{"type": "ott", "p": dict(OTT_PRE["classic"], **p)}]
+q0, _, _ = render([track("a", "quiet1k.wav", O(up=0, down=0))], 2 * SR); q1, _, _ = render([track("a", "quiet1k.wav", O(up=100, down=0))], 2 * SR)
+check("ott_up_100_lifts_a_-50dB_tone (dB)", db(rms(q1, SR)) - db(rms(q0, SR)) > 6, db(rms(q1, SR)) - db(rms(q0, SR)))
+l0, _, _ = render([track("a", "loud1k.wav", O(up=0, down=0))], 2 * SR); l1, _, _ = render([track("a", "loud1k.wav", O(up=0, down=100))], 2 * SR)
+check("ott_down_100_squeezes_a_loud_tone (dB)", db(rms(l1, SR)) - db(rms(l0, SR)) < -3, db(rms(l1, SR)) - db(rms(l0, SR)))
+d0, _, _ = render([track("a", "loud1k.wav", O(depth=0))], 2 * SR)
+lat = int(math.floor(0.006 * SR + 1e-6))
+check("ott_depth_0_is_the_dry_sound_delayed (max diff)", max(abs(a - b) for a, b in zip(d0[lat + 10:], sine(1000, 2, 0.9)[10:])) < 1e-4, max(abs(a - b) for a, b in zip(d0[lat + 10:], sine(1000, 2, 0.9)[10:])))
+wav_write(os.path.join(OUT, 'sil.wav'), [0.0] * (2 * SR))
+z, _, _ = render([track("a", "sil.wav", O(up=100))], 2 * SR)
+check("ott_up_100_never_lifts_silence", max(abs(v) for v in z) == 0, max(abs(v) for v in z))
+# Multiband: the bands add back flat, solo, thresholds
+FLAT = dict(mbp('multi', 200, 2500, [[0, 1, 20, 200, 0]] * 3), out=0)
+M = lambda **p: [{"type": "mband", "p": dict(FLAT, **p)}]
+for hz in (60, 700, 6000):
+    nm = 'mbs%d.wav' % hz; wav_write(os.path.join(OUT, nm), sine(hz, 1, 0.3))
+    L, _, _ = render([track("a", nm, M())], SR)
+    check("mband_bands_add_back_flat_at_%dHz (dB)" % hz, abs(db(rms(L, SR // 2)) - db(rms(sine(hz, 1, 0.3), SR // 2))) < 0.2, db(rms(L, SR // 2)) - db(rms(sine(hz, 1, 0.3), SR // 2)))
+L, _, _ = render([track("a", "mbs6000.wav", M(solo=1))], SR)
+check("mband_listen_band_1_drops_a_6kHz_tone (dB)", db(rms(L, SR // 2)) - db(rms(sine(6000, 1, 0.3), SR // 2)) < -40, db(rms(L, SR // 2)) - db(rms(sine(6000, 1, 0.3), SR // 2)))
+La, _, _ = render([track("a", "loud1k.wav", M(t2=-40, r2=8))], 2 * SR); Lb, _, _ = render([track("a", "loud1k.wav", M(t1=-40, r1=8))], 2 * SR)
+check("mband_mid_threshold_squeezes_1kHz_low_does_not (dB)", db(rms(La, SR)) - db(rms(Lb, SR)) < -6, db(rms(La, SR)) - db(rms(Lb, SR)))
+Ls, _, _ = render([track("a", "side.wav", M(mode="ms", t1=-60, r1=10, t2=0, r2=1))], SR)
+check("mband_mid_side_mid_band_leaves_a_side_signal (dB)", abs(db(rms(Ls, SR // 2)) - db(rms(side_l, SR // 2))) < 0.3, db(rms(Ls, SR // 2)) - db(rms(side_l, SR // 2)))
+# sidechain: lane K's row (p.sc.src) through the bus graph's key input
+SC_IN = {"@master": [{"from": "p"}]}
+L0, _, _ = render([track("k", "kick.wav", []), track("p", "pad.wav", M(x1=500, t1=-40, r1=10))], SR * 2, inputs=SC_IN)
+L1, _, _ = render([track("k", "kick.wav", []), track("p", "pad.wav", M(x1=500, t1=-40, r1=10, sc={"src": "k"}))], SR * 2, inputs=SC_IN)
+check("mband_sidechain_kick_pushes_the_low_band_down_on_the_hit (dB)", db(on_hit(L1)) - db(between(L1)) < -6 and abs(db(on_hit(L0)) - db(between(L0))) < 1, db(on_hit(L1)) - db(between(L1)))
+# a knob turned while sound plays glides (no click): a set() mid-render through automation
+
+ok = all(c["ok"] for c in checks)
 print(json.dumps({"tool": "fx_check", "ok": ok, "passed": sum(c["ok"] for c in checks), "of": len(checks), "checks": checks}, indent=1))
 sys.exit(0 if ok else 1)
