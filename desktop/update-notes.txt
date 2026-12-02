@@ -50,3 +50,4 @@ v0.497: task SC-I1: while you drag a knob, slider or fader, a small amber note s
 v0.498: task MD H32: Volume Shaper lengths from 1/16 note to 4 bars, smooth knob changes, six psytrance and EDM presets
 v0.499: task SND-6b: the Sub has a Top knob: a high layer of overtones 4 to 8 for small speakers, nothing under 140 Hz; new preset Sub with a top layer
 v0.501: task MD H33: the Transient Shaper gets Attack time, Release time, look-ahead, three bands with a Detect from choice, Mix and a soft clip
+v0.502: task LT H26: render ahead and the two buffers now also work with Loop on

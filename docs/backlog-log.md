@@ -9273,3 +9273,23 @@ Test: task SC-I2: knobs show a thin tick ring with an amber dot at the value; tu
   4. Out +12 dB with Soft clip on: louder but the master meter never passes 0 dB from this track.
 - Open choices: (1) per-band Attack and Sustain amounts, or one pair for the ticked bands (as now)? (2) look-ahead 2 ms by default, or off by default (no latency) with a switch? (3) keep Speed now that Attack time and Release time exist, or hide it? (4) should the soft clip also have a ceiling knob?
 - task MD H33 summary for the scheduling chat: v0.501, H33 step 1: the existing Transient Shaper's core rebuilt (times, look-ahead, bands, focus, mix, soft clip), bit-exact test; next H33 step 2 the panel.
+
+## 2 December 2026, v0.502: task LT H26 (lane J): render ahead and the two buffers with Loop on (LT-5b part 2)
+- Render ahead (and so the Dual buffer's song path) used to switch off whenever Loop was on. Now it follows the loop: windows are rendered on the played time unrolled (the song up to the loop end, then the loop again and again), so the end of each round rings into the next (notes, delay tails) exactly as live, and the windows of every round sit on one sample grid from Play (no gap or overlap at the loop start). A track stays live while looping when a note crosses the loop start (live picks it up each round) or one of its devices is automated. Moving or switching the loop while playing gives every rendered track back to live at once for the rest of that Play (before this, turning Loop on during a rendered Play was not handled). Without Loop nothing changed.
+- Measured in the cloud, not on the Mac (tools/ui-tests/taskLT_5b2.py 10/10, a bass line with a delay, loop bars 5 to 8 at 128 BPM): a window before the loop end equals the old renderer sample for sample; two loop windows back to back equal one long render (-234 dB, i.e. exact); round 2 and round 3 of the loop the same within 0.005 dB; playing 3 rounds with windows against fully live: median 0.26 dB, worst 0.94 dB per half beat, no gaps at the loop starts, 0 late windows. Regression: taskLT_5a.py 8/8, taskLT_H26.py 26/26; exports unchanged (Fractals Kick -18.45925 dB 618b92532706, Bass -36.72277 dB f0fd39415e29 before and after; Sampler, Plant and Drum kit vary between runs of the same build).
+- Edit script tools/engine-lab/lt/lt_5b2.py (+ .js, block after H15 K2: `ltSecU`, `ltBeatU`, `ltU`, `ltSongS`, `ltUNow`, `ltLpMake`, `ltLpTrkOk`, `ltLpSegs`, `ltLpRender`, `ltLpOff`, loopSync and start wrappers, `LT_HOOKS.renderAheadLoop`). Lint clean.
+- NB (native): if the native song path renders ahead, with Loop on it must render the unrolled time (each round's tail into the next), place rounds on one frame grid from Play, keep a track live when a note crosses the loop start, and give everything back to live when the loop moves.
+### Test on your Mac (task LT H26, v0.502)
+1. Settings > Audio: Dual buffer on. Open Fractals v7, draw a 4-bar loop on a busy part, Loop on, press Play and let it go round 5 or 6 times while you play the selected track on the keyboard: no crackle, no gap or double hit at the loop start.
+2. Help > performance report: the Dual buffer line shows tracks rendered ahead while looping.
+3. While playing, drag the loop somewhere else: the sound goes on with no gap.
+
+## 2 December 2026: task LT H15 (lane J): performance round 1 complete
+- Everything of round 1 that can be measured in the cloud is released (A v0.462, B v0.392/v0.479/v0.483, C v0.392/v0.454, D v0.393, E v0.479, F v0.454, piano roll v0.489, clicks v0.494/v0.496). What is left needs a report from the Mac: the meter and scope spikes (E), frames lost outside the scripts while scrolling and zooming (C: the glass engine's full-window layer is the next candidate, GPU work the cloud cannot measure), the long frames after a click, and any gap the report names COVERED (then the fix is one switch in desktop/main.js). 240 fps is not shown reached: only a Mac report can show it. performance round 1 complete.
+### Test on your Mac (task LT H15, round 1 end)
+1. Open Fractals v7, Play, mixer open: Help > performance report > Copy report (10 s); paste it.
+2. The same while scrolling and zooming the arrangement with the mixer closed; paste it.
+3. The same while clicking clips on different tracks; paste it. Any line naming a gap (HIDDEN, COVERED, STALLED): paste that too.
+
+## 2 December 2026: task LT (lane J): live playing complete
+- The loop case of the two buffers is released (v0.502) and performance round 1 is complete. L7, L3, L6 and L11 wait for the user's go. A Mac report from the lists above can start a round 2.
