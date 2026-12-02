@@ -8908,3 +8908,27 @@ Acid's filter in the pooled voice engine is now a diode-style ladder (4 stages, 
 Native engine (NB): port the ladder (`sndAcid` in the al-poly block: 4 TPT one-poles, tanh on input minus feedback at 2x, tap after stage 3, `3.9*(1-exp(-dB/12))` feedback, accent carries extra octaves per note), not bit for bit.
 ## 2 December 2026: task LT H26 settings follow-up (lane J): the full start-up smoke test on main
 - The Settings > Audio fix asked for this run was already released in v0.461 (Song buffer, Dual buffer, Live buffer, Dual Path Latency once each; the delay line under Live buffer). The full Electron start-up smoke test (all 14 MIDI scenarios, 30 s each, Fractals open, the user's window size) was run on v0.469, the main of the live session: **all 14 clean** (no unasked state changes, no console errors, no change() calls, no synthetic events; MIDI only where a surface is on). Electron 45.4.1 now installs in the cloud (see docs/lanes/lt-next.md), so lane J's quick smoke before each push is the real app again: v0.471 and v0.472 passed it.
+
+## 2 December 2026, v0.474: task NB run 26: H29 timing nudge in the native engine (alengine 0.24)
+- Still no native build since native-app-28 (0.429): build requested again for 0.474. If the mac job says "not acquired": Actions > "Native Mac app (test build)" > Re-run failed jobs in the morning. H30 Echo Tape waits (no docs/research-echo-tape.md, no picks yet).
+- Engine: a node's nudgeUs (lane J's plan: early shift plus its path's nudges) is added where delay compensation sits; nudgeLeadUs (the early shift) joins the lead, so exports start on the beat and a late track stays late. Page: nbScene sends them (ltNgPlan at 1 MHz). Not done: lane J's played-track rule (a live track drops the early shift) in the engine's live path.
+- Checks: nb_nudge_check 9/9 (new, in the app build), nb_electron_check 38/38, export 20/20, twobuf 29/29, record 45/45; lint clean, start-up smoke (none, keyboard) clean.
+
+### Test on your Mac (task NB: the next native test build, 0.474 or later; replaces the earlier lists)
+1. Releases page: download the top pre-release "AudioLab Pro Native Test <version> (build N)", unzip, drag to Applications, right-click > Open > Open. (If no new one appears: GitHub > Actions > "Native Mac app (test build)": if the mac job says "not acquired", click "Re-run failed jobs" in the morning.)
+2. FIRST, RL1: open a song, turn on View > Play Through the Native Engine. Add Serum 2 on a new instrument track (Instrument Browser > VST3 plug-ins). Its panel says "Plays in the native engine." within 2 s (if it says "Not processing yet: …", press Try again and tell me the text).
+3. Song stopped: play keys on the computer keyboard: Serum 2 sounds.
+4. Add a MIDI clip with a few notes on it and press Play: it sounds.
+5. Open window: the red "Audio processing disabled" triangle is gone.
+6. Add Phase Plant into the same open song the same way: steps 3 to 5 again.
+7. Save, close the song, open it again: both still sound from keys and from clips.
+8. Two buffers: Settings > Audio, Dual buffer on, Live buffer Auto. Under Live buffer the line starts "Native engine: Live … ms · Song … ms". Play the song and play a pad on the keyboard at the same time: the keys feel immediate, the song plays without crackles; the line says "… tracks rendered ahead, 1 live". Select another track and wait 5 s while it plays: the first track goes back ("0 live" or one less), with no click. Turn Dual buffer off (song stopped): the line says "for everything (Dual buffer is off)". Tell me the two numbers and whether anything crackled.
+9. New (0.469), Auto: if the line says "Live ran out", press Stop: a note says the Live buffer went up to 256; if it runs out again, the next Stop turns Dual buffer off for now (the line says why); after a clean minute of playing it comes back on.
+10. Knob glides: hold a key on an Analog ("pad") track and turn Cutoff, Detune and Level: no click.
+11. Bend and mod wheel on an Analog, Acid or Psy Bass track from a MIDI keyboard.
+12. Audio track, arm, Record past the end of the song: the take appears at once and grows; Stop: one clip, in time. Pre-roll 1 bar works; monitoring Auto / In / Off; loop recording 4 passes gives four Take rows.
+13. Clip fades play as drawn, also in File > Export.
+14. Help > performance report: paste me any "slow blocks in the engine" line.
+15. Settings > General and About show three lines: Page, Engine (alengine · protocol), App shell. Check for updates shows Installed / Offered and a label PAGE UPDATE or FULL UPDATE.
+16. When a newer native build is out, Check for updates > Full update (restarts): a progress bar, the app quits and the new one opens; "AudioLab Pro Native Test (previous)" is kept; "Go back to the previous app" works once.
+17. New (0.474), timing nudge: View > Play Through the Native Engine on. Mixer: on the hi-hat channel click › five times (+5 ms): the hats come a little after the kick. Shift-click ‹ (−5 ms): they come first. File > Export: the file sounds the same as playback and starts on the beat.

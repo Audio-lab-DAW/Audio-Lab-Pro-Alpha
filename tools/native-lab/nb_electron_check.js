@@ -79,6 +79,12 @@ const res = []; const check = (ok, what, x) => { res.push(!!ok); console.log((ok
       check(m.lines > 10 && m.live && m.track && Math.abs(m.readL - m.wantL) < 1e-6 && Math.abs(m.readR - m.wantR) < 1e-6 && m.masterRead > 0.01 && m.specMaxDb > -60 && m.lufsM > -60,
         'meters from the engine: a track\'s analysers read its engine peak, the master\'s read the engine\'s samples and spectrum, LUFS comes through', m);
     }
+    // for: task NB H29 (alengine 0.24): lane J's timing nudge goes into the scene (nudgeUs per node, the early shift as nudgeLeadUs)
+    {
+      const nj = await R("(()=>{const T=S.tracks.filter(t=>t.kind!=='group'&&t.kind!=='return');if(T.length<2)return '{}';const a=T[0],b=T[1],o0=a.ltNg,o1=b.ltNg;a.ltNg=0;b.ltNg=-5;let r={};try{const sc=nbScene().scene,f=t=>(sc.nodes.find(n=>n.id===String(t.id))||{}).nudgeUs;r={a:f(a),b:f(b),lead:sc.nudgeLeadUs};b.ltNg=3;const s2=nbScene().scene;r.late=(s2.nodes.find(n=>n.id===String(b.id))||{}).nudgeUs;r.lead2=s2.nudgeLeadUs}finally{a.ltNg=o0;b.ltNg=o1}return JSON.stringify(r)})()");
+      const n = nj ? JSON.parse(nj) : {};
+      check(n.a === 5000 && n.b === undefined && n.lead === 5000 && n.late === 3000 && n.lead2 === undefined, 'timing nudge: 5 ms early gives the others 5000 us and the lead, 3 ms late gives that track 3000 us', n);
+    }
     console.log('     the knob check costs ' + await R("(()=>{const t=performance.now();for(let i=0;i<20;i++){const sc=nbScene(true).scene;nbSkel(sc);nbVals(sc)}return ((performance.now()-t)/20).toFixed(2)})()") + ' ms on the page per run (Fractals)');
     // task NB, live knobs: a volume, an effect's knob and an instrument's knob from the page to the engine's sound
     // (status paramsDone: applied by the device's thread), without a reload (projectLoads stays)

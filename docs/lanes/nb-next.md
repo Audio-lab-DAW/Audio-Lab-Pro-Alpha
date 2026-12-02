@@ -27,9 +27,11 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
 - Run 25 (v0.469, alengine 0.23): H26 step 3: cuStep/cuRender (device's thread renders a quiet live node ahead 2 quanta per quantum
   into cuRing, offers it at the frontier tbRetAt, playback thread takes it tbRetOk); status returns/returnStops/returning; page
   nbTwoTick + NBTA + ltTwoStep/ltTick wraps (Auto 128 -> 256 -> Dual off for now, clean minute back). twobuf 29/29 (+TSan), page 14/14.
+- Run 26 (v0.474, alengine 0.24): H29 nudge: scene nudgeUs per node (+ delay), nudgeLeadUs in sourceDelay(); page nbScene uses
+  ltNgPlan(1e6,false). nb_nudge_check 9/9, electron 38/38. Not done: played-track rule (live track drops the early shift).
 ## Next (one or two per run)
 0. Check a native-app-N newer than 28 came out (git ls-remote --tags origin 'native-app-*'); none: log what to click.
-1. H26 step 4 = the Mac list (in the backlog list, item 8-9). Optional later: playback thread on the Mac audio workgroup (os_workgroup).
+1. H26 step 4 done (Mac list items 8-9, 17). H30 Echo Tape when docs/research-echo-tape.md + picks are in. Optional later: playback thread on the Mac audio workgroup (os_workgroup).
 2. native app complete = RL1 + items 7 8 9 + glides + a build on top: when a build newer than 28 is on top, log it and stop.
    Later: tempo map, VST3 lanes, SND-4 EQ port, Psy Bass v2 port (v0.460 notes: gd, bl/be, snp).
 

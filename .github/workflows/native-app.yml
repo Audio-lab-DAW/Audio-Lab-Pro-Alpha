@@ -64,6 +64,8 @@ jobs:
           # meters from the engine (alengine 0.14): ~60 lines a second, post-fader track meters, the master's samples as played
           chk nb_meters_check tools/native-lab/nb_meters_check.py build/alengine build/albus "$PWD/out-meters"
           chk nb_twobuf_check tools/native-lab/nb_twobuf_check.py build/alengine build/albus "$PWD/out-twobuf"
+          # timing nudge (alengine 0.24, lane J's H29): late, early (in the lead), 44.1 kHz, byte-identical exports
+          chk nb_nudge_check tools/native-lab/nb_nudge_check.py build/alengine build/albus "$PWD/out-nudge"
           exit $bad
       - run: npm ci
         working-directory: desktop
