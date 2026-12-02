@@ -7,12 +7,16 @@
 //                                  12 dB under the ceiling), os ('1x' .. '8x'), ph ('lin' linear phase, else minimum
 //                                  phase), tp (true peak safe at the ceiling), match (minus Drive), mix (%), out (dB),
 //                                  delta (hear what was cut)
+//   mdhg   Master headroom guard (H35), placed by the page at the end of the master's chain while the guard is on:
+//                                  thr (dBTP, -12 to 0), tau (s), g (dB, the page's value), id (a new id lets g go
+//                                  up: Reset, switching on, an opened project), fixed (export: one fixed gain g)
 // Latency: each device has exactly the look-ahead the page reports to delay compensation (mdTrLat, mdClLat in
 // index.html), so the engine adds none. Every amount glides in two stages of 1 ms (settled in about 7 ms, no kink).
 // All written for AudioLab, no third-party code.
 #pragma once
 #include "device.h"
 #include "../../dsp/al_dsp.h"
+#include <atomic>
 
 namespace al {
 namespace md {
@@ -298,6 +302,57 @@ struct Clip : Processor {
     }
     std::vector<std::pair<std::string, double>> meters() const override { return {{"i", lastI}, {"o", lastO}, {"r", lastR}}; }
     void flushTiny() override { for (auto& c2 : ch) for (int i = 0; i < ns; i++) { c2.up[i].flushAll(); c2.dw[i].flushAll(); c2.dt[i].flushAll(); } }
+};
+
+
+// ============================================== Master headroom guard ==============================================
+// A plain gain. It reads the true peak of its input (the sample and a cubic 4x estimate between samples) and, when the
+// peak times the gain would pass thr, sets its target to the gain that puts the peak at thr. By itself the target only
+// goes down; the gain follows it in dB with time constant tau (1 s: a slow, clean volume change, no compression). Up
+// only when the page sends a new id (Reset, switching on, an opened project), then with a 30 ms time constant. With
+// fixed (the export), one fixed gain g for the whole song. No latency. The playing guard publishes its target and gain
+// for the page's read-out (the meters line, engine_main.cpp: 'task MD native').
+struct HgOut { std::atomic<double> t{0}, g{0}; std::atomic<int> id{0}; std::atomic<uint64_t> live{0}; };
+inline HgOut& hgOut() { static HgOut o; return o; }
+struct Hg : Processor {
+    RenderContext& c; double sr; double t = 0, cg = 0, h[2][4] = {{0}}; int id = 0; bool u = false;
+    explicit Hg(RenderContext& cx) : c(cx), sr(cx.sampleRate) {}
+    double gIn() const { const double g = p.nnNum("g", 0); return std::isnan(g) ? 0 : std::min(0.0, g); }
+    void set(const JValue& np) override {
+        Processor::set(np);
+        if (!u) return;
+        const int nid = (int)p.nnNum("id", 0); const double g = gIn();
+        if (p.truthy("fixed")) { t = g; id = nid; return; }
+        if (nid != id) { id = nid; t = g; } else if (g < t) t = g;   // a lower value from the page is taken, a higher one only with a new id
+    }
+    static double tp(const double* x) {   // the peak between x[1] and x[2] (and at x[1]), cubic at 1/4, 1/2, 3/4
+        double m = std::fabs(x[1]);
+        for (int k = 1; k < 4; k++) { const double s = k * .25;
+            const double v = x[1] + .5 * s * (x[2] - x[0] + s * (2 * x[0] - 5 * x[1] + 4 * x[2] - x[3] + s * (3 * (x[1] - x[2]) + x[3] - x[0])));
+            m = std::max(m, std::fabs(v)); }
+        return m;
+    }
+    void process(const float* L, const float* R, float* oL, float* oR, int n) override {
+        if (!u) { u = true; t = cg = gIn(); id = (int)p.nnNum("id", 0); }
+        const bool fx = p.truthy("fixed");
+        if (fx) { const double g = std::pow(10.0, t / 20); for (int i = 0; i < n; i++) { oL[i] = (float)(L[i] * g); oR[i] = (float)(R[i] * g); } cg = t; return; }
+        const double thv = p.nnNum("thr", -1), th = clampd(std::isnan(thv) ? -1 : thv, -12, 0);
+        const double tav = p.nnNum("tau", 1), tau = std::max(.05, std::isnan(tav) ? 1 : tav);
+        const double kd = kOf(tau, sr), ku = kOf(.03, sr);
+        for (int i = 0; i < n; i++) {
+            const double l = L[i], r = R[i];
+            double* a = h[0]; a[0] = a[1]; a[1] = a[2]; a[2] = a[3]; a[3] = l;
+            double* b = h[1]; b[0] = b[1]; b[1] = b[2]; b[2] = b[3]; b[3] = r;
+            const double pk = std::max(std::max(std::fabs(l), std::fabs(r)), std::max(tp(a), tp(b)));
+            if (pk > 1e-9) { const double need = th - lgd(pk); if (need < t) t = need; }
+            cg += (t - cg) * (t < cg ? kd : ku);
+            const double g = std::exp(cg * 0.11512925464970229);
+            oL[i] = (float)(l * g); oR[i] = (float)(r * g);
+        }
+        HgOut& o = hgOut(); o.t = t; o.g = cg; o.id = id; o.live = o.live.load() + 1;
+    }
+    std::vector<std::pair<std::string, double>> meters() const override { return {{"t", t}, {"g", cg}}; }
+    void flushTiny() override { for (auto& a : h) for (double& v : a) z(v); }
 };
 
 }  // namespace md

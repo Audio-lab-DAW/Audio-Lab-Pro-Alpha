@@ -124,6 +124,7 @@
 #include <thread>
 #include "mix/scene_load.h"   // task NB: the engine plays the project (the bridge)
 #include "mix/meters.h"       // task NB, meters from the engine
+#include "core/dev_md.h"   // task MD native: the headroom guard's read-out
 #ifdef AL_WITH_VST3
 #include "plug/vst3_nodes.h"   // task NB, N4
 #include "plug/plug_ui.h"      // task NB, VST3 part 3: the plug-ins' windows
@@ -822,6 +823,10 @@ static void meterLoop() {
                ",\"m\":[" + f4(pkL) + "," + f4(pkR) + "," + f4(std::sqrt(el)) + "," + f4(std::sqrt(er)) + "," + jnum(el * er > 1e-14 ? std::round(slr * k / std::sqrt(el * er) * 1000) / 1000 : 0) + "," +
                f4(tpL) + "," + f4(tpR) + "," + jnum(std::round(lu.over(4) * 10) / 10) + "," + jnum(std::round(lu.over(30) * 10) / 10) + "]";
         if (!ids.empty()) { line += ",\"ids\":" + ids; sentGen = gen; idT = now; }
+        // ==== task MD native: the headroom guard (H35) ====
+        { static uint64_t hgSeen = 0; const md::HgOut& ho = md::hgOut(); const uint64_t lv = ho.live.load();
+          if (lv != hgSeen) { hgSeen = lv; line += ",\"mdhg\":[" + jnum(std::round(ho.t.load() * 1000) / 1000) + "," + jnum(std::round(ho.g.load() * 1000) / 1000) + "," + std::to_string(ho.id.load()) + "]"; } }
+        // ==== end task MD native ====
         line += ",\"s\":\"" + base64((const uint8_t*)pcm.data(), pcm.size() * sizeof(int16_t)) + "\"}";
         say(line);
         const uint64_t us = (uint64_t)std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - t0).count();

@@ -8029,7 +8029,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.526',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.527',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -37114,8 +37114,7 @@ function mdHgSet(on){pushUndo();S.hg=Object.assign({thr:-1,tau:1},S.hg||{},{on:!
 function mdHgReset(){if(!S.hg)return;pushUndo();S.hg.g=0;MDHG.up=1;changed(true)}
 /* export and bounce: one fixed gain, the guard's target at export start (MDHG.exp keeps it for the export dialog's line) */
 function mdHgOff(oc,out,fast){MDHG.exp=null;if(fast||!mdHgOn())return out;const g=mdHgP().g;if(!(g<0))return out;MDHG.exp=g;const n=oc.createGain();n.gain.value=Math.pow(10,g/20);out.connect(n);return n}
-/* the native engine has no guard yet (task MD native): while the guard is lowering, exports render in the web engine */
-{const _nb=nbBounceOk;nbBounceOk=function(){if(mdHgOn()&&mdHgP().g<0)return false;return _nb.apply(this,arguments)}}
+/* the native engine has the guard too (task MD native, ==MDH35N== below): exports there use the same one fixed gain */
 /* ==MDH35B== */
 /* task MD H35 step 2 (lane O): the headroom guard's row on the master strip, its threshold menu, the export dialog's line, commands */
 {const st=document.createElement('style');st.id='mdHgCss';st.textContent=`#mixWin .mx.master>.mdhg{display:flex;align-items:center;gap:2px;flex:none;height:14px;margin:1px 0 4px;font:var(--fw6,600) var(--fs1,10px)/1 var(--ffu);color:#cfd2da}
@@ -39758,6 +39757,26 @@ async function nbBounce(sr,b0,b1,tail,prog){const A=nbApi();await NBE.q;const sc
 try{const _nbRMC=renderMixChunked;renderMixChunked=async function(sr,b0,b1,tail,lim,only,prog,fastMode){
   if(EXR&&nbBounceOk(b0,b1,only)){try{return await nbBounce(sr,b0,b1,tail,prog)}catch(e){if(e&&e.message==='cancelled')throw e;console.warn('AudioLab native export',e);toast(e.message+'; the web engine renders it instead.')}}
   return _nbRMC.apply(this,arguments)}}catch(e){}
+/* ==MDH35N== */
+/* task MD native (lane O): the headroom guard in the native engine. While it is on, the master chain sent to the engine ends
+   with the device 'mdhg' {thr, tau, g, id}: the engine's guard lowers by itself and takes a higher g only with a new id
+   (MDHG.nid: Reset, switching on, another project). The export's scene gets fixed:true (one fixed gain, the value at
+   export start). The engine reports the playing guard on its meters line; a lower value is taken as the web guard's is. */
+MDHG.nid=1;MDHG.npj=null;MDHG.nbx=0;
+{const _s=mdHgSet;mdHgSet=function(){MDHG.nid++;return _s.apply(this,arguments)}}
+{const _r=mdHgReset;mdHgReset=function(){MDHG.nid++;return _r.apply(this,arguments)}}
+function mdHgNbFx(sc,lite){if(!sc||!mdHgOn())return;const pj=typeof PJ!=='undefined'&&PJ?PJ.cur:null;if(pj!==MDHG.npj){MDHG.npj=pj;MDHG.nid++}
+  const P=mdHgP(),q={thr:P.thr,tau:P.tau,g:P.g,id:MDHG.nid};if(!lite&&MDHG.nbx===1){MDHG.nbx=2;q.fixed=true;MDHG.exp=P.g<0?P.g:null}
+  (sc.masterFx=sc.masterFx||[]).push({type:'mdhg',p:q})}
+{const _ns=nbScene;nbScene=function(lite){const r=_ns.apply(this,arguments);try{mdHgNbFx(r&&r.scene,lite)}catch(e){console.error('AudioLab headroom guard',e)}return r}}
+{const _nbb=nbBounce;nbBounce=async function(){try{await NBE.q}catch(e){}MDHG.nbx=1;const g0=mdHgOn()?mdHgP().g:0;let buf;try{buf=await _nbb.apply(this,arguments)}finally{MDHG.nbx=0}
+  /* an engine built before the native guard leaves 'mdhg' out: the same one fixed gain is put on the rendered song here */
+  try{if(g0<0&&buf&&NBX.last&&(NBX.last.skipped||[]).some(x=>/\bmdhg\b/.test(x))){const k=Math.pow(10,g0/20);for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=k}}}catch(e){}
+  return buf}}   /* the flag is set once the engine's queue is empty, so only the export's own scene takes it */
+function mdHgNat(a){if(!Array.isArray(a)||!mdHgOn()||!S.hg||+a[2]!==MDHG.nid)return;const t=Math.min(0,+a[0]),g=+a[1];if(!isFinite(t))return;
+  if(MDHGN&&isFinite(g))MDHGN.cur=g;if(t<mdHgP().g-1e-4){S.hg.g=t;try{mdHgSync()}catch(e){}}try{mdHgPaint()}catch(e){}}
+try{const A=nbApi();if(A&&A.on)A.on(e=>{if(e&&e.ev==='meters'&&e.mdhg)mdHgNat(e.mdhg)})}catch(e){}
+/* ==MDH35N end== */
 /* the app's name and number (the user, 30 Nov 07:36): "AudioLab Pro Developer Release 0.387" (the Electron app) and "AudioLab Pro
    Native Test 0.387" (the native test app; "Test" stays until the user confirms VST3 on his Mac). The shell says which app it is
    (audiolabDesktop.appName, desktop/main.js); the window title, Settings' version line, the About window and the update window

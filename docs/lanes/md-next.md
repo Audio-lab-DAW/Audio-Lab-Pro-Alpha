@@ -10,7 +10,8 @@ Note: `md` names are shared with lane G's MD1 (mdOrb, mdJob): new top-level name
 - H35 Master headroom guard: DONE (v0.521 engine, v0.522 controls). Worklet `al-mdhg` (`MDHG_WL`), `S.hg` {on,thr,tau,g}, `mdHgTap` (hook in routeMaster), `mdHgOff` (hook in renderMix), `mdHgSync`, `mdHgSet`, `mdHgReset`, `MDHGN.cur`, `MDHG.exp`; UI `mdHgPaint`/`mdHgMount`/`mdHgMenu`, commands mix.guardToggle/guardReset; nbBounceOk wrapper (web export while lowering, remove when native has the guard). Scripts md_h35.py, md_h35b.py (==MDH35==, ==MDH35B==), test taskMD_H35.py + pin.
 - NATIVE (dev_md.h, namespace md; registration block '==== task MD native ====' in devices.cpp via md_native.py; check tools/engine-lab/md/md_check.cpp, build with g++ -fsanitize=address,undefined -I native -I native/third_party/llvm-libc -I native/third_party/llvm-libc/include -DLIBC_NAMESPACE=__llvm_libc_al):
   - run 1 DONE: md::Trn (trans) and md::Clip (clip) replace NB's old ports; 207/207, ci_local 9/9 + app 3/3.
-  - NEXT: the headroom guard (master hook in native/engine/mix, marked 'task MD native'; fixed export gain = S.hg.g at export start; then remove the nbBounceOk wrapper in index.html), then the Shaper (ftvs: needs the tempo map and anchors; trig note/audio). Then log 'mixing devices complete'.
+  - run 2 DONE (v0.527): md::Hg 'mdhg', placed by the page last on masterFx (==MDH35N==, md_h35n.py: id MDHG.nid lets it go up, fixed:true for the export, old-engine fallback scales the bounce); read-out on the meters line ('mdhg':[t,g,id], engine_main block); nbBounceOk wrapper removed. 221/221.
+  - NEXT: the Shaper (ftvs: needs the tempo map and anchors; trig note/audio). Then log 'mixing devices complete'.
 
 ## How to work
 - Pattern: plain-arithmetic core run on the main thread from the worklet's own source (see CORE in taskMD_H32.py: `new Function(...,'with(G){'+SRC+'}')`), test that offline worklet bits equal it, a pinned render (rms + sha256 prefix).

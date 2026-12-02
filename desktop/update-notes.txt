@@ -66,3 +66,4 @@ v0.519: task SC-L1: settling plus-minus on the Meter's integrated loudness
 v0.520: task SC-L2: sunrise arc for the big Render progress of an export
 v0.523: task SND-12: Hi-Fi analog voice for Plant and the basic synths: band-limited saw, square and triangle, state variable filter
 v0.525: task SND-13: new Hall reverb: hall and plate, shimmer, freeze and duck
+v0.527: task MD native: the master headroom guard also works in the native engine (playback and export, for the next native build)

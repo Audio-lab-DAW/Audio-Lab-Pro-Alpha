@@ -48,7 +48,10 @@ TEST = r"""(async()=>{const sr=48000,res={};
  /* offline: the same buffer through renderMix's master path pieces (mdHgOff) */
  {const oc=new OfflineAudioContext(2,4096,sr),src=oc.createBufferSource(),bf=oc.createBuffer(2,4096,sr);bf.copyToChannel(L.subarray(sr,sr+4096),0);bf.copyToChannel(R.subarray(sr,sr+4096),1);src.buffer=bf;
   const o=mdHgOff(oc,src,false),e1=MDHG.exp;o.connect(oc.destination);src.start(0);const b=await oc.startRendering(),x=b.getChannelData(0),g=Math.pow(10,-3/20);let d=0;for(let i=0;i<4096;i++)d=Math.max(d,Math.abs(x[i]-Math.fround(L[sr+i]*g)));res.exp=[d,e1,mdHgOff(oc,src,true)===src]}
- res.nb=nbBounceOk(0,4,null)===false;
+ /* task MD native: the scene sent to the native engine ends with the guard; the export's scene has one fixed gain; the engine's lower value is taken */
+ {const sc={masterFx:[{type:'limit',p:{}}]};mdHgNbFx(sc,true);const q=sc.masterFx[1];const sx={masterFx:[]};MDHG.nbx=1;mdHgNbFx(sx,false);MDHG.nbx=0;
+  const g1=S.hg.g;mdHgNat([g1-2,g1-1,MDHG.nid]);const g2=S.hg.g;mdHgNat([0,0,MDHG.nid]);const g3=S.hg.g;mdHgNat([g2-5,0,MDHG.nid+7]);
+  res.nb=!!q&&q.type==='mdhg'&&q.p.id===MDHG.nid&&!q.p.fixed&&sx.masterFx[0].p.fixed===true&&Math.abs(g2-(g1-2))<1e-9&&g3===g2&&S.hg.g===g2;S.hg.g=g1}
  /* the whole song: renderMix off (no S.hg) and off (on:false) bit for bit; on with -3 dB = off x -3 dB */
  {const has=S.tracks&&S.tracks.some(t=>t.clips&&t.clips.length);res.song=has;if(has){const b1=Math.min(8,Math.max(...S.tracks.flatMap(t=>t.clips.map(c=>c.start+c.len))));
   const rr=async()=>{const b=await renderMix(48000,0,b1,0,false,null,false);return[b.getChannelData(0),b.getChannelData(1)]};
@@ -80,7 +83,7 @@ with sync_playwright() as pw:
     ok(r.get('off0') and r.get('off1'), 'off (absent or on:false): no node on the master', [r.get('off0'), r.get('off1')])
     ok(r.get('on') and r.get('refuse') == -2 and r.get('reset', [1])[0] == 0 and r.get('lower') == [-3, -3], 'switch on taps the master; a higher value from outside is refused; Reset raises; a lower one is taken', [r.get('on'), r.get('refuse'), r.get('reset'), r.get('lower')])
     e = r.get('exp', [1, None, False]); ok(e[0] < 1e-6 and e[1] == -3 and e[2], 'export: one fixed gain, the value at export start (-3 dB); bounce in place (fast) untouched', e)
-    ok(r.get('nb'), 'while the guard is lowering, exports render in the web engine (no native guard yet)')
+    ok(r.get('nb'), 'the native engine gets the guard last on the master, a fixed gain for exports, and its lower value is taken (task MD native)')
     if r.get('song'):
         ok(r.get('offeq') or r.get('offd', 1) <= max(r.get('detd', 0), 1e-7), 'a whole-song render with the guard off equals the render without it (bit for bit, or within the song\'s own run-to-run difference: %s)' % r.get('detd'), [r.get('offeq'), r.get('offd')])
         og = r.get('oneg', [1, 0]); ok(og[0] < 1e-6 and og[1] > .01, 'a whole-song render with the guard at -3 dB = the render times -3 dB', og)

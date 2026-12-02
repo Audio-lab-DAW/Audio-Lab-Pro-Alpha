@@ -1,5 +1,5 @@
 // for: task MD native
-// task MD native (lane O): 'does it work' checks of dev_md.h (Transient shaper, Clipper), run under ASan+UBSan:
+// task MD native (lane O): 'does it work' checks of dev_md.h (Transient shaper, Clipper, headroom guard), run under ASan+UBSan:
 // per preset: no NaN, not silent, a sane level, the Clipper never above its ceiling; every main knob changes the sound;
 // knobs jumping while a tone plays do not click; latency equals what the page reports (mdTrLat, mdClLat); blocks of 32
 // and 512 give the same samples; two renders are identical. Measured in the cloud, not on the Mac.
@@ -166,6 +166,46 @@ int main(int argc, char** argv) {
     run<md::Trn>(tp[6].json, L, R, aL, aR, 32); run<md::Trn>(tp[6].json, L, R, bL, bR, 512);
     check("trans blocks of 32 and 512 give the same samples (max diff)", rmsDiff(aL, bL) == 0, rmsDiff(aL, bL));
     { std::vector<float> z((size_t)SR, 0.f); run<md::Trn>(tp[5].json, z, z, aL, aR, 128); check("trans silence stays silent", peak(aL) == 0, peak(aL)); }
+    // ---------- Master headroom guard (mdhg) ----------
+    {
+        // a song that gets 6 dB louder after 1 s: the guard turns down, never up, slowly, and holds the true peak near thr
+        std::vector<float> sL(L), sR(R); for (size_t i = (size_t)SR; i < sL.size(); i++) { sL[i] *= 2.f; sR[i] *= 2.f; }
+        std::vector<double> gains; double tEnd = 0;
+        run<md::Hg>("{\"thr\":-1,\"tau\":1,\"g\":0,\"id\":1}", sL, sR, aL, aR, 128, [&](Processor& d, size_t) { gains.push_back(static_cast<md::Hg&>(d).cg); tEnd = static_cast<md::Hg&>(d).t; });
+        bool up = false; for (size_t i = 2; i < gains.size(); i++) if (gains[i] > gains[i - 1] + 1e-12) up = true;
+        check("guard finite", finiteAll(aL) && finiteAll(aR), 0);
+        check("guard never raises by itself", !up, 0);
+        const double gEnd = gains.back(); check("guard lowered (dB at the end)", gEnd < -1, gEnd);
+        // timing: 1 s time constant, the gain is not yet down after 50 ms of the louder part, mostly down after 2 s
+        const size_t b50 = (size_t)((SR + .05 * SR) / 128), b2 = gains.size() - 1;
+        check("guard is slow (dB 50 ms into the louder part, not yet at the end value)", gains[b50] > gEnd + 2, gains[b50]);
+        check("guard follows its target in about tau (dB left after 2 s, target " + std::to_string(tEnd).substr(0, 5) + ")", gains[b2] - tEnd > 0 && gains[b2] - tEnd < .25 * (0 - tEnd), gains[b2] - tEnd);
+        // the last half second sits around the threshold (the gain has caught up): true peak not far over -1 dBTP
+        std::vector<float> tail(aL.begin() + (size_t)(2.5 * SR), aL.end());
+        check("guard brings the end near the threshold (dB of the peak, -1 dBTP, still catching up)", 20 * std::log10(peak(tail)) < .8 && 20 * std::log10(peak(tail)) > -4, 20 * std::log10(peak(tail)));
+        // the threshold knob changes the sound
+        run<md::Hg>("{\"thr\":-6,\"tau\":1,\"g\":0,\"id\":1}", sL, sR, bL, bR, 128);
+        check("guard knob thr changes the sound", rmsDiff(aL, bL) > 1e-3, rmsDiff(aL, bL));
+        // a quiet song: nothing happens, bit for bit
+        std::vector<float> qL(L), qR(R); for (auto& v : qL) v *= .3f; for (auto& v : qR) v *= .3f;
+        run<md::Hg>("{\"thr\":-1,\"tau\":1,\"g\":0,\"id\":1}", qL, qR, bL, bR, 128);
+        check("guard leaves a quiet song bit for bit", rmsDiff(qL, bL) == 0 && rmsDiff(qR, bR) == 0, rmsDiff(qL, bL));
+        // export: one fixed gain for the whole song (no lowering even when it gets loud)
+        run<md::Hg>("{\"thr\":-1,\"tau\":1,\"g\":-4.5,\"id\":3,\"fixed\":true}", sL, sR, bL, bR, 512);
+        { const double k = std::pow(10.0, -4.5 / 20); double worst = 0; for (size_t i = 0; i < sL.size(); i++) worst = std::max(worst, std::fabs(bL[i] - sL[i] * k)); check("guard export: one fixed gain (max diff to -4.5 dB)", worst < 1e-6, worst); }
+        // the page's values: a higher g without a new id is not taken; a new id (Reset) raises, gliding (no click)
+        std::vector<float> tone((size_t)(2 * SR)); for (size_t i = 0; i < tone.size(); i++) tone[i] = (float)(.2 * std::sin(2 * M_PI * 1000 * i / SR));
+        double gA = 0, gB = 0;
+        run<md::Hg>("{\"thr\":-1,\"tau\":1,\"g\":-6,\"id\":1}", tone, tone, aL, aR, 128, [&](Processor& d, size_t i) {
+            if (i == 19200) d.set(jv("{\"g\":0,\"id\":1}")); if (i == 38400) gA = static_cast<md::Hg&>(d).cg;
+            if (i == 48000) d.set(jv("{\"g\":0,\"id\":2}")); if (i == 76800) gB = static_cast<md::Hg&>(d).cg; });
+        check("guard ignores a higher value without a new id (dB)", std::fabs(gA + 6) < 1e-9, gA);
+        check("guard Reset (a new id) raises (dB)", gB > -.01, gB);
+        check("guard Reset glides, no click (2nd-diff ratio)", clickRatio(aL, 1000, 9600) < 3, clickRatio(aL, 1000, 9600));
+        run<md::Hg>("{\"thr\":-1,\"tau\":1,\"g\":0,\"id\":1}", sL, sR, aL, aR, 32); run<md::Hg>("{\"thr\":-1,\"tau\":1,\"g\":0,\"id\":1}", sL, sR, bL, bR, 512);
+        check("guard blocks of 32 and 512 give the same samples", rmsDiff(aL, bL) == 0, rmsDiff(aL, bL));
+        { std::vector<float> z((size_t)SR, 0.f); run<md::Hg>("{\"thr\":-1,\"g\":-3,\"id\":1}", z, z, aL, aR, 128); check("guard silence stays silent", peak(aL) == 0, peak(aL)); }
+    }
     printf("md_check: %s %d/%d (rate %g)\n", fails ? "FAIL" : "PASS", total - fails, total, SR);
     return fails ? 1 : 0;
 }

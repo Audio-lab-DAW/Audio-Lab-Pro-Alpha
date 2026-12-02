@@ -58,6 +58,8 @@ void registerCoreDevices() {
     // the current Transient shaper (H33) and Clipper (H34) replace the older ports above (dyn::Trn, shape::Clip)
     deviceRegistry()["trans"] = mk<md::Trn>();
     deviceRegistry()["clip"] = mk<md::Clip>();
+    // the master headroom guard (H35): the page puts it at the end of the master chain while it is on
+    deviceRegistry()["mdhg"] = mk<md::Hg>();
     // ==== end task MD native ====
     // task NB FX run 38 (2 Dec): the Phaser and the Blur, written fresh on the toolkit (dev_fx2.h)
     deviceRegistry()["phaser"] = mk<fx2::Phaser>();
