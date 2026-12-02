@@ -22,15 +22,14 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
   ltNgPlan(1e6,false). nb_nudge_check 9/9, electron 38/38.
 - Run 27 (v0.480, alengine 0.25): cmd played {ids} (page nbPlayedSync/NBPL, liveTracks()): BusNode playedDelay = own late nudge, 20 ms tap
   crossfade (dlCur/dlNext/dlFade), graph->played flags (null in renders). Acid v2 ladder + ad/trk/sa/sub. nb_played_check 7/7.
-- Run 28 (alengine 0.26, no page): H31 b shell names (relName 'Fortuan Pro ...', About title match, update messages; nu_window_check 10/10;
-  rename analysis in the log). H30 step 1: core/dev_echotape.h 'etape' (et::EchoTape), aletapecheck 36/36, fx_check 41/41 (in native-ci).
+- Run 28 (alengine 0.26): H31 b shell names + rename analysis (log); H30 step 1 core/dev_echotape.h 'etape' (et::EchoTape), in native-ci.
 - Run 29 (v0.486, alengine 0.27): H31 b DONE (logo in the update window: nbFtMark/nbFtLogo, theme mapping). H30 step 2: Swing (parity loop
   lnE/vE/preIn/preFb, xs hand-over), Pulse (gOdd/gEven), Pattern tap swing + patpan. aletapecheck 46/46.
+- Run 30 (v0.492, alengine 0.28): H30 step 3: page NBET/nbEtDraw/nbEtHnd/nbEtArrange (wraps dv4 for 'etape'), Dock + More tray, 7 presets,
+  FXCAT/FBG entry; engine reads sync in any case. aletapecheck 47/47 (CPU line noisy on 2-core cloud: use ETAPE_CPU_SLACK=3 as CI).
 ## Next (one or two per run)
 0. Check a native-app-N newer than 28 came out (git ls-remote --tags origin 'native-app-*'); none: log what to click.
-1. H30 step 3: the Dock panel (display-first 'echo trail',
-   front Time Repeats Blend Warmth Drag Cut low Cut high + Machine + mode; tweak tray the other 13), effects browser entry "Echo Tape"
-   (web engine: 'plays in the native engine only'), the six presets of research 4 (our names), save/load, automation; step 4 Mac list.
+1. H30 step 4: the Mac list is in the log (run 30, items 21-29); fix what the user reports; then log 'native app complete' when a build newer than 28 is on top.
 2. Playback thread on os_workgroup;
    ports: Psy Bass v2 (gd, bl/be, snp), SND-4 EQ. native app complete = items 8b + 9 released + a build newer than 28 on top.
 ## Anchors

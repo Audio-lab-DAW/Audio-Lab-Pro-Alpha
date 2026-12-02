@@ -80,6 +80,7 @@
 // alengine 0.27 (task NB H30 step 2): Echo Tape's Swing, Pulse, Pattern's tap swing and pan shapes (patpan).
 //   Also Acid v2 (lane L's SND-7): a diode-style ladder with the drive in the loop, the accent capacitor, Accent decay,
 //   Tracking, Soft attack, Sub (instruments/acid.cpp).
+// alengine 0.28 (task NB H30 step 3): Echo Tape reads Sync in either case ('free' as the page's Time knob writes it).
 // alengine 0.24 (task NB H29, lane J's timing nudge): a scene node's "nudgeUs" (the early shift plus its path's nudges,
 //   microseconds) is added to its delay where the delay compensation sits; "nudgeLeadUs" (the early shift) joins the lead
 //   (latencyFrames), so an export starts on the beat and a track nudged late stays late. Live and every render alike.
@@ -1757,7 +1758,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.27\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.28\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut

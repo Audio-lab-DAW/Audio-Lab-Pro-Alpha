@@ -299,6 +299,17 @@ int main() {
         check("18 Swing and Pulse on and off while sounding: no click (sharpest corner / steady)", j < j0 * 3.0 && allFinite(oL), j / j0);
         check("18 ... the echo keeps sounding after (rms at 3.5-3.9 s)", std::sqrt(energy(oL, (size_t)(3.5 * SR), (size_t)(3.9 * SR)) / (0.4 * SR)) > 0.05, std::sqrt(energy(oL, (size_t)(3.5 * SR), (size_t)(3.9 * SR)) / (0.4 * SR)));
     }
+    {   // 19. the page's forms (step 3): sync written in lower case ('free' when the Time knob turns, 'note', 'dotted') lands where the capitalised one does
+        double worst = 0;
+        struct C { const char* sync; const char* extra; double ms; } cs[] = {{"free", R"("time":100)", 100}, {"note", R"("note":"1/4")", 500}, {"dotted", R"("note":"1/8")", 375}, {"triplet", R"("note":"1/8")", 1000.0 / 6}};
+        for (auto& k : cs) {
+            char js[400]; snprintf(js, sizeof js, R"({"mach":"Clean","sync":"%s",%s,"lowc":20,"highc":20000,"warm":0,"fade":0,"drag":0,"blend":100,"spread":0,"rep":0})", k.sync, k.extra);
+            Rig r(js, 120); auto L = zeros(0.8); L[100] = 1; r.run(L, L, oL, oR);
+            const double want = 100 + k.ms / 1000 * SR; const size_t m = argmaxAbs(oL, (size_t)want - 300, (size_t)want + 300);
+            worst = std::max(worst, std::fabs((double)m - want));
+        }
+        check("19 sync in the page's lower case: echo where expected (worst, samples)", worst <= 1, worst);
+    }
     printf("echotape_check: %d of %d passed\n", total - fails, total);
     return fails ? 1 : 0;
 }

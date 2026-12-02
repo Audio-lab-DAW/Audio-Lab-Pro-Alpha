@@ -8020,7 +8020,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.491',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.492',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -38885,6 +38885,141 @@ function nbFtLogo(){const h=document.querySelector('#updDlg .updh');if(!h)return
   if(!NBFT.un&&window.TM_HOOKS&&TM_HOOKS.applied)NBFT.un=TM_HOOKS.applied(()=>{try{if(document.getElementById('updDlg'))nbFtLogo()}catch(e){}})}
 {const st=document.createElement('style');st.textContent='.updh .nbftm{flex:none;width:44px;height:44px;display:block;border-radius:10px;overflow:hidden}.updh .nbftm canvas{display:block}.nbftw{display:flex;align-items:baseline;gap:7px;margin-bottom:2px;line-height:1}.nbftw span{font:600 17px/1 Inter,system-ui,sans-serif;color:var(--ink);letter-spacing:-.01em}.nbftw i{font:500 10.5px/1 "JetBrains Mono",ui-monospace,Menlo,monospace;font-style:normal;letter-spacing:.32em}';document.head.appendChild(st)}
 try{const _uoFt=updOpen;updOpen=function(){const x=_uoFt.apply(this,arguments);try{nbFtLogo()}catch(e){}return x}}catch(e){}
+/* ===== task NB H30 step 3: Echo Tape's panel ('etape', the native engine's device; the user's picks 2 Dec 05:20).
+   Layout Dock (lane I's bottom dock, DD1): the echo trail fills the device; the dock holds the seven front controls
+   Time, Repeats, Blend, Warmth, Drag, Cut low, Cut high; Machine, the mode switch (One, Two, Bounce, Pattern) and the
+   note sit top left; More opens the tweak tray over the picture (Swing, Lean, Spread, Pulse, Smear, Fade, Tone, Duck,
+   Glide, Age, Drive in, Level out, Cross feed, then the fine settings). Our own names; no other maker's. The web engine
+   has no version: there the sound passes through untouched and the picture says so. ===== */
+const NBET={front:['time','rep','blend','warm','drag','lowc','highc'],tweak:['swing','lean','spread','pulse','smear','fade','tone','duck','glide','age','drive','level','xfeed'],
+  fine:['timeR','offset','drate','dlink','lheat','oheat','ssize','xbias','duckr','patlen'],top:['mach','note'],
+  mach:[['Reel','Studio tape: smooth, a little dark, a very slow drift'],['Loop','Three-head tape echo: warm, mid-focused, the time glides like a motor'],['Worn','Old tape: dark, drifting, each repeat sinks further'],['Bucket','Analogue chip delay: darker with longer times, a chorus-like swim'],['Clean','Digital: exact repeats, no colour, crossfaded time changes'],['Grit','Lo-fi: a narrow band and a hard clip, like a radio'],['Haze','Echoes that melt into a space (smear in the loop)']],
+  modes:[['One','One echo, stereo through'],['Two','Two echoes, left and right, each its own time; Cross feed mixes them'],['Bounce','Ping-pong: left, then right'],['Pattern','Up to 16 taps: drag them on the picture']],
+  open:new WeakSet()};
+function nbEtSecs(p,side){const bpm=Math.max(20,+S.bpm||120),sy=String(p.sync||'note').toLowerCase();let s;
+  if(sy==='free')s=clamp(+(side?(p.timeR??p.time):p.time)||350,1.5,3000)/1000;
+  else{const nb={'1/1':4,'1/2':2,'1/4':1,'1/8':.5,'1/16':.25,'1/32':.125,'1/64':.0625}[side?(p.noteR||p.note):p.note]||.5;s=nb*(sy==='dotted'?1.5:sy==='triplet'?2/3:1)*60/bpm}
+  return Math.max(.0015,s+clamp(+p.lean||0,-100,100)/100*.25*60/bpm)}
+function nbEtTaps(p){const L=Array.isArray(p.pat)&&p.pat.length?p.pat:[[8,100],[16,70],[24,50],[28,35]];return L.slice(0,16).map(q=>[+q[0]||0,clamp(+q[1]||0,0,100)])}
+/* the echo trail: where each repeat lands (seconds), its level (0..1), its side (0 both, -1 left, 1 right) and its pass */
+function nbEtTrail(p){const r=clamp(+p.rep||0,0,120)/100,m=p.mode||'One',E=[],bpm=Math.max(20,+S.bpm||120),pu=clamp(+p.pulse||0,-100,100)/100,acc=k=>Math.pow(10,(k%2?1:-1)*pu*6/20);
+  if(m==='Pattern'){const len=clamp(+p.patlen||2,1,8)*60/bpm,T=nbEtTaps(p);for(let pass=0;pass<4;pass++){const g=Math.pow(r,pass);if(g<.02)break;T.forEach((q,i)=>E.push({t:pass*len+q[0]/16*60/bpm,l:g*q[1]/100*acc(i+1),s:0,k:pass+1}))}return{E,span:Math.max(.25,len*(r>.05?2:1))}}
+  const a=nbEtSecs(p,0),b=nbEtSecs(p,1),sw=clamp(+p.swing||0,-100,100)/100;
+  if(m==='Bounce'){let t=0;for(let k=1;k<=24;k++){t+=k%2?a:b;const l=Math.pow(r,k-1)*acc(k);if(l<.015)break;E.push({t:t+(k%2?0:sw*b/3),l,s:k%2?-1:1,k})}return{E,span:Math.max(1.2,Math.min(8,(a+b)*3.4))}}
+  const one=(T,s)=>{for(let k=1;k<=24;k++){const l=Math.pow(r,k-1)*acc(k);if(l<.015||k*T>16)break;E.push({t:k*T+(k%2?0:sw*T/3),l,s,k})}};
+  if(m==='Two'){one(a,-1);one(b,1);return{E,span:Math.max(1.2,Math.min(8,Math.max(a,b)*6.5))}}
+  one(a,0);return{E,span:Math.max(1.2,Math.min(8,a*6.5))}}
+function nbEtGeo(p,w,h){const m=p.mode||'One',two=m==='Two'||m==='Bounce',tr=nbEtTrail(p),L=12,R=w-12,top=34,bot=h-14,ax=two?Math.round((top+bot)/2):bot-6,amp=two?(ax-top-4):(ax-top);
+  return{tr,two,L,R,top,bot,ax,amp,X:t=>L+(R-L)*Math.min(1,t/tr.span),hc:clamp(+p.highc||6000,1000,20000)}}
+function nbEtCol(k,p,hc){const dk=clamp((k-1)*(+p.fade||0)/100*.22+(1-Math.log(hc/1000)/Math.log(20))*.55,0,1),a=[232,162,85],b=[96,84,72];return'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*dk)).join(',')+')'}
+function nbEtDraw(g,w,h,f){const p=f.p||{};vbg(g,w,h,'#0d0c0a');const G=nbEtGeo(p,w,h),{tr,two,ax,amp,X}=G,sm=clamp((+p.smear||0)+(+p.drag||0)*.35,0,130)/100;
+  g.strokeStyle='rgba(255,255,255,.05)';g.lineWidth=1;const bpm=Math.max(20,+S.bpm||120),beat=60/bpm,step=tr.span/beat>24?beat*4:beat;
+  for(let t=step;t<tr.span;t+=step){const x=Math.round(X(t))+.5;g.beginPath();g.moveTo(x,G.top-6);g.lineTo(x,G.bot);g.stroke()}
+  lineH(g,ax+.5,w,'rgba(255,255,255,.16)');
+  const bw=Math.max(3,Math.min(9,(G.R-G.L)/90)),bar=(x,l,s,col,a)=>{const hh=Math.max(1.5,Math.min(1.08,l)*amp);g.globalAlpha=a;g.fillStyle=col;
+    if(s>0)g.fillRect(x-bw/2,ax+1,bw,hh);else g.fillRect(x-bw/2,ax-hh,bw,hh);
+    if(sm>0.02){g.globalAlpha=a*.22;const tw=bw*(1+sm*5);if(s>0)g.fillRect(x+bw/2,ax+1,tw,hh*.88);else g.fillRect(x+bw/2,ax-hh*.88,tw,hh*.88)}g.globalAlpha=1};
+  bar(X(0)+bw/2,1,two?-1:0,'rgba(239,234,226,.85)',1);if(two)bar(X(0)+bw/2,1,1,'rgba(239,234,226,.85)',1);
+  for(const e of tr.E){if(e.t>tr.span)continue;bar(X(e.t),e.l,e.s,nbEtCol(e.k,p,G.hc),Math.max(.35,1-e.k*.05))}
+  /* Drag: a wobble line under the axis, its depth and rate */
+  const d=clamp(+p.drag||0,0,100)/100;if(d>0.005){const yy=G.bot+7,A=1+d*4,fr=clamp(+p.drate||.7,.1,12);g.beginPath();for(let x=G.L;x<=G.R;x+=2){const y=yy+A*Math.sin((x-G.L)/(G.R-G.L)*tr.span*fr*Math.PI*2);x===G.L?g.moveTo(x,y):g.lineTo(x,y)}g.strokeStyle='rgba(122,106,88,.8)';g.lineWidth=1.2;g.stroke()}
+  if(two){txt(g,'L',4,G.top+8,'rgba(255,255,255,.35)',9);txt(g,'R',4,G.bot-2,'rgba(255,255,255,.35)',9)}
+  const sy=String(p.sync||'note').toLowerCase(),tl=p.mode==='Pattern'?(clamp(+p.patlen||2,1,8)+' beats'):sy==='free'?Math.round(nbEtSecs(p,0)*1000)+' ms':(p.note||'1/8')+(sy==='dotted'?' dotted':sy==='triplet'?' triplet':'')+' · '+Math.round(nbEtSecs(p,0)*1000)+' ms';
+  txt(g,tl,w-10,G.top+6,'rgba(255,255,255,.55)',10,'right');
+  if(!(nbApi()&&NBE.on)){g.fillStyle='rgba(13,12,10,.72)';g.fillRect(0,h/2-22,w,40);txt(g,'Echo Tape plays in the native engine only',w/2,h/2-6,'rgba(255,255,255,.85)',12,'center');
+    txt(g,nbApi()?'Turn it on in View > Play Through the Native Engine. Until then the sound passes through.':'It plays in the desktop app with the native engine. Here the sound passes through.',w/2,h/2+10,'rgba(255,255,255,.5)',10,'center')}}
+/* handles: Time on the first echo, Repeats on the second, Cut high at the bottom right; Pattern: every tap (sideways = place, up and down = level) */
+function nbEtHnd(p,w,h){const G=nbEtGeo(p,w,h),{tr,ax,amp,X}=G,H=[];
+  if(p.mode==='Pattern'){const bpm=Math.max(20,+S.bpm||120),T=nbEtTaps(p);T.forEach((q,i)=>{const x=X(q[0]/16*60/bpm),y=ax-q[1]/100*amp;
+      H.push({x,y,c:'#e8a255',l:'Tap '+(i+1),v:(q[0]/16).toFixed(2)+' beat · '+Math.round(q[1])+' %',sm:1,drag:(x2,y2)=>{const P=nbEtTaps(p),t=clamp((x2-G.L)/(G.R-G.L),0,1)*tr.span,st=Math.round(t*bpm/60*16/2)*2;P[i]=[clamp(st,1,clamp(+p.patlen||2,1,8)*16),clamp(Math.round((ax-y2)/amp*100),0,100)];p.pat=P}})});return H}
+  const e1=tr.E.find(e=>e.k===1&&e.s<=0)||tr.E[0],e2=tr.E.find(e=>e.k===2&&e.s<=0);
+  if(e1)H.push({x:X(e1.t),y:ax-Math.min(1,e1.l)*amp,c:'#efeae2',l:'Time',v:Math.round(nbEtSecs(p,0)*1000)+' ms',sm:1,drag:x2=>{const t=clamp((x2-G.L)/(G.R-G.L),0,1)*tr.span;p.sync='free';p.time=clamp(Math.round(t*1000*10)/10,1.5,3000);if(p.mode!=='Two'&&p.mode!=='Bounce')p.timeR=p.time}});
+  const yR=e2?ax-Math.min(1,e2.l)*amp:ax-amp*.5,xR=e2?X(e2.t):X((e1?e1.t:.3)*2);
+  H.push({x:Math.min(G.R,xR),y:yR,c:'#e8a255',l:'Repeats',v:Math.round(+p.rep||0)+' %',sm:1,drag:(x2,y2,W,Hh,dy,p0)=>{p.rep=clamp(Math.round((+p0.rep||0)-dy*.5),0,120)}});
+  H.push({x:G.L+(G.R-G.L)*Math.log(G.hc/1000)/Math.log(20),y:G.bot,c:'#b8651b',l:'Cut high',v:fmt(G.hc,'Hz'),sm:1,drag:x2=>{p.highc=Math.round(1000*Math.pow(20,clamp((x2-G.L)/(G.R-G.L),0,1)))}});
+  return H}
+const NBET_BASE={mode:'One',mach:'Loop',sync:'note',note:'1/8',noteR:'1/8',time:350,timeR:350,rep:35,blend:25,warm:35,wtype:'',lheat:50,oheat:0,drag:25,drate:.7,dshape:'',dlink:0,lowc:100,highc:6000,tone:0,fade:30,
+  swing:0,lean:0,spread:80,offset:8,pulse:0,unlock:false,smear:0,ssize:50,splace:'After',xfeed:0,xbias:0,duck:0,duckr:300,glide:0,age:0,drive:0,level:0,patlen:2,patshape:'Flat',patpan:'Alternate'};
+const nbEtP=o=>Object.assign({},NBET_BASE,o);
+try{if(typeof ND==='function'&&!FXDEF.etape){
+  const sel=(a)=>a.map(x=>Array.isArray(x)?x:[x,x]);
+  ND('etape',{name:'Echo Tape',vw:680,grp:['Delay & space','#4cc9f0'],desc:'Tape and analogue echo: seven machines, four modes',
+   hint:'Drag the first echo sideways for the time · the second echo up and down for Repeats · the dot at the bottom for Cut high · in Pattern, drag the taps',
+   logo:['#e8a255','#7a3f12','<circle cx="15" cy="22" r="8" stroke-width="2.6"/><circle cx="33" cy="22" r="8" stroke-width="2.6"/><circle cx="15" cy="22" r="2" stroke-width="2"/><circle cx="33" cy="22" r="2" stroke-width="2"/><path d="M7 36h34M15 30l-2 6M33 30l2 6" stroke-width="2.4"/>','TAPE'],
+   p:{time:[1.5,3000,350,'ms',1],rep:[0,120,35,'%'],blend:[0,100,25,'%'],warm:[0,100,35,'%'],drag:[0,100,25,'%'],lowc:[20,1000,100,'Hz',1],highc:[1000,20000,6000,'Hz',1],
+      swing:[-100,100,0,'%'],lean:[-100,100,0,'%'],spread:[0,200,80,'%'],pulse:[-100,100,0,'%'],smear:[0,100,0,'%'],fade:[0,100,30,'%'],tone:[-6,6,0,'dB'],duck:[0,100,0,'%'],glide:[0,1500,0,'ms'],age:[0,100,0,'%'],drive:[-12,18,0,'dB'],level:[-24,12,0,'dB'],xfeed:[0,100,0,'%'],
+      timeR:[1.5,3000,350,'ms',1],offset:[0,25,8,'ms'],drate:[.1,12,.7,'Hz',1],dlink:[-100,100,0,'%'],lheat:[0,100,50,'%'],oheat:[0,100,0,'%'],ssize:[0,100,50,'%'],xbias:[-100,100,0,'%'],duckr:[50,1000,300,'ms',1],patlen:[1,8,2,'n']},
+   dial:NBET.front.concat(NBET.tweak,NBET.fine),
+   lab:{time:'Time',rep:'Repeats',blend:'Blend',warm:'Warmth',drag:'Drag',lowc:'Cut low',highc:'Cut high',swing:'Swing',lean:'Lean',spread:'Spread',pulse:'Pulse',smear:'Smear',fade:'Fade',tone:'Tone',duck:'Duck',glide:'Glide',age:'Age',drive:'Drive in',level:'Level out',xfeed:'Cross feed',
+      timeR:'Time right',offset:'Offset',drate:'Drag rate',dlink:'Drag stereo',lheat:'Loop heat',oheat:'Out heat',ssize:'Smear size',xbias:'Cross bias',duckr:'Duck release',patlen:'Pattern length'},
+   init:NBET_BASE,
+   sel:[['mach','Machine',NBET.mach.map(m=>m[0])],['sync','Time',[['free','Free'],['note','Note'],['dotted','Dotted'],['triplet','Triplet']]],['note','Note',['1/2','1/4','1/8','1/16','1/32','1/64']],['noteR','Note right',['1/2','1/4','1/8','1/16','1/32','1/64']],
+      ['wtype','Warmth type',sel([['','Machine'],'Tape','Tube','Clip','Pump'])],['dshape','Drag shape',sel([['','Machine'],'Sine','Triangle','Square','Walk','Hold'])],['splace','Smear place',['After','Loop']],
+      ['patshape','Pattern shape',['Flat','Decay','Rise','Swell','Dip','Cluster']],['patpan','Pattern pan',['Alternate','Centre','Wide','Pairs','Sweep right','Sweep left','Scatter']],['unlock','Unlock',null,'chk']],
+   btn:[['kill','Kill loop','Empty the echo loop at once (a 10 ms fade)']],
+   act:{kill:(f)=>{f.p.kill=(+f.p.kill||0)+1;changed(false)}},
+   pre:mergePre(PRS('Basics',[['plain','Plain tape',nbEtP({})]]),PRS('Starting points',[
+     ['behind','Behind the beat',nbEtP({mode:'Two',mach:'Loop',sync:'note',note:'1/2',noteR:'1/2',rep:30,warm:52,tone:-2,drag:25,lean:8,blend:28,spread:70,lowc:140,highc:5000})],
+     ['whisper','Whisper pair',nbEtP({mode:'Two',mach:'Reel',sync:'note',note:'1/8',noteR:'1/4',rep:25,warm:35,drag:15,lean:6,blend:22,spread:100,smear:20,splace:'After'})],
+     ['slap','Slap and smear',nbEtP({mode:'One',mach:'Bucket',sync:'free',time:110,timeR:110,rep:8,warm:50,tone:-3,drag:30,blend:30,spread:40,duck:40})],
+     ['swim','Swim',nbEtP({mode:'One',mach:'Worn',sync:'dotted',note:'1/4',rep:50,warm:60,tone:-4,drag:55,blend:32,spread:80,smear:35,splace:'Loop',fade:60})],
+     ['glue','Drum glue',nbEtP({mode:'One',mach:'Reel',sync:'note',note:'1/16',rep:20,warm:70,wtype:'Pump',drag:10,blend:18,spread:30,lowc:200})],
+     ['falling','Falling away',nbEtP({mode:'Bounce',mach:'Haze',sync:'note',note:'1/4',noteR:'1/8',rep:62,warm:30,tone:-2,drag:20,blend:30,spread:100,duck:60,smear:55,splace:'Loop'})]])),
+   node:c=>{const g=c.createGain();return{in:g,out:g,set(){}}},
+   draw:(g,w,h,f)=>{try{nbEtDraw(g,w,h,f)}catch(e){}},hnd:nbEtHnd});
+  Object.defineProperty(FXDESC,'etape',{get:()=>'Tape and analogue echo: seven machines, four modes. '+(NBE.on?'Plays in the native engine.':'Plays in the native engine only (desktop app); the web engine lets the sound through.'),enumerable:true,configurable:true});
+  try{const c=FXCAT.find(x=>x[0]==='Space & time');if(c&&!c[1].includes('etape'))c[1].splice(c[1].indexOf('tdelay')+1,0,'etape')}catch(e){}
+  try{FXIC.etape='<circle cx="7.5" cy="11" r="4"/><circle cx="16.5" cy="11" r="4"/><path d="M3 19h18"/>'}catch(e){}
+  try{DVDOCK.add('etape');DVSTART.etape={open:false}}catch(e){}
+  try{if(typeof LTRA_FX!=='undefined'){}}catch(e){}
+}}catch(e){console.warn('AudioLab Echo Tape',e)}
+/* the Dock: the seven front controls stay in lane I's bottom dock; Machine, the mode switch and the note go top left; the rest into the tray (More) */
+function nbEtOf(D){try{const t=curT();return t&&D&&D.dataset.d==='fx'?(t.fx||[]).find(q=>q.id===D.dataset.id):null}catch(e){return null}}
+function nbEtArrange(D){const f=nbEtOf(D);if(!f||f.type!=='etape')return;const B=D.querySelector(':scope>.devb'),S0=B&&B.querySelector(':scope>.dfs');if(!B||!S0)return;
+  D.classList.add('etdev');let top=B.querySelector(':scope>.ettop'),tray=B.querySelector(':scope>.ettray');
+  if(!top){top=document.createElement('div');top.className='ettop';B.append(top)}
+  if(!tray){tray=document.createElement('div');tray.className='ettray';tray.innerHTML='<div class="etg" data-g="tweak"></div><div class="etg etsel" data-g="sel"></div><div class="etg etfine" data-g="fine"></div>';B.append(tray)}
+  tray.hidden=!NBET.open.has(f);const g=k=>tray.querySelector('[data-g='+k+']');
+  /* the mode switch and the top selects */
+  if(!top.querySelector('.etm'))top.insertAdjacentHTML('afterbegin','<span class="etm" role="group" aria-label="Mode">'+NBET.modes.map(([m,tip])=>`<button type="button" data-etm="${m}" title="${esc(m+': '+tip)}">${m}</button>`).join('')+'</span>');
+  for(const b of top.querySelectorAll('[data-etm]')){const on=(f.p.mode||'One')===b.dataset.etm;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+  for(const s of S0.querySelectorAll('select[data-x],input[data-x],button[data-nact]')){const k=s.dataset.x,lab=s.closest('label')||s;
+    if(k==='mach'||k==='sync'||k==='note'){if(k==='mach')for(const o of s.options){const m=NBET.mach.find(q=>q[0]===o.value);if(m)o.title=m[1]}top.append(lab)}else g('sel').append(lab)}
+  const nr=top.querySelector('select[data-x=note]'),sy=String(f.p.sync||'note').toLowerCase();if(nr)(nr.closest('label')||nr).style.display=sy==='free'||f.p.mode==='Pattern'?'none':'';
+  /* knobs and bars by key */
+  const all=[...S0.querySelectorAll('[data-c]')].filter(el=>/^fx:/.test(el.dataset.c));
+  /* every control is a knob, in the dock and in the tray (the frame had made some of them bars) */
+  const D0=FXDEF.etape;all.forEach((el,i)=>{if(el.classList.contains('kn'))return;const k=el.dataset.c.split(':').pop(),d=D0.p[k];if(!d)return;const w=document.createElement('div');
+    w.innerHTML=ctl('kn','fx:'+f.id+':'+k,D0.lab[k]||k,specD(d),()=>f.p[k]??d[2],v=>{f.p[k]=v;if(k==='time'){f.p.sync='free';const sl=B.querySelector('select[data-x=sync]');if(sl)sl.value='free'}changed(false)});
+    const n=w.firstElementChild;if(n){el.replaceWith(n);all[i]=n}});
+  for(const k of NBET.tweak.concat(NBET.fine)){const el=all.find(e=>e.dataset.c.split(':').pop()===k);if(el)g(NBET.tweak.includes(k)?'tweak':'fine').append(el)}
+  /* the front: in the user's order, then More */
+  const host=S0.querySelector('.pg-kn')||S0.querySelector('.fxk')||S0;
+  for(const k of NBET.front){const el=all.find(e=>e.dataset.c.split(':').pop()===k);if(el)host.append(el)}
+  let mb=S0.querySelector('.etmore');if(!mb){mb=document.createElement('button');mb.type='button';mb.className='etmore';S0.append(mb)}
+  mb.textContent=tray.hidden?'More':'Less';mb.title=tray.hidden?'The tweak panel: Swing, Lean, Spread, Pulse, Smear, Fade, Tone, Duck, Glide, Age, Drive in, Level out, Cross feed and the fine settings':'Close the tweak panel';mb.setAttribute('aria-expanded',!tray.hidden);
+  for(const x of S0.querySelectorAll('.fxs,.ndtb,.pg-hb,.pg-lv,.pg-env'))if(!x.querySelector('[data-c],select,input,button'))x.remove()}
+try{const _dv4ET=dv4;dv4=function(D){let et=false;try{const f=nbEtOf(D);if(f&&f.type==='etape'){et=true;const B=D.querySelector(':scope>.devb');if(B)B.style.minWidth='';nbEtArrange(D)}}catch(e){console.warn('AudioLab Echo Tape panel',e)}
+  const r=_dv4ET.apply(this,arguments);if(et)try{nbEtPill(D);if(typeof paintAll==='function')paintAll(D)}catch(e){}return r}
+/* the preset pill sits right of the top row, never over it */
+function nbEtPill(D){const B=D.querySelector(':scope>.devb'),pr=B&&B.querySelector(':scope>.dvdpre'),tp=B&&B.querySelector(':scope>.ettop');if(!pr||!tp)return;
+  const L=(tp.offsetLeft+tp.offsetWidth+8)+'px';if(pr.style.left!==L||pr.style.top!=='4px'){pr.style.left=L;pr.style.top='4px';try{dvgDirty()}catch(e){}}}}catch(e){}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.etdev [data-etm],.etdev .etmore');if(!b)return;e.stopPropagation();const D=b.closest('.dev'),f=nbEtOf(D);if(!f)return;
+  if(b.classList.contains('etmore')){if(NBET.open.has(f))NBET.open.delete(f);else NBET.open.add(f);D.classList.add('dvshow');try{renderFx()}catch(x){}return}
+  if(f.p.mode===b.dataset.etm)return;try{pushUndo()}catch(x){}f.p.mode=b.dataset.etm;changed(true);try{renderFx()}catch(x){}},true);
+{const st=document.createElement('style');st.textContent=`#fxin .etdev>.devb{position:relative}
+#fxin .etdev>.devb>.ettop{position:absolute;left:8px;top:6px;z-index:3;display:flex;align-items:center;gap:6px;font-size:11px;color:#a3a7b4}
+#fxin .etdev>.devb>.ettop label{display:flex;align-items:center;gap:4px;white-space:nowrap}#fxin .etdev>.devb>.ettop select{height:20px;font-size:11px;padding:0 4px;max-width:86px}
+#fxin .etdev .etm{display:inline-flex;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+#fxin .etdev .etm button{height:20px;min-height:20px;padding:0 7px;font-size:11px;border:0;border-radius:0;background:transparent;color:#a3a7b4}
+#fxin .etdev .etm button.on{background:color-mix(in srgb,#e8a255 30%,transparent);color:#fff}
+#fxin .etdev>.devb>.ettray{position:absolute;left:8px;right:8px;top:32px;bottom:8px;z-index:4;overflow:auto;padding:8px 10px;border-radius:10px;background:rgba(16,14,12,.94);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);display:flex;flex-direction:column;gap:8px}
+#fxin .etdev>.devb>.ettray[hidden]{display:none}
+#fxin .etdev .ettray .etg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}#fxin .etdev .ettray .etg:empty{display:none}
+#fxin .etdev .ettray .etg+.etg{padding-top:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+#fxin .etdev .ettray .etg>*{flex:none;margin:0!important}#fxin .etdev .ettray .hb{width:150px!important}
+#fxin .etdev .ettray .etsel label{display:flex;align-items:center;gap:4px;font-size:11px;color:#a3a7b4;white-space:nowrap}#fxin .etdev .ettray select{height:20px;font-size:11px;padding:0 4px}
+#fxin .etdev .etmore{height:22px;min-height:22px;padding:0 9px;font-size:11px;flex:none}`;document.head.append(st)}
 /* ===== end of task NB's block ===== */
 
 }

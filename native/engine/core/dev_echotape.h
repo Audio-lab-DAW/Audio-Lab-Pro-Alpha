@@ -34,6 +34,7 @@
 #include "device.h"
 #include "../../dsp/al_dsp.h"
 #include <array>
+#include <cctype>
 
 namespace al {
 namespace et {
@@ -165,8 +166,10 @@ struct EchoTape : Processor {
     bool runsOnSilence() const override { return true; }   // the repeats (and a self-oscillating loop) go on after the input stops
     std::string str(const char* k, const char* d) const { const JValue& x = p.at(k); return x.t == JValue::String ? x.s : std::string(d); }
 
+    // Sync as the page writes it ('free' when the Time knob is turned, like the other delays) or capitalised: one form
+    std::string syncStr() const { std::string s = str("sync", "Note"); if (!s.empty()) s[0] = (char)std::toupper((unsigned char)s[0]); return s; }
     double secsFor(int side) const {
-        const std::string sy = str("sync", "Note");
+        const std::string sy = syncStr();
         double s;
         if (sy == "Free") s = clampd(p.nnNum(side ? "timeR" : "time", side ? p.nnNum("time", 350) : 350), 1.5, 3000) / 1000;
         else {
@@ -184,7 +187,7 @@ struct EchoTape : Processor {
         mode = m == "Two" ? Two : m == "Bounce" ? Bounce : m == "Pattern" ? Pattern : One;
         machI = machIndex(str("mach", "Loop"));
         const Machine& M = kMach[machI];
-        xfadeMode = M.xfade || str("sync", "Note") != "Free";
+        xfadeMode = M.xfade || syncStr() != "Free";
         const double gm = p.nnNum("glide", 0);
         gTime = (gm > 0 ? clampd(gm, 5, 1500) : M.glideMs) / 1000;
         double offMs = clampd(p.nnNum("offset", 8), 0, 25) * std::min(1.0, clampd(p.nnNum("spread", 80), 0, 200) / 50);
