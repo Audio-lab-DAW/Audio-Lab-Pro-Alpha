@@ -97,6 +97,13 @@ with sync_playwright() as pw:
     ok(r.get('glide', 1) < .005, 'Drive 0 to +12 dB glides (no step above 0.005)', r.get('glide'))
     P3 = r.get('pre', []); bad = [q for q in P3 if not q[1] or not (-30 < q[2] < 12)]
     ok(len(P3) >= 9 and not bad, 'every preset renders finite (%d presets)' % len(P3), bad or P3)
+    # step 2: the display draws (with and without sound), the md presets show in the menu in their groups, the old near copies do not
+    D = json.loads(R(r"""(()=>{const c=document.createElement('canvas');c.width=1040;c.height=400;const g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);const T=[],ft=g.fillText.bind(g);g.fillText=(s,x,y)=>{T.push(String(s));return ft(s,x,y)};
+      const f=mkFx('clip');let e='';try{VIZX.clip(g,520,200,f,{H:[{i:.9,o:.8,r:3.2},{i:.9,o:.8,r:4}]});VIZX.clip(g,520,200,f,{H:[]})}catch(x){e=String(x)}
+      const M=FXMETA.clip,Q=FXMETA.trans,o=preOpts(FXPRE.clip,'gentle'),r={e,T,vis:['mdedm','mdpsy','mdkick','mdtok','mdlead'].every(k=>M[k]&&!M[k].h&&M[k].t&&M[k].g!=='Other'),tr:Object.keys(Q).filter(k=>k.startsWith('md')).every(k=>!Q[k].h&&Q[k].t),
+      hid:['fold','tube','kick'].every(k=>M[k].h)&&!o.includes('Wavefolder')&&o.includes('Psy kick tok'),h:HND.clip(f.p,520,200).length};return JSON.stringify(r)})()"""))
+    ok(not D['e'] and '−4.0' in D['T'] and 'CUT · MOVES WHILE SOUND PASSES' in D['T'] and 'CEILING' in D['T'] and D['h'] == 2, 'step 2: the display draws the cut now and its idle line; two handles', [D['e'], D['T'][:12]])
+    ok(D['vis'] and D['tr'] and D['hid'], 'step 2: md presets (Clipper and Transient Shaper) in their menu groups with tips; old near copies hidden', D)
     ok(not logs, 'no page errors', logs)
     b.close()
 print('\n%d failed' % len(FAIL) if FAIL else '\nall passed'); sys.exit(1 if FAIL else 0)
