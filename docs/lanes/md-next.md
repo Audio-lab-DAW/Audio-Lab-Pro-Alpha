@@ -5,14 +5,14 @@ Note: `md` names are shared with lane G's MD1 (mdOrb, mdJob): new top-level name
 
 ## Status
 - H32 Shaper: DONE as the existing Volume Shaper (fx 'ftvs', lane C FT-F16a/b, v0.293/0.294) extended, not a second device (v0.496): lengths 1/16 to 4 bars, 6 ms glide on a changed setting, snap inside short cycles (`mdShStep`, wrapper of HND.ftvs), preset groups without product names, six psytrance/EDM presets (`mdkick` `mdroll` `mdlead` `mdmast` `md16` `mdrise`). Edit script tools/engine-lab/md/md_h32.py (block ==MDH32== before the first `FT_HOOKS.volumeShaper=`), test tools/ui-tests/taskMD_H32.py (+ .pin.json).
-- H33 Transient shaper: step 1 DONE (v0.501): fx 'trans' processor Trn replaced in place via `MDTR_WL` (spliced into WLSRC with "+MDTR_WL+"), `mdTrSp` (params to worklet), `mdTrLat` + fxLat wrapper (look-ahead). Script md_h33.py (mark ==MDH33==), test taskMD_H33.py (+ .pin.json). Next: step 2 panel (display-first: envelope, detected transients, gain; band switches bl bm bh), step 3 band UI and psy/EDM presets.
-- H34 Clipper: app already has fx 'clip' (Colour & distortion): check it first; oversampling rules in docs/quality-build.md (lane N).
+- H33 Transient shaper: DONE (v0.501 core, v0.506 display, v0.507 band strip + 8 presets). fx 'trans', processor Trn replaced via `MDTR_WL` (spliced into WLSRC), `mdTrSp`, `mdTrLat` + fxLat wrapper; display `mdTrDraw`/`mdTrHnd`/`mdTrHit`/`mdTrGeo`, strip `MDTR.strip`/`stripH`. Scripts md_h33.py, md_h33b.py, md_h33c.py (marks ==MDH33==, ==MDH33B==, ==MDH33C==), test taskMD_H33.py (+ .pin.json, preset check).
+- H34 Clipper: NEXT (step 1 core, oversampling, swept-sine aliasing in the log). The app already has fx 'clip' (Colour & distortion, DVANC.clip thr/ceil/bias): check it first and extend in place if its code allows; oversampling rules in docs/quality-build.md (lane N).
 - H35 Master headroom guard: engine on the master, before the limiter; lanes K and E areas with the user's permission.
 
 ## How to work
 - Pattern: plain-arithmetic core run on the main thread from the worklet's own source (see CORE in taskMD_H32.py: `new Function(...,'with(G){'+SRC+'}')`), test that offline worklet bits equal it, a pinned render (rms + sha256 prefix).
 - Release: fresh clone, `python3 tools/engine-lab/md/md_<step>.py index.html`, VERSION + 0.001, `node desktop/scripts/sync-app.js` (never app-version.json), lint `node tools/release-gate/lint.js index.html` (needs `npm install --prefix tools/release-gate/.deps acorn@8.14.0`), smoke `xvfb-run -a node tools/release-gate/smoke_electron.js --desktop desktop --secs 20 --scen none,keyboard,push1-loop` (`npm ci` in desktop/), docs, commit, `git pull --rebase`, push to the old name audio-lab-beta.
-- Shots: `python3 tools/engine-lab/md/md_shots.py index.html OUT TYPE PRESET [--play]` (2194x1139 at 1.75x, dark and Light mode).
+- Shots: `MD_TRACK=bass MD_FAKE=1 python3 tools/engine-lab/md/md_shots.py index.html OUT TYPE PRESET [--play]` (2194x1139 at 1.75x, dark and Light; MD_FAKE fills the trans history, cloud audio is silent).
 
 ## Open choices to ask (H32)
 - Retire the older 'Sidechain' pump effect (fx 'side', browser nodes) now that the Volume Shaper does all it does?

@@ -53,6 +53,8 @@ TEST = r"""(async()=>{const sr=48000,n=sr,res={};
   let st=0;for(let i=4097;i<4096+600;i++)st=Math.max(st,Math.abs(gL[i]-gL[i-1]));let same=0;for(let i=0;i<n;i++)same=Math.max(same,Math.abs(hL[i]-jL[i]));res.glide=[st,same]}
  /* soft clip: +12 dB into it never passes 0 dBFS */
  {const[x,y]=core(P({clip:true,out:12,look:0}),iL,iR);let m=0;for(let i=0;i<n;i++)m=Math.max(m,Math.abs(x[i]),Math.abs(y[i]));res.clipPk=m}
+ /* step 3: every preset of the device renders finite, and within -40..+3 dB of the input (the core, -15 dBFS hits) */
+ {const ri=rms(iL,iR);res.pre=Object.keys(FXPRE.trans).map(k=>{const p=mdTrSp(Object.assign({},FXPRE.trans[k][1])),[x,y]=core(p,iL,iR);let fin=1;for(let i=0;i<n;i++)if(!isFinite(x[i])||!isFinite(y[i])){fin=0;break}return[k,fin,+(rms(x,y)-ri).toFixed(2)]})}
  return res})()"""
 with sync_playwright() as pw:
     b = pw.chromium.launch(args=ARGS); pg = b.new_context(viewport={'width': 1600, 'height': 1000}).new_page(); logs = []
@@ -75,6 +77,8 @@ with sync_playwright() as pw:
     ok(r.get('lat', [0])[:2] == [96, 0] and r['lat'][2] < 1e-6, 'look-ahead 2 ms: 96 samples reported to delay compensation, the output waits exactly that', r.get('lat'))
     g = r.get('glide', [1, 1]); ok(g[0] < .02 and g[1] == 0, 'Attack 0 to 100 glides (no step above 0.02); the same settings again change nothing', g)
     ok(r.get('clipPk', 2) <= 1, 'soft clip: +12 dB in, never above 0 dBFS', r.get('clipPk'))
+    P3 = r.get('pre', []); bad = [q for q in P3 if not q[1] or not (-40 < q[2] < 3)]
+    ok(len(P3) >= 27 and not bad, 'every preset renders finite and within -40..+3 dB of the input (%d presets)' % len(P3), bad or [q for q in P3 if q[0].startswith('md')])
     ok(not logs, 'no page errors', logs)
     b.close()
 print('\n%d failed' % len(FAIL) if FAIL else '\nall passed'); sys.exit(1 if FAIL else 0)

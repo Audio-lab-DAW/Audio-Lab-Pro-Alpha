@@ -9339,3 +9339,15 @@ Summary line: SC-J released v0.505: ruler scale bar and held-key grid coordinate
   3. Press Stop: the picture stays still.
 - Open choices: (1) the hit threshold for the marks is fixed at 3 dB: show it as a line you can drag? (2) gain lane +-12 dB, or +-18 (the device's full range)? (3) ONE HIT on a dB scale (now) or on a plain amplitude scale?
 - task MD H33 summary for the scheduling chat: v0.506, H33 step 2: the Transient Shaper's display (envelope, hits, gain, one-hit preview with time dots); no sound change; next H33 step 3 band strip and presets.
+
+## 2 December 2026, task MD H33 (lane O): v0.507, the Transient Shaper, step 3 (bands and presets); H33 complete
+- Built: a band strip under the picture when Split into bands is on (or Detect from is not Full range): Low, Mid and High on a 20 Hz to 20 kHz scale, the shaped bands filled orange, the band that drives the detection in the envelope's blue (and DETECT LOW / MID / HIGH in the corner), the crossovers draggable with their values (amber units), a tap on a band's dot shapes that band or leaves it alone. Eight presets in a new group 'Psytrance and EDM': Kick click, Kick tail out (low band drives, tail down so the rolling bass has room), Rolling bass (low band drives, high band left alone), Lead bite (mid band drives, low band left alone), Drum group punch, Tight hats (high band only), Clap and room, Master lift (60 % mix, soft clip). 'Punchy drums' stays the first preset.
+- Measured in the cloud, not on the Mac: worklet equals core and both pins unchanged; every one of the 29 presets renders finite, within -40..+3 dB of the input (new ones from -0.04 to +1.03 dB on the drum-like test input). Lint clean, Electron start-up smoke clean. Edit script tools/engine-lab/md/md_h33c.py (mark ==MDH33C==, `MDTR.strip`, `MDTR.stripH`, `mdTrBx`, `mdTrP`); the test tools/ui-tests/taskMD_H33.py has the preset check added.
+- NB (native): the presets are plain settings of the step 1 processor; nothing new to match.
+- Test:
+  1. Bass track, Transient Shaper, preset 'Rolling bass': the strip shows LOW in blue (it drives) and LOW and MID filled; play: the bass notes get a firmer start.
+  2. Drag the white dot between LOW and MID to the left or right: the crossover value follows and the knob Low / mid moves with it.
+  3. Tap the dot in HIGH: it fills orange and the hats in the bass now get shaped too; tap again to undo it.
+  4. On the drums group try 'Kick tail out': the kick's tail gets shorter while the hits keep their level.
+- Open choices: (1) one Attack and Sustain pair for the ticked bands (now) or a pair per band? (2) look-ahead 2 ms by default or off by default? (3) hide Speed now that Attack time and Release time exist? (4) a Ceiling knob for the soft clip?
+- task MD H33 summary for the scheduling chat: v0.507, H33 complete (core, display, band strip, eight psy/EDM presets); next H34 Clipper step 1.
