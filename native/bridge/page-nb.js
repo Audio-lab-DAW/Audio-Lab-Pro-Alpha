@@ -273,6 +273,11 @@ function nbRecIn(e){if(!NBR.on)return;const B=256;
 function nbRecCount(e){if(typeof ltErrAdd!=='function')return;const nm=NBR.names[0]||'the input';
   for(const kd of['drop','disk','stall','input']){const v=+e[kd]||0;while(NBR.cnt[kd]<v){NBR.cnt[kd]++;ltErrAdd(kd,kd==='stall'?nm:kd==='input'?nm+' disconnected':'')}}}
 try{const A=nbApi();if(A&&A.on)A.on(e=>{if(e&&e.ev==='rec')nbRecIn(e)})}catch(e){}
+/* task NB RL3 (2 Dec): while the native engine records, the dropouts on the Record button are the ENGINE's (xruns it sends,
+   nbRecCount). Lane J's poll also reads the browser's own output (its underrun counter and clock check); in native mode that
+   output is muted and is not what is heard or recorded, and on a slow machine it underruns by itself (67 false dropouts on
+   GitHub's runner). So while NBR.on the browser counters' baselines move along with them: only the engine's count adds up. */
+try{const _epN=ltErrPoll;ltErrPoll=function(){if(NBR.on&&typeof LTRE!=='undefined'){LTRE.d0=CPU.drop||0;LTRE.u0=urNow()}return _epN.apply(this,arguments)}}catch(e){}
 try{const _rdN=ltRecDraw;ltRecDraw=function(g,t,y){const k=NBR.on&&t&&NBR.k.get(String(t.id));if(!k)return _rdN.apply(this,arguments);
   const P=k.passes.get(k.cur);if(!P||!P.tiles.length)return;const pxc=256/k.sr*S.bpm/60*V.ppb,x0=X0+(P.org-V.x)*V.ppb,b=curDisp(),a=k.cur?loopA():k.G.Bs;
   g.save();g.beginPath();g.rect(X0+(a-V.x)*V.ppb,y+2,Math.max(0,(b-a)*V.ppb),V.th-5);g.clip();g.imageSmoothingEnabled=true;

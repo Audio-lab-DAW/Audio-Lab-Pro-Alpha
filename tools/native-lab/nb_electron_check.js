@@ -144,7 +144,7 @@ const res = []; const check = (ok, what, x) => { res.push(!!ok); console.log((ok
       const made = await R("(()=>{const t=mkTrack('audio',null,'NB rec');S.tracks.push(t);t.arm=true;window.__nbRec=t.id;changed(true);pos=8;recStart();return 1})()");
       await sleep(2500);
       // alengine 0.16: the take shows while it records (peak blocks from the engine), with no false "has no input" count
-      const live = JSON.parse(await R("(()=>{const k=NBR.k.get(String(window.__nbRec));const P=k&&k.passes.get(k.cur);return JSON.stringify({on:NBR.on,tiles:P?P.tiles.length:0,lastB:LTR.lastB,err:typeof ltErrN==='function'?ltErrN():-1})})()"));
+      const live = JSON.parse(await R("(()=>{const k=NBR.k.get(String(window.__nbRec));const P=k&&k.passes.get(k.cur);return JSON.stringify({on:NBR.on,tiles:P?P.tiles.length:0,lastB:LTR.lastB,err:typeof ltErrN==='function'?ltErrN():-1,why:typeof LTRE!=='undefined'?{drop:LTRE.drop,input:LTRE.input,stall:LTRE.stall,rs:LTRE.rs,wait:LTRE.wait,err:LTRE.err,disk:LTRE.disk,ls:LTRE.ls.slice(0,4),eng:NBR.cnt,u:urNow(),u0:LTRE.u0,cpu:CPU.drop,d0:LTRE.d0}:null})})()"));
       check(live.on && live.tiles >= 1 && live.lastB > 8.5 && live.err === 0, 'Record: the take shows at once and its waveform grows while recording (R7 count 0)', live);
       await sleep(1000);
       await R('recStop()'); await sleep(800);

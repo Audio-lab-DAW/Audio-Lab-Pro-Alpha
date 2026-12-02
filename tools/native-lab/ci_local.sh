@@ -4,13 +4,19 @@
 #
 #   bash tools/native-lab/ci_local.sh            build the engine (Release, as the workflow) and run every check
 #   bash tools/native-lab/ci_local.sh --no-build  run the checks on an existing build/
+#   bash tools/native-lab/ci_local.sh --app       task NB RL3: ALSO package the test app for Linux (as the workflow) and
+#        run the packaged-app check (tools/native-lab/app_check.sh) 3 times in a row, like GitHub's runner or stricter
+#        (AL_LIKE_RUNNER=1: pinned to 2 cores, the runner has 4). Task NB runs THIS before every build request. The workflow runs
+#        the engine part here and app_check.sh after its own packaging step. desktop/package.json and app-version-dev.json
+#        are put back afterwards (outside GitHub).
 #
 # Prints one result line at the end: "ci_local: PASS 9/9 checks" or "ci_local: FAIL 8/9: nb_meters_check ...".
 # On GitHub (GITHUB_STEP_SUMMARY set) every failing check also becomes an ::error:: annotation and a table row on the
 # run's summary page that names the check and its FAIL line, so a screenshot of the summary shows the cause.
 set -u
 cd "$(dirname "$0")/../.."
-if [ "${1:-}" != "--no-build" ]; then
+NOBUILD=0; APP=0; for a in "$@"; do case $a in --no-build) NOBUILD=1;; --app) APP=1;; esac; done
+if [ $NOBUILD = 0 ]; then
   J=${CI_JOBS:-4}
   cmake -S native -B build -DCMAKE_BUILD_TYPE=Release > cmake.txt 2>&1 || { tail -40 cmake.txt; echo "ci_local: FAIL cmake"; exit 1; }
   cmake --build build --target alengine albus -j "$J" || { echo "ci_local: FAIL build"; exit 1; }
@@ -47,5 +53,18 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ] && [ -s failed-checks.txt ]; then
     while IFS='|' read -r a b; do echo "| \`$a\` | ${b//|/\\|} |"; done < failed-checks.txt; echo
     echo "The mac job is skipped because it needs this job. Task NB runs the same checks locally (tools/native-lab/ci_local.sh)."; } >> "$GITHUB_STEP_SUMMARY"
 fi
-if [ ${#failed[@]} = 0 ]; then echo "ci_local: PASS $ok/$n checks"; exit 0; fi
-echo "ci_local: FAIL $ok/$n: ${failed[*]}"; exit 1
+if [ ${#failed[@]} != 0 ]; then echo "ci_local: FAIL $ok/$n: ${failed[*]}"; exit 1; fi
+if [ $APP = 0 ]; then echo "ci_local: PASS $ok/$n checks"; exit 0; fi
+# --app: package as native-app.yml's linux-packaged job does, then the packaged-app check 3 times on 2 cores
+mkdir -p desktop/bin && cp build/alengine desktop/bin/alengine
+if [ -z "${GITHUB_ACTIONS:-}" ]; then cp desktop/package.json pj.bak; cp desktop/app-version-dev.json avd.bak; fi
+( [ -d desktop/node_modules ] || (cd desktop && npm ci > ../npm-ci.txt 2>&1) ) &&
+  node tools/native-lab/make_native_test_pkg.js > pkg.txt 2>&1 && (cd desktop && node scripts/sync-app.js && npx electron-builder --linux --x64 --publish never) >> pkg.txt 2>&1
+pk=$?
+if [ -z "${GITHUB_ACTIONS:-}" ]; then mv pj.bak desktop/package.json; mv avd.bak desktop/app-version-dev.json; fi
+[ $pk = 0 ] || { tail -20 pkg.txt; echo "ci_local: FAIL $ok/$n checks pass, the Linux packaging failed"; exit 1; }
+[ -d "${NODE_PATH:-/tmp/pw/node_modules}/playwright" ] || npm i --prefix /tmp/pw --no-save playwright@1.56.1 > /dev/null 2>&1
+AL_LIKE_RUNNER=1 bash tools/native-lab/app_check.sh desktop/dist/linux-unpacked/audiolab-native-test 3 > app-check.txt 2>&1; ar=$?
+grep -E '^(FAIL|app_check:)' app-check.txt
+if [ $ar = 0 ]; then echo "ci_local: PASS $ok/$n checks + the packaged app 3/3 runs on 2 cores"; exit 0; fi
+echo "ci_local: FAIL $ok/$n checks pass, the packaged app: $(tail -1 app-check.txt)"; exit 1

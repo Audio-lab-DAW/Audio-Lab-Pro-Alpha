@@ -69,7 +69,8 @@ jobs:
           H=$(mktemp -d); HOME=$H XDG_CONFIG_HOME=$H AL_NATIVE_SELFCHECK=$PWD/selfcheck.json timeout 90 xvfb-run -a desktop/dist/linux-unpacked/audiolab-native-test --no-sandbox > /dev/null 2>&1 || true
           node tools/native-lab/selfcheck_verify.js selfcheck.json || { echo "::error title=linux selfcheck::the packaged app did not load the engine, the bridge or the feeder"; exit 1; }
           mkdir -p /tmp/pw && npm i --prefix /tmp/pw --no-save playwright@1.56.1 > /dev/null
-          NODE_PATH=/tmp/pw/node_modules xvfb-run -a node tools/native-lab/nb_electron_check.js desktop/dist/linux-unpacked/audiolab-native-test - --packaged || { echo "::error title=nb_electron_check::the packaged app did not play the song (see the log)"; exit 1; }
+          # task NB RL3: one script with ci_local.sh --app; every FAIL line becomes its own ::error:: (the check's own words)
+          NODE_PATH=/tmp/pw/node_modules bash tools/native-lab/app_check.sh desktop/dist/linux-unpacked/audiolab-native-test 1
       - name: A note for the run's summary (the Mac job's machine)
         if: success()
         env:
@@ -83,8 +84,10 @@ jobs:
 
   mac:
     needs: linux-packaged
-    # SAFETY (task NB build machine): the self-hosted Mac never runs code from strangers: only this repository, never a PR
-    if: github.repository == 'Audio-lab-DAW/Audio-Lab-Pro-Alpha' && github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
+    # SAFETY (task NB build machine): the self-hosted Mac never runs code from strangers: only this repository, never a PR.
+    # task NB rename ready (2 Dec): the lock tests the OWNER, not the name, so it survives a rename of the repository
+    # (Fortuan-Pro-4-2-1); a fork always has another owner, so it stays as safe
+    if: github.repository_owner == 'Audio-lab-DAW' && github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
     # both ways: the Mac mini by default; GitHub's hosted Mac only when the run was started by hand with machine: github
     runs-on: ${{ (github.event_name == 'workflow_dispatch' && inputs.machine == 'github') && 'macos-15' || fromJSON('["self-hosted","macOS","ARM64"]') }}
     timeout-minutes: 120   # a hung build ends; the wait in the queue (the Mac asleep) does not count

@@ -41,7 +41,7 @@ How it works. `.github/workflows/native-app.yml` has four jobs. **linux-packaged
 Both ways. The normal build uses the Mac mini. GitHub's hosted Mac (macos-15) is the second way, only when someone clicks Run workflow and picks machine: github; it never holds up the normal build. The run's summary and the release notes say which machine built it.
 
 Safety (the repository is public).
-- The workflow never starts from a pull request; the mac job also requires `github.repository == 'Audio-lab-DAW/Audio-Lab-Pro-Alpha'` and an event that is not `pull_request` or `pull_request_target`. No other workflow uses a self-hosted label; the free-text runner inputs of native-ci, native-core and native-engine are now lists of GitHub's hosted Macs only.
+- The workflow never starts from a pull request; the mac job also requires `github.repository_owner == 'Audio-lab-DAW'` (the owner, not the name: it survives a rename, and a fork always has another owner) and an event that is not `pull_request` or `pull_request_target`. No other workflow uses a self-hosted label; the free-text runner inputs of native-ci, native-core and native-engine are now lists of GitHub's hosted Macs only.
 - The mac job has read access only; the write token is used by the publish job on GitHub's Linux machine and never reaches the Mac. Third-party actions in this workflow are pinned to commits.
 - Set once in the repository's Settings > Actions > General: "Require approval for all external contributors".
 - The Mac keeps its files: the job cleans its work folder at the start (checkout clean, old build/out/dist, old VST3 SDK copies in RUNNER_TEMP), keeps its caches inside the runner's work folder (`<work>/al-cache`: npm, Electron, cargo), puts temporary files in RUNNER_TEMP, and writes nothing to /Applications, ~/Library, '<appData>/AudioLab Studio' or the projects. It never installs or opens the built app for real: the packaged app's self-check runs headless (desktop/main.js: a temporary settings folder, no window, no Dock icon, no permission request, no audio device) and quits. No sudo, no keychain (ad hoc signing only), no password, no dialog. The two engine checks that open the audio device and plug-in windows (vst3_engine_check, nb_vst3_late_add_check) are skipped on the Mac mini; they run blocking on Linux in native-ci and on the hosted Mac when that is chosen.
@@ -50,6 +50,28 @@ Safety (the repository is public).
 What the Mac needs (once): the runner service, and the tools `xcode-select --install` and `brew install cmake rust python node`. The job's first step checks them and names the missing one with this command.
 
 When a build does not start. The mac job shows *Queued*: the Mac mini is asleep or off, or the runner service is not running; wake it and the job starts by itself (a queued job waits up to a day). linux-packaged failed: a check failed, named with its FAIL line on the run's page; that is a code problem for task NB, not capacity. A red line in the mac job names the check or the missing tool.
+
+## Renaming the repository (task NB, 2 December 2026)
+
+The user will rename `Audio-lab-DAW/Audio-Lab-Pro-Alpha` to `Audio-lab-DAW/Fortuan-Pro-4-2-1` himself, after a build and the release gate have passed. GitHub then redirects the old name (web pages, git clone and push, release downloads, `api.github.com` with a 301 that `fetch` and Electron's `net.fetch` follow by default). The old name `Audio-Lab-Beta` already works this way today: installed apps still read `Audio-Lab-Beta` addresses. A redirect breaks only if a NEW repository is ever created under an old name, so neither old name may be reused.
+
+| Place | What uses the name | Works through the redirect | Changed now | To change after the rename |
+|---|---|---|---|---|
+| `.github/workflows/native-app.yml`, mac job's lock | `github.repository == '…/Audio-Lab-Pro-Alpha'` | **no** (the Mac job would be skipped) | **yes**: `github.repository_owner == 'Audio-lab-DAW'` plus the two event tests | nothing |
+| all workflows (native-app publish and native-feed, native-lab, ui-bench, release-gate, release-gate-nightly) | `$GITHUB_REPOSITORY`, `github.repository` | yes (read at run time) | already | nothing |
+| `tools/native-lab/native_manifest.js` | `GITHUB_REPOSITORY`, old name only as a local fallback | yes | already | the fallback (cosmetic) |
+| `desktop/native-update.js` (and its copy in `desktop/app/`) | `api.github.com/repos/…/Audio-Lab-Pro-Alpha/releases`, `raw.githubusercontent.com/…/native-feed/native-test.json` | yes (API 301, raw redirect) | **no**: baked into installed Native Test apps | yes, in a later build, to the new name (old apps keep the redirect) |
+| `desktop/main.js` updater (`UPD_API`, `UPD_RAW`: `release` and `main` branches) | `…/Audio-Lab-Pro-Alpha/` | yes | **no**: baked into installed apps | yes, later build |
+| `desktop/main.js` `RELEASES` and the menu's "on GitHub" link | `github.com/…/Audio-Lab-Beta` | yes (web redirect, two hops) | no | yes, later build |
+| `desktop/package.json` `build.publish` (electron-builder / electron-updater) | owner `Audio-lab-DAW`, repo `Audio-Lab-Beta` | yes | **no**: baked into installed apps' app-update.yml | yes, later build |
+| `index.html` page update check (the update line near 13255, not task NB's) | `api.github.com/…/Audio-Lab-Beta/commits`, `raw…/Audio-Lab-Beta/main/desktop/app-version.json` | yes | no (not task NB's line; served pages already rely on it) | yes, by its owner |
+| `native/bridge/page-nb.js` update window's "Release notes" link | `github.com/…/Audio-Lab-Pro-Alpha/releases/tag/<tag>` | yes | no | yes, later build |
+| manifests already published (`native-test-manifest.json` per release, `native-feed`) | download `url` with the old name | yes (release downloads redirect) | no (published files) | new builds write the new name by themselves |
+| `desktop/app-version.json` `gate` link | a run's address | yes | no (never touched by task NB) | nothing |
+| the self-hosted runner on the Mac mini | registered to the repository | yes (GitHub moves it with the repository) | no | check it shows Idle under Settings > Actions > Runners |
+| this task's clone and push | `origin` | yes | no | the scheduled prompts may name the new one |
+
+Ready: the only thing that would have broken (the Mac job's lock) is fixed; every other place either reads the name at run time or relies on GitHub's redirect, which installed apps already depend on today.
 
 ## The picks folded into the stages (27 November 2026, task NB-N3g)
 

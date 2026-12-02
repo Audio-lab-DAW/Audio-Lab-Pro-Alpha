@@ -18,3 +18,4 @@ v0.492: H30 Echo Tape step 3, the Dock panel, browser entry, presets (alengine 0
 v0.493: the playback thread on the Mac audio workgroup (alengine 0.29); task NB 2 Dec run 31
 v0.495: Psy Bass v2 in the native engine (Ladder drive, Blip, Snap attack; alengine 0.30); task NB 2 Dec run 32
 v0.497: task NB RL2 (the meters check's rounding fixed, ci_local.sh 9/9) and the build machine (the Mac mini, self-hosted runner); task NB 2 Dec run 33
+v0.509: task NB RL3 (the Record button's false dropouts in native takes; the packaged-app check 3/3 on 2 cores) and the rename-safe Mac lock; task NB 2 Dec run 35

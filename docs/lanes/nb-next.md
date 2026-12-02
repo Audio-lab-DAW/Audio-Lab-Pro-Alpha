@@ -23,8 +23,13 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
   self-check headless (temp appData, no window/dock/permission/device); Mac mini skips vst3_engine_check/late_add (open device).
   No other workflow may use a self-hosted label. Docs: docs/native-mac-build.md "The build machine".
 - Run 34: SND-4 EQ ported (dev_eq.h matched stages, alengine 0.31, fx_check 54/54); run_bus: routing bit-exact, fresh-device scenes "work".
+- Run 35 RL3: run #43's R7 FAIL (err 67) = lane J's dropout poll read the BROWSER's muted output underruns during a native take;
+  page fix (ltErrPoll wrap in page-nb.js: only the engine's count while NBR.on, v0.506). app_check.sh = the packaged-app check (the
+  workflow + ci_local.sh --app, 3 runs in a row pinned to 2 cores); each FAIL line its own annotation. RUN ci_local.sh --app.
+- Run 35 rename ready: mac lock = github.repository_owner; table in docs/native-mac-build.md "Renaming the repository". Addresses baked
+  into installed apps (native-update.js REPO, main.js UPD_API/UPD_RAW/RELEASES, package.json publish) change in a build AFTER the rename.
 ## Next (one or two per run)
-0. Check a native-app-N newer than 28 (git ls-remote --tags origin 'native-app-*'); none: the runner may be offline (log it).
+0. Before a build request: bash tools/native-lab/ci_local.sh --app (engine 9/9 + packaged app 3/3). Check a native-app-N newer than 28 (git ls-remote --tags origin 'native-app-*'); none: the runner may be offline (log it).
 1. H30 step 4: the Mac list is in the log (run 30, items 21-29); fix what the user reports; then log 'native app complete' when a build newer than 28 is on top.
 2. Ports: SND-8a and 8b drums (read lane L's log entries first), then H32-H35 after their 'task MD' entries. native app complete = items 8b + 9 released + a build newer than 28 on top.
 ## Anchors
