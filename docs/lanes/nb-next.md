@@ -32,8 +32,7 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
 ## Next (one or two per run)
 0. Check a native-app-N newer than 28 came out (git ls-remote --tags origin 'native-app-*'); none: log what to click.
 1. H26 step 4 done (Mac list items 8-9, 17). H30 Echo Tape when docs/research-echo-tape.md + picks are in. Optional later: playback thread on the Mac audio workgroup (os_workgroup).
-2. native app complete = RL1 + items 7 8 9 + glides + a build on top: when a build newer than 28 is on top, log it and stop.
-   Later: tempo map, VST3 lanes, SND-4 EQ port, Psy Bass v2 port (v0.460 notes: gd, bl/be, snp).
+2. native app complete = RL1 + items 7 8 9 + glides + a build newer than 28 on top: log it and stop. Later: tempo map, VST3 lanes, SND-4 EQ port, Psy Bass v2 port (v0.460 notes: gd, bl/be, snp).
 
 ## Anchors
 - Engine: engine/engine_main.cpp (renderProject, loadProject), mix/scene_load.h, mix/bus_graph.h, core/device.h.
