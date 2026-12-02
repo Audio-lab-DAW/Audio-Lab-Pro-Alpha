@@ -8944,3 +8944,12 @@ Native engine (NB): port the ladder (`sndAcid` in the al-poly block: 4 TPT one-p
 4. Drag Settings over the Map footer (the analyser strip on the left of the Map) and play: the strip and the Map show through, the strip updating about twice a second.
 5. Open the Mixer and drag Settings partly over the Mixer and the ruler: under the Mixer part you see the Mixer, not the ruler.
 6. Close the window: scrolling, zooming and playing feel as before.
+
+## 2 December 2026, v0.476: task DS-B2 (preset menu, pick BM2, lane A)
+- A click on a device's preset list (instrument `ipre`, effect `pre`; Enter or Space on it too) opens a pop-up: search field, the groups as tag chips, rows grouped, current one ticked, and a line under it saying what the row under the pointer changes against the sound now ('Width 0 → 90 · Space 0 → 65 · +13 more', worked out on hover from stored values). Choosing sets the select and fires its own change, so the old behaviour stays; arrows, Enter, Esc work. Nothing runs until it is open. `dsmOpen` and friends (ds_b2.py); other preset lists (kick, Pro EQ, Venom, Ducker) keep their own menus.
+- Headless (test_b2.py, 2194x1139): opens, 68 rows, search, change line, Enter applies, Esc closes, effect list too; no errors. Lint clean, start-up smoke clean.
+### Test: task DS-B2
+1. Click the preset list of an instrument (e.g. Plant): a pop-up with search and tag chips opens under it.
+2. Point at rows: the line at the bottom says what that preset would change.
+3. Type "super", Enter: the Supersaw preset is applied. Esc closes without a change.
+4. Do the same on an effect (Compressor's Preset list).
