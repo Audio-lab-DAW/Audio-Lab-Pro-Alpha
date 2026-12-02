@@ -6,7 +6,9 @@ Done: SND-0 kit (v0.281), SND-1 Filter v2 (v0.313), SND-R per-device random stre
 
 Done too: SND-6a Psy Bass v2 B1 B2 B3 (v0.460: `ld` ladder drive default 25 %, `bl`/`bt` blip, `snap`; tools/engine-lab/snd/snd6_edit.py, taskSND_6.py, PIN0 = old bits).
 
-Next (one per run, two if both small): SND-7 (first), then SND-8. SND-6b B7 (Sub top layer, 1 star) is not small: Sub already has Phones (ss) and Octave up (oct) in `sbsCore`; build it last, only as a high-passed band of harmonics 4 to 8 if time. Skipped now: SND-7 before Acid (B8 B9), SND-8 drums. Skip SND-10 (wavetable), SND-15 IR import, SND-17 FM6, SND-18 Comb, SND-19 Clouds this week.
+SND-7 Acid v2 DONE (v0.473: pooled engine, `v.dl` diode ladder at 2x, block ==SND7==, snd7_edit.py, taskSND_7.py; Acid in the poly worklet only, `acidPlay` fallback unchanged).
+
+Next (one per run, two if both small): SND-8 (drums: Kick designer curves/click, Hat band-limited metal, velocity to tone, round robin), then SND-6b. SND-6b B7 (Sub top layer, 1 star) is not small: Sub already has Phones (ss) and Octave up (oct) in `sbsCore`; build it last, only as a high-passed band of harmonics 4 to 8 if time. Skipped now: SND-7 before Acid (B8 B9), SND-8 drums. Skip SND-10 (wavetable), SND-15 IR import, SND-17 FM6, SND-18 Comb, SND-19 Clouds this week.
 
 Code: `tools/engine-lab/snd/snd<n>_edit.py` (re-runnable on a fresh index.html), tests `tools/ui-tests/taskSND_<n>.py` with a `# for: task SND-<n>` line. Blocks sit after `{const _w=sndWL;...sndFltWL()}` in index.html (`==SND1-js==`, `==SND2-js==`).
 

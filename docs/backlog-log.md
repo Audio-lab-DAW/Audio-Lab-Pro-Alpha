@@ -8897,3 +8897,12 @@ Edit script `tools/design-lab/sc/sc_f.py` (block `sc_f_block.js`). No audio chan
 3. Double-click the number, type 0, Enter: back in time.
 4. Make the Mixer narrow (compact): the row is still there with the number.
 5. Nudge a track 5 ms late, File > Export (and once with stems): the export sounds like playback. Save, close and reopen the song: the nudge is still there. ⌘Z undoes a nudge.
+
+## 2 December 2026, v0.473: task SND-7 (lane L): Acid v2 (B8 B9)
+Acid's filter in the pooled voice engine is now a diode-style ladder (4 stages, 18 dB/oct tap, feedback from the 4th) run at 2x with the drive inside the loop, instead of two biquads and a drive after them. A second accent soon after the first opens the filter further (the 303's accent capacitor). New knobs: Accent decay, Tracking, Soft attack, Sub (defaults leave the old behaviour of those features). Other pooled instruments are untouched. Level is about 1.7 dB under the old Acid on average. Block ==SND7== (tools/engine-lab/snd/snd7_edit.py, test taskSND_7.py, fingerprint pinned). The browser fallback path `acidPlay` keeps the old filter. Lint clean, start-up smoke clean.
+### Test: task SND-7 (for the user)
+1. Add an Acid track, preset Psy twister, play a 16-step line with some loud (accent) notes: it should squelch and bite, with a smoother, rounder filter than before.
+2. Turn Reso up to the top and Drive up: it screams but never runs away or clicks.
+3. Put two loud notes in a row: the second should sound brighter than a lone loud note.
+4. Accent decay: lower = the accent closes quickly, higher = it stays open. Tracking 100 %: high notes get brighter. Soft attack: notes start softer. Sub: adds a low octave.
+Native engine (NB): port the ladder (`sndAcid` in the al-poly block: 4 TPT one-poles, tanh on input minus feedback at 2x, tap after stage 3, `3.9*(1-exp(-dB/12))` feedback, accent carries extra octaves per note), not bit for bit.
