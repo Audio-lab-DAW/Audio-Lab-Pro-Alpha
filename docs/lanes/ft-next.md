@@ -13,10 +13,12 @@ Plan: docs/features-build.md (table in section 4, log entries 'task FT' in docs/
 
 - F31b Sample browser part 2 (v0.524): `FTA`, `FTP`, `ftsbAn*`, `ftsbPv*`; entry.a = {v,d,b,bs,k,t}; preview by speed (tempo match for loops, key match for non-loops)
 
+- S1 Time verbs (v0.526): `ftTv*`, `FT_HOOKS.timeVerbs`, commands time.loop (L), time.duplicate (Mod+Shift+D), time.insert, time.delete; range = SELR, else selected clips, else loop
+
 ## Next (in this order)
 - (F25b done) Reference A/B part 2 (spectra overlaid, listening modes mono/side/sub/small speaker on one monitor stage for mix and reference, X21 difference line, X22 target curve; build on `FTR` and `FT_HOOKS.reference`; reference audio goes MON.out -> mixG -> destination, reference path bypasses MON today)
 - F36 is gated on the native track.
-- Then the rest in table order: S1, F3, S4, F4, S2, F21, F5, F6; F11, F10, F13, F15, F12, F14; F17, F19, F23, F24, F22; X20, X8, F26, X10, F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
+- Then the rest in table order: F3, S4, F4, S2, F21, F5, F6; F11, F10, F13, F15, F12, F14; F17, F19, F23, F24, F22; X20, X8, F26, X10, F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
 - A card that needs the user's pick first: publish its pick page, write the link and the line to paste in the log, go on.
 
 ## Rules of the lane

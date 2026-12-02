@@ -84,6 +84,10 @@ macros (DL8), toolbars, scripts (DL13) and the Assistant (DL15); docs/extensions
 | `arr.build` | Build designer… |  |  | 0.503 |
 | `ref.flip` | Flip between the mix and the reference | Shift+X |  | 0.510 |
 | `ref.panel` | Reference tracks… |  |  | 0.510 |
+| `time.loop` | Loop the selected range or clips | L |  | 0.526 |
+| `time.duplicate` | Duplicate time (the range, on every track) | Mod+Shift+D |  | 0.526 |
+| `time.insert` | Insert time (empty gap the size of the range) |  |  | 0.526 |
+| `time.delete` | Delete time (the range, closing the gap) |  |  | 0.526 |
 | `ref.mode` | Next listening mode (stereo, mono, side, sub, small speaker) |  |  | 0.514 |
 | `smp.panel` | Sample browser… |  |  | 0.518 |
 | `arr.secDelete` | Delete the section at the playhead and close the gap |  |  | 0.273 |
