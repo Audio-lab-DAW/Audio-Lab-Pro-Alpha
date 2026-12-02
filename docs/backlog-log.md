@@ -9378,3 +9378,8 @@ Summary line: SC-J released v0.505: ruler scale bar and held-key grid coordinate
 - Test: `taskFT_F25a.py` 21 checks (EBU 997 Hz reads -23.0, gating, match within 0.2 LU at three levels, eight at most, flip, cue, no click measured with a tap). Screenshots dark and Light looked at. `taskXT_DL1.py` fails 3 checks on main already before this step (ids of the transport bar, headers and mixer): another lane's change, not this step; lane H check.
 - Test (for the user): 1) Open Map menu, Reference song, Reference tracks. 2) Add two or three finished songs. 3) Press play, then Shift+X: you hear the first reference at the same place and at the same loudness as your mix. 4) Shift+X again returns to the mix, no click. 5) Switch a reference to Start at Cue and use Cue = now while it plays.
 - Summary for the scheduling chat: FT-F25a done v0.510: reference panel, eight slots, loudness matched, Shift+X flip without click; F25b next.
+
+## task SC-K1 (lane G, science look) v0.511: X11 scale bars on waveforms
+- Selected or hovered audio clip (44 px tall, 150 px wide or more): a time bar of a round length (1-2-5, 40 to 110 px) and a 6 dB level bar, both change with zoom; nothing at rest. `scbBar` wraps drawClip, setting UI.scBars. Lint clean, start-up clean.
+- Test (task SC-K1): 1) Select an audio clip on a tall track: bottom right shows e.g. "500 ms" bar and a "6 dB" bar. 2) Zoom in and out: the bar length label changes in round steps. 3) Deselect and move the pointer away: bars gone. 4) Settings, Appearance, "Scale bars on waveforms" off: gone. 5) Light mode and note clips: no change.
+- Summary for the scheduling chat: SC-K1 done v0.511: X11 scale bars on waveforms; next X5 X15 X7, then X14.
