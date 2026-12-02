@@ -12,6 +12,7 @@
 #include "dev_echotape.h"
 #include "dev_mb.h"
 #include "dev_md.h"  // task MD native
+#include "dev_fx2.h"
 
 namespace al {
 template <class T> static ProcessorFactory mk() { return [](RenderContext& c) { return std::unique_ptr<Processor>(new T(c)); }; }
@@ -58,5 +59,8 @@ void registerCoreDevices() {
     deviceRegistry()["trans"] = mk<md::Trn>();
     deviceRegistry()["clip"] = mk<md::Clip>();
     // ==== end task MD native ====
+    // task NB FX run 38 (2 Dec): the Phaser and the Blur, written fresh on the toolkit (dev_fx2.h)
+    deviceRegistry()["phaser"] = mk<fx2::Phaser>();
+    deviceRegistry()["blur"] = mk<fx2::Blur>();
 }
 }  // namespace al

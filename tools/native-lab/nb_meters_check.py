@@ -104,7 +104,8 @@ for rnd in range(3):
 E.cmd(cmd="meters", on=True); time.sleep(0.2)
 check(offLines == 0, "'meters' off: no lines")
 check(mt.get("lines", 0) > 100 and mt.get("usAvg", 1e9) < 2000, "the meter thread's work per line", mt)
-a_on, a_off = sum(on_us) / 3, sum(off_us) / 3
+# the median of the three rounds (task NB run 38): one round on a busy machine (401 us against 210 and 232) failed the mean
+a_on, a_off = sorted(on_us)[1], sorted(off_us)[1]
 check(a_on < a_off * 1.15 + 5, "render time per callback with lines on is close to off",
       {"onUs": round(a_on, 1), "offUs": round(a_off, 1), "each": [on_us, off_us], "handOverNs": mt.get("handOverNsAvg")})
 

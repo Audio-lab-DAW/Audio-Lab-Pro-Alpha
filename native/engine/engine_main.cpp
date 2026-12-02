@@ -104,6 +104,7 @@
 // the device untouched (see ring.h).
 // alengine 0.33 (task NB FX run 37): OTT and Multiband Dynamics (core/dev_mb.h, lane L's SND-3 written fresh on the toolkit),
 // their sidechain from lane K's row (p.sc.src) through the bus graph's key input.
+// alengine 0.34 (task NB FX run 38): the Phaser and the Blur (core/dev_fx2.h, written fresh on the toolkit).
 #include "../common/json.h"
 #include "../common/wav.h"
 #include "minijson.h"
@@ -1785,7 +1786,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.33\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.34\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut

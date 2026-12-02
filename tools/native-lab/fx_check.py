@@ -273,6 +273,35 @@ SC_IN = {"@master": [{"from": "p"}]}
 L0, _, _ = render([track("k", "kick.wav", []), track("p", "pad.wav", M(x1=500, t1=-40, r1=10))], SR * 2, inputs=SC_IN)
 L1, _, _ = render([track("k", "kick.wav", []), track("p", "pad.wav", M(x1=500, t1=-40, r1=10, sc={"src": "k"}))], SR * 2, inputs=SC_IN)
 check("mband_sidechain_kick_pushes_the_low_band_down_on_the_hit (dB)", db(on_hit(L1)) - db(between(L1)) < -6 and abs(db(on_hit(L0)) - db(between(L0))) < 1, db(on_hit(L1)) - db(between(L1)))
+# ---- task NB FX run 38: the Phaser and the Blur, every preset of the app on a drum-and-chord mix ----
+PH_ROWS = [("Subtle shimmer",.2,35,20,30),("Gentle",.15,45,30,35),("Notch fade",.05,60,50,40),("Bass thickener",.25,30,10,25),("Vocal shimmer",.6,50,35,35),
+ ("Slow sweep",.1,70,45,50),("Classic",.4,60,50,50),("Guitar 70s",.5,65,55,50),("Drum phase",.3,70,60,45),("Hat swirl",1.2,80,55,50),("Fast",2.5,60,40,50),
+ ("Rotary-ish",5,40,20,40),("Tremor",6,30,10,35),("Pad swirl",.08,80,60,55),("Deep psy",.15,90,70,55),("Wide wash",.12,85,75,70),("Jet",.2,95,85,60),
+ ("Slow motion",.03,100,80,60),("Psychedelic",.07,95,88,65),("Spaceship",.9,100,90,70)]
+BL_ROWS = [("Granular dust",.08,60,50,9000,35),("Slow drift",1.2,80,30,4000,45),("Dark smear",.7,80,50,1500,45),("Bass smear",.6,60,50,800,30),("Drum blur",.15,50,40,10000,30),
+ ("Shimmer cloud",.4,95,70,14000,50),("Infinite pad",1,85,99,2500,60),("Ambient wash",1.4,95,80,6000,65),("Crystal",.2,90,75,16000,40),("Freeze hold",.8,50,99,5000,70),
+ ("Tape haze",.5,70,45,3000,40),("Lo-fi blur",.25,65,60,2200,40),("Whisper",.35,100,20,12000,25),("Vocal bloom",.3,75,55,8000,30),("Stutter 1/16",.1,10,90,12000,50),
+ ("Glitch",.04,40,80,16000,45),("Pulse",.06,20,85,9000,40)]
+PH_PRE = {r[0]: dict(rate=r[1], depth=r[2], fb=r[3], mix=r[4]) for r in PH_ROWS}
+BL_PRE = {r[0]: dict(size=r[1], blur=r[2], hold=r[3], tone=r[4], mix=r[5]) for r in BL_ROWS}
+for kind, pres in (("phaser", PH_PRE), ("blur", BL_PRE)):
+    for nm, pp in pres.items():
+        L, R, info = render([track("a", "mix.wav", [{"type": kind, "p": dict(pp)}])], 2 * SR)
+        lv = db(rms(L)) - mix_db; pk = max(abs(v) for v in L + R)
+        good = all(math.isfinite(v) for v in L + R) and rms(L) > 1e-3 and -12 < lv < 12 and pk < 3.0 and clicks(L, mixL) < 4 and info["timesRealTime"] > AL_RT
+        check("%s_preset_%s_works (level dB vs dry)" % (kind, nm.replace(' ', '_')), good, lv)
+# the Phaser's notches: a wet-only sweep moves a 900 Hz tone's level about; depth 0 holds it still
+wav_write(os.path.join(OUT, 'n900.wav'), sine(900, 2, 0.3))
+def spread(x):
+    w = [rms(x, a, a + 2400) for a in range(SR // 4, 2 * SR - 2400, 2400)]; return db(max(w)) - db(max(1e-9, min(w)))
+Ps, _, _ = render([track("a", "n900.wav", [{"type": "phaser", "p": dict(rate=2, depth=100, fb=0, mix=100)}])], 2 * SR)
+P0, _, _ = render([track("a", "n900.wav", [{"type": "phaser", "p": dict(rate=2, depth=0, fb=0, mix=100)}])], 2 * SR)
+check("phaser_sweep_moves_the_notch (level spread dB, depth 100 minus depth 0)", spread(Ps) - spread(P0) > 2 and spread(P0) < 0.5, spread(Ps) - spread(P0))
+# the Blur rings on after the input stops; hold 99 % stays bounded for 10 s
+Bt, _, _ = render([track("a", "imp.wav", [{"type": "blur", "p": dict(size=.3, blur=70, hold=60, tone=8000, mix=100)}])], 2 * SR)
+check("blur_rings_after_a_burst (dB of 0.5-1 s vs the burst)", db(rms(Bt, SR // 2, SR)) > -60, db(rms(Bt, SR // 2, SR)))
+Bh, _, _ = render([track("a", "loud.wav", [{"type": "blur", "p": dict(size=.2, blur=50, hold=99, tone=16000, mix=100)}])], 10 * SR)
+check("blur_hold_99_on_a_loud_tone_stays_bounded (peak)", max(abs(v) for v in Bh) < 4, max(abs(v) for v in Bh))
 # a knob turned while sound plays glides (no click): a set() mid-render through automation
 
 ok = all(c["ok"] for c in checks)
