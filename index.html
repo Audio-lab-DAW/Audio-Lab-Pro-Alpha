@@ -8031,7 +8031,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.529',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.530',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -39746,8 +39746,8 @@ function nbScene(lite){   /* lite (the knob check every 25 ms): no clips, no sou
   for(const t of S.tracks){const id=String(t.id),aud=trkAudible(t,solo),bus=t.kind==='group'||t.kind==='return';
     const n={id,kind:bus?t.kind:(t.inst?'midi':'audio'),vol:aud?(+t.vol||0):0,pan:+t.pan||0,fx:nbFx(t.fx)};
     if(NG){const x=NG.x.get(t.id);if(x>0)n.nudgeUs=x}
-    if(lite){if(!bus&&t.inst)n.inst=t.inst}
-    else if(!bus&&t.inst)n.inst=t.inst,n.clips=(t.clips||[]).filter(c=>c.notes&&!c.mute).map(c=>{const o={s:c.start,l:c.len,off:c.off||0,notes:c.notes};if(c.cc){const C={};for(const k in c.cc)if((k==='pb'||/^\d+$/.test(k))&&c.cc[k]&&c.cc[k].length)C[k]=c.cc[k];if(Object.keys(C).length)o.cc=C}return o});/* alengine 0.19: the clip's pitch bend and controller lanes play in the engine too */
+    if(lite){if(!bus&&t.inst)n.inst=niSmpInst(t.inst,null)}
+    else if(!bus&&t.inst)n.inst=niSmpInst(t.inst,bufs),n.clips=(t.clips||[]).filter(c=>c.notes&&!c.mute).map(c=>{const o={s:c.start,l:c.len,off:c.off||0,notes:c.notes};if(c.cc){const C={};for(const k in c.cc)if((k==='pb'||/^\d+$/.test(k))&&c.cc[k]&&c.cc[k].length)C[k]=c.cc[k];if(Object.keys(C).length)o.cc=C}return o});/* alengine 0.19: the clip's pitch bend and controller lanes play in the engine too */
     else if(!bus){n.aclips=[];for(const c of t.clips||[]){if(c.notes||c.mute)continue;const B=srcView(c);if(!B||!B.buf)continue;const key=nbKey(B.buf),[o1,d1]=clipAudioSpan(c,0);
       const A={key,at:c.start,off:o1,dur:d1,gain:Math.pow(10,(c.gain||0)/20)},sp=(b0,b1)=>typeof secSpan==='function'?secSpan(b0,b1):(b1-b0)*60/S.bpm;
       if(c.fi>0){A.fi=sp(c.start,c.start+c.fi);A.ki=fadeK(c.fic)}if(c.fo>0){A.fo=sp(c.start+c.len-c.fo,c.start+c.len);A.ko=fadeK(c.foc)}   /* clip fades (alengine 0.20) */
@@ -39759,6 +39759,15 @@ function nbScene(lite){   /* lite (the knob check every 25 ms): no clips, no sou
   const scene={sr:ctx?ctx.sampleRate:48000,quantum:128,bpm:S.bpm,master:masterGain(),masterFx:nbFx(S.mfx),nodes,inputs};if(NG&&NG.sh>0)scene.nudgeLeadUs=NG.sh;
   return{scene,bufs};
 }
+/* ---- task NI (native instruments): the Sampler's own sample (a dropped or loaded file, BUFS) goes to the engine like an
+   audio clip's: the same key and WAV file (bufs), named in the instrument as "sfile" (the shell maps it to the file; the
+   engine's scene_load reads it). The built-in samples ('@choir', '@glass', '@rain') are made by the engine itself. The same
+   object in the lite and the full scene, so the structure check sees no change. ---- */
+function niSmpInst(I,bufs){if(!I||I.preset!=='sampler'||typeof I.buf!=='string'||I.buf[0]==='@'||typeof BUFS==='undefined'||!BUFS.has(I.buf))return I;
+  const E=BUFS.get(I.buf),B=E&&E.buf;if(!B||!B.numberOfChannels)return I;const key=nbKey(B);
+  if(bufs&&!NBE.sentKeys.has(key)&&!bufs.some(b=>b.key===key)){const ch=[];for(let i=0;i<Math.min(2,B.numberOfChannels);i++)ch.push(B.getChannelData(i));bufs.push({key,sr:B.sampleRate,ch})}
+  return Object.assign({},I,{sfile:key})}
+/* ---- end task NI ---- */
 function nbRun(f){NBE.q=NBE.q.then(f).catch(e=>console.warn('AudioLab native engine',e));return NBE.q}
 /* task NB, live knobs (the user, 30 Nov 05:56: knobs and automation lag): a scene is split into its structure (tracks,
    devices and their order, instruments' kind and nested settings, clips) and its values (volumes, pans, effects' knobs,

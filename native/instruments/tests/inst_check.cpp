@@ -130,7 +130,7 @@ int main(int argc, char** argv) {
         else only.push_back(argv[i]);
     }
     // this week's five (the other names registered are the same instruments under the app's preset keys)
-    if (only.empty()) for (const char* k : {"kick", "drums", "psyb", "acid", "analog", "plant", "sfx", "zsnare", "zclap", "zhat", "ztom", "sbass", "perc"}) if (makeInstrument(k)) only.push_back(k);
+    if (only.empty()) for (const char* k : {"kick", "drums", "psyb", "acid", "analog", "plant", "sfx", "zsnare", "zclap", "zhat", "ztom", "sbass", "perc", "sampler"}) if (makeInstrument(k)) only.push_back(k);
     int fails = 0;
     for (const std::string& name : only) {
         if (!makeInstrument(name)) { std::printf("%-8s FAIL not registered\n", name.c_str()); fails++; continue; }
@@ -191,6 +191,7 @@ int main(int argc, char** argv) {
             {"sfx", "{\"preset\":\"sfx\",\"kind\":\"laser\",\"tone\":60,\"space\":40,\"gain\":0.5,\"pc\":[1,[0.2,0.6],0],\"ac\":[1,[0.5,0.9],0.2]}"},
             {"sbass", "{\"preset\":\"sbass\",\"wv\":\"s\",\"gm\":\"o\",\"rt\":false,\"oc\":-1,\"shp\":100,\"cut\":350,\"att\":0.002,\"dec\":0.1,\"sus\":0,\"rel\":0.015,\"vs\":0,\"og\":-3,\"ipk\":\"psys\"}"},
             {"perc", "{\"preset\":\"perc\",\"rt\":\"plate\",\"tune\":12,\"decay\":4,\"mat\":100,\"pos\":0.31,\"stiff\":90,\"noise\":2,\"inh\":30,\"bright\":18000,\"pk\":\"crystal\",\"gain\":0.6}"},
+            {"sampler", "{\"preset\":\"sampler\",\"buf\":\"@glass\",\"mode\":\"grain\",\"pos\":0.4,\"size\":0.4,\"dens\":20,\"spray\":25,\"scan\":2,\"prand\":3,\"a\":0.05,\"r\":0.5,\"cut\":9000,\"ftype\":\"lowpass\",\"rev\":false,\"loop\":null,\"gain\":0.6}"},
             {"zhat", "{\"preset\":\"zhat\",\"pitch\":11,\"tone\":11500,\"hp\":8000,\"noise\":25,\"dec\":0.6,\"drive\":25,\"gain\":0.7,\"vt\":0,\"rr\":0,\"ipk\":\"bopen\"}"},
             {"drums", "{\"preset\":\"drums\",\"gain\":0.5,\"pads\":[{\"type\":\"kd\",\"k\":{\"tune\":28,\"len\":0.6},\"tune\":0,\"dec\":1,\"tone\":0.5,\"lvl\":0.8,\"pan\":0},{\"type\":\"clap\",\"tune\":3,\"lvl\":1,\"pan\":-0.5,\"mute\":false}]}"}};
         for (auto& c : cases) {
@@ -280,7 +281,11 @@ int main(int argc, char** argv) {
             {"sbass", "shp=60", "wid", 100}, {"sbass", "", "kt", 100}, {"sbass", "", "cut", 60}, {"sbass", "", "lc", 80},
             {"sbass", "", "sus", .2}, {"sbass", "", "og", -12},
             {"perc", "decay=4", "tune", 7}, {"perc", "decay=4", "decay", .3}, {"perc", "decay=4", "pos", .5},
-            {"perc", "decay=4", "stiff", 95}, {"perc", "decay=4", "bright", 600}, {"perc", "decay=4", "gain", .2}};
+            {"perc", "decay=4", "stiff", 95}, {"perc", "decay=4", "bright", 600}, {"perc", "decay=4", "gain", .2},
+            // task NI run 3: the Sampler (Classic, the choir looped while held)
+            {"sampler", "a=.005", "tune", 7}, {"sampler", "a=.005", "cut", 500}, {"sampler", "a=.005;cut=2000", "res", 15},
+            {"sampler", "a=.005;cut=1000;d=4", "fenv", 80}, {"sampler", "a=.005;cut=2000", "lfoa", 60}, {"sampler", "a=.005;s=.5", "s", 1},
+            {"sampler", "a=.005", "gain", .2}};
         // (the Kick's Click sounds only at the hit's start: it reaches the next hit; a drum pad's own knobs too)
         int gOk = 0, gN = 0;
         for (const G& c : cases) {
@@ -508,6 +513,50 @@ int main(int argc, char** argv) {
         }
         if (vOk != vN) fails++;
         std::printf("kick v2  %d of %d checks pass\n", vOk, vN);
+    }
+    // task NI run 3: the Sampler's own cases: the user's sample (setSample, as scene_load hands the project's "sfile"),
+    // its pitch by key, Rev, Loop while held, One-shot past the note's end, Grains on a user sample, no sample = silence
+    if (makeInstrument("sampler")) {
+        int sOk = 0, sN = 0;
+        auto line = [&](bool ok, const char* what, const std::string& d) { sN++; sOk += ok; std::printf("sampler  %s %-40s %s\n", ok ? "ok  " : "FAIL", what, d.c_str()); };
+        auto obj = [](const std::string& js) { al::JValue v; std::string e; al::parseJson(js, v, e); return v; };
+        const size_t n = (size_t)SR;   // a 1 s 220 Hz tone that falls away (its second half quieter: Rev shows)
+        auto l = std::make_shared<std::vector<float>>(n), r = std::make_shared<std::vector<float>>(n);
+        for (size_t i = 0; i < n; i++) { const double t = i / SR; (*l)[i] = (*r)[i] = (float)(.8 * std::sin(2 * M_PI * 220 * t) * std::exp(-3 * t) * std::min(1.0, t / .002) * std::min(1.0, (1 - t) / .002)); }
+        auto play = [&](const std::string& js, bool user, int pitch, double dur, double total) {
+            auto I = fresh("sampler"); I->setJson(obj(js)); if (user) I->setSample(l, r);
+            Render x = render(*I, {{.01, dur, pitch, 1}}, 128, total, 0);
+            return x;
+        };
+        auto ups = [](const Render& x, double a, double b) { int c = 0; for (long i = (long)(a * SR) + 1; i < (long)(b * SR) && i < (long)x.L.size(); i++) if (x.L[i - 1] < 0 && x.L[i] >= 0) c++; return c; };
+        auto rmsAt = [](const Render& x, double a, double b) { double e = 0; long k = 0; for (long i = (long)(a * SR); i < (long)(b * SR) && i < (long)x.L.size(); i++, k++) e += (double)x.L[i] * x.L[i]; return std::sqrt(e / std::max(1L, k)); };
+        char d[200];
+        const std::string base = "{\"preset\":\"sampler\",\"buf\":\"BUF1\",\"mode\":\"oneshot\",\"start\":0,\"end\":1,\"a\":0.001,\"d\":0.3,\"s\":1,\"r\":0.05,\"cut\":18000,\"res\":0.7,\"ftype\":\"off\",\"rev\":false,\"loop\":null,\"gain\":1}";
+        {   const Render a = play(base, true, 60, .1, 1.2), b = play(base, true, 72, .1, 1.2);
+            const int ca = ups(a, .05, .35), cb = ups(b, .05, .35);
+            std::snprintf(d, sizeof d, "cycles 50-350 ms: key 60 %d (66 expected), key 72 %d", ca, cb);
+            line(finite(a) && std::abs(ca - 66) <= 2 && std::abs(cb - 2 * ca) <= 3, "user sample at its pitch, an octave up", d); }
+        {   const Render a = play(base, true, 60, .1, 1.2);
+            std::snprintf(d, sizeof d, "rms at 0.5-0.6 s %.4f (the note was 0.1 s)", rmsAt(a, .5, .6));
+            line(rmsAt(a, .5, .6) > .01 && peakOf(a, (long)(1.05 * SR)) < 1e-6, "One-shot plays on past the note, then ends", d); }
+        {   std::string rv = base; rv.replace(rv.find("\"rev\":false"), 11, "\"rev\":true");
+            const Render a = play(base, true, 60, .1, 1.2), b = play(rv, true, 60, .1, 1.2);
+            std::snprintf(d, sizeof d, "first 0.2 s / 0.6-0.8 s: forward %.3f/%.3f, Rev %.3f/%.3f", rmsAt(a, .02, .2), rmsAt(a, .6, .8), rmsAt(b, .02, .2), rmsAt(b, .6, .8));
+            line(rmsAt(a, .02, .2) > rmsAt(a, .6, .8) && rmsAt(b, .02, .2) < rmsAt(b, .6, .8), "Rev plays it backwards", d); }
+        {   std::string cl = base; cl.replace(cl.find("\"oneshot\""), 9, "\"classic\""); cl.replace(cl.find("\"end\":1"), 7, "\"end\":0.3");
+            const Render a = play(cl, true, 60, 2.0, 2.5);
+            std::string nl = cl; nl.replace(nl.find("\"loop\":null"), 11, "\"loop\":false");
+            const Render b = play(nl, true, 60, 2.0, 2.5);
+            std::snprintf(d, sizeof d, "rms at 1.5-1.9 s: Loop on %.4f, off %.6f", rmsAt(a, 1.5, 1.9), rmsAt(b, 1.5, 1.9));
+            line(finite(a) && rmsAt(a, 1.5, 1.9) > .05 && rmsAt(b, 1.5, 1.9) < .02, "Classic loops Start..End while held", d); }
+        {   const std::string gr = "{\"preset\":\"sampler\",\"buf\":\"BUF1\",\"mode\":\"grain\",\"pos\":0.2,\"size\":0.1,\"dens\":30,\"spray\":30,\"scan\":0,\"prand\":5,\"a\":0.05,\"d\":0.3,\"s\":1,\"r\":0.3,\"cut\":12000,\"res\":0.7,\"ftype\":\"lowpass\",\"rev\":false,\"loop\":null,\"gain\":0.6}";
+            const Render a = play(gr, true, 60, 2.0, 3.0);
+            std::snprintf(d, sizeof d, "rms at 1.5-1.9 s %.4f, L/R differ %s, end %.1e", rmsAt(a, 1.5, 1.9), diffRms(a, a) == 0 && a.L != a.R ? "yes" : "no", peakOf(a, (long)(2.9 * SR)));
+            line(finite(a) && rmsAt(a, 1.5, 1.9) > .01 && a.L != a.R && peakOf(a, (long)(2.9 * SR)) < 1e-6, "Grains hold a user sample, spread, end", d); }
+        {   const Render a = play(base, false, 60, .5, 1.0);
+            line(finite(a) && peakOf(a) == 0, "a sample that has not reached the engine: silence", "no crash"); }
+        if (sOk != sN) fails++;
+        std::printf("sampler  %d of %d checks pass\n", sOk, sN);
     }
     std::printf("%s: %d of %zu instruments work\n", fails ? "FAIL" : "PASS", (int)only.size() - fails, only.size());
     return fails ? 1 : 0;

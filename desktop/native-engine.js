@@ -104,6 +104,8 @@ function writeProject(scene, bufs, written, name) {
   }
   // clip files by key only: the page never names a path on this computer
   for (const n of (scene && scene.nodes) || []) for (const c of n.aclips || []) c.file = safeKey(c.key || c.file || '') + '.wav';
+  // task NI: the Sampler's own sample, written above with the clips' files (bufs), by key only as they are
+  for (const n of (scene && scene.nodes) || []) if (n.inst && typeof n.inst.sfile === 'string') n.inst = Object.assign({}, n.inst, { sfile: safeKey(n.inst.sfile) + '.wav' });
   const p = path.join(PROJ_DIR, name || 'scene.json'), tmp = p + '.part';
   fs.writeFileSync(tmp, JSON.stringify(scene)); fs.renameSync(tmp, p);
   return p;

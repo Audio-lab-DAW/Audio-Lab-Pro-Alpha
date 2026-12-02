@@ -127,6 +127,14 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
             else if (!b.inst) { err = "no native instrument for the preset '" + preset + "' (track " + b.id + ")"; return false; }
             b.instByp = n["inst"]["byp"].t == JValue::Bool && n["inst"]["byp"].b;   // task NB, item 5
             if (b.inst) { b.inst->prepare(g.sr); b.inst->setTempo(g.ctx.bpm); b.inst->setJson(n["inst"]);
+            // ---- task NI: the sample an instrument plays (the Sampler's own file, "sfile": written by the shell next to the
+            // scene like an audio clip's, read at the engine's rate and kept in `cache`); a missing file: the track is silent
+            if (n["inst"]["sfile"].t == JValue::String) {
+                SceneOpts::Buf sb; std::string se; const std::string sf = n["inst"]["sfile"].s;
+                if (loadAudioFile(sceneRel(dir, sf), g.sr, opt, sb, se)) b.inst->setSample(sb.L, sb.R);
+                else if (opt.skipped) opt.skipped->push_back("sample " + sf + " (track " + b.id + "): " + se);
+            }
+            // ---- end task NI ----
             const double fpb = g.sr * 60.0 / (g.ctx.bpm > 1 ? g.ctx.bpm : 120);   // frames per beat
             for (auto& c : n["clips"].a) {
                 const double cs = c["s"].num(0), cl = c["l"].num(1e9), off = c["off"].num(0);
