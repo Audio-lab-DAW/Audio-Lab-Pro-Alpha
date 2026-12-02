@@ -16,6 +16,7 @@
 // The order in which a bus adds its connections is the order the export connects them, but with three or more
 // Chromium keeps them in a hash set and its order changes between renders (N3b): `order` per bus reproduces one.
 #pragma once
+#include <atomic>
 #include "../../dsp/al_mix.h"
 #include "../core/graph.h"
 #include "../../instruments/instrument.h"   // task NB2's instruments, linked as the object library al_instruments
@@ -76,6 +77,10 @@ struct BusNode {
     // task NB H29 (lane J's timing nudge, v0.471): this node's nudge in samples (the early shift plus its path's own nudges,
     // never below 0), added to the delay where the delay compensation sits; the same in playback and every render
     int nudge = 0;
+    // task NB H29 (lane J's played-track rule, LT-2): while the page names this track as played (armed, or keyed from the
+    // computer keyboard), its delay drops to its own late nudge alone (no compensation hold, no early shift), crossfaded
+    // between the two taps over 20 ms (no click). playedDelay: that delay; dlCur/dlNext/dlFade: the taps and the fade
+    int playedDelay = 0, dlCur = 0, dlNext = 0, dlFade = 0;
     // this quantum's output (after the pan): always stereo
     std::vector<float> oL, oR;
     // task NB, meters: sums since the meter thread last asked (device's thread only; engine_main.cpp publishes them)
@@ -96,6 +101,8 @@ struct BusGraph {
     std::vector<BusNode> nodes;
     std::vector<BusConn> masterIn;
     int nudgeLead = 0;                       // task NB H29: the early shift in samples (every source waits it: part of the lead)
+    // task NB H29, the played-track rule: the engine's flags by node index (null in every render: exports never see them)
+    const std::atomic<uint8_t>* played = nullptr; int playedN = 0;
     std::vector<int> topo;                   // nodes in an order where every input is ready
 
     int find(const std::string& id) const { for (size_t i = 0; i < nodes.size(); i++) if (nodes[i].id == id) return (int)i; return -1; }
@@ -134,6 +141,8 @@ struct BusGraph {
             if (n.userDelay < 0) n.userDelay = n.delay;
             const bool source = n.isSource();
             n.delay = n.userDelay + (source ? maxLat - lat(n) : 0) + std::max(0, n.nudge);
+            n.playedDelay = source ? std::min(n.delay, std::max(0, n.nudge - std::max(0, nudgeLead))) : n.delay;   // task NB H29
+            n.dlCur = n.delay; n.dlNext = n.delay; n.dlFade = 0;
             n.notePos = 0;
             // at one frame: note offs, then controllers, then note ons
             auto rk = [](const NoteEv& e) { return e.on == 0 ? 0 : e.on == 2 ? 1 : 2; };
@@ -276,11 +285,32 @@ struct BusGraph {
         }
         if (nd.delay > 0 && !liveOnly) {              // an exact whole-sample delay (DelayNode at d/sr, measured)
             const size_t D = (size_t)nd.delay;
-            for (int i = 0; i < Q; i++) {
-                float xl = L[i], xr = R[i];
-                L[i] = nd.dlL[nd.dlPos]; R[i] = nd.dlR[nd.dlPos];
-                nd.dlL[nd.dlPos] = xl; nd.dlR[nd.dlPos] = xr;
-                if (++nd.dlPos == D) nd.dlPos = 0;
+            // task NB H29, the played-track rule: the tap this node wants now; a change starts a 20 ms crossfade
+            const int want = (played && ni < playedN && played[ni].load(std::memory_order_relaxed)) ? nd.playedDelay : nd.delay;
+            if (!nd.dlFade && want != nd.dlCur) { nd.dlNext = want; nd.dlFade = 1; }
+            if (!nd.dlFade && nd.dlCur == nd.delay) {
+                for (int i = 0; i < Q; i++) {
+                    float xl = L[i], xr = R[i];
+                    L[i] = nd.dlL[nd.dlPos]; R[i] = nd.dlR[nd.dlPos];
+                    nd.dlL[nd.dlPos] = xl; nd.dlR[nd.dlPos] = xr;
+                    if (++nd.dlPos == D) nd.dlPos = 0;
+                }
+            } else {
+                const int F = std::max(64, (int)(sr * 0.02));
+                for (int i = 0; i < Q; i++) {
+                    const float xl = L[i], xr = R[i];
+                    const size_t ka = (nd.dlPos + D - (size_t)nd.dlCur) % D;
+                    float yl = nd.dlCur ? nd.dlL[ka] : xl, yr = nd.dlCur ? nd.dlR[ka] : xr;
+                    if (nd.dlFade) {
+                        const size_t kb = (nd.dlPos + D - (size_t)nd.dlNext) % D;
+                        const float bl = nd.dlNext ? nd.dlL[kb] : xl, br = nd.dlNext ? nd.dlR[kb] : xr, k = (float)nd.dlFade / F;
+                        yl += (bl - yl) * k; yr += (br - yr) * k;
+                        if (++nd.dlFade > F) { nd.dlCur = nd.dlNext; nd.dlFade = 0; }
+                    }
+                    L[i] = yl; R[i] = yr;
+                    nd.dlL[nd.dlPos] = xl; nd.dlR[nd.dlPos] = xr;
+                    if (++nd.dlPos == D) nd.dlPos = 0;
+                }
             }
         }
         if (nd.volNow == nd.vol || first) { gainFixed(nd.vol, L, vL, Q); if (!mono) gainFixed(nd.vol, R, vR, Q); }

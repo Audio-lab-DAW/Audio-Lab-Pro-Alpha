@@ -73,6 +73,9 @@
 //   one of the page's live tracks, its inputs on the playback path) goes back to the playback path: the device's thread
 //   renders it ahead two extra quanta per quantum up to the queue's frontier, where the playback thread takes it over.
 //   Sample-exact (same render, made earlier). status twoBuf: returns, returnStops, returning.
+// alengine 0.25 (task NB H29, lane J's played-track rule): {"cmd":"played","ids":"[ids]"} names the tracks the page plays
+//   (armed, or the computer keyboard's track). While named, a track's delay drops to its own late nudge alone (no
+//   compensation hold, no early shift), crossfaded over 20 ms; renders and exports never see it.
 // alengine 0.24 (task NB H29, lane J's timing nudge): a scene node's "nudgeUs" (the early shift plus its path's nudges,
 //   microseconds) is added to its delay where the delay compensation sits; "nudgeLeadUs" (the early shift) joins the lead
 //   (latencyFrames), so an export starts on the beat and a track nudged late stays late. Live and every render alike.
@@ -373,6 +376,9 @@ struct Eng {
     std::vector<uint8_t> cbLive; std::vector<const float*> cbSrcL, cbSrcR; bool tbPrime = false;
     LiveEv tbDef[256]; int tbDefN = 0;                               // keys for a node still on the playback path (device's thread)
     std::mutex tbDeclM; std::string tbDeclIds = "[]";
+    // task NB H29, lane J's played-track rule (LT-2): the tracks the page says are played (armed, or the computer keyboard's
+    // track); their delay drops to their own late nudge (BusGraph::played reads these flags by node index)
+    std::atomic<uint8_t> plFlag[TBN] = {}; std::mutex plM; std::string plIds = "[]"; std::atomic<int> plN{0};
     std::atomic<uint64_t> tbLate{0}, tbPrimes{0}, tbPrimeFrames{0}, tbHandovers{0}, tbQuanta{0}, tbDeferred{0}, tbRuns{0};
     std::atomic<int> tbLiveN{0}, tbPlayN{0};
     std::atomic<AutoSet*> autoW{nullptr}, autoWUse{nullptr}; AutoSet* autoDefer = nullptr;   // the playback thread's lanes (hazard pointer)
@@ -878,6 +884,21 @@ static int tbResolveDecl() {
     return n;
 }
 
+// task NB H29: the page's played tracks by id, against the playing graph (command thread)
+static int plResolve() {
+    BusGraph* g = E.graph; int n = 0;
+    uint8_t want[Eng::TBN] = {};
+    if (g) {
+        JValue v; std::string ids; { std::lock_guard<std::mutex> l(E.plM); ids = E.plIds; }
+        std::string perr;
+        if (parseJson(ids, v, perr) && v.t == JValue::Array)
+            for (auto& x : v.a) if (x.t == JValue::String) { const int k = g->find(x.str()); if (k >= 0 && k < Eng::TBN && !want[k]) { want[k] = 1; n++; } }
+    }
+    for (int i = 0; i < Eng::TBN; i++) E.plFlag[i].store(want[i], std::memory_order_relaxed);
+    E.plN = n;
+    return n;
+}
+
 // Takes the device's thread off every source and waits until it has left render (review C1). Sequentially
 // consistent on both sides: either render saw source 0, or this sees inRender 1 and waits. No sleep guesses.
 static void quiesce() {
@@ -1132,6 +1153,7 @@ static std::string loadProject(const std::string& path) {
     }
     E.autoW.store(nullptr); delete E.autoDefer; E.autoDefer = nullptr;   // task NB H26: the playback thread is off too (quiesce)
     delete E.autoNext.exchange(nullptr); delete E.autoOld.exchange(nullptr); delete E.autoCur; E.autoCur = AS; E.autoW.store(AS); E.autoLanes = AS ? (int)AS->lanes.size() : 0;   // the device's thread is off (quiesce)
+    E.graph->played = E.plFlag; E.graph->playedN = Eng::TBN; plResolve();   // task NB H29, the played-track rule
     tbAlloc(); tbResolveDecl();   // task NB H26
     E.source = 4;
     (void)was;
@@ -1731,7 +1753,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.24\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.25\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut
@@ -1889,6 +1911,10 @@ static int run() {
             if (m.has("live")) { { std::lock_guard<std::mutex> l(E.tbDeclM); E.tbDeclIds = m.str("live").empty() ? "[]" : m.str("live"); } nd = tbResolveDecl(); }
             say(re + "\"ok\":true" + (nd >= 0 ? ",\"liveTracks\":" + std::to_string(nd) : std::string()) + tbJson() + "}");
         }
+        else if (c == "played") {   // task NB H29: {"ids":"[...]"}, the page's played tracks (lane J's liveTracks)
+            { std::lock_guard<std::mutex> l(E.plM); E.plIds = m.str("ids").empty() ? "[]" : m.str("ids"); }
+            say(re + "\"ok\":true,\"played\":" + std::to_string(plResolve()) + "}");
+        }
         else if (c == "loop") {
             double a = 0, b = 0; std::string e; const bool on = m.flag("on");
             if (on && (!numArg(m, "a", 0, 1e7, false, a, e) || !numArg(m, "b", 0, 1e7, false, b, e) || b <= a)) { say(re + "\"ok\":false,\"error\":" + jstr(e.empty() ? "the loop's end must be after its start" : e) + "}"); continue; }
@@ -1902,6 +1928,7 @@ static int run() {
 #ifdef AL_WITH_VST3
             pl = ",\"plugins\":" + vst3ListJson() + ",\"pluginsKept\":" + tf(E.plugKeep.load()) + ",\"keepQuanta\":" + std::to_string(E.keepQuanta.load());   // task NB RL1: per plug-in: instance, active, processing, blocks, idleMs
 #endif
+            pl += ",\"played\":" + std::to_string(E.plN.load());   // task NB H29: the page's played tracks found in the project
             std::lock_guard<std::mutex> g(E.devLock); say(re + statusJson() + pl + "}");
         }   // the stream's format text may be rewritten by the format worker (task NB-R4b)
         else if (c == "reset") { resetCounters(); say(re + "\"ok\":true}"); }

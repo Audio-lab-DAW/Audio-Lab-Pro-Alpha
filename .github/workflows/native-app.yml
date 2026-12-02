@@ -66,6 +66,8 @@ jobs:
           chk nb_twobuf_check tools/native-lab/nb_twobuf_check.py build/alengine build/albus "$PWD/out-twobuf"
           # timing nudge (alengine 0.24, lane J's H29): late, early (in the lead), 44.1 kHz, byte-identical exports
           chk nb_nudge_check tools/native-lab/nb_nudge_check.py build/alengine build/albus "$PWD/out-nudge"
+          # the played-track rule (alengine 0.25): a played track skips the hold and the early shift, no click, exports unchanged
+          chk nb_played_check tools/native-lab/nb_played_check.py build/alengine build/albus "$PWD/out-played"
           exit $bad
       - run: npm ci
         working-directory: desktop

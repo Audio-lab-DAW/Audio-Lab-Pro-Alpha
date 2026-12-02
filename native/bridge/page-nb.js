@@ -631,6 +631,14 @@ async function nbTwoSync(){const A=nbApi();if(!A||!A.cmd)return;
 async function nbTwoLive(A,ids,inside){if(!inside){if(NBT.busy)return;NBT.busy=true}
   try{const r=await nbRun(()=>A.cmd('twobuf',{live:ids}));if(r&&r.ok!==false){NBT.ids=ids;if(r.twoBuf&&NBE.st)NBE.st.twoBuf=r.twoBuf}}finally{if(!inside)NBT.busy=false}}
 setInterval(()=>{nbTwoSync().catch(e=>console.warn('AudioLab native two buffers',e))},500);
+/* task NB H29, lane J's played-track rule (LT-2): the tracks being played (armed, or the computer keyboard's track) skip the
+   compensation hold and the early shift in the native engine too ('played', alengine 0.25); exports never see it */
+const NBPL={ids:null,busy:false};
+async function nbPlayedSync(){const A=nbApi();if(!A||!A.cmd||!NBE.on||!NBE.ready||!NBE.st){NBPL.ids=null;return}if(NBPL.busy)return;
+  let L=[];try{if(UI.ltPdc!==false&&typeof liveTracks==='function')L=liveTracks()}catch(e){L=[]}
+  const ids=JSON.stringify(L.map(t=>t.id));if(ids===NBPL.ids)return;NBPL.busy=true;
+  try{await nbRun(()=>A.cmd('played',{ids}));NBPL.ids=ids}finally{NBPL.busy=false}}
+setInterval(()=>{nbPlayedSync().catch(e=>console.warn('AudioLab native played tracks',e))},300);
 /* the line under Live buffer: the engine's real paths while it plays the song */
 function nbTwoLine(){const st=NBE.st,s=st&&st.twoBuf;if(!s)return null;const f=x=>Math.round(x*10)/10+' ms',sr=st.rate||48000;let a;
   if(!s.on)a='Native engine: Song '+f((+st.buffer||0)/sr*1000)+' for everything (Dual buffer is off'+(ltPbAuto()&&LT2.heavyA&&NBT.on===false?' for now: the live path ran out':'')+')';
