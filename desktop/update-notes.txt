@@ -9,3 +9,4 @@ Smoother freehand drawing (v0.354): a fast stroke in the piano roll paints every
 Settings, Audio (v0.345): a Signal path card: a light and one sentence say whether the sound is clean, processed or converted, with boxes from the engine to the device; what the browser cannot see is marked.
 Grab and fling (v0.344): drag the arrangement or the overview with the middle mouse button; let go while moving and it glides on, a click stops it.
 v0.531: task SND-15: Space reverb: Duck, tempo-synced pre-delay and a Hi-Fi tail with early reflections; Convolution Reverb: True stereo
+v0.532: task MD native: the Volume Shaper also works in the native engine (bar lines, note and sound triggers, bands; for the next native build)

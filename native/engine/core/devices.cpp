@@ -62,6 +62,8 @@ void registerCoreDevices() {
     deviceRegistry()["clip"] = mk<md::Clip>();
     // the master headroom guard (H35): the page puts it at the end of the master chain while it is on
     deviceRegistry()["mdhg"] = mk<md::Hg>();
+    // the Volume Shaper (H32, lane C's FT-F16 extended): a drawn volume curve locked to the song, notes or a key
+    deviceRegistry()["ftvs"] = mk<md::Vs>();
     // ==== end task MD native ====
     // task NB FX run 38 (2 Dec): the Phaser and the Blur, written fresh on the toolkit (dev_fx2.h)
     deviceRegistry()["phaser"] = mk<fx2::Phaser>();

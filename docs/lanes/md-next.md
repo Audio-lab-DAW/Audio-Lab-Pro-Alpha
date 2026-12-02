@@ -11,7 +11,7 @@ Note: `md` names are shared with lane G's MD1 (mdOrb, mdJob): new top-level name
 - NATIVE (dev_md.h, namespace md; registration block '==== task MD native ====' in devices.cpp via md_native.py; check tools/engine-lab/md/md_check.cpp, build with g++ -fsanitize=address,undefined -I native -I native/third_party/llvm-libc -I native/third_party/llvm-libc/include -DLIBC_NAMESPACE=__llvm_libc_al):
   - run 1 DONE: md::Trn (trans) and md::Clip (clip) replace NB's old ports; 207/207, ci_local 9/9 + app 3/3.
   - run 2 DONE (v0.527): md::Hg 'mdhg', placed by the page last on masterFx (==MDH35N==, md_h35n.py: id MDHG.nid lets it go up, fixed:true for the export, old-engine fallback scales the bounce); read-out on the meters line ('mdhg':[t,g,id], engine_main block); nbBounceOk wrapper removed. 221/221.
-  - NEXT: the Shaper (ftvs: needs the tempo map and anchors; trig note/audio). Then log 'mixing devices complete'.
+  - run 3 DONE (v0.532): md::Vs 'ftvs' (beat from the engine frame; tb added by the page, ==MDVSN==, md_vsn.py; sound key in scene_load.h via md_native.py's 3rd argument). 278/278. Mixing devices complete: the task is finished.
 
 ## How to work
 - Pattern: plain-arithmetic core run on the main thread from the worklet's own source (see CORE in taskMD_H32.py: `new Function(...,'with(G){'+SRC+'}')`), test that offline worklet bits equal it, a pinned render (rms + sha256 prefix).

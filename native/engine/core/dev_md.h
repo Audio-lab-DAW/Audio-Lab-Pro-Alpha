@@ -10,6 +10,11 @@
 //   mdhg   Master headroom guard (H35), placed by the page at the end of the master's chain while the guard is on:
 //                                  thr (dBTP, -12 to 0), tau (s), g (dB, the page's value), id (a new id lets g go
 //                                  up: Reset, switching on, an opened project), fixed (export: one fixed gain g)
+//   ftvs   Volume Shaper (H32: lane C's FT-F16 extended by task MD): a drawn volume curve locked to the song.
+//                                  pts [{x,y,c}], cyc ('1/16' .. '4' bars), depth (%), soft (ms), phase (%), smooth,
+//                                  trig ('song' the bar lines, 'note' notes of another track: tb, the trigger beats the
+//                                  page adds; 'audio' hits of another track's sound: the key input over thr dB),
+//                                  bnd (1 to 3 bands), bs ('100': which bands follow), x1, x2 (Hz)
 // Latency: each device has exactly the look-ahead the page reports to delay compensation (mdTrLat, mdClLat in
 // index.html), so the engine adds none. Every amount glides in two stages of 1 ms (settled in about 7 ms, no kink).
 // All written for AudioLab, no third-party code.
@@ -353,6 +358,121 @@ struct Hg : Processor {
     }
     std::vector<std::pair<std::string, double>> meters() const override { return {{"t", t}, {"g", cg}}; }
     void flushTiny() override { for (auto& a : h) for (double& v : a) z(v); }
+};
+
+
+// =================================================== Volume Shaper ===================================================
+// The gain at every sample comes from where the song is: beat = beat0 + frame x bpm / 60 / rate (the engine's frame 0 is
+// beat 0, live and in an export alike, so a bounce is the playback), the curve's phase q = beat / cycle + Offset (or,
+// triggered, the beats since the last trigger / cycle + Offset, held at the curve's end until the first trigger), gain =
+// 1 - Depth + Depth x curve(q). The gain follows that target with Smooth (ms); for 12 ms after any setting arrives it
+// glides in two stages of 1 ms (Glide2: no kink, no click when a knob, the curve or a preset changes). Bands: Linkwitz-Riley crossovers at
+// X1 (and X2); the bands that follow the curve get the gain, the others pass (the low band through an all-pass at X2,
+// so the three add up flat). No latency. The engine has one tempo for the whole song, so the curve follows that tempo.
+struct VsBq { double b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0; };
+inline VsBq vsBq(int k, double f, double sr) {   // RBJ, Q = 1/sqrt(2): 0 low pass, 1 high pass, 2 all-pass
+    const double w = 2 * kPi * std::min(f, sr * .45) / sr, cs = std::cos(w), al = std::sin(w) / (2 * std::sqrt(.5));
+    double b0, b1, b2; if (k == 0) { b0 = (1 - cs) / 2; b1 = 1 - cs; b2 = b0; } else if (k == 1) { b0 = (1 + cs) / 2; b1 = -(1 + cs); b2 = b0; } else { b0 = 1 - al; b1 = -2 * cs; b2 = 1 + al; }
+    const double a0 = 1 + al; VsBq c; c.b0 = b0 / a0; c.b1 = b1 / a0; c.b2 = b2 / a0; c.a1 = -2 * cs / a0; c.a2 = (1 - al) / a0; return c;
+}
+struct Vs : Processor {
+    RenderContext& c; double sr;
+    struct Pt { double x, y, c; };
+    std::vector<Pt> P; std::vector<double> TB;
+    double cyc = 1, ph = 0, d = 1, k = 1, th = .063, f1 = 150, f2 = 2500;
+    int tg = 0, bn = 1; bool sm = false, all = true, bs[3] = {true, false, false};
+    Glide2 gg; double g = -1, pk = 0, es = INFINITY, lastQ = 0, lastG = 1; long gl = 0; long ti = -1; bool arm = true, u = false;
+    VsBq C[5]; double st[36] = {0};
+    explicit Vs(RenderContext& cx) : c(cx), sr(cx.sampleRate) {}
+    static double cycBeats(const JValue& v) {
+        const std::string s = v.t == JValue::String ? v.s : v.t == JValue::Number ? (v.n == 1 ? "1" : v.n == 2 ? "2" : v.n == 4 ? "4" : "") : "";
+        return s == "1/16" ? .25 : s == "1/8" ? .5 : s == "1/4" ? 1 : s == "1/2" ? 2 : s == "1" ? 4 : s == "2" ? 8 : s == "4" ? 16 : 1;
+    }
+    void read() {
+        P.clear();
+        const JValue& a = p.at("pts");
+        if (a.t == JValue::Array) for (auto& q : a.a) { const double x = q["x"].num(NAN), y = q["y"].num(NAN), cc = q["c"].num(0);
+            if (std::isfinite(x) && std::isfinite(y)) P.push_back({clampd(x, 0, 1), clampd(y, 0, 1), std::isfinite(cc) ? clampd(cc, -1, 1) : 0}); }
+        cyc = cycBeats(p.at("cyc"));
+        const double phv = p.nnNum("phase", 0); ph = std::isfinite(phv) ? phv / 100 : 0;
+        const double dv = p.nnNum("depth", 100); d = clampd(std::isfinite(dv) ? dv / 100 : 1, 0, 1);
+        sm = p.truthy("smooth");
+        const double ms = p.orNum("soft", 0); k = std::isfinite(ms) && ms > 0 ? kOf(ms / 1000, sr) : 1;
+        tg = p.is("trig", "note") ? 1 : p.is("trig", "audio") ? 2 : 0;
+        const double tv = p.nnNum("thr", -24); th = dbg(std::isfinite(tv) ? tv : -24);
+        const double bv = p.orNum("bnd", 1); const int nb = (int)clampd(std::isfinite(bv) ? std::round(bv) : 1, 1, 3);
+        const std::string b = p.at("bs").t == JValue::String ? p.at("bs").s : p.at("bs").t == JValue::Number ? std::to_string((long long)p.at("bs").n) : "100";
+        for (int i = 0; i < 3; i++) bs[i] = i < (int)b.size() && b[i] == '1';
+        all = true; for (int i = 0; i < nb; i++) if (!bs[i]) all = false;
+        const double n1 = p.orNum("x1", 150), n2 = p.orNum("x2", 2500);
+        const double F1 = clampd(std::isfinite(n1) ? n1 : 150, 20, 20000), F2 = clampd(std::isfinite(n2) ? n2 : 2500, 20, 20000);
+        if (!u || nb != bn || F1 != f1 || F2 != f2) { bn = nb; f1 = F1; f2 = F2;
+            C[0] = vsBq(0, f1, sr); C[1] = vsBq(1, f1, sr); C[2] = vsBq(0, f2, sr); C[3] = vsBq(1, f2, sr); C[4] = vsBq(2, f2, sr); std::fill(st, st + 36, 0.0); }
+        TB.clear();
+        const JValue& t = p.at("tb");
+        if (t.t == JValue::Array) for (auto& v : t.a) if (v.t == JValue::Number && std::isfinite(v.n)) TB.push_back(v.n);
+        std::sort(TB.begin(), TB.end()); ti = -1;
+    }
+    void set(const JValue& np) override { Processor::set(np); read(); gl = std::lround(.012 * sr); if (g >= 0) gg.snap(g); }
+    bool runsOnSilence() const override { return tg == 2; }
+    double ev(double x) const {   // the curve at x (0..1): segment by segment, each bent by its c, S-shaped with smooth
+        size_t i = 0; while (i + 2 < P.size() && P[i + 1].x <= x) i++;
+        const Pt& a = P[i]; const Pt& b = P[std::min(P.size() - 1, i + 1)];
+        double t = clampd((x - a.x) / std::max(1e-6, b.x - a.x), 0, 1);
+        if (sm) t = (1 - std::cos(kPi * t)) / 2;
+        t = a.c >= 0 ? std::pow(t, 1 + a.c * 3) : 1 - std::pow(1 - t, 1 - a.c * 3);
+        return a.y + (b.y - a.y) * t;
+    }
+    double f(const VsBq& q, int o, double x) { double* s = st; const double y = q.b0 * x + s[o]; s[o] = q.b1 * x - q.a1 * y + s[o + 1]; s[o + 1] = q.b2 * x - q.a2 * y; return y; }
+    double split(double x, int ch, double gg) {
+        const int o = ch * 18;
+        double lo = f(C[0], o, f(C[0], o + 2, x)), hi = f(C[1], o + 4, f(C[1], o + 6, x));
+        if (bn < 3) return lo * (bs[0] ? gg : 1) + hi * (bs[1] ? gg : 1);
+        const double md2 = f(C[2], o + 8, f(C[2], o + 10, hi)), hh = f(C[3], o + 12, f(C[3], o + 14, hi));
+        lo = f(C[4], o + 16, lo);
+        return lo * (bs[0] ? gg : 1) + md2 * (bs[1] ? gg : 1) + hh * (bs[2] ? gg : 1);
+    }
+    void process(const float* L, const float* R, float* oL, float* oR, int n) override {
+        if (!u) { read(); u = true; }
+        if (P.size() < 2) { for (int i = 0; i < n; i++) { oL[i] = L[i]; oR[i] = R[i]; } return; }
+        const double bpm = c.bpm > 1 ? c.bpm : 120, bpf = bpm / 60 / sr, F0 = winStart + winOff;
+        const double kg = kOf(.001, sr), pkR = std::exp(-1 / (.04 * sr)), gap = std::round(.06 * sr);
+        const bool sh = bn > 1 && !all;
+        const float* kL = keyL ? keyL + keyPos : nullptr; const float* kR = keyR ? keyR + keyPos : kL;
+        const long nT = (long)TB.size();
+        for (int i = 0; i < n; i++) {
+            const double beat = c.beat0 + (F0 + i) * bpf;
+            double q;
+            if (tg == 0) { q = beat / cyc + ph; q -= std::floor(q); }
+            else {
+                double e = INFINITY;
+                if (tg == 1) {
+                    if (nT) {
+                        if (ti >= nT || (ti >= 0 && TB[(size_t)ti] > beat)) ti = (long)(std::upper_bound(TB.begin(), TB.end(), beat) - TB.begin()) - 1;   // a jump back (loop, seek)
+                        while (ti + 1 < nT && TB[(size_t)ti + 1] <= beat) ti++;
+                        if (ti >= 0) e = beat - TB[(size_t)ti];
+                    }
+                } else {
+                    const double kx = kL ? std::max(std::fabs((double)kL[i]), std::fabs((double)kR[i])) : 0;
+                    pk = kx > pk ? kx : pk * pkR; if (pk < 1e-9) pk = 0;
+                    if (std::isfinite(es)) es++;
+                    if (arm && pk > th && (!std::isfinite(es) || es >= gap)) { es = 0; arm = false; } else if (!arm && pk < th * .5) arm = true;
+                    if (std::isfinite(es)) e = es / sr * bpm / 60;
+                }
+                q = std::isfinite(e) ? std::min(1.0, e / cyc + ph) : 1;
+            }
+            const double t2 = 1 - d + d * ev(q);
+            if (gl > 0) { gl--; if (g < 0) gg.snap(t2); g = gg.tick(t2, kg); }
+            else { if (g < 0 || k >= 1) g = t2; else g += (t2 - g) * k; gg.snap(g); }
+            const double l = L[i], r = R[i];
+            if (sh) { oL[i] = (float)split(l, 0, g); oR[i] = (float)split(r, 1, g); }
+            else { oL[i] = (float)(l * g); oR[i] = (float)(r * g); }
+            lastQ = q;
+        }
+        lastG = g;
+    }
+    std::vector<std::pair<std::string, double>> meters() const override { return {{"x", lastQ}, {"g", lastG}}; }
+    void flushTiny() override { for (double& v : st) z(v); z(pk); }
 };
 
 }  // namespace md

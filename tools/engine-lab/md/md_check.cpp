@@ -206,6 +206,86 @@ int main(int argc, char** argv) {
         check("guard blocks of 32 and 512 give the same samples", rmsDiff(aL, bL) == 0, rmsDiff(aL, bL));
         { std::vector<float> z((size_t)SR, 0.f); run<md::Hg>("{\"thr\":-1,\"g\":-3,\"id\":1}", z, z, aL, aR, 128); check("guard silence stays silent", peak(aL) == 0, peak(aL)); }
     }
+    {
+        // ---- the Volume Shaper (ftvs): the frame of each call is set as the engine's shell sets it (winStart) ----
+        auto vs = [&](const std::string& init, const std::vector<float>& iL, const std::vector<float>& iR, std::vector<float>& xL, std::vector<float>& xR, int block, double bpm = 120,
+                      std::function<void(md::Vs&, size_t)> h = nullptr, const std::vector<float>* key = nullptr) {
+            RenderContext c; c.sampleRate = SR; c.bpm = bpm; md::Vs d(c); d.init(jv(init));
+            xL.assign(iL.size(), 0); xR.assign(iL.size(), 0);
+            for (size_t i = 0; i < iL.size(); i += block) {
+                d.winStart = (double)i; d.winOff = 0; if (key) { d.keyL = key->data() + i; d.keyR = key->data() + i; d.keyPos = 0; }
+                if (h) h(d, i);
+                const int m = (int)std::min<size_t>(block, iL.size() - i);
+                d.process(&iL[i], &iR[i], &xL[i], &xR[i], m);
+                if (((i / block) & 15) == 15) d.flushTiny();
+            }
+        };
+        auto pts = [](std::vector<double> a) { std::string o = "["; for (size_t i = 0; i + 2 < a.size() + 0 || i + 2 == a.size() - 0; i += 3) { if (i + 2 >= a.size()) break; char b[96]; snprintf(b, sizeof b, "%s{\"x\":%g,\"y\":%g,\"c\":%g}", i ? "," : "", a[i], a[i + 1], a[i + 2]); o += b; } return o + "]"; };
+        auto P = [&](const char* cyc, std::vector<double> a, const std::string& extra = "") { return std::string("{\"cyc\":\"") + cyc + "\",\"depth\":100,\"soft\":1,\"phase\":0,\"smooth\":false,\"snap\":\"16\",\"pts\":" + pts(a) + extra + "}"; };
+        std::vector<Pre> V = {{"Kick duck 1/4", P("1/4", {0, 0, -.35, .5, 1, 0, 1, 1, 0})},
+                              {"Kick room, rolling bass", P("1/4", {0, 0, -.4, .22, 1, 0, 1, 1, 0}, ",\"soft\":.5")},
+                              {"Lead pump, 6 dB", P("1/4", {0, 0, -.35, .5, 1, 0, 1, 1, 0}, ",\"depth\":50,\"soft\":2")},
+                              {"Chop 1/16", P("1/16", {0, 1, 0, .45, 1, 0, .55, 0, 0, .9, 0, 0, 1, 1, 0})},
+                              {"Off-beat 1/8", P("1/4", {0, 0, 0, .5, 0, 0, .5, 1, 0, 1, 1, 0})},
+                              {"Riser swell 4 bars", P("4", {0, 0, .4, .97, 1, 0, 1, 0, 0}, ",\"soft\":3")},
+                              {"Tremolo 1/8", P("1/4", {0, .5, 0, .25, 1, 0, .5, .5, 0, .75, 0, 0, 1, .5, 0}, ",\"depth\":60,\"smooth\":true")},
+                              {"Low band only (2 bands)", P("1/4", {0, 0, -.35, .5, 1, 0, 1, 1, 0}, ",\"bnd\":2,\"bs\":\"100\",\"x1\":150")},
+                              {"Low and high (3 bands)", P("1/4", {0, 0, -.35, .5, 1, 0, 1, 1, 0}, ",\"bnd\":3,\"bs\":\"101\",\"x1\":150,\"x2\":2500")}};
+        const double inPk = std::max(peak(L), peak(R));
+        for (auto& pr : V) {
+            vs(pr.json, L, R, aL, aR, 128);
+            const double pk = std::max(peak(aL), peak(aR)), r = rms(aL);
+            check(std::string("shaper ") + pr.name + ": finite", finiteAll(aL) && finiteAll(aR), 0);
+            check(std::string("shaper ") + pr.name + ": not silent (rms)", r > 1e-3, r);
+            check(std::string("shaper ") + pr.name + ": sane level (peak / input peak)", pk < inPk * 1.15, pk / inPk);
+            check(std::string("shaper ") + pr.name + ": changes the sound (rms diff)", rmsDiff(aL, L) > 1e-3, rmsDiff(aL, L));
+        }
+        // locked to the song: at 120 bpm a beat is 24000 frames; the kick duck is silent on the beat and open at its end
+        const size_t B = (size_t)(SR / 2);   // one beat at 120 bpm
+        std::vector<float> one(4 * B, .5f);
+        vs(V[0].json, one, one, aL, aR, 128);
+        check("shaper on the beat: gain near 0 at beat 2", std::fabs(aL[2 * B + 300]) < .05, aL[2 * B + 300]);
+        check("shaper at the end of a beat: gain near 1", aL[2 * B - 10] > .45, aL[2 * B - 10]);
+        vs(V[0].json, one, one, bL, bR, 128, 140);
+        check("shaper follows the tempo (120 vs 140 bpm differ)", rmsDiff(aL, bL) > 1e-3, rmsDiff(aL, bL));
+        // every main knob changes the sound
+        vs(V[0].json, L, R, aL, aR, 128);
+        for (auto kv : std::vector<std::pair<const char*, std::string>>{{"depth", "\"depth\":40"}, {"phase", "\"phase\":25"}, {"cyc", "\"cyc\":\"1/2\""}, {"soft", "\"soft\":15"}, {"smooth", "\"smooth\":true"}}) {
+            vs(with(V[0].json, kv.second), L, R, bL, bR, 128);
+            check(std::string("shaper knob ") + kv.first + " changes the sound", rmsDiff(aL, bL) > 1e-4, rmsDiff(aL, bL));
+        }
+        // blocks of 32 and 512 give the same samples; two renders are identical (a bounce is the playback)
+        vs(V[3].json, L, R, aL, aR, 32); vs(V[3].json, L, R, bL, bR, 512);
+        check("shaper blocks of 32 and 512 give the same samples", rmsDiff(aL, bL) == 0, rmsDiff(aL, bL));
+        vs(V[7].json, L, R, aL, aR, 128); vs(V[7].json, L, R, bL, bR, 128);
+        check("shaper two renders identical (bands)", rmsDiff(aL, bL) == 0, rmsDiff(aL, bL));
+        // a knob jumping while a tone plays glides (no click)
+        std::vector<float> tone((size_t)(2 * SR)); for (size_t i = 0; i < tone.size(); i++) tone[i] = (float)(.3 * std::sin(2 * M_PI * 200 * i / SR));
+        const std::string sw = P("4", {0, 1, 0, 1, 1, 0}, ",\"soft\":0");
+        vs(sw, tone, tone, aL, aR, 128, 120, [&](md::Vs& d, size_t i) { if (i == (size_t)(.8 * SR) / 128 * 128) d.set(jv("{\"depth\":100,\"pts\":[{\"x\":0,\"y\":.4,\"c\":0},{\"x\":1,\"y\":.4,\"c\":0}]}")); if (i == (size_t)(1.2 * SR) / 128 * 128) d.set(jv("{\"depth\":30}")); });
+        check("shaper a curve or knob change glides, no click (2nd-diff ratio)", clickRatio(aL, 200, 9600) < 3, clickRatio(aL, 200, 9600));
+        // started by notes of another track (tb, the beats): before the first note the curve rests at its end (open)
+        const std::string nt = with(V[0].json, "\"trig\":\"note\",\"tb\":[1.5,2.75]");
+        vs(nt, one, one, aL, aR, 128);
+        check("shaper note trigger: open before the first note", aL[B] > .45, aL[B]);
+        check("shaper note trigger: ducked on the note at beat 1.5", std::fabs(aL[3 * B / 2 + 300]) < .05, aL[3 * B / 2 + 300]);
+        check("shaper note trigger: ducked on the note at beat 2.75", std::fabs(aL[11 * B / 4 + 300]) < .05, aL[11 * B / 4 + 300]);
+        check("shaper note trigger: not on the bar line (beat 2)", aL[48000 + 30] > .4, aL[48000 + 30]);
+        // a jump back (a loop): the trigger index finds its place again
+        vs(nt, one, one, bL, bR, 128, 120, [&](md::Vs& d, size_t i) { if (i >= 3 * B) d.winStart = (double)i - 2.0 * B; });
+        check("shaper note trigger after a loop jump: ducked on the note again", std::fabs(bL[7 * B / 2 + 300]) < .05, bL[7 * B / 2 + 300]);
+        // started by the sound of another track (the key): a click at frame 30000
+        std::vector<float> key(one.size(), 0.f); for (size_t i = 5 * B / 4; i < 5 * B / 4 + 200; i++) key[i] = .8f;
+        vs(with(V[0].json, "\"trig\":\"audio\",\"thr\":-24"), one, one, aL, aR, 128, 120, nullptr, &key);
+        check("shaper sound trigger: open before the hit", aL[B / 2] > .45, aL[B / 2]);
+        check("shaper sound trigger: ducked right after the hit", std::fabs(aL[5 * B / 4 + 400]) < .08, aL[5 * B / 4 + 400]);
+        check("shaper sound trigger: open again a beat later", aL[5 * B / 4 + B - 1000] > .45, aL[5 * B / 4 + B - 1000]);
+        // bands: only the lows follow the curve, a 5 kHz tone passes
+        std::vector<float> hi(one.size()); for (size_t i = 0; i < hi.size(); i++) hi[i] = (float)(.3 * std::sin(2 * M_PI * 5000 * i / SR));
+        vs(V[7].json, hi, hi, aL, aR, 128);
+        { std::vector<float> seg(aL.begin() + 2 * B, aL.begin() + 2 * B + 1000), ref(hi.begin() + 2 * B, hi.begin() + 2 * B + 1000); check("shaper low band only: a 5 kHz tone keeps its level on the beat (rms ratio)", rms(seg) / rms(ref) > .9, rms(seg) / rms(ref)); }
+        { std::vector<float> z((size_t)SR, 0.f); vs(V[0].json, z, z, aL, aR, 128); check("shaper silence stays silent", peak(aL) == 0, peak(aL)); }
+    }
     printf("md_check: %s %d/%d (rate %g)\n", fails ? "FAIL" : "PASS", total - fails, total, SR);
     return fails ? 1 : 0;
 }

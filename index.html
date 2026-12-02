@@ -8032,7 +8032,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.531',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.532',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -40011,6 +40011,12 @@ function mdHgNat(a){if(!Array.isArray(a)||!mdHgOn()||!S.hg||+a[2]!==MDHG.nid)ret
   if(MDHGN&&isFinite(g))MDHGN.cur=g;if(t<mdHgP().g-1e-4){S.hg.g=t;try{mdHgSync()}catch(e){}}try{mdHgPaint()}catch(e){}}
 try{const A=nbApi();if(A&&A.on)A.on(e=>{if(e&&e.ev==='meters'&&e.mdhg)mdHgNat(e.mdhg)})}catch(e){}
 /* ==MDH35N end== */
+/* ==MDVSN== */
+/* task MD native (lane O): the Volume Shaper in the native engine ('ftvs', dev_md.h). A curve started by notes needs their beats. */
+function mdShNbFx(sc){if(!sc)return;const one=L=>{for(let i=0;i<(L||[]).length;i++){const f=L[i];if(!f||f.type!=='ftvs'||!f.p||f.p.trig!=='note')continue;let tb=[];try{tb=ftVsTb(f.p)}catch(e){}L[i]={type:f.type,p:Object.assign({},f.p,{tb})}}};
+  one(sc.masterFx);for(const n of sc.nodes||[])one(n.fx)}
+{const _ns=nbScene;nbScene=function(lite){const r=_ns.apply(this,arguments);try{mdShNbFx(r&&r.scene)}catch(e){console.error('AudioLab volume shaper (native)',e)}return r}}
+/* ==MDVSN end== */
 /* the app's name and number (the user, 30 Nov 07:36): "AudioLab Pro Developer Release 0.387" (the Electron app) and "AudioLab Pro
    Native Test 0.387" (the native test app; "Test" stays until the user confirms VST3 on his Mac). The shell says which app it is
    (audiolabDesktop.appName, desktop/main.js); the window title, Settings' version line, the About window and the update window

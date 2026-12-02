@@ -185,6 +185,11 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
             for (size_t k = 0; k < b.chain->size(); k++) { const JValue& d = b.chain->slot(k).params; if (b.chain->slot(k).type == "duck" && d["src"].t == JValue::String) b.keyNames.push_back({k, d["src"].s});
                 // task NB FX run 37: OTT and Multiband read lane K's sidechain row (f.p.sc.src) the same way
                 else if ((b.chain->slot(k).type == "ott" || b.chain->slot(k).type == "mband") && d["sc"].t == JValue::Object && d["sc"]["src"].t == JValue::String && !d["sc"]["src"].s.empty()) b.keyNames.push_back({k, d["sc"]["src"].s}); }
+        // ==== task MD native: the Volume Shaper's sound trigger (trig audio, f.p.src) is its key ====
+        if (n["fx"].t == JValue::Array)
+            for (size_t k = 0; k < b.chain->size(); k++) { const JValue& d = b.chain->slot(k).params;
+                if (b.chain->slot(k).type == "ftvs" && d["trig"].str() == "audio" && d["src"].t == JValue::String && !d["src"].s.empty()) b.keyNames.push_back({k, d["src"].s}); }
+        // ==== end task MD native (key) ====
         // the track's own trim, width and phase (mxUtilOff in the app), after its devices
         if (n["trim"].t == JValue::Number || n["width"].t == JValue::Number || (n["phase"].t == JValue::Bool && n["phase"].b)) {
             JValue up; std::string e2;
