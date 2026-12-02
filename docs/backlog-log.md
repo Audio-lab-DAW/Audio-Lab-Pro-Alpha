@@ -8980,3 +8980,10 @@ Edit script `tools/design-lab/sc/sc_g.py` (block `sc_g_block.js`). No audio chan
 1. Open Fractals v7, play: Help > performance report > Copy report (10 s) with the mixer closed, then again with it open. Paste both: the 'other' line now has a split under it.
 2. Open Settings (Glass level Glass) and drag it around over the arrangement and the devices: the glass follows the window with no lag.
 3. Fold and unfold a device (its title's button): works as before; dial names never overlap.
+
+## 2 December 2026: task SND H30 research (lane L): echo tape research complete
+- Document: docs/research-echo-tape.md (controls, modes, styles, signal flow, algorithms and start values per family, how the artist uses it with sources, six starting presets, our own names and layout proposal, NB's parameter table, processing order, 14 test signals with pass criteria, 4 to 10 ms knob-glide rule). Honest gap: no source gives the plug-in's internal algorithms or the artist's exact settings; those are marked [guess].
+- Pick page 'AudioLab Echo Tape': https://claude.ai/artifact/SDEi7UYnhrpoxz2LTEAmGY (families, front vs tweak controls, three layout sketches, mode names).
+- Line for the user to paste: `H30 picks: ...` (the page builds the whole line; copy button at the bottom).
+- For the scheduling chat: relay the page; put the picks into NB's prompt (item 9). The app must never use the maker's or the artist's names.
+- Not done this run: SND-8 (drums), the next lane step; H21 was already done (v0.428, heavy-list Done).

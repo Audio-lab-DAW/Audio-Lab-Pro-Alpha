@@ -30,3 +30,6 @@ SND-3 (v0.440): worklet `al-snd-mb` (`sndMbCore`, `SNDM_D`, `sndMbMap`, `sndMbNo
 
 
 SND-4 (v0.449): worklet `al-snd-eq` (`sndEqCore`: `coef` matched design, `butter`, `resp`, `Chain`; block ==SND4-js== before the filter block; tools/engine-lab/snd/snd4_edit.py, test taskSND_4.py with pinned fingerprint). `mkEQ2` stages are virtual biquads (`sndEqStage`: type, frequency, Q, gain, getFrequencyResponse) so lane E's drawing, solo, auto-gain and the dynamic bands work unchanged; one worklet per chain (`sndEqChain`, 64 stages max), params t/f/g/q per stage (k-rate), coefficients glide over one block. Dynamic-band detectors stay browser bandpass filters. R1: no Classic copy. Open: SND-5 (dynamic EQ in the worklet, linear phase) is next in the table; skipped this week unless time. Pins: Fractals Bass -36.72277 dB f0fd39415e29 (master -10), Kick unchanged.
+
+
+H30 (2 Dec): research done, docs/research-echo-tape.md + pick page logged in backlog-log ('task SND H30 research'); NB builds Echo Tape after the user's picks. Next for lane L: SND-8 (drums), then SND-6b.
