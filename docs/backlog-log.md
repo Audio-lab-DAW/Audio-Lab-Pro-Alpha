@@ -9156,6 +9156,7 @@ Summary line: SC H31 e and f released (v0.490): contrast table for ten sets, the
 29. Help > performance report with Echo Tape on two tracks while playing: paste it (CPU of the engine).
 30. New (alengine 0.29, the playback thread on the Mac's audio workgroup): with Dual buffer on (Settings > Audio), play Fractals for a minute while you use the page (open the Mixer, scroll, zoom): no crackle, Help > performance report shows twoBuf.workgroup joined true, realtime true. Paste it if joined is false (its 'why' says what the Mac refused).
 31. New (alengine 0.30, Psy Bass v2 in the native engine): with View > Play Through the Native Engine on, add a Psy Bass and play a rolling bass. Sound tab: turn Resonance to about 70 %, then Ladder drive from 0 to 80 %: the squeal gets rounder and thicker, no click while you turn. Blip 7 st, Blip time 15 ms: each note starts with a short pitch click; 0 takes it away. Snap attack on with Attack at 50 ms: notes still start at once, no click. Save, reopen: the settings come back.
+32. New (alengine 0.31, the Pro EQ on matched filters in the native engine): with the native engine on, add an EQ to a bright track. A bell at 12 kHz, +6 dB: the air lifts as drawn. A band set to High-pass 24 dB at 100 Hz, swept while playing: the bass below falls steeply, no click; try 48 dB. Bands at 0 dB change nothing. Export twice: the same file.
 
 
 ## task OV run 6 (2 Dec): v0.493 OV7c device racks
@@ -9305,3 +9306,10 @@ Test: task SC-I2: knobs show a thin tick ring with an amber dot at the value; tu
   3. Press play a few bars before the build: the high-pass rises, the reverb grows, the riser rises, the snare rolls get denser, and everything resets at the drop.
   4. Press undo once: the riser track, the new devices and all lanes are gone.
 - **Summary for the scheduling chat:** v0.503 FT-F20 Build designer released (starred cards left: F25, F31); taskXT_DL2 passes again.
+
+## 2 December 2026: task NB run 34: the SND-4 EQ port (alengine 0.31, no page change)
+- No new native-app tag yet (newest native-app-28); the run-33 build request was 51 min old, so no request this run (the next run requests it, with this change). ci_local: PASS 9/9 checks.
+- The Pro EQ in the native engine now uses lane L's SND-4 design (dev_eq.h, written fresh in double): every stage a matched second-order filter (poles matched, magnitude matched at DC, centre and Nyquist), pass filters as true Butterworth stages (handle = -3 dB at 12/24/36/48 dB), coefficients glide over one block on a change, NaN/runaway guard, 64 stages per chain. Bands, Mid/Side, solo, tilt, keep, auto gain unchanged. fx_check 54/54 (14 new EQ checks: 12 and 17 kHz bells land at +6.0 dB, the cut handles at -3.01 dB, 24 dB -48 and 48 dB -96 two octaves down, pass band flat, 0 dB bands bit-exact, Mid only, ten bands at 220x real time); song_check, engine_project_test 13/13.
+- native-ci's bus step had been red on every native push since the devices were written fresh: run_bus.py keeps the 14 routing scenes bit for bit and checks the 12 fresh-device scenes for "works" (same length, finite, byte-identical twice, level within 12 dB of the web: all within 0.1 dB); last line "ALL PASS (...)". The by-hand core and Mac compares now show the EQ cases as different, as N5 allows.
+- Mac list: item 32 added (the EQ). Summary for the scheduling chat: alengine 0.31, the SND-4 EQ ported to the native engine; native-ci's bus check fixed for devices written fresh; next the SND-8a/8b drum ports.
+

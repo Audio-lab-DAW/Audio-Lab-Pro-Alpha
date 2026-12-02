@@ -22,10 +22,11 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
   only via dispatch machine: github; publish job on ubuntu (write token never on the Mac); guards: repo + no PR events; main.js
   self-check headless (temp appData, no window/dock/permission/device); Mac mini skips vst3_engine_check/late_add (open device).
   No other workflow may use a self-hosted label. Docs: docs/native-mac-build.md "The build machine".
+- Run 34: SND-4 EQ ported (dev_eq.h matched stages, alengine 0.31, fx_check 54/54); run_bus: routing bit-exact, fresh-device scenes "work".
 ## Next (one or two per run)
 0. Check a native-app-N newer than 28 (git ls-remote --tags origin 'native-app-*'); none: the runner may be offline (log it).
 1. H30 step 4: the Mac list is in the log (run 30, items 21-29); fix what the user reports; then log 'native app complete' when a build newer than 28 is on top.
-2. Ports: the SND-4 EQ (Pro EQ matched filters, true Butterworth cuts; log v0.449, read lane L's entry first). native app complete = items 8b + 9 released + a build newer than 28 on top.
+2. Ports: SND-8a and 8b drums (read lane L's log entries first), then H32-H35 after their 'task MD' entries. native app complete = items 8b + 9 released + a build newer than 28 on top.
 ## Anchors
 - Engine: engine/engine_main.cpp (renderProject, loadProject), mix/scene_load.h, mix/bus_graph.h, core/device.h.
 - Host: host/plugin_api.h (PluginInstance), host/vst3_format.cpp, host/scan.cpp. SDK tag v3.8.1_build_84.

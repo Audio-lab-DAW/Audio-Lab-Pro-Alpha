@@ -1,33 +1,102 @@
-// The Pro EQ ('eq', mkEQ2 in index.html) on the engine core's interface (task NB-N3e).
+// The Pro EQ ('eq', mkEQ2 in index.html) on the engine core's interface (task NB-N3e; SND-4 port, task NB run 34).
 //
-// Not a worklet: the web engine builds it from browser nodes, so the port follows mkEQ2's graph node for node and
-// each node is Chromium's arithmetic (biquad.h for BiquadFilterNode, al_mix.h for GainNode):
+// Since SND-4 (v0.449, lane L) every band stage is a matched second-order filter (sndEqCore in index.html): the
+// analog bell, shelf or cut with its poles matched (e^(sT)) and the magnitude matched at DC, at the centre and at
+// Nyquist, so a 12 to 18 kHz bell no longer droops; pass filters are true Butterworth stages (the handle is the -3 dB
+// point at 12, 24, 36 and 48 dB). Written fresh here in double precision (the user's N5/N6: it must work and sound
+// good, no bit matching with the web version); a stage's coefficients glide over one block when they change.
 //   stereo placement:  in -> [band stages ...] -> out gain
-//   mid/side (any band placed on M or S):
-//       in -> splitter; mid = 0.5 * (L + R); side = 0.5 * (L + (-1 * R))
-//       mid -> [stages of the bands on M or on both]; side -> [stages of the bands on S or on both]
-//       merger: L = mid + side, R = mid + (-1 * side) -> out gain
-//   a band's stages: 1, a pass filter 1 per 12 dB/oct of slope (Q 0.707 dB on all but the last), a tilt 2 shelves;
-//   a soloed band alone, as one band-pass; bells and shelves at 0 dB are left out until they are first used
-//   (mkEQ2's `keep`), so the chain is rebuilt (fresh filter state) only when its shape changes, as in the app.
-//   out gain = 10^((out + auto) / 20); auto (the 'auto' switch) from the stages' getFrequencyResponse at 48 points.
-// The analysers and the dynamic bands' detectors listen only; the dynamic bands' gain moves from a timer in live
-// play (not in an export) and is not ported yet.
-// The worklet bundle's rules (silence, tiny values) do not apply to browser nodes: Processor::worklet() is false.
+//   mid/side (any band placed on M or S): mid = (L + R) / 2, side = (L - R) / 2, each through its bands' stages,
+//       L = mid + side, R = mid - side -> out gain
+//   a band's stages: 1, a pass filter 1 per 12 dB/oct of slope, a tilt 2 shelves; a soloed band alone, as one
+//   band-pass; bells and shelves at 0 dB are left out until they are first used (mkEQ2's `keep`), so the chain is
+//   rebuilt only when its shape changes; at most 64 stages per chain (SNDEQ_N).
+//   out gain = 10^((out + auto) / 20); auto (the 'auto' switch) from the stages' response at 48 points.
+// The dynamic bands' gain moves from a timer in live play in the web engine and is not ported yet.
 #pragma once
 #include <memory>
+#include <algorithm>
+#include <cmath>
 #include <set>
 #include <string>
 #include <vector>
 #include "../../dsp/al_mix.h"
-#include "biquad.h"
 #include "device.h"
 
 namespace al {
 namespace eq {
 
 struct Band { bool on = false, dyn = false, solo = false; std::string t, pl; double f = 1000, g = 0, q = 1, sl = 12; };
-struct Stage { int bi, k, n; char ch; std::unique_ptr<cr::BiquadNode> q; };
+// one matched stage: type t (0 peaking, 1 lowshelf, 2 highshelf, 3 lowpass, 4 highpass, 5 bandpass, 6 notch, 7 allpass)
+struct Matched {
+    double c[5] = {1, 0, 0, 0, 0};   // b0 b1 b2 a1 a2 (a0 = 1)
+    double nt[5] = {1, 0, 0, 0, 0};
+    double kt = -1, kf = 0, kg = 0, kq = 0;
+    double z[2][2] = {{0, 0}, {0, 0}};
+    bool fresh = true, ramp = false;
+
+    static void coef(int t, double fs, double f, double q, double g, double* o) {
+        const double PI = 3.14159265358979323846;
+        f = std::min(std::max(f, 5.0), fs * .49); q = std::max(q, .05);
+        const double W = 2 * PI * f / fs, A = std::pow(10.0, (t <= 2 ? g : 0) / 40);
+        double n2, n1, n0, d2, d1, d0;
+        switch (t) {
+            case 1: { const double r = std::sqrt(A) / .70710678118654752; n2 = A; n1 = A * r; n0 = A * A; d2 = A; d1 = r; d0 = 1; break; }
+            case 2: { const double r = std::sqrt(A) / .70710678118654752; n2 = A * A; n1 = A * r; n0 = A; d2 = 1; d1 = r; d0 = A; break; }
+            case 3: n2 = 0; n1 = 0; n0 = 1; d2 = 1; d1 = 1 / q; d0 = 1; break;
+            case 4: n2 = 1; n1 = 0; n0 = 0; d2 = 1; d1 = 1 / q; d0 = 1; break;
+            case 5: n2 = 0; n1 = 1 / q; n0 = 0; d2 = 1; d1 = 1 / q; d0 = 1; break;
+            case 6: n2 = 1; n1 = 0; n0 = 1; d2 = 1; d1 = 1 / q; d0 = 1; break;
+            case 7: n2 = 1; n1 = -1 / q; n0 = 1; d2 = 1; d1 = 1 / q; d0 = 1; break;
+            default: n2 = 1; n1 = A / q; n0 = 1; d2 = 1; d1 = 1 / (A * q); d0 = 1;
+        }
+        const double wp = std::sqrt(d0 / d2), zz = d1 / (2 * std::sqrt(d0 * d2)), th = wp * W;
+        double a1, a2;
+        if (zz < 1) { const double e = std::exp(-zz * th); a1 = -2 * e * std::cos(th * std::sqrt(1 - zz * zz)); a2 = e * e; }
+        else { const double sq = std::sqrt(zz * zz - 1), r1 = std::exp(-th * (zz - sq)), r2 = std::exp(-th * (zz + sq)); a1 = -(r1 + r2); a2 = r1 * r2; }
+        auto mag2 = [&](double w) { const double w2 = w * w, nr = n0 - n2 * w2, ni = n1 * w, dr = d0 - d2 * w2, di = d1 * w; return (nr * nr + ni * ni) / (dr * dr + di * di); };
+        const double M0 = mag2(0), M1 = mag2(1), M2 = mag2(PI / W), Ad0 = (1 + a1 + a2) * (1 + a1 + a2), Ad1 = (1 - a1 + a2) * (1 - a1 + a2), Ad2 = -4 * a2;
+        const double sn = std::sin(W / 2), p1 = sn * sn, p0 = 1 - p1, p2 = 4 * p0 * p1, Dw = Ad0 * p0 + Ad1 * p1 + Ad2 * p2;
+        const double A0 = M0 * Ad0, A1 = M2 * Ad1, A2 = (M1 * Dw - A0 * p0 - A1 * p1) / p2;
+        const double R0 = std::sqrt(A0 > 0 ? A0 : 0), R1 = std::sqrt(A1 > 0 ? A1 : 0), S = (R0 + R1) / 2, disc = S * S + A2, c0 = (S + std::sqrt(disc > 0 ? disc : 0)) / 2;
+        o[0] = c0; o[1] = (R0 - R1) / 2; o[2] = S - c0; o[3] = a1; o[4] = a2;
+    }
+    // Butterworth stage k (0-based) of n biquads (order 2n): its Q, the highest last
+    static double butter(int k, int n) { return 1 / (2 * std::cos(3.14159265358979323846 * (2 * k + 1) / (4 * n))); }
+
+    void set(int t, double fs, double f, double q, double g) {
+        if (t == kt && f == kf && g == kg && q == kq) return;
+        kt = t; kf = f; kg = g; kq = q;
+        coef(t, fs, f, q, g, nt);
+        if (fresh) { std::copy(nt, nt + 5, c); fresh = false; ramp = false; } else ramp = true;
+    }
+    double mag(double fs, double fr) const {   // linear magnitude of the target coefficients
+        const double w = 2 * 3.14159265358979323846 * fr / fs, c1 = std::cos(w), s1 = std::sin(w), c2 = std::cos(2 * w), s2 = std::sin(2 * w);
+        const double nr = nt[0] + nt[1] * c1 + nt[2] * c2, ni = -(nt[1] * s1 + nt[2] * s2), dr = 1 + nt[3] * c1 + nt[4] * c2, di = -(nt[3] * s1 + nt[4] * s2);
+        return std::sqrt((nr * nr + ni * ni) / (dr * dr + di * di));
+    }
+    // in place on y[0..chans), n samples; a change of coefficients glides over the block (no click)
+    void run(float* const* y, int chans, int n) {
+        double d[5] = {0, 0, 0, 0, 0};
+        if (ramp) for (int m = 0; m < 5; m++) d[m] = (nt[m] - c[m]) / n;
+        for (int ch = 0; ch < chans; ch++) {
+            double z1 = z[ch][0], z2 = z[ch][1], b0 = c[0], b1 = c[1], b2 = c[2], a1 = c[3], a2 = c[4];
+            float* v = y[ch];
+            for (int j = 0; j < n; j++) {
+                if (ramp) { b0 += d[0]; b1 += d[1]; b2 += d[2]; a1 += d[3]; a2 += d[4]; }
+                const double x = v[j], o = b0 * x + z1;
+                z1 = b1 * x - a1 * o + z2; z2 = b2 * x - a2 * o;
+                v[j] = (float)o;
+            }
+            if (!(z1 > -1e30 && z1 < 1e30) || !(z2 > -1e30 && z2 < 1e30)) z1 = z2 = 0;   // NaN or runaway: start clean
+            if (z1 < 1e-30 && z1 > -1e-30) z1 = 0;
+            if (z2 < 1e-30 && z2 > -1e-30) z2 = 0;
+            z[ch][0] = z1; z[ch][1] = z2;
+        }
+        if (ramp) { std::copy(nt, nt + 5, c); ramp = false; }
+    }
+};
+struct Stage { int bi, k, n; char ch; std::unique_ptr<Matched> q; };
 
 inline double jnum(const JValue& x) { return Params::toNumber(x); }
 
@@ -88,7 +157,10 @@ struct ProEQ : Processor {
                 const char pl = b.pl == "m" ? 'm' : b.pl == "s" ? 's' : (b.pl == "st" ? 't' : '?');
                 if (ms && ch != 't' && pl != 't' && pl != ch) continue;
                 const int n = solo == i ? 1 : stagesOf(b);
-                for (int k = 0; k < n; k++) stages.push_back(Stage{i, k, n, ch, std::unique_ptr<cr::BiquadNode>(new cr::BiquadNode(sr))});
+                for (int k = 0; k < n; k++) {
+                    if ((int)std::count_if(stages.begin(), stages.end(), [&](const Stage& x) { return x.ch == ch; }) >= 64) break;
+                    stages.push_back(Stage{i, k, n, ch, std::unique_ptr<Matched>(new Matched())});
+                }
             }
         };
         if (!ms) chain('t'); else { chain('m'); chain('s'); }
@@ -105,28 +177,26 @@ struct ProEQ : Processor {
         if (s != sig) { sig = s; build(); }
         const double ny = sr / 2 - 60, gs = p.nnNum("gs", 100) / 100;
         const int solo = soloIndex();
+        static const char* TN[] = {"peaking", "lowshelf", "highshelf", "lowpass", "highpass", "bandpass", "notch", "allpass"};
         for (Stage& st : stages) {
             const Band& b = bands[st.bi];
-            cr::BiquadNode& q = *st.q;
-            const double fr = js::max(10, js::min(ny, b.f));                                   // clamp(b.f,10,ny)
-            cr::BiquadType ty;
-            if (solo == st.bi) { q.setType(cr::BiquadType::Bandpass); q.setFrequency(fr); q.setQ(js::max(.4, b.q)); continue; }
-            const double gg = b.g * gs + 0;                                                    // + (X.dyn[i]||0): live only
-            if (b.t == "tilt") {
-                q.setType(st.k ? cr::BiquadType::Highshelf : cr::BiquadType::Lowshelf); q.setFrequency(fr); q.setQ(.5);
-                q.setGain(st.k ? gg / 2 : -gg / 2); continue;
-            }
-            if (cr::biquadTypeOf(b.t, ty)) q.setType(ty);   // an unknown type: the browser keeps the old one (and warns)
-            q.setFrequency(fr);
-            q.setQ(isPass(b.t) ? (st.k == st.n - 1 ? js::max(.3, b.q) : .707) : js::max(.1, b.q));
-            if (isShelfPeak(b.t)) q.setGain(gg);
+            Matched& q = *st.q;
+            const double fr = js::max(10, js::min(ny, b.f));
+            if (solo == st.bi) { q.set(5, sr, fr, js::max(.4, b.q), 0); continue; }
+            const double gg = b.g * gs;                                                        // + the dynamic band's move: live only
+            if (b.t == "tilt") { q.set(st.k ? 2 : 1, sr, fr, .5, st.k ? gg / 2 : -gg / 2); continue; }
+            int t = -1;
+            for (int m = 0; m < 8; m++) if (b.t == TN[m]) t = m;
+            if (t < 0) t = q.kt >= 0 ? (int)q.kt : 0;     // an unknown type keeps the old one
+            const double qq = isPass(b.t) ? Matched::butter(st.k, st.n) * (st.k == st.n - 1 ? js::max(.3, b.q) / .70710678 : 1) : js::max(.1, b.q);
+            q.set(t, sr, fr, qq, isShelfPeak(b.t) ? gg : 0);
         }
         double au = 0;
         if (Params::truthy(p.at("auto")) && !stages.empty()) {
             const int n = 48;
-            float F[n], M[n], T[n];
-            for (int k = 0; k < n; k++) { F[k] = (float)(40 * js::pow(400, (double)k / (n - 1))); T[k] = 1; }
-            for (Stage& st : stages) { st.q->response(F, M, n); for (int k = 0; k < n; k++) T[k] = (float)((double)T[k] * M[k]); }
+            double T[n];
+            for (int k = 0; k < n; k++) T[k] = 1;
+            for (Stage& st : stages) for (int k = 0; k < n; k++) T[k] *= st.q->mag(sr, 40 * js::pow(400, (double)k / (n - 1)));
             double sum = 0;
             for (int k = 0; k < n; k++) sum += 20 * js::log10(js::max(1e-4, T[k]));
             au = -sum / n;
@@ -141,25 +211,13 @@ struct ProEQ : Processor {
     void set(const JValue& np) override { Processor::set(np); built = true; apply(); }
 
     void runChain(char ch, const float* const* in, float* const* out, int chans, int n) {
-        const float* cur[2] = {in[0], chans > 1 ? in[1] : nullptr};
-        bool first = true;
-        for (Stage& st : stages) {
-            if (st.ch != ch) continue;
-            float* dst[2] = {out[0], chans > 1 ? out[1] : nullptr};
-            if (!first) {   // in place: copy the previous stage's output aside
-                for (int c = 0; c < chans; c++) { std::copy(cur[c], cur[c] + n, tmp_[c].begin()); cur[c] = tmp_[c].data(); }
-            }
-            st.q->process(cur, dst, chans, n);
-            cur[0] = out[0]; if (chans > 1) cur[1] = out[1];
-            first = false;
-        }
-        if (first) for (int c = 0; c < chans; c++) if (out[c] != in[c]) std::copy(in[c], in[c] + n, out[c]);
+        for (int c = 0; c < chans; c++) if (out[c] != in[c]) std::copy(in[c], in[c] + n, out[c]);
+        for (Stage& st : stages) if (st.ch == ch) st.q->run(out, chans, n);
     }
 
     void process(const float* L, const float* R, float* oL, float* oR, int n) override {
-        NodeFloatState fz;   // Chromium's audio nodes run with denormals flushed
+        NodeFloatState fz;   // denormals flushed
         ensure();
-        for (auto& v : tmp_) if ((int)v.size() < n) v.resize(n);
         for (auto& v : buf_) if ((int)v.size() < n) v.resize(n);
         const int chans = monoIn ? 1 : 2;
         if (!ms) {
@@ -193,7 +251,7 @@ struct ProEQ : Processor {
     std::vector<std::pair<std::string, double>> meters() const override { return {{"auto", autoDb}, {"stages", (double)stages.size()}}; }
 
 private:
-    std::vector<float> tmp_[2], buf_[5];
+    std::vector<float> buf_[5];
 };
 
 }  // namespace eq

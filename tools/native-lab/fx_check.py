@@ -165,5 +165,40 @@ check("etape_two_renders_bit_identical", L1 == L2 and R1 == R2, L1 == L2 and R1 
 check("etape_faster_than_real_time", info["timesRealTime"] > 20, info["timesRealTime"])
 
 ok = all(c["ok"] for c in checks)
+# ---- Pro EQ (task NB run 34: lane L's SND-4 matched filters and Butterworth cuts, ported) ----
+def EQ(*bands, **kw):
+    p = {"bands": [dict({"on": True, "q": 1, "g": 0, "sl": 12, "pl": "st"}, **b) for b in bands], "out": 0}; p.update(kw)
+    return [{"type": "eq", "p": p}]
+def gain_db(hz, fx, a=0.25):
+    nm = 'eqs%d.wav' % int(hz)
+    if not os.path.exists(os.path.join(OUT, nm)): wav_write(os.path.join(OUT, nm), sine(hz, 1, a))
+    L, _, inf = render([track("a", nm, fx)], SR)
+    return db(rms(L, SR // 2)) - db(rms(sine(hz, 1, a), SR // 2)), inf
+g, inf = gain_db(12000, EQ({"t": "peaking", "f": 12000, "g": 6}))
+check("eq_bell_12kHz_+6dB_lands_at_+6 (dB)", abs(g - 6) < 0.3, g)
+g, _ = gain_db(17000, EQ({"t": "peaking", "f": 17000, "g": 6}))
+check("eq_bell_17kHz_+6dB_no_droop (dB)", abs(g - 6) < 0.5, g)
+for sl in (12, 24, 48):
+    g, _ = gain_db(100, EQ({"t": "highpass", "f": 100, "q": 0.7071, "sl": sl}))
+    check("eq_highpass_%ddB_handle_is_-3dB (dB)" % sl, abs(g + 3.01) < 0.3, g)
+g24, _ = gain_db(25, EQ({"t": "highpass", "f": 100, "q": 0.7071, "sl": 24}))
+g48, _ = gain_db(25, EQ({"t": "highpass", "f": 100, "q": 0.7071, "sl": 48}))
+check("eq_highpass_24dB_two_octaves_below_under_-40 (dB)", g24 < -40, g24)
+check("eq_highpass_48dB_two_octaves_below_under_-80 (dB)", g48 < -80, g48)
+g, _ = gain_db(2000, EQ({"t": "highpass", "f": 100, "q": 0.7071, "sl": 48}))
+check("eq_highpass_pass_band_flat_at_2kHz (dB)", abs(g) < 0.1, g)
+g, _ = gain_db(50, EQ({"t": "lowshelf", "f": 300, "g": -6}))
+check("eq_low_shelf_-6dB_at_50Hz (dB)", abs(g + 6) < 0.5, g)
+Lz, _, _ = render([track("a", "pad.wav", EQ({"t": "peaking", "f": 1000, "g": 0}, {"t": "highshelf", "f": 8000, "g": 0}))], 2 * SR)
+check("eq_bands_at_0dB_change_nothing (max diff)", max(abs(a - b) for a, b in zip(Lz, pad)) < 1e-7, max(abs(a - b) for a, b in zip(Lz, pad)))
+side_l = sine(440, 1, 0.3); side_r = [-v for v in side_l]; wav_write(os.path.join(OUT, 'side.wav'), side_l, side_r)
+Ms, Rs, _ = render([track("a", "side.wav", EQ({"t": "peaking", "f": 440, "g": -12, "pl": "m"}))], SR)
+check("eq_mid_only_band_leaves_a_side_signal (dB)", abs(db(rms(Ms, SR // 2)) - db(rms(side_l, SR // 2))) < 0.05, db(rms(Ms, SR // 2)) - db(rms(side_l, SR // 2)))
+Mm, _, _ = render([track("a", "sin1k.wav", EQ({"t": "peaking", "f": 1000, "g": -12, "pl": "m"}))], SR)
+check("eq_mid_only_band_cuts_a_mono_signal (dB)", db(rms(Mm, SR // 2)) - db(rms(sine(1000, 1), SR // 2)) < -11, db(rms(Mm, SR // 2)) - db(rms(sine(1000, 1), SR // 2)))
+big = [dict(t="peaking", f=100 * (k + 1), g=(3 if k % 2 else -3)) for k in range(8)] + [dict(t="highpass", f=30, sl=48), dict(t="lowpass", f=18000, sl=48)]
+Lb, _, inf = render([track("a", "pad.wav", EQ(*big))], 2 * SR)
+check("eq_ten_bands_finite_and_faster_than_real_time (x)", all(math.isfinite(v) for v in Lb) and inf["timesRealTime"] > 20, inf["timesRealTime"])
+
 print(json.dumps({"tool": "fx_check", "ok": ok, "passed": sum(c["ok"] for c in checks), "of": len(checks), "checks": checks}, indent=1))
 sys.exit(0 if ok else 1)

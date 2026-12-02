@@ -113,7 +113,7 @@ jobs:
         run: |
           python3 tools/native-lab/run_bus.py build/albus out/bus | tail -1 | tee out/bus.txt
           python3 tools/native-lab/run_bus.py build-asan/albus out/bus-asan | tail -1 | tee out/bus-asan.txt
-          grep -qx 'ALL IDENTICAL' out/bus.txt && grep -qx 'ALL IDENTICAL' out/bus-asan.txt
+          grep -q '^ALL PASS' out/bus.txt && grep -q '^ALL PASS' out/bus-asan.txt
       - name: 'The project document and its edit protocol (task NB-R7): 1,000 random edits and undos per song, page and engine equal'
         run: |
           build/aldoc selftest | tee out/aldoc-selftest.txt
@@ -326,7 +326,7 @@ jobs:
           grep -q '^\([0-9]*\) of \1 node cases bit for bit' out/nodes-compare.txt
           grep -q '^\([0-9]*\) of \1 node cases bit for bit' out/kick-compare.txt
           build/alrender list | grep -q '"clip"'   # the shapers were built (cargo was found)
-          grep -qx 'ALL IDENTICAL' out/bus.txt
+          grep -q '^ALL PASS' out/bus.txt
           grep -qx 'ALL IDENTICAL' out/mix-macref.txt
       - name: ThreadSanitizer (clang) on the ring
         run: |
