@@ -9253,3 +9253,10 @@ Test: task SC-I1: drag any fader or knob (the track's volume, Trim, Width): the 
 
 ### task OV (2 Dec, run 7)
 Nothing left to build: H31 a (v0.482, v0.487), OV7 (v0.446 to v0.493) and OV4 are on main. Overlays complete. LM1 to LM3 wait with lane M.
+
+## 2 December 2026, v0.500: task SC-I2 (lane G, science look): X2 knob rings, X1 fader scales
+- Every knob has a fine tick ring (11 hairlines, longer every fifth, quiet theme colour) with a small amber dot riding outside it at the value. The track fader and the device volume get a tick scale (-40, -24, -12, -6, 0, +6 dB, 0 longer). Drawn once when the control is made (wrap of `ctl`), the dot moves in a wrap of `paintCtl`; nothing at rest, nothing per frame. Setting `appearance.rings` (`UI.scRings`, default on, Density and motion). `scr*`, `SCI2_ROWS`; script tools/design-lab/sc/sc_i2.py.
+- Not built: scale numbers (no room in the 16 px fader) and an amber pointer on faders (the cap and X6's chip already carry the value). Mixer sliders (cs, hb, vb) have no scale yet.
+- Checked headless: 38 knob rings, fader scales, no page error in dark or Light. Lint clean. Electron smoke cannot run in the cloud box.
+Test: task SC-I2: knobs show a thin tick ring with an amber dot at the value; turn a knob and the dot follows; the device volume fader has small ticks beside it; Settings, Appearance, Density and motion, Scales and rings on controls switches them off.
+- Next: X4 X12 X11, X5 X15 X7, X14. (Summary line: SC-I2 released v0.500, knob rings and fader ticks.)
