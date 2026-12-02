@@ -116,4 +116,20 @@ frame(t, P, mode) {
 ```
 
 ## Icon colours per theme
-(task e fills this table)
+Task e (v0.490). Computed by `node tools/design-lab/sc/sc_h31e_table.js` from TM_THEMES (WCAG contrast ratios; TM2 asks 3 : 1 or better for the mark against the ground). Splash mapping is the one in `fpal` (ground bg, orbits ink, centre and gold moons sel, third moon accent, numbers lit unit and unlit dis, grid at the theme's grid colour and gridK). Icon rule: the tile ground is the theme's bg; where bg is near black (relative luminance under 0.01) the tile is lifted to 28 % of the theme's accent (of sel where the accent is neutral) over bg, so it stays a visibly coloured square; coloured dark grounds (Chalkboard green, Blueprint blue) stay as they are. Orbits ink, centre and gold moons sel, third moon accent. Every pair is 3 : 1 or better. The unit colour (numbers) is not part of the icon.
+
+| Theme set | Splash ground | ink / ground | sel / ground | accent / ground | unit / ground | Icon tile | ink / tile | sel / tile | accent / tile |
+|---|---|---|---|---|---|---|---|---|---|
+| Orbit night (dark) | #101214 | 15.9 | 11.8 | 5.9 | 10.7 | #213456 (lifted) | 10.6 | 7.8 | 3.9 |
+| Chart paper (light) | #E2D9C6 | 11.0 | 3.3 | 3.6 | 4.4 | #E2D9C6 | 11.0 | 3.3 | 3.6 |
+| Space Race (dark) | #05080E | 16.7 | 12.6 | 8.1 | 11.4 | #27344c (lifted) | 10.4 | 7.9 | 5.0 |
+| Chalkboard (dark) | #14211A | 13.3 | 10.6 | 8.2 | 8.8 | #14211A | 13.3 | 10.6 | 8.2 |
+| Blueprint (dark) | #081E40 | 15.4 | 11.7 | 13.7 | 10.4 | #081E40 | 15.4 | 11.7 | 13.7 |
+| Blueprint (light) | #DCE3EE | 10.9 | 3.8 | 5.5 | 4.9 | #DCE3EE | 10.9 | 3.8 | 5.5 |
+| Nucleus (dark) | #10141B | 16.3 | 11.6 | 8.2 | 10.5 | #313f57 (lifted) | 9.4 | 6.7 | 4.7 |
+| Rutherford scattering (dark) | #07090F | 16.7 | 12.1 | 10.8 | 9.8 | #463a21 (lifted) | 9.4 | 6.8 | 6.0 |
+| Patent drawing (light) | #E9EAEB | 14.6 | 4.3 | 14.6 | 5.4 | #E9EAEB | 14.6 | 4.3 | 14.6 |
+| Patent drawing (dark) | #0A0A0B | 16.7 | 13.0 | 16.7 | 11.3 | #4b4121 (lifted) | 8.5 | 6.6 | 8.5 |
+
+The seven tint sets of the design canvas are not shipped as a setting. The icon files themselves are task h.
+
