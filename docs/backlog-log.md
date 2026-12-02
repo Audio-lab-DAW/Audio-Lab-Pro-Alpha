@@ -8969,3 +8969,14 @@ Edit script `tools/design-lab/sc/sc_g.py` (block `sc_g_block.js`). No audio chan
 2. With several recent projects, Settings > Interface > Motion = Ambient: the small bodies on the rings turn slowly, faster for faster projects.
 3. Close the start screen: the drawing is gone (nothing runs behind).
 4. Light mode: no rings at all.
+
+## 2 December 2026, v0.479: task LT H15 (lane J): performance round 1, finding B part 2 and finding E
+- Found a loop in the devices panel: the live fix's lfFoldPaint removed two classes from devices that did not have them; that still rewrites the attribute, which woke the live fix's own observers, which ran lfFoldPaint, the dial-name fit (lfKnFit) and the scroll bar placement again: every frame, forever, each with a forced layout. Now it removes only what is there (one condition, behaviour unchanged).
+- Forced style and layout in mid-frame cut further: canvas text skips setting the font it already has (Chromium updates the page's styles on each set); the transport meters' canvases know they are shown from an observer instead of offsetParent; floating glass (lane O's glfTick) reads window boxes and styles only while something can move them (pointer held, a key, a resize, a style/class/size change, a transition) and with its 250 ms read, otherwise keeps them; the docked panels' corner radius likewise; the T+ box fade runs just after the frame is drawn. Switches: `UI.ltH15={fs:false}`, `{io:false}`, `{gb:false}`, `{pf:false}`.
+- E: the report's 'other' gets a line "other, by name: …" (frame loop rest, each animation-frame callback, lfMvTick, hxTick, ovReach …); glfTick is now counted under glass.
+- Measured in the cloud, not on the Mac (Fractals remake, 31 tracks, 1920x1080, software drawing, playing): mixer closed, page scripts 6.6 -> 4.8 ms a frame ('other' 3.3 -> 1.9); forced layouts mid-frame with the mixer open: glfShown 77, lfKnFit 60, place 57 per 6 s before -> about 20 (only the 250 ms glass reads) after. What still forces a style update each frame: canvas fonts in device displays (ingComp, NI_hrDraw, dsT2Mtr: the first font set after the meters write). Not changed: the cables' direction dots (CSS animation, about 500 style updates a second with the mixer open).
+- Edit script tools/engine-lab/lt/lt_h15b2.py (+ .js). Test tools/ui-tests/taskLT_H15b2.py 11/11; H14 report test 16/16; lint clean; Electron start-up smoke (none, keyboard) clean.
+### Test on your Mac (task LT H15, v0.479)
+1. Open Fractals v7, play: Help > performance report > Copy report (10 s) with the mixer closed, then again with it open. Paste both: the 'other' line now has a split under it.
+2. Open Settings (Glass level Glass) and drag it around over the arrangement and the devices: the glass follows the window with no lag.
+3. Fold and unfold a device (its title's button): works as before; dial names never overlap.

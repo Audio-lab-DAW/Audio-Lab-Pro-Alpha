@@ -36,3 +36,4 @@ v0.475: the ruler, section names, loop, Master lane and the Map's analyser strip
 v0.476: preset menu with search, tag chips and a line saying what a preset changes (task DS-B2)
 v0.477: drop an audio file on the open Mixer window to set the reference song, with a dashed outline and a label (task OV7b)
 v0.478: faint orbit chart behind the start screen's project list, one ring per project turning at its tempo (task SC-G)
+v0.479: smoother frames: the devices panel no longer redoes its layout every frame, floating glass and meters read the page less, the performance report splits 'other' (task LT H15)
