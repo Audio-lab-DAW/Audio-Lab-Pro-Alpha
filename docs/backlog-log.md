@@ -9069,3 +9069,15 @@ v0.482 task OV H31 a (part 1): the app is called "Fortuan 4:2:1" in every visibl
 ### Test on your Mac (task NB: the next native test build, 0.482 or later; replaces the earlier lists)
 1. to 19.: as in the list of run 27 above (RL1 first: steps 2 to 7).
 20. New (H31 b): Check for updates: the window's header reads "Updates: Fortuan Pro Native Test <version>"; the app menu > About shows "Fortuan Pro Native Test <version>". The app in Applications is still called "AudioLab Pro Native Test" (on purpose, until you decide on the full rename: see 'task NB H31 b' above).
+
+## 2 December 2026, v0.483: task LT H15 (lane J): performance round 1, the rest of finding B
+- Mixer cables' direction dots: were a CSS animation on every cable path (restyled each path every drawn frame: about 500 style updates a second with the mixer open at 240 Hz). Now the same dash offset is written on the paths 30 times a second, at most once a drawn frame, only while the mixer is shown and the cables move (the dots move 5 px a second: 0.17 px a step, same look). Switch `UI.ltH15={cd:false}`.
+- Track header meters: the bar height now moves in half-device-pixel steps of its own box instead of 0.1 % steps (no visible difference; fewer writes when a bar falls slowly at high frame rates). Kept as height, not transform: the colour gradient is fixed to the box and lane E's RMS veil sits on the bar's top edge, a transform would squash both (the look must stay). Switch `{mq:false}`.
+- Not changed: canvas fonts in device displays (the first font set after the meters write still updates styles; only OffscreenCanvas or one font per frame would cut it, a bigger rework).
+- Measured in the cloud, not on the Mac (Fractals remake, 31 tracks, playing, tools/engine-lab/lt/lt_h15b3_bench.py): the cloud draws 15 to 60 frames a second, where both changes are neutral (mixer open: style updates 60 to 65 a second before and after, header meter writes 172 to 189 / 179 to 189 a second, run-to-run noise); the gain is at 240 Hz, where the animation ran every frame. Needs the Mac report below.
+- tools/ui-tests/taskLT_5a.py (the gate's v0.479 failure): dropout counts in the cloud swing from 2 to 74 between runs of the same build (v0.466 and v0.482 both measured); the render-ahead dropout check now tries up to three pairs. Not a regression.
+- Edit script tools/engine-lab/lt/lt_h15b3.py (+ .js). Lint clean; Electron start-up smoke (none, keyboard) clean.
+### Test on your Mac (task LT H15, v0.483)
+1. Open Fractals v7, open the Mixer, press Play: the small dots on the cables still crawl along slowly as before; the track meters in the headers look the same.
+2. Help > performance report > Copy report (10 s) with the mixer open while playing; paste it (style and paint ms, fps).
+3. Same with the piano roll open on a busy clip (for the piano roll's share, next run).

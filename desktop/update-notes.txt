@@ -39,3 +39,4 @@ v0.478: faint orbit chart behind the start screen's project list, one ring per p
 v0.479: smoother frames: the devices panel no longer redoes its layout every frame, floating glass and meters read the page less, the performance report splits 'other' (task LT H15)
 v0.481 task DS H17: light between tracks (dispersion fringe, neighbours' colours, lane edge lines)
 v0.482: the app is now called Fortuan 4:2:1 in every visible text (task OV H31 a, part 1)
+v0.483: the mixer's cable dots and the track meters restyle the page less often while playing (task LT H15)
