@@ -9413,3 +9413,8 @@ Summary line: SC-J released v0.505: ruler scale bar and held-key grid coordinate
 - Test (for the user): 1) Map menu, Reference song, Reference tracks, add two songs. 2) Press play: the panel shows two curves and the difference line. 3) Click Mono, Side, Sub only, Small speaker: the sound changes, no click. 4) Four lights show where the mix is louder or quieter than the reference. 5) Compare to "the target of my references" with two or more songs.
 - Summary for the scheduling chat: FT-F25b done v0.514: listening modes, overlaid spectra, difference line and own target; F31a next.
 
+
+## 2 December 2026, v0.516: task SC-K2 (lane G, science look): X7 LFO orbit, X5 phase dot
+- Each LFO card shows a tiny orbit (amber dot at the phase, quarter marks), the real rate in Hz and the phase in degrees; the stereo field gets a dot at its newest point; the correlation bar shows a real minus and the angle. Settings, Appearance: 'LFO orbit and stereo phase dot'. Lane E's master strip already had the -1/+1 scale and angle. Lint clean, start-up clean (headless; Electron smoke not possible in the cloud box).
+- Test (task SC-K2): 1) Open an LFO modulator on a track: its scope shows a small orbit top right, e.g. '0.604 Hz  224°' for 1 bar at 145 BPM. 2) Press play: the dot circles once per cycle. 3) Open the stereo field display with sound: one amber dot at the newest point; the correlation display shows e.g. '−0.50  120°'. 4) Settings switch off: both gone.
+- Summary line: SC-K2 released (v0.516): LFO orbit and stereo phase dot; next X15 settling read-out and X14 sunrise arc.
