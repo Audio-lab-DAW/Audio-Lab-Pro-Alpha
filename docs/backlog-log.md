@@ -9121,3 +9121,10 @@ Test: task OV7: press Ctrl+K (command palette), type "place audio", Enter, choos
 1. Open Fractals v7, open a busy clip in the piano roll, press Play: the green playhead moves smoothly over the notes as before (no lag, no double line); scroll and zoom the roll while playing: it follows.
 2. Help > performance report > Copy report (10 s) with the piano roll open while playing; paste it (drawPR should be far below 0.42 ms).
 3. Same report after clicking clips on different tracks a few times while playing (for the long frames after a click, next run).
+
+## 2 December 2026, v0.490: task SC H31 e and f (lane G): contrast table, the loader "the outer orbit fills"
+- e (docs only): the table of splash and icon-tile colours with contrast numbers for all ten colour sets is in docs/fortuan-brief.md (script tools/design-lab/sc/sc_h31e_table.js). Every mark colour against its ground is 3 : 1 or better (lowest: Chart paper sel 3.3). Icon tile = theme bg, lifted to 28 % accent over bg where bg is near black (Orbit, Space, Nucleus, Rutherford, Patent dark).
+- f: the loader of MD1 (mdOrb, mdOrbSet, mdOrbDraw, same calls) now draws a track in the theme's quiet colour, an arc in the unit colour growing counter-clockwise from the right end, a sel dot at its head; unknown progress: the dot alone, one lap per 2 s (still with Reduce motion). From 60 px wide the tilted ellipse (0.42, turned 18 degrees); below that a plain ring. The Render progress in the export sheet is now 64 px (the ellipse). Colours from --tm-* (canvas version re-read once per theme change). Pure CSS motion, nothing runs while hidden.
+- Lint clean; start-up in headless Chromium: no errors (only the file:// fetch of a test song). Edit script tools/design-lab/sc/sc_h31f.py.
+Test: task SC H31 f: export a song (Render progress shows the ellipse filling in amber, counter-clockwise, dot at the head); split a stem (small ring fills); in Light and in two dark themes the colours follow the theme; with Reduce motion on, an unknown-progress loader holds still.
+Summary line: SC H31 e and f released (v0.490): contrast table for ten sets, the outer-orbit loader; next g (placements).
