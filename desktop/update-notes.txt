@@ -45,3 +45,4 @@ v0.490: task SC H31 f: the loader is now the outer orbit that fills (amber arc c
 v0.491: task SND-8b: draw the Kick's pitch and level curves with the mouse in its graph (Draw, Reset); the pitch end snaps to a note (lane L)
 v0.493: Mixer racks show where a dragged device lands.
 v0.495: task SC H31 g: the eight Fortuan drawings join 'Start screen drawings…'; the 4:2:1 mark (A0) and two-view drawing (C2) in empty list and About
+v0.496: task LT H15: fewer layout passes when you click a clip on another track; the Settings menu card no longer fails on the new splash drawings

@@ -8024,7 +8024,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.495',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.496',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -11280,7 +11280,7 @@ const MXVI={wave:{l:'Waveform',d:'the sound itself, scrolling by',ic:MXVS('<path
 {const _rmx=renderMixer;renderMixer=function(){const r=_rmx.apply(this,arguments);try{mabMount()}catch(e){}return r}}
 /* the device bar lists every channel in its colour; it scrolls sideways (trackpad, wheel, or grab and slide), with a soft fade on the side where more channels are hidden */
 function fxswWire(){const sc=document.querySelector('#fxTitle .fxsc');if(!sc||sc._w)return;sc._w=1;const box=sc.parentElement,upd=()=>{box.classList.toggle('fl',sc.scrollLeft>2);box.classList.toggle('fr',sc.scrollLeft<sc.scrollWidth-sc.clientWidth-2)};
-  /* v0.211: no centring of the shown track's tab on every redraw; tabsKeep keeps the place and shows the tab only when another track is chosen */upd();sc.addEventListener('scroll',upd,{passive:true});sc.addEventListener('click',e=>e.stopPropagation());
+  /* v0.211: no centring of the shown track's tab on every redraw; tabsKeep keeps the place and shows the tab only when another track is chosen */try{ltBarUpd(upd)}catch(e){upd()}sc.addEventListener('scroll',upd,{passive:true});sc.addEventListener('click',e=>e.stopPropagation());
   sc.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){sc.scrollLeft+=e.deltaY;e.preventDefault()}e.stopPropagation()},{passive:false});
   let d=null;sc.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.stopPropagation();d={x:e.clientX,l:sc.scrollLeft,mv:false,id:e.pointerId}});
   sc.addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x;if(!d.mv&&Math.abs(dx)>4){d.mv=true;try{sc.setPointerCapture(d.id)}catch(err){}sc.classList.add('drag')}if(d.mv)sc.scrollLeft=d.l-dx});
@@ -17379,8 +17379,8 @@ function dsDev(D){const H=D.querySelector(':scope>.devh'),B=D.querySelector(':sc
   /* measured without the slide-in animation (it starts at width 0), then the animation goes on to the new width */
   const SA=D.querySelector(':scope>.devb>.dfs.duin,:scope>.devb>.eqside.duin');if(SA)SA.classList.remove('duin');
   try{duFit(D)}catch(e){}
-  {const S=D.querySelector(':scope>.devb>.dfs,:scope>.devb>.eqside'),R=S&&S.querySelector(':scope>.dspr');if(R&&!D.classList.contains('pbx')&&!D.classList.contains('dushut')){let need=0;for(const c of R.children)need=Math.max(need,c.offsetWidth);if(S.clientWidth<need)S.style.minWidth=need+'px'}}
-  if(SA){SA.style.setProperty('--duw',SA.offsetWidth+'px');void SA.offsetWidth;SA.classList.add('duin');setTimeout(()=>SA.classList.remove('duin'),220)}}
+  {const S=D.querySelector(':scope>.devb>.dfs,:scope>.devb>.eqside'),R=S&&S.querySelector(':scope>.dspr');if(R&&!D.classList.contains('pbx')&&!D.classList.contains('dushut')){/* task LT H15 K2: dsAll measures every device first */const Q=window.LTDS&&LTDS.q,rd=()=>{let need=0;for(const c of R.children)need=Math.max(need,c.offsetWidth);return S.clientWidth<need?need:0};if(Q)Q.push({S,rd});else{const n=rd();if(n)S.style.minWidth=n+'px'}}}
+  if(SA){if(window.LTDS&&LTDS.q)LTDS.q.push({SA});else{SA.style.setProperty('--duw',SA.offsetWidth+'px');void SA.offsetWidth;SA.classList.add('duin');setTimeout(()=>SA.classList.remove('duin'),220)}}}
 function dsAll(root){for(const D of root.querySelectorAll(':scope>.dev.du[data-d=inst],:scope>.dev.du[data-d=fx]')){try{dsDev(D)}catch(e){console.error('AudioLab side headers',e)}}}
 {const _pb=pinButtons;pinButtons=function(root){const r=_pb.apply(this,arguments);if(root)dsAll(root);return r}}
 {const _ph=pinHarvest;pinHarvest=function(){const r=_ph.apply(this,arguments);for(const w of PIN.wins.values()){const pb=w._dev&&w._dev.querySelector(':scope>.dsr>.pinbtn');if(pb&&!pb.classList.contains('on')){pb.classList.add('on');pb.title='Unpin: put this device back in the device panel';pb.setAttribute('aria-label','Unpin');pb.setAttribute('aria-pressed','true')}}return r}}
@@ -23409,7 +23409,7 @@ const AB2=(()=>{const LAST='audiolab-menu-last',TEST='audiolab-menu-test',
     try{io=new IntersectionObserver(es=>{for(const e of es)vis=e.isIntersecting;if(vis)dirty=true});io.observe(el)}catch(e){vis=true}
     try{ro=new ResizeObserver(()=>{dirty=true});ro.observe(el);const a=document.getElementById('navAtomC');if(a)ro.observe(a)}catch(e){}
     addEventListener('resize',()=>{dirty=true})}
-  function pick(){let k=null;if(forced)k=forced;else{try{k=SPLBG.pick(LAST,TEST)}catch(e){k='chart'}}return SPLBG.KINDS.indexOf(k)>=0?k:'chart'}
+  function pick(){let k=null;if(forced)k=forced;else{try{k=SPLBG.pick(LAST,TEST)}catch(e){k='chart'}}/* task LT H15 K2: the card draws only the drawings it has a fit for (SC H31 c made SPLBG.KINDS the Fortuan eight) */return SPLBG.KINDS.indexOf(k)>=0&&FIT[k]?k:'chart'}
   /* Settings opened (it was closed): a new drawing */
   function open(){const el=card();if(!el||typeof SPLBG==='undefined'||typeof FATOM==='undefined')return;setup(el);const k=pick(),P=SPLBG.PAL[k],st=el.style;
     S={k,P,d:{},t0:performance.now(),off:k==='harm'||k==='spec'?0:Math.random()*60,last:-1e9,done:''};n.opens++;n.kinds[k]++;
@@ -23422,7 +23422,7 @@ const AB2=(()=>{const LAST='audiolab-menu-last',TEST='audiolab-menu-test',
       ty:(()=>{const b=el.querySelector('b');return b?b.offsetTop:h*.75})()};
     /* no text in the drawings: the labels that ride on the bodies would be 2 to 3 points high here */
     G.g.fillText=function(){};dirty=false;return true}
-  function paintBg(t,li){const{g,w,h,sc,ax,ay,ty}=G,k=S.k,f=FIT[k],al=Math.min(1,f.a*1.25)*(li?.72:1);g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,G.bg.width,G.bg.height);g.globalAlpha=al;
+  function paintBg(t,li){const{g,w,h,sc,ax,ay,ty}=G,k=S.k,f=FIT[k]||FIT.chart,al=Math.min(1,f.a*1.25)*(li?.72:1);g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,G.bg.width,G.bg.height);g.globalAlpha=al;
     if(k==='spec'){const bh=Math.max(60,Math.round(SPLBG.BW*h/w));SPLBG.FN.spec(shim(bh),w,h,t,S.P,S.d);if(S.d.b){g.imageSmoothingEnabled=true;g.setTransform(sc,0,0,sc,0,0);g.drawImage(S.d.b,0,0,w,ty*1.02);/* the top rows (the hats) fade into the card, so nothing sits on its edge */g.globalAlpha=1;g.globalCompositeOperation='destination-out';const tg=g.createLinearGradient(0,0,0,ty*.32);tg.addColorStop(0,'rgba(0,0,0,.85)');tg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=tg;g.fillRect(0,0,w,ty*.32);g.globalCompositeOperation='source-over'}}
     else{const s=f.s,vw=w*f.z/s,vh=vw*.74;g.setTransform(sc*s,0,0,sc*s,sc*(ax-s*vw/2),sc*(ay-s*vh*(k==='harm'?.34:.345)));g.lineWidth=1;SPLBG.FN[k](g,vw,vh,t,S.P,S.d)}
     /* the drawing fades out above the name, so the name and the version stay clear */
@@ -26241,7 +26241,7 @@ function dvFrameAll(t,fl){const root=document.getElementById('fxin');if(!root||!
   for(const D of root.querySelectorAll(':scope>.dev.du.ds[data-d=inst],:scope>.dev.du.ds[data-d=fx]')){try{dvFrame(D,t,fl)}catch(e){console.error('AudioLab display-first frame',e)}}
   dvgDirty()}
 function dvFrame(D,t,fl){const own=dvOwnOf(D,t),B=D.querySelector(':scope>.devb');if(!own||!B||dvPinned(t,own))return;DV.n.frame++;
-  const shut=fl.has(own),ty=dvType(D,own),side=B.querySelector(':scope>.dfs,:scope>.eqside'),Rs=D.querySelector(':scope>.dsr'),pin=Rs&&Rs.querySelector('.pinbtn'),dsrW=Rs?Rs.offsetWidth:0;
+  const shut=fl.has(own),ty=dvType(D,own),side=B.querySelector(':scope>.dfs,:scope>.eqside'),Rs=D.querySelector(':scope>.dsr'),pin=Rs&&Rs.querySelector('.pinbtn'),dsrW=Rs?(D._ltDsr>=0?D._ltDsr:Rs.offsetWidth):0;D._ltDsr=-1;
   D.classList.add('dvf');D.classList.toggle('dvshut',shut&&!!side);D.classList.toggle('dvopen',!shut&&!!side);D.classList.remove('dvshow');
   /* closed effects take the picture width they had closed before (the canvas size of .fxd follows .kopen) */
   if(shut&&D.classList.contains('fxd'))D.classList.remove('kopen');
@@ -26269,9 +26269,11 @@ function dvFrame(D,t,fl){const own=dvOwnOf(D,t),B=D.querySelector(':scope>.devb'
     if(clash){V.remove();V=null}}
   dvRail(D);if(V)dvVals(D)}
 /* the rail panel covers the controls and the gain */
-function dvRail(D){const B=D.querySelector(':scope>.devb'),R=B&&B.querySelector(':scope>.dvrail');if(!R)return;const els=[...B.querySelectorAll(':scope>.dfs,:scope>.eqside,:scope>.dug')].filter(e=>e.offsetWidth);if(!els.length){R.hidden=true;return}R.hidden=false;
+function dvRail(D){/* task LT H15 K2: inside dvFrameAll the rails are placed once at the end, all measured before any is written */const q=window.LTDS&&LTDS.rq;if(q){q.add(D);return}const m=dvRailM(D);if(m)dvRailW(m)}
+function dvRailM(D){const B=D.querySelector(':scope>.devb'),R=B&&B.querySelector(':scope>.dvrail');if(!R)return null;const els=[...B.querySelectorAll(':scope>.dfs,:scope>.eqside,:scope>.dug')].filter(e=>e.offsetWidth);if(!els.length)return{R,hide:1};
   let l=1e9,t=1e9,r=-1e9,b=-1e9;for(const e of els){const x=e.offsetLeft,y=e.offsetTop;l=Math.min(l,x);t=Math.min(t,y);r=Math.max(r,x+e.offsetWidth);b=Math.max(b,y+e.offsetHeight)}
-  l=Math.max(2,l-6);t=Math.max(2,t-4);r=Math.min(B.clientWidth-2,r+4);b=Math.min(B.clientHeight-2,b+4);const k=l+','+t+','+(r-l)+','+(b-t);if(R._k===k)return;R._k=k;
+  l=Math.max(2,l-6);t=Math.max(2,t-4);r=Math.min(B.clientWidth-2,r+4);b=Math.min(B.clientHeight-2,b+4);const k=l+','+t+','+(r-l)+','+(b-t);return{R,k,l,t,r,b}}
+function dvRailW(m){const{R,k,l,t,r,b}=m;if(m.hide){R.hidden=true;return}R.hidden=false;if(R._k===k)return;R._k=k;
   R.style.left=l+'px';R.style.top=t+'px';R.style.width=(r-l)+'px';R.style.height=(b-t)+'px'}
 /* the values line: label and value of the first controls, as plain text */
 function dvVals(D){const B=D.querySelector(':scope>.devb'),V=B&&B.querySelector(':scope>.dvval');if(!V)return;DV.n.vals++;const S=B.querySelector(':scope>.dfs,:scope>.eqside'),parts=[],seen=new Set();
@@ -27315,8 +27317,8 @@ function dvStartApply(){if(!DV2.q.length)return;const q=DV2.q,n=DV2.n;DV2.q=[];D
 /* the picked rail-open devices: controls that sat in the picture go onto the rail, the picture fills its box */
 function dvPre(D,t){const own=dvOwnOf(D,t);if(!own)return;const ty=dvType(D,own);if(!DVFILL.has(ty))return;
   /* a picture never gets narrower than it is: it only grows into the room the frame gives it */
-  for(const el of D.querySelectorAll(':scope>.devb>.dfv>canvas,:scope>.devb>.dfv>.pzc'))if(el.offsetWidth)el.style.minWidth=el.offsetWidth+'px';
-  D._dvw0=D.offsetWidth;
+  /* task LT H15 K2: widths read by dvFrameAll before any device was written */const lp=D._ltPre;D._ltPre=null;for(const el of D.querySelectorAll(':scope>.devb>.dfv>canvas,:scope>.devb>.dfv>.pzc')){const w=lp&&lp.cv.has(el)?lp.cv.get(el):el.offsetWidth;if(w)el.style.minWidth=w+'px'}
+  D._dvw0=lp?lp.w:D.offsetWidth;
   D.classList.add('dvfill');
   const B=D.querySelector(':scope>.devb'),S=B&&B.querySelector(':scope>.dfs'),ks=B&&B.querySelector(':scope>.dfv>.kside');
   if(ks&&S){const row=document.createElement('div');row.className='dvkrow';row.append(...ks.children);const pr=S.querySelector(':scope>.dspr');if(pr)pr.after(row);else S.prepend(row);ks.remove();
@@ -29050,6 +29052,26 @@ duFit=function(D){if(!ltDuOn()||!D||D.classList.contains('dushut'))return LTDU.o
   if(LTDU.m.size>400)LTDU.m.delete(LTDU.m.keys().next().value);
   LTDU.m.set(k,{o:ltDuRead(P),ok:0});return r};
 /* ===== end of lane J H15 K ===== */
+/* ===== task LT H15 K2 (lane J): the click on another track, part 2: the device panel's measurements read in one pass =====
+   After a click on a clip of another track the device panel is rebuilt. Lane A's side headers (dsDev) and lane I's frame (dvPre, dvFrame) each
+   measured one device, wrote its widths, then measured the next one: every measurement after a write forced a new style and layout pass.
+   Now dsAll measures all devices first and writes after (the minimum width of the preset row, the slide-in width), dvFrameAll reads the
+   widths dvPre and dvFrame need for every device before the first one is written, places the glass rails
+   once at the end (all measured, then all written), and the device bar's fade check waits for the next frame.
+   Same values as before (the devices' widths do not depend on each other). Switch: UI.ltH15.dk=false. */
+window.LTDS={q:null,rq:null};
+const LTK2={on(){return!(UI.ltH15&&UI.ltH15.dk===false)},n:{ds:0,dv:0,bar:0}};
+{const _da=dsAll;dsAll=function(root){if(!LTK2.on()||LTDS.q)return _da.apply(this,arguments);const q=LTDS.q=[];try{_da.apply(this,arguments)}finally{LTDS.q=null}LTK2.n.ds++;
+  const m=q.filter(x=>x.rd).map(x=>[x.S,x.rd()]);for(const[S,n]of m)if(n)S.style.minWidth=n+'px';
+  const a=q.filter(x=>x.SA);if(a.length){const w=a.map(x=>x.SA.offsetWidth);a.forEach((x,i)=>x.SA.style.setProperty('--duw',w[i]+'px'));void a[0].SA.offsetWidth;for(const x of a)x.SA.classList.add('duin');setTimeout(()=>{for(const x of a)x.SA.classList.remove('duin')},220)}}}
+{const _fa=dvFrameAll;dvFrameAll=function(t,fl){const root=LTK2.on()&&document.getElementById('fxin');
+  if(root&&t){LTK2.n.dv++;for(const D of root.querySelectorAll(':scope>.dev.du.ds[data-d=inst],:scope>.dev.du.ds[data-d=fx]')){const Rs=D.querySelector(':scope>.dsr'),cv=new Map();
+    for(const el of D.querySelectorAll(':scope>.devb>.dfv>canvas,:scope>.devb>.dfv>.pzc'))cv.set(el,el.offsetWidth);D._ltPre={w:D.offsetWidth,cv};D._ltDsr=Rs?Rs.offsetWidth:0}}
+  const rq=root&&t&&!LTDS.rq?(LTDS.rq=new Set()):null;
+  try{return _fa.apply(this,arguments)}finally{if(root)for(const D of root.querySelectorAll(':scope>.dev')){D._ltPre=null;D._ltDsr=-1}
+    if(rq){LTDS.rq=null;const ms=[...rq].filter(D=>D.isConnected).map(D=>{try{return dvRailM(D)}catch(e){return null}});for(const m of ms)if(m)dvRailW(m)}}}}
+function ltBarUpd(f){if(!LTK2.on())return f();LTK2.n.bar++;requestAnimationFrame(f)}
+/* ===== end of lane J H15 K2 ===== */
 /* ===== lane E (task IN-V): the Visualizer, the user's pick V1 (one frequency axis) with the viridis colour map =====
    - The spectrogram and the spectrum share one frequency axis: the spectrum lies sideways beside the spectrogram, on the same log rows from
      20 Hz (bottom) to 20 kHz (top), with the axis between them (long marks at decades, mid at 2 and 5, numbers where they fit, HZ in amber), so
