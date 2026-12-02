@@ -85,6 +85,7 @@ macros (DL8), toolbars, scripts (DL13) and the Assistant (DL15); docs/extensions
 | `ref.flip` | Flip between the mix and the reference | Shift+X |  | 0.510 |
 | `ref.panel` | Reference tracks… |  |  | 0.510 |
 | `ref.mode` | Next listening mode (stereo, mono, side, sub, small speaker) |  |  | 0.514 |
+| `smp.panel` | Sample browser… |  |  | 0.517 |
 | `arr.secDelete` | Delete the section at the playhead and close the gap |  |  | 0.273 |
 | `arr.placeAudio` | Place an audio file at the playhead… |  |  | 0.488 |
 

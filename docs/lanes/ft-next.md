@@ -9,9 +9,11 @@ Plan: docs/features-build.md (table in section 4, log entries 'task FT' in docs/
 
 - F25b Reference A/B part 2 (v0.514): `ftr2*` functions, `FTR.stage` monitor stage, command `ref.mode`; X21 needle and loop later
 
+- F31a Sample browser part 1 (v0.517): `FTSB`, `ftsb*`, `FT_HOOKS.sampleBrowser`, command `smp.panel`; entries {k,d,p,n,x}; F31b adds `a` (tempo, key, kind) and preview
+
 ## Next (in this order)
 - (F25b done) Reference A/B part 2 (spectra overlaid, listening modes mono/side/sub/small speaker on one monitor stage for mix and reference, X21 difference line, X22 target curve; build on `FTR` and `FT_HOOKS.reference`; reference audio goes MON.out -> mixG -> destination, reference path bypasses MON today)
-- F31a sample browser part 1; F31b analysis and preview. F36 is gated on the native track.
+- F31b analysis and preview. F36 is gated on the native track.
 - Then the rest in table order: S1, F3, S4, F4, S2, F21, F5, F6; F11, F10, F13, F15, F12, F14; F17, F19, F23, F24, F22; X20, X8, F26, X10, F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
 - A card that needs the user's pick first: publish its pick page, write the link and the line to paste in the log, go on.
 
