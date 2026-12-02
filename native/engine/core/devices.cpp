@@ -11,6 +11,7 @@
 #include "dev_nb.h"
 #include "dev_echotape.h"
 #include "dev_mb.h"
+#include "dev_md.h"  // task MD native
 
 namespace al {
 template <class T> static ProcessorFactory mk() { return [](RenderContext& c) { return std::unique_ptr<Processor>(new T(c)); }; }
@@ -52,5 +53,10 @@ void registerCoreDevices() {
     // task NB FX run 37 (2 Dec): lane L's SND-3 OTT and Multiband Dynamics, written fresh on the toolkit (dev_mb.h)
     deviceRegistry()["ott"] = mk<mb::Ott>();
     deviceRegistry()["mband"] = mk<mb::Multiband>();
+    // ==== task MD native (lane O) ====
+    // the current Transient shaper (H33) and Clipper (H34) replace the older ports above (dyn::Trn, shape::Clip)
+    deviceRegistry()["trans"] = mk<md::Trn>();
+    deviceRegistry()["clip"] = mk<md::Clip>();
+    // ==== end task MD native ====
 }
 }  // namespace al
