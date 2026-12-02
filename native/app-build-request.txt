@@ -12,3 +12,4 @@ v0.463: H26 step 2, the Settings buffer rows drive the native engine's two paths
 v0.469: H26 step 3, a quiet live track goes back to the playback path while playing (alengine 0.23) + Auto for the native paths; task NB 2 Dec run 25
 v0.474: H29 timing nudge in the native engine (alengine 0.24); task NB 2 Dec run 26
 v0.480: the played-track rule (armed or keyboard track skips the compensation hold) + Acid v2 (alengine 0.25); task NB 2 Dec run 27
+v0.482: H31 b, the update window and About say Fortuan (app shell); H30 step 1, Echo Tape's DSP core (no panel yet); task NB 2 Dec run 28

@@ -147,6 +147,23 @@ mid_ref = [-(a + b) / 2 * 10 ** (-6 / 20) for a, b in zip(st_l, st_r)]
 check("util_track_trim_width_phase", max(abs(a - b) for a, b in zip(L[2000:], mid_ref[2000:])) < 1e-4, max(abs(a - b) for a, b in zip(L[2000:], mid_ref[2000:])))
 check("util_faster_than_real_time", info["timesRealTime"] > 20, info["timesRealTime"])
 
+# ---- Echo Tape (task NB H30): the native-only echo through the engine's bus graph; its own checks: build/aletapecheck ----
+ET = lambda **p: [{"type": "etape", "p": dict({"mach": "Clean", "mode": "One", "sync": "Free", "time": 250, "rep": 50, "blend": 100, "lowc": 20, "highc": 20000, "warm": 0, "fade": 0, "drag": 0, "spread": 0}, **p)}]
+L, R, info = render([track("a", "imp.wav", ET())], SR * 2)
+e1, e2 = peak_near(L, int(0.25 * SR)), peak_near(L, int(0.5 * SR))
+check("etape_first_echo_at_time", e1 > 0.6, e1)
+check("etape_repeats_50_second_echo_dB", -6.3 < db(e2) - db(e1) < -5.7, db(e2) - db(e1))
+check("etape_blend_100_no_dry", max(abs(v) for v in L[0:480]) < 1e-3, max(abs(v) for v in L[0:480]))
+L, R, _ = render([track("a", "imp.wav", ET(sync="Dotted", note="1/8", rep=0))], SR * 2, bpm=120)
+check("etape_dotted_1_8_at_120bpm_is_375ms", peak_near(L, int(0.375 * SR), 50) > 0.6, peak_near(L, int(0.375 * SR), 50))
+L, R, _ = render([track("a", "imp.wav", ET(mode="Bounce", time=500, timeR=250, rep=70, spread=100))], SR * 2)
+check("etape_bounce_left_then_right", peak_near(L, int(0.5 * SR)) > 0.3 and peak_near(R, int(0.5 * SR)) < 1e-3 and peak_near(R, int(0.75 * SR)) > 0.2, peak_near(R, int(0.75 * SR)))
+L1, R1, info = render([track("a", "loud.wav", ET(mach="Worn", mode="Two", rep=115, age=60, drag=70, note="1/8", noteR="1/4", sync="Note"))], SR * 10)
+L2, R2, _ = render([track("a", "loud.wav", ET(mach="Worn", mode="Two", rep=115, age=60, drag=70, note="1/8", noteR="1/4", sync="Note"))], SR * 10)
+check("etape_repeats_115_bounded", max(abs(v) for v in L1 + R1) < 1.12, max(abs(v) for v in L1 + R1))
+check("etape_two_renders_bit_identical", L1 == L2 and R1 == R2, L1 == L2 and R1 == R2)
+check("etape_faster_than_real_time", info["timesRealTime"] > 20, info["timesRealTime"])
+
 ok = all(c["ok"] for c in checks)
 print(json.dumps({"tool": "fx_check", "ok": ok, "passed": sum(c["ok"] for c in checks), "of": len(checks), "checks": checks}, indent=1))
 sys.exit(0 if ok else 1)

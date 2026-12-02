@@ -9,6 +9,7 @@
 #include "dev_shape.h"
 #include "dev_tdelay.h"
 #include "dev_nb.h"
+#include "dev_echotape.h"
 
 namespace al {
 template <class T> static ProcessorFactory mk() { return [](RenderContext& c) { return std::unique_ptr<Processor>(new T(c)); }; }
@@ -45,5 +46,7 @@ void registerCoreDevices() {
     deviceRegistry()["delay"] = mk<nb::Echo>();
     deviceRegistry()["duck"] = mk<nb::Duck>();
     deviceRegistry()["util"] = mk<nb::Util>();
+    // task NB H30 (2 Dec): Echo Tape, an effect built only for the native engine (no web version)
+    deviceRegistry()["etape"] = mk<et::EchoTape>();
 }
 }  // namespace al

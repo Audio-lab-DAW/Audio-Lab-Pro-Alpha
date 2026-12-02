@@ -15,24 +15,22 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
 - Runs 21-22 (v0.447, v0.453): H25 updater, ITEM 8 DONE: native_manifest.js -> native-test-manifest.json + branch native-feed;
   desktop/native-update.js (feed, PAGE/FULL, al:nu-check/install/cancel/rollback, sha, space, swap.sh keeps '(previous).app');
   page NBU/nbuGet/nbuInstall; tests feed 13/13, installer 12/12, nu_window_check 9/9.
-- Run 23 (alengine 0.22, no page): H26 step 1: cmd twobuf {on,aheadMs,live:"[ids]"}; tbState 0 off/1 idle/2 run/3 halting; tbWorker
-  renders !live nodes ahead into tbQ slots (frame,n,live mask,outputs); callback renderLive reads them (cbSrcL); BusGraph renderNode/
-  liveClosure/renderPlayback/renderLive/seekSome; ctx.currentFrame per thread; parQ/auto/mon/live keys owned per path (cbOwns,
-  tbDef waits). Live->playback only at Play/jump. nb_twobuf_check 22/22 (+TSan); status twoBuf.
-- Run 24 (v0.463, no engine change): H26 step 2: page nbTwoSync (every 500 ms; while stopped/not rec/export: 'open' same uid at ltPB()
-  frames, 'twobuf' on/aheadMs = Song buffer ms or 40 Auto; Dual off = device back to NBT.dev0; live ids any time), nbTwoLine wraps
-  ltTwoLine; 'twobuf' in COMMANDS. nb_twobuf_page_check 11/11, nb_twobuf_check 24/24 (G = page reopen), nb_electron_check 37/37.
-- Run 25 (v0.469, alengine 0.23): H26 step 3: cuStep/cuRender (device's thread renders a quiet live node ahead 2 quanta per quantum
-  into cuRing, offers it at the frontier tbRetAt, playback thread takes it tbRetOk); status returns/returnStops/returning; page
-  nbTwoTick + NBTA + ltTwoStep/ltTick wraps (Auto 128 -> 256 -> Dual off for now, clean minute back). twobuf 29/29 (+TSan), page 14/14.
+- Runs 23-25 (alengine 0.22-0.23, v0.463, v0.469): H26 two buffers: cmd twobuf {on,aheadMs,live}; tbWorker renders !live nodes
+  ahead (tbQ), callback renderLive; cuStep/cuRender returns a quiet live node; page nbTwoSync/nbTwoTick/NBTA (Auto 128->256->
+  Dual off). nb_twobuf_check 29/29 (+TSan), nb_twobuf_page_check 14/14. Details: docs/backlog-log.md runs 23-25.
 - Run 26 (v0.474, alengine 0.24): H29 nudge: scene nudgeUs per node (+ delay), nudgeLeadUs in sourceDelay(); page nbScene uses
   ltNgPlan(1e6,false). nb_nudge_check 9/9, electron 38/38.
 - Run 27 (v0.480, alengine 0.25): cmd played {ids} (page nbPlayedSync/NBPL, liveTracks()): BusNode playedDelay = own late nudge, 20 ms tap
   crossfade (dlCur/dlNext/dlFade), graph->played flags (null in renders). Acid v2 ladder + ad/trk/sa/sub. nb_played_check 7/7.
+- Run 28 (alengine 0.26, no page): H31 b shell names (relName 'Fortuan Pro ...', About title match, update messages; nu_window_check 10/10;
+  rename analysis in the log). H30 step 1: core/dev_echotape.h 'etape' (et::EchoTape), aletapecheck 36/36, fx_check 41/41 (in native-ci).
 ## Next (one or two per run)
 0. Check a native-app-N newer than 28 came out (git ls-remote --tags origin 'native-app-*'); none: log what to click.
-1. H26 step 4 done (Mac list items 8-9, 17). H30 Echo Tape when docs/research-echo-tape.md + picks are in. Optional later: playback thread on the Mac audio workgroup (os_workgroup).
-2. native app complete = RL1 + items 7 8 9 + glides + a build newer than 28 on top: log it and stop. Later: tempo map, VST3 lanes, SND-4 EQ port, Psy Bass v2 port (v0.460 notes: gd, bl/be, snp). NBP is taken (knobs): new names NB<x>.
+1. H30 step 2: Swing (alternating repeat times), Pulse (odd/even), Pattern pan shapes; step 3: the Dock panel (display-first 'echo trail',
+   front Time Repeats Blend Warmth Drag Cut low Cut high + Machine + mode; tweak tray the other 13), effects browser entry "Echo Tape"
+   (web engine: 'plays in the native engine only'), the six presets of research 4 (our names), save/load, automation; step 4 Mac list.
+2. H31 b logo in the update window header when docs/fortuan-brief.md is on main (lane F does About). Then playback thread on os_workgroup;
+   ports: Psy Bass v2 (gd, bl/be, snp), SND-4 EQ. native app complete = items 8b + 9 released + a build newer than 28 on top.
 ## Anchors
 - Engine: engine/engine_main.cpp (renderProject, loadProject), mix/scene_load.h, mix/bus_graph.h, core/device.h.
 - Host: host/plugin_api.h (PluginInstance), host/vst3_format.cpp, host/scan.cpp. SDK tag v3.8.1_build_84.

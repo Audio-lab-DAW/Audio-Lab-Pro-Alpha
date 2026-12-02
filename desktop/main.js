@@ -12,7 +12,8 @@ try { app.setPath('userData', path.join(app.getPath('appData'), 'AudioLab Studio
 /* task NB, the names (the user, 30 Nov 07:36): this app's releases are "AudioLab Pro Developer Release <VERSION>"; the native test
    app (productName "AudioLab Pro Native Test", tools/native-lab/make_native_test_pkg.js) is "AudioLab Pro Native Test <VERSION>".
    The Dock and menu bar keep the app's own name; the settings folder above stays the same whatever the name. */
-const relName = () => { const n = app.getName() || ''; return /native/i.test(n) ? n : 'AudioLab Pro Developer Release'; };
+const relName = () => { const n = app.getName() || ''; return /native/i.test(n) ? n.replace(/^AudioLab Pro/, 'Fortuan Pro') : 'Fortuan Pro Developer Release'; };
+/* task NB H31 b (the user, 2 Dec 04:57): the shown name is Fortuan; productName, bundle id, files and the settings folder keep the old name. */
 
 const SCHEME = 'audiolab';
 const HOST = 'app';
@@ -356,7 +357,7 @@ function revertContent() {
   if (!liveIndex || lfDir() || upState.ok) return;   // never blame a download for the folder's copy
   const bad = upState.version;
   upState = { version: bad, reverted: true }; writeMeta(upState); liveIndex = null; liveVer = app.getVersion();
-  if (win && !win.isDestroyed()) { win.reload(); dialog.showMessageBox(win, { type: 'warning', message: `Version ${bad} did not start`, detail: `AudioLab went back to version ${app.getVersion()}. Nothing was lost. The update will be offered again when a newer one is published.` }); }
+  if (win && !win.isDestroyed()) { win.reload(); dialog.showMessageBox(win, { type: 'warning', message: `Version ${bad} did not start`, detail: `Fortuan 4:2:1 went back to version ${app.getVersion()}. Nothing was lost. The update will be offered again when a newer one is published.` }); }
 }
 
 /* ---------- opening .audiolab files ---------- */
@@ -576,7 +577,7 @@ function offerRestart(manual) {
 function offerDialog() {
   if (!updReady || !win || win.isDestroyed()) return;
   const v = updReady.version;
-  dialog.showMessageBox(win, { type: 'info', buttons: ['Restart now', 'Later'], defaultId: 0, cancelId: 1, message: `AudioLab ${v} is ready`, detail: (updReady.notes ? updReady.notes + '\n\n' : '') + 'Restarting takes a second and keeps your open projects. With "Later" it is used the next time you start AudioLab.' })
+  dialog.showMessageBox(win, { type: 'info', buttons: ['Restart now', 'Later'], defaultId: 0, cancelId: 1, message: `Fortuan 4:2:1 ${v} is ready`, detail: (updReady.notes ? updReady.notes + '\n\n' : '') + 'Restarting takes a second and keeps your open projects. With "Later" it is used the next time you start AudioLab.' })
     .then((r) => { if (r.response === 0) applyContent(); });
 }
 function applyContent() {
@@ -594,8 +595,8 @@ async function checkUpdates(manual) {
   const r = await updCheck(true);
   if (r.status === 'ready') offerRestart(manual);
   else if (r.status === 'needs-app') needNewApp({ version: r.latest, notes: r.notes }, manual);
-  else if (r.status === 'current') say('AudioLab is up to date.', 'Version ' + r.installed);
-  else if (r.status === 'reverted') say(`Version ${r.latest} did not start on this computer`, 'AudioLab stays on version ' + r.installed + ' until a newer one is published.', 'warning');
+  else if (r.status === 'current') say('Fortuan 4:2:1 is up to date.', 'Version ' + r.installed);
+  else if (r.status === 'reverted') say(`Version ${r.latest} did not start on this computer`, 'Fortuan 4:2:1 stays on version ' + r.installed + ' until a newer one is published.', 'warning');
   else if (r.status === 'publishing') say('The update is still being published.', 'Try again in a few minutes.');
   else say('Could not check for updates.', r.reason === 'offline' ? 'This computer is not connected to the internet.' : r.reason === 'timeout' ? 'GitHub did not answer in time. Try again in a moment.' : 'GitHub could not be reached (' + (r.error || 'unknown reason') + ').', 'warning');
 }
@@ -608,7 +609,7 @@ ipcMain.handle('al:version', () => app.getVersion());
 ipcMain.handle('al:app-name', () => relName());
 const aboutFor = (v) => { try { if (isMac) app.setAboutPanelOptions({ applicationName: relName() + ' ' + v, applicationVersion: v, version: '' }); } catch (e) { /* older Electron */ } };
 app.whenReady().then(() => aboutFor((app.getVersion() || '').replace(/\.0$/, '')));
-app.on('web-contents-created', (e, wc) => wc.on('page-title-updated', (ev, t) => { const m = /^AudioLab Pro.* (\d+\.\d+(?:\.\d+)?)$/.exec(t || ''); if (m) aboutFor(m[1]); }));
+app.on('web-contents-created', (e, wc) => wc.on('page-title-updated', (ev, t) => { const m = /^(?:AudioLab|Fortuan) Pro.* (\d+\.\d+(?:\.\d+)?)$/.exec(t || ''); if (m) aboutFor(m[1]); }));
 ipcMain.handle('al:program-version', () => liveVer || app.getVersion());
 /* task NB H25 (the Native Test app's full updater): the feed of native builds and the three versions (page, engine, shell); the page's update
    window and About read 'al:nu-check'. The Developer Release gets { nativeTest: false } and keeps its own updates. */

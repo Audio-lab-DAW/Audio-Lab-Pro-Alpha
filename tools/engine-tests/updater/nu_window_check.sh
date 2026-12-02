@@ -15,6 +15,7 @@ ok 'page: label says PAGE UPDATE' "grep -q 'PAGE UPDATE: only the page changes' 
 ok 'page: three lines Page / Engine / App shell' "grep -q 'Page (index.html)' '$T/out-page.json' && grep -q 'Engine (alengine) 0.21, protocol 1' '$T/out-page.json' && grep -q 'App shell' '$T/out-page.json'"
 ok 'page: no full update button' "! grep -q 'Full update' '$T/out-page.json'"
 ok 'page: About shows the three versions' "grep -q '\"about\": \"Page .*Engine alengine 0.21.*App shell' '$T/out-page.json'"
+ok 'page: the window says Fortuan Pro Native Test (H31 b)' "grep -q '\"head\": \"Updates: Fortuan Pro Native Test ' '$T/out-page.json'"
 run full
 ok 'full: label says FULL UPDATE with engine 0.22' "grep -q 'FULL UPDATE: new native engine 0.22' '$T/out-full.json'"
 ok 'full: buttons Later / Full update (restarts)' "grep -q 'Full update (restarts)' '$T/out-full.json'"

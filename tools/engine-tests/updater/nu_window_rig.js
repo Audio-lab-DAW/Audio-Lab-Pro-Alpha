@@ -42,6 +42,7 @@ async function go() {
     out.click = await js("(()=>{const b=document.querySelector('#updDlg [data-up=nbfull]');if(!b)return 'no button';b.click();return 'clicked'})()");
     for (let i = 0; i < 60; i++) { await wait(250); const w = J(await js(W)); out.after = w; if (/Ready|stopped/.test(w.ist)) break; }
   }
+  out.head = await js("(()=>{const u=document.querySelector('#updDlg .updh b');return (u?u.textContent:'none')+' | '+document.title})()");   // H31 b
   out.about = await js("(()=>{openSettings('general');const s=document.querySelector('.nbuv');return s?s.textContent:'none'})()");
   console.log('RESULT ' + JSON.stringify(out, null, 1)); save();
   if (mode === 'page') app.exit(0);

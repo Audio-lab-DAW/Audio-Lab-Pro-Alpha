@@ -111,6 +111,9 @@ target_compile_options(albus PRIVATE -ffp-contract=off)
 target_link_libraries(albus PRIVATE al_jsmath al_fdlibm al_rustfft al_instruments)
 # the shared DSP toolkit (native/dsp/, task NB, N1): its 'does it work' checks
 add_executable(aldspcheck tests/dsp_check.cpp)
+# task NB H30: Echo Tape's checks (the research's test signals)
+add_executable(aletapecheck tests/echotape_check.cpp)
+target_link_libraries(aletapecheck PRIVATE al_jsmath al_fdlibm)
 
 # the project document and its edit protocol (task NB-R7): the state the engine will own
 add_executable(aldoc engine/doc/aldoc.cpp)
