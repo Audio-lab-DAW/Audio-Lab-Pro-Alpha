@@ -23,6 +23,8 @@ H27 v0.467: Mixer window snap + ghost (ov_h27.py, `ovH27*`, `#mixWin .ovGh`, h27
 H31 a part 1 v0.482: visible strings renamed to Fortuan 4:2:1 (script /tmp only, list in backlog-log). Part 2 (main logo in About and start band) waits for docs/fortuan-brief.md (task SC). Tests asserting names updated.
 ## Done later (2 Dec, run 5)
 H31 a part 2 v0.487: logo lockup in About and on the start band (ov_h31a2.py, `ovLg*`). H31 a complete.
+## Done later (2 Dec, run 5b)
+OV7 keyboard v0.488: command `arr.placeAudio` (palette). Left of OV7: device racks.
 ## Next (one per daily run; two if small)
 - OV7 left: keyboard pick-up, mixer reference slot, device racks. E20 switch needs lane B hook.
 - OV4 rest: "Keep working" sends a job to notify; read-outs.

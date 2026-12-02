@@ -8015,7 +8015,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.487',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.488',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -26167,7 +26167,9 @@ const COMMAND_ALIAS=Object.assign({learn:'ctl.learn'},XT_CMD_NS);
 const XT_CMD_EXTRA=[
  {id:'transport.countIn',g:'transport',l:'Count-in on / off',run:()=>{const b=document.getElementById('bCount');if(b)b.click()}},
  {id:'transport.tapTempo',g:'transport',l:'Tap tempo',run:()=>{const b=document.getElementById('bTap');if(b)b.click()}},
- {id:'transport.capture',g:'transport',l:'Capture what you just played',run:()=>{const b=document.getElementById('bCap');if(b)b.click()}}];
+ {id:'transport.capture',g:'transport',l:'Capture what you just played',run:()=>{const b=document.getElementById('bCap');if(b)b.click()}},
+ /* task OV7 (keyboard alternative to dropping a file on the arrangement): the same place a drop would use, chosen with the keyboard: the selected audio track (or a new one) at the playhead */
+ {id:'arr.placeAudio',g:'arr',l:'Place an audio file at the playhead…',run:()=>{const t=S.tracks.find(x=>x.id===selT&&x.kind==='audio')||null;importTo(t,Math.max(0,snapA(pos,false)))}}];
 const XT_CMD={map:null,n:-1},XT_CMD_LOG=[];
 /* the registry: Map of namespaced id to {id, name, group, defaultKey, key, legacy, gesture, when, run} */
 function xtCommands(){const L=typeof SCA!=='undefined'?SCA:[];if(XT_CMD.map&&XT_CMD.n===L.length)return XT_CMD.map;const M=new Map();

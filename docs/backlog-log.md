@@ -9106,3 +9106,8 @@ v0.482 task OV H31 a (part 1): the app is called "Fortuan 4:2:1" in every visibl
 - Left on purpose: the loading splash (task SC), the update window (task NB, done v0.486), the app icon, the old `showSplash` wordmark (loader and old About, replaced by SC's splash).
 - Lint clean, start-up smoke clean; looked at About and the start screen.
 Test: task OV H31 a: open About (menu or Help): the mark (three tilted orbits, bright centre) sits above "Fortuan" with an amber "PRO" beside it. Open the start screen (File, Start screen): the band's bottom left shows the small mark, "Fortuan" and amber "PRO"; change the theme in Settings and the mark's colours follow it.
+
+### v0.488 task OV7 keyboard alternative: "Place an audio file at the playhead…"
+- New command `arr.placeAudio` (command palette, Settings shortcut list stays unchanged; no default key): opens the file picker and puts the file on the selected audio track (or a new track) at the playhead, the same place a drop would use. Files cannot be picked up with Space from inside a browser, so this is the keyboard way. Left of OV7: device racks drop target.
+- Lint clean, smoke clean, command opens the chooser.
+Test: task OV7: press Ctrl+K (command palette), type "place audio", Enter, choose an audio file: it appears on the selected audio track at the playhead.
