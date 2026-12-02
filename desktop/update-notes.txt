@@ -64,3 +64,4 @@ v0.516: task MD H34 step 2: the Clipper's own display (curve with the live level
 v0.517: task SND-11: Venom modulation: 16 matrix slots, Env 3 and 4, a drawn MSEG (points, curves, loop, sync) and FM between the two oscillators
 v0.519: task SC-L1: settling plus-minus on the Meter's integrated loudness
 v0.520: task SC-L2: sunrise arc for the big Render progress of an export
+v0.523: task SND-12: Hi-Fi analog voice for Plant and the basic synths: band-limited saw, square and triangle, state variable filter

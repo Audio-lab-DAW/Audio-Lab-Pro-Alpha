@@ -24,7 +24,7 @@ One step per run, in the order of section 7 of the research. A step that does no
 | SND-9 | B10, B12 | Venom 16-voice unison (first measure why unison 7 reads -43 dB), 2x oversampled distortion and filter drive | done v0.504 |
 | SND-10 | B11, B14 | wavetable import and edit, cubic interpolation; Wavetable full-band tables | 10a done v0.508, 10b done v0.513 (import, editor): done |
 | SND-11 | B13 | Venom modulation: 16 slots, 4 envelopes, MSEG, audio-rate FM |done v0.517 |
-| SND-12 | B15, B16, Q1, Q6 | live al-poly parameters; analog Clean voice (table-BLEP saw and square, BLAMP triangle, ZDF SVF) | |
+| SND-12 | B15, B16, Q1, Q6 | live al-poly parameters; analog Clean voice (table-BLEP saw and square, BLAMP triangle, ZDF SVF) | done v0.523 (B15 was H20) |
 | SND-13 | N1 | Hall: FDN and plate reverb with modulation, shimmer, freeze, duck | |
 | SND-14 | B34, B35, B36 | delay diffusion, ducking, tape mode with oversampled drive | |
 | SND-15 | B31, B32, B33 | Space reverb ducking and synced pre-delay, early reflections; Convolution Reverb IR import, true stereo | |
