@@ -1,5 +1,6 @@
 # Lane H (task XT, extensions and the Workshop): cheat sheet
-Status: **paused for next week** (X4 of docs/streamline-2026-11-28.md, 28 Nov 2026).
+Status: resumes after the starred feature cards (F20, F25, F31) are released (2 Dec 2026, the user: anything planned for next week can be done this week). Run order: DL6, DL7, DL8, EX2 to EX10 (safety-stage worklet before any user device makes sound; DL12's sandbox rules unchanged), then DL9 to DL15.
+`taskXT_DL2.py` repaired 2 Dec (v0.500: docs/commands.md rows for lt.nudge*; it fails again whenever a lane adds a command without a row).
 
 ## Done (version)
 - DL1 control ids part 1 (v0.266), DL2 commands registry (v0.273), DL12 script sandbox spike (v0.291)

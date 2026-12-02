@@ -1,0 +1,19 @@
+# Lane I / FX features part (task FT, prefix ft): cheat sheet
+Status: running (2 Dec 2026: the user, "anything planned for next week we can do this week"). Not in this task: Push 1 and controller work.
+Plan: docs/features-build.md (table in section 4, log entries 'task FT' in docs/backlog-log.md).
+
+## Done
+- Controllers C1a to C3c; F1 linked clips, F2 arranger moves, F9a/b step clips, F16a/b Volume Shaper, F18a/b kick and bass lab
+- F20 Build designer (v0.503): `FT_HOOKS.buildDesigner`, command `arr.build`, block "v0.503 (task FT-F20)" before the F18b block
+
+## Next (in this order)
+- F25a Reference A/B part 1 (panel, up to 8 references, loudness matched within 0.2 LU, one key flips at the same position or the cue, no click); then F25b (spectra, listening modes, X21, X22)
+- F31a sample browser part 1; F31b analysis and preview. F36 is gated on the native track.
+- Then the rest in table order: S1, F3, S4, F4, S2, F21, F5, F6; F11, F10, F13, F15, F12, F14; F17, F19, F23, F24, F22; X20, X8, F26, X10, F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
+- A card that needs the user's pick first: publish its pick page, write the link and the line to paste in the log, go on.
+
+## Rules of the lane
+- Edit scripts `tools/feature-lab/ft/ftXX.py` + `ftXX_block.js` (asserted anchors, re-runnable), tests `tools/ui-tests/taskFT_XX.py` with `# for: task FT-XX`
+- Lint needs `npm install --prefix tools/release-gate/.deps acorn@8.14.0`; gate smoke: `python3 tools/release-gate/gate.py --here --quick --skip-ui --ref <installed version>`
+- Automation: `S.pauto[id]` = points `{b,v,c?}` (v normalised through the control's spec), ids `f:<track>:<fx>:<param>`, `t:<track>:vol`; `t.lanes` holds `p:<id>` to show a lane; `mkFx(type)` makes a device; `specD(FXDEF[type].p[k])` normalises
+- Bar lines: `barStart(i)` (0-based bar index), `barPos(beat)`; clips `mkClip({start,len,name,notes:[{p,s,l,v}]})`; drum pad note = 36 + pad

@@ -81,6 +81,7 @@ macros (DL8), toolbars, scripts (DL13) and the Assistant (DL15); docs/extensions
 |---|---|---|---|---|
 | `arr.secDup` | Duplicate the section at the playhead |  |  | 0.273 |
 | `arr.insertBars` | Insert empty bars at the playhead… |  |  | 0.273 |
+| `arr.build` | Build designer… |  |  | 0.503 |
 | `arr.secDelete` | Delete the section at the playhead and close the gap |  |  | 0.273 |
 | `arr.placeAudio` | Place an audio file at the playhead… |  |  | 0.488 |
 

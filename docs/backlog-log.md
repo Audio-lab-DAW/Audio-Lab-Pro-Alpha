@@ -9293,3 +9293,15 @@ Test: task SC-I2: knobs show a thin tick ring with an amber dot at the value; tu
 
 ## 2 December 2026: task LT (lane J): live playing complete
 - The loop case of the two buffers is released (v0.502) and performance round 1 is complete. L7, L3, L6 and L11 wait for the user's go. A Mac report from the lists above can start a round 2.
+
+## 2 December 2026, v0.503: Build designer (task FT-F20, starred card F20, lane I/FX)
+- **Built:** the command `arr.build` (Build designer…) and the entries "Build up to this section…" (section menu) and "Build up to this bar…" (empty strip) open a small window: length 8, 16 or 32 bars, the bar where the drop lands, shape (linear, exponential, late, stepped), one Build control 0 to 100 %, six parts to tick with a track each: high-pass up, reverb up, noise riser (a new "Build riser" track), snare roll (a clip that doubles its density every bar of the last four), pitch rise, bass filter closes. **Write build** writes normal automation lanes (`S.pauto`, shown under the tracks) with a point on every bar line equal to the shape; writing again replaces the earlier build in that range; one undo step takes back the lanes, the devices it added and the riser track.
+- Code: block "v0.503 (task FT-F20)" before the F18b block, `tools/feature-lab/ft/ftF20.py` with `ftF20_block.js`; hook `FT_HOOKS.buildDesigner = {open, close, write, shape, lines, curve}` (for lane D's I7 and I9, which were to use F20's build writer). No settings rows. No audio path changed (only the devices and lanes the user asks for).
+- Also: `taskXT_DL2.py` passes (24/24; lane A had added the lt.nudge rows to docs/commands.md).
+- Test (`tools/ui-tests/taskFT_F20.py`, 46/46; lint clean; start-up smoke clean): the written lanes equal the shape on every bar line for all four shapes at 8 and 16 bars; six parts written; snare roll 4, 8, 16, 32 hits per bar; undo and re-write checks.
+- **Test:**
+  1. Open the Fractals demo, right-click a section strip (for example Drop 1) and choose "Build up to this section…".
+  2. Pick 16 bars and Exponential, leave all six parts ticked, press "Write build". A "Build riser" track appears and lanes show under the tracks.
+  3. Press play a few bars before the build: the high-pass rises, the reverb grows, the riser rises, the snare rolls get denser, and everything resets at the drop.
+  4. Press undo once: the riser track, the new devices and all lanes are gone.
+- **Summary for the scheduling chat:** v0.503 FT-F20 Build designer released (starred cards left: F25, F31); taskXT_DL2 passes again.
