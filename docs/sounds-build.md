@@ -23,7 +23,7 @@ One step per run, in the order of section 7 of the research. A step that does no
 | SND-8 | B4, B5, B6, B20, B21, Q3 (Kick, pads) | Kick designer curves, click layer, 4x ADAA drive (lane C's F18 analysis if released); Hat designer band-limited metal; drum velocity to tone, round robin | 8a done v0.485 (B5 B6 B20 B21, Q3 kick); B4 drawn curves left (8b) |
 | SND-9 | B10, B12 | Venom 16-voice unison (first measure why unison 7 reads -43 dB), 2x oversampled distortion and filter drive | done v0.504 |
 | SND-10 | B11, B14 | wavetable import and edit, cubic interpolation; Wavetable full-band tables | 10a done v0.508, 10b done v0.513 (import, editor): done |
-| SND-11 | B13 | Venom modulation: 16 slots, 4 envelopes, MSEG, audio-rate FM | |
+| SND-11 | B13 | Venom modulation: 16 slots, 4 envelopes, MSEG, audio-rate FM |done v0.517 |
 | SND-12 | B15, B16, Q1, Q6 | live al-poly parameters; analog Clean voice (table-BLEP saw and square, BLAMP triangle, ZDF SVF) | |
 | SND-13 | N1 | Hall: FDN and plate reverb with modulation, shimmer, freeze, duck | |
 | SND-14 | B34, B35, B36 | delay diffusion, ducking, tape mode with oversampled drive | |
