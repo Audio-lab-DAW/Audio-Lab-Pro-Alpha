@@ -1,5 +1,7 @@
 # Lane L (SND, built-in sounds, prefix `snd`): cheat sheet
 
+**2 Dec 16:18: pause lifted. Order now: SND-9 (Venom 16-voice unison), 10, 11, 12, 13, 14, 15, 16, 17, 18, 19; SND-5 when reached. N3/N4/N6, wavetable and IR import are allowed. SND-6b DONE v0.499 (`tp` Top knob in `sbsCore.dyn`, snd6b_edit.py, taskSND_6b.py). Search "live fix" in index.html before editing; scheduled runs push to audio-lab-beta.**
+
 Rules: CLAUDE.md, docs/streamline-2026-11-28.md, docs/sounds-build.md (table, R1: each improvement replaces the old sound, no v1 kept; R0: no migration code). This week: no new devices N3 N4 N6, no wavetable (B11, B14) or IR import (B33).
 
 Done: SND-0 kit (v0.281), SND-1 Filter v2 (v0.313), SND-R per-device random streams (v0.321), SND-2 Compressor v2 (v0.367), H20 live knobs in the pooled voice engine (v0.386), H21a Sampler grain live (v0.402), H21b node-based instruments live (v0.403), H21c/d Emit, FM, Orbit click-free (v0.427, v0.428): H21 done, SND-3 OTT and Multiband (v0.440), SND-4 Pro EQ (v0.449).

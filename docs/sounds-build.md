@@ -18,7 +18,7 @@ One step per run, in the order of section 7 of the research. A step that does no
 | SND-3 | B27 | OTT and Multiband on the Compressor v2 core, real upward compression | done v0.440 |
 | SND-4 | B22, B23, Q7, Q8 | Pro EQ matched bands (Vicanek) and true Butterworth cuts, Clean mode | done v0.449 |
 | SND-5 | B24, B25 | dynamic EQ in the worklet with a sidechain per band; linear-phase mode (web engine first) | |
-| SND-6 | B1, B2, B3, B7 | Psy Bass v2 (driven ladder, pitch blip, snap attack); Sub top layer | 6a done v0.460 (B1 B2 B3); B7 left |
+| SND-6 | B1, B2, B3, B7 | Psy Bass v2 (driven ladder, pitch blip, snap attack); Sub top layer | done: 6a v0.460 (B1 B2 B3), 6b v0.499 (B7 Top knob) |
 | SND-7 | B8, B9, Q2 | Acid Clean (diode ladder, accent sweep, 2x with ADAA drive inside, squelch controls) | |
 | SND-8 | B4, B5, B6, B20, B21, Q3 (Kick, pads) | Kick designer curves, click layer, 4x ADAA drive (lane C's F18 analysis if released); Hat designer band-limited metal; drum velocity to tone, round robin | 8a done v0.485 (B5 B6 B20 B21, Q3 kick); B4 drawn curves left (8b) |
 | SND-9 | B10, B12 | Venom 16-voice unison (first measure why unison 7 reads -43 dB), 2x oversampled distortion and filter drive | |

@@ -8026,7 +8026,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.498',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.499',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -15458,9 +15458,10 @@ function sbsCore(){
   return{a,b,n}}
  /* the wave for one note: copies the fixed part (n0 overtones), adds the overtones that small speakers can play (ss, 0 to 1; f is the note in Hz),
     and fades out what would pass 47% of the sample rate at the highest pitch of the moment (fmax). Writes oa, ob and returns how many overtones are in use */
- function dyn(ss,sa,sb,n0,f,fmax,sr,oa,ob){let n=n0;for(let h=1;h<=n0;h++){oa[h]=sa[h];ob[h]=sb[h]}
+ function dyn(ss,sa,sb,n0,f,fmax,sr,oa,ob,tp){let n=n0;for(let h=1;h<=n0;h++){oa[h]=sa[h];ob[h]=sb[h]}
   if(ss>0)for(let h=2;h<=10;h++){const x=h*f;if(x<=85)continue;let w=sm((x-85)/40)*(x>125?Math.pow(125/x,1.5):1)*ss;if(h>8)w*=(11-h)/3;const p=Math.PI*h*(h-1)/9;
    while(n<h){n++;oa[n]=0;ob[n]=0}oa[h]+=w*Math.cos(p);ob[h]+=w*Math.sin(p)}
+  /*SND6B*/if(tp>0)for(let h=4;h<=8;h++){const x=h*f;if(x<=140)continue;const w=sm((x-140)/160)*tp*.3*(9-h)/5,p=Math.PI*h*h/7;while(n<h){n++;oa[n]=0;ob[n]=0}oa[h]+=w*Math.cos(p);ob[h]+=w*Math.sin(p)}
   const top=.47*sr,wd=.03*sr;for(let h=n;h>=1;h--){const x=h*fmax;if(x<top-wd)break;const w=x>=top?0:(top-x)/wd;oa[h]*=w;ob[h]*=w}
   while(n>1&&oa[n]===0&&ob[n]===0)n--;return n}
  /* level that follows the key: lower notes louder, by up to 10 dB per octave (what the ear needs at club level), around 49 Hz, at most 12 dB either way */
@@ -15507,7 +15508,7 @@ class SbsV extends AudioWorkletProcessor{
   for(let q=0;q<vo.length;q++){const v=vo[q];if(!v.on)continue;any=1;
    const cA=v.cA,cB=v.cB,tA=v.tA,tB=v.tB,dA=v.dA,dB=v.dB,cC=v.cC,cD=v.cD,tC=v.tC,tD=v.tD,dC=v.dC,dD=v.dD,m=v.n;
    for(let h=1;h<=m;h++){cA[h]=tA[h];cB[h]=tB[h];cC[h]=tC[h];cD[h]=tD[h]}
-   const r=v.pe>0?Math.pow(2,v.pe/12):1,nn=C.dyn(P.ss,this.sa,this.sb,this.sn,v.fb,v.fb*r*1.01,sr,xa,xb),nh=nn>m?nn:m;
+   const r=v.pe>0?Math.pow(2,v.pe/12):1,nn=C.dyn(P.ss,this.sa,this.sb,this.sn,v.fb,v.fb*r*1.01,sr,xa,xb,P.tp),nh=nn>m?nn:m;
    for(let h=1;h<=nh;h++){const a=h<=nn?xa[h]:0,b=h<=nn?xb[h]:0;
     if(wide&&h>1){const al=P.wid*.7853981633974483*C.sm((h*v.fb-150)/150)*((h&1)?1:-1),c=Math.cos(al),s=Math.sin(al);tA[h]=a*c-b*s;tB[h]=a*s+b*c;tC[h]=a*c+b*s;tD[h]=b*c-a*s}
     else{tA[h]=a;tB[h]=b;tC[h]=a;tD[h]=b}}
@@ -15561,16 +15562,17 @@ class SbsV extends AudioWorkletProcessor{
 registerProcessor('al-sbs',SbsV);`;
 const SBSWL='/* ===== AudioLab Sub engine (v0.186) ===== */\n(()=>{const sbsCore='+sbsCore.toString()+';'+SBSWLB+'})();';
 const SBSM=new WeakMap(),SBSN=new WeakMap(),SBSCV=new WeakMap(),SBSW=466,SBSC=sbsCore(),SBSST=new Map(),SBSAC='#b8f24a';
-const SBSP={shp:[0,100,0,'%'],h2:[0,100,0,'%'],h3:[0,100,0,'%'],ss:[0,100,0,'%'],drv:[0,100,0,'%'],asy:[0,100,0,'%'],oct:[0,100,0,'%'],
+const SBSP={shp:[0,100,0,'%'],h2:[0,100,0,'%'],h3:[0,100,0,'%'],ss:[0,100,0,'%'],tp:[0,100,0,'%'],drv:[0,100,0,'%'],asy:[0,100,0,'%'],oct:[0,100,0,'%'],
   pa:[-24,48,0,'st'],pt:[.005,.5,.04,'s',1],gl:[0,1,.06,'s'],ph:[0,360,0,'deg'],
   att:[.001,.5,.005,'s',1],dec:[.01,10,.4,'s',1],sus:[0,1,1,'x%'],rel:[.005,5,.06,'s',1],vs:[0,100,30,'%'],kt:[0,100,0,'%'],
   cut:[40,20000,20000,'Hz',1],lc:[10,80,10,'Hz',1],wid:[0,100,0,'%']};
-const SBSL={shp:'Shape',h2:'2nd',h3:'3rd',ss:'Phones',drv:'Drive',asy:'Asymmetry',oct:'Octave up',pa:'Pitch drop',pt:'Drop time',gl:'Glide',ph:'Start phase',
+const SBSL={shp:'Shape',h2:'2nd',h3:'3rd',ss:'Phones',tp:'Top',drv:'Drive',asy:'Asymmetry',oct:'Octave up',pa:'Pitch drop',pt:'Drop time',gl:'Glide',ph:'Start phase',
   att:'Attack',dec:'Decay',sus:'Sustain',rel:'Release',vs:'Velocity',kt:'Key level',cut:'Tone',lc:'Low cut',wid:'Width'};
 const SBSTIP={shp:'Turns the pure sine into the wave chosen under "Shape goes to" (triangle, square or saw). At 0% it is a pure sine: only the note itself and nothing else. More adds overtones, so the bass is easier to hear on small speakers but takes more room in the mix.',
   h2:'Adds the 2nd overtone, one octave above the note. It makes the sub warmer and a little easier to hear without changing its pitch. 30% is about 10 dB under the note.',
   h3:'Adds the 3rd overtone, an octave and a fifth above the note. It gives the sub a hollow, growling edge and flattens the peaks of the wave, so it can play louder.',
   ss:'Audible on small speakers. Phones and laptops cannot play a sub at all. This adds a few overtones in a row just above 100 Hz, chosen to fit the note. The ear rebuilds the low note from them, so the bass line is still heard. The sub itself is not changed.',
+  tp:'A high layer for small speakers: adds the 4th to the 8th overtone of the note, with everything under about 140 Hz taken out, so it stays out of the kick and the low end. Phones fills the gap just above 100 Hz; Top adds brightness above it. 0% leaves the sound as it was.',
   drv:'Pushes the wave into a soft ceiling, which adds overtones and makes the sub sound louder at the same peak level. It is worked out exactly, so it adds no harshness that does not belong to the note.',
   asy:'Only works together with Drive. At 0% the drive adds odd overtones (hollow). More makes the drive treat the upper and lower half of the wave differently, which adds even overtones as well (warm, like a tube).',
   oct:'Adds a copy of the sound one octave higher. Good for bass lines that have to be heard on every system.',
@@ -15610,6 +15612,7 @@ sbsp('psys','Psytrance bass, short saw','Psytrance',{shp:100,wv:'s',cut:350,att:
 sbsp('psyr','Psytrance rolling sub','Psytrance',{h3:8,att:.002,dec:.16,sus:.25,rel:.025,gm:'o',vs:0});
 sbsp('small','Small speaker sub','Small speakers',{ss:45,cut:2000});
 sbsp('phone','Phone and laptop sub','Small speakers',{ss:70,h2:8,drv:20,asy:40,cut:1500});
+sbsp('top','Sub with a top layer','Small speakers',{ss:30,tp:55,cut:3000});
 sbsp('wide','Mono sub, wide top','Small speakers',{ss:40,drv:30,asy:20,wid:80,cut:1200});
 const sbsTail=I=>{I.r=Math.max(.03,(I.rel??SBSP.rel[2])+.02)};
 const sbsParams=k=>{const p={...(SBSPRE[k]||SBSPRE.pure)};delete p.n;delete p.g;const d={wv:'t',gm:'l',rt:true,oc:0,stab:'t'};for(const q in SBSP)d[q]=SBSP[q][2];const o=Object.assign(d,p);sbsTail(o);return o};
@@ -15618,7 +15621,7 @@ function sbsOK(I){return!!I&&I.preset==='sbass'}
 function sbsStat(I){const g=k=>I[k]??SBSP[k][2],P={shp:g('shp')/100,wv:I.wv==='q'?1:I.wv==='s'?2:0,h2:g('h2')/100,h3:g('h3')/100,drv:g('drv')/100,asy:g('asy')/100,oct:g('oct')/100},key=P.shp+'|'+P.wv+'|'+P.h2+'|'+P.h3+'|'+P.drv+'|'+P.asy+'|'+P.oct;
   let W=SBSST.get(key);if(!W){const S=SBSC.stat(P);W={n:S.n,a:Array.from(S.a.subarray(0,S.n+1)),b:Array.from(S.b.subarray(0,S.n+1))};if(SBSST.size>300)SBSST.clear();SBSST.set(key,W)}return W}
 function sbsPar(I,og){const g=k=>I[k]??SBSP[k][2],W=sbsStat(I);
-  return{g:.5*(og||1),n:W.n,sa:W.a,sb:W.b,ss:g('ss')/100,kt:g('kt')/100,wid:g('wid')/100,pa:g('pa'),pt:Math.max(.005,g('pt')),gl:Math.max(0,g('gl')),gm:I.gm==='a'?2:I.gm==='o'?0:1,
+  return{g:.5*(og||1),n:W.n,sa:W.a,sb:W.b,ss:g('ss')/100,tp:g('tp')/100,kt:g('kt')/100,wid:g('wid')/100,pa:g('pa'),pt:Math.max(.005,g('pt')),gl:Math.max(0,g('gl')),gm:I.gm==='a'?2:I.gm==='o'?0:1,
    ph:(((g('ph')%360)+360)%360)/360,rt:I.rt===false?0:1,oc:Math.round(clamp(+I.oc||0,-2,2)),att:Math.max(.001,g('att')),dec:Math.max(.01,g('dec')),sus:clamp(g('sus'),0,1),rel:Math.max(.005,g('rel')),vs:g('vs')/100,cut:g('cut'),lc:g('lc')}}
 function sbsSendP(st,I,c,noOg){const P=sbsPar(I,noOg||!I.og?1:Math.pow(10,I.og/20)),sig=JSON.stringify(P);if(sig!==st.sig){st.sig=sig;st.pid=st.nid++;pvSend(st,{P,id:st.pid,sw:c===ctx?1:0})}return st.pid}
 function sbsPlay(c,I,ch,p,w,dur,v,tag,noOg){const key=ch.triv?ch.dest:ch.in,st=pvState(c,key,'al-sbs',SBSM),id=sbsSendP(st,I,c,noOg);if(!id)return null;
@@ -15629,7 +15632,7 @@ function sbsPlay(c,I,ch,p,w,dur,v,tag,noOg){const key=ch.triv?ch.dest:ch.in,st=p
 function sbsPush(I){sbsTail(I);if(!ctx)return;const m=SBSM.get(ctx);if(!m)return;for(const st of m.values())if(st.I===I)sbsSendP(st,I,ctx,st.noOg)}
 /* the wave as it leaves the device for one key: overtone levels after the two filters. p is the key, the answer has the frequency f, sine parts a, cosine parts b and the count n */
 function sbsSpec(I,p){const g=k=>I[k]??SBSP[k][2],W=sbsStat(I),C=SBSC,oc=Math.round(clamp(+I.oc||0,-2,2)),f=440*Math.pow(2,(p+12*oc-69)/12),a=new Float64Array(C.NH+1),b=new Float64Array(C.NH+1),
-   n=C.dyn(g('ss')/100,W.a,W.b,W.n,f,f,48000,a,b),cut=g('cut'),lc=g('lc');
+   n=C.dyn(g('ss')/100,W.a,W.b,W.n,f,f,48000,a,b,g('tp')/100),cut=g('cut'),lc=g('lc');
   for(let h=1;h<=n;h++){let re=1,im=0;
    if(cut<19500){const s=h*f/cut,dr=1-s*s,di=s*Math.SQRT2,m=dr*dr+di*di;re=dr/m;im=-di/m}
    if(lc>10.5){const s=h*f/lc,dr=1-s*s,di=s*Math.SQRT2,m=dr*dr+di*di,r2=-s*s*dr/m,i2=s*s*di/m,x=re*r2-im*i2;im=re*i2+im*r2;re=x}
@@ -15691,7 +15694,7 @@ function sbsDev(t,I,kn){const thumb=typeof IBCTX!=='undefined'&&IBCTX,open=I.kOp
   if(open){const tabs=sg('tab',tab,[['t','Tone'],['p','Pitch and level']],'Choose what the lower row shows'),top=`<div class="emk vgk">${['shp','h2','h3','ss','att','dec','sus','rel'].map(K).join('')}</div>`;
    if(tab==='t'){const dk=t&&t.id?sbsDuck(t):[],src=dk.length?trkById(dk[0].p.src):null;
     body=`<div class="emr"><span class="eml" style="margin-left:0">Shape goes to</span>${sg('wv',I.wv||'t',SBSWV,'The wave the Shape knob turns the sine into. Triangle is the softest, square is hollow and strong, saw is the brightest. All three are built from exact overtones, so they stay clean on every key')}${B('duck',dk.length?'Ducks to '+esc(src?src.name:'kick'):'Duck to kick',dk.length>0,dk.length?'On: the Sidechain effect after this device dips the level on every beat, so '+(src?src.name:'the kick')+' and the sub do not fight for the same room. Set how deep and how fast on that effect. Click to take it away again':'Makes room for the kick: adds the Sidechain effect after this device, with your kick track marked as its source. The level dips on every beat, in time with the song (it follows the beat, not the sound of the kick, so it suits a kick on every beat). Set how deep and how fast on that effect')}</div>
-<div class="emk vgk">${['drv','asy','oct','cut','lc','wid'].map(K).join('')}</div>`}
+<div class="emk vgk">${['drv','asy','oct','tp','cut','lc','wid'].map(K).join('')}</div>`}
    else body=`<div class="emr"><span class="eml" style="margin-left:0">Glide</span>${sg('gm',I.gm||'l',SBSGM,'When the pitch slides from one note to the next. Off: never, every note starts fresh. Legato: only when a note starts while the last one is still held; the wave carries on without a break. Always: every note slides in from the one before')}${B('rt','Same start',I.rt!==false,'On: every note starts at the same point of the wave (set with Start phase), so every note has the same punch and the same level against the kick. Off: a note carries on where the wave of the last note was')}${sl('oc',String(Math.round(clamp(+I.oc||0,-2,2))),[['2','+2 octaves'],['1','+1 octave'],['0','Octave 0'],['-1','-1 octave'],['-2','-2 octaves']],'Moves everything up or down by whole octaves, so a clip written higher can play as a sub')}</div>
 <div class="emk vgk">${['pa','pt','gl','ph','vs','kt'].map(K).join('')}</div>`;
    body=`<div class="pzks emc"><div class="emr emtabs">${tabs}</div>${top}${body}</div>`}
