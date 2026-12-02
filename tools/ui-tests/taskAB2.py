@@ -56,7 +56,7 @@ with sync_playwright() as p:
                 ck(f'{tag}: "Lab" in the drawing\'s gradient',hex2rgb(P['a']) in g['lab'] and hex2rgb(P['b']) in g['lab'],g['lab'])
                 ck(f'{tag}: nothing of the drawing under the name and the version (at most 12 of 255)',g['underName']<=12 and g['underVer']<=12,[g['underName'],g['underVer']])
                 ck(f'{tag}: atom, name and version in order inside the card',g['card'][1]<=g['atomR'][1] and g['atomR'][3]<=g['nameR'][1]+6 and g['nameR'][3]<=g['verR'][1]+2 and g['verR'][3]<=g['card'][3],[g['atomR'],g['nameR'],g['verR'],g['card']])
-                ck(f'{tag}: version shown, tooltip kept',g['verText']=='v'+ver and g['title']=='AudioLab Pro',[g['verText'],g['title']])
+                ck(f'{tag}: version shown, tooltip kept',g['verText']=='v'+ver and g['title']=='Fortuan 4:2:1',[g['verText'],g['title']])
                 pg.locator('.navAtom').screenshot(path=f'{OUT}/card_{k}_dpr{dpr}{"_light" if lite else ""}.png')
                 if dpr==2 and not lite:
                     pg.locator('#navAtomC').screenshot(path=f'{OUT}/atom_{k}.png')

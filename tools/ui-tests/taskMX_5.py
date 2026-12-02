@@ -5,7 +5,7 @@ the same impulse goes straight into the master on the left and into a played (ar
 so only the track's own devices count. With a 5 ms Limiter and a Drive at 50 % Mix: off, the impulse arrives after both devices; on, the dry
 part arrives at once (the Limiter's 1-sample stand-in) and Drive's wet part 192 samples later; a track you do not play stays exact. A Gate with
 look-ahead and an oversampled Soft Clipper get their stand-ins too. f.p is never changed. Exports never see it: Fractals Kick and Bass at the
-references with Dual Path Latency on and the Lead armed. Settings: the card, the tag "AudioLab Pro Technology" with the atom mark next to the
+references with Dual Path Latency on and the Lead armed. Settings: the card, the tag "Fortuan 4:2:1 Technology" with the atom mark next to the
 name, the switch's stable id, the row's stable name (XT_SET_NS, docs/settings-ids.md), the first-use card once, never the word "original";
 the About section; the command (docs/commands.md); laid out in Dark and Light; no em dash; no work on clicks while it is off; no console errors.
    python3 tools/ui-tests/taskMX_5.py [index.html] [out dir]"""
@@ -125,10 +125,10 @@ with sync_playwright() as p:
       tcol:getComputedStyle(t).color,hcol:getComputedStyle(h).color,tq:[parseFloat(getComputedStyle(t).fontSize),parseFloat(getComputedStyle(h).fontSize),+getComputedStyle(t).opacity],page:c.closest('section')&&c.closest('section').dataset.page}})()""")
     print('card', card)
     ok(card is not None and card['vis'] and card['page'] == 'audio', 'Settings, Audio has the Dual Path Latency card')
-    ok(card and card['tag'] == 'AudioLab Pro Technology' and card['atom'], 'the tag reads "AudioLab Pro Technology" with the atom mark', card and card['tag'])
+    ok(card and card['tag'] == 'Fortuan 4:2:1 Technology' and card['atom'], 'the tag reads "Fortuan 4:2:1 Technology" with the atom mark', card and card['tag'])
     ok(card and card['inH'] and card['inC'], 'layout: the tag sits on the heading line next to the name, everything inside the card')
     ok(card and card['tq'][0] < card['tq'][1] and card['tq'][2] < 1, 'the tag is small and grey, quieter than the heading (%s px against %s px, opacity %s, colour %s)' % (card['tq'][0], card['tq'][1], card['tq'][2], card['tcol']))
-    ok(card and card['tip'].startswith('AudioLab Pro Technology. Other DAWs turn slow devices off') and len(card['ktip']) > 40, 'tooltips on the tag and the switch')
+    ok(card and card['tip'].startswith('Fortuan 4:2:1 Technology. Other DAWs turn slow devices off') and len(card['ktip']) > 40, 'tooltips on the tag and the switch')
     ok(card and card['al'] == 'settings.dualPath', 'the switch has a stable id (data-al settings.dualPath)')
     ok(card and card['hidden'], 'the first-use card is not shown before it is turned on')
     el = pg.query_selector('#mxDplCard')
@@ -152,7 +152,7 @@ with sync_playwright() as p:
     ok(J(R, "UI.mxDpl!==true"), 'the switch turns it off again')
     # ---- About ----
     ab = J(R, "ahfHtml()")
-    ok('AudioLab Pro Technology' in ab and 'Dual Path Latency' in ab and 'Designed by Ilja V. Jakovliev' in ab and ab.index('mxAbout') < ab.index('Under the hood'), 'About: an "AudioLab Pro Technology" section lists Dual Path Latency, designed by Ilja V. Jakovliev')
+    ok('Fortuan 4:2:1 Technology' in ab and 'Dual Path Latency' in ab and 'Designed by Ilja V. Jakovliev' in ab and ab.index('mxAbout') < ab.index('Under the hood'), 'About: an "Fortuan 4:2:1 Technology" section lists Dual Path Latency, designed by Ilja V. Jakovliev')
     # ---- words ----
     blk = SRC[SRC.index('/* ===== task MX-5 (lane K'):SRC.index('/* ===== end of task MX-5 =====')]
     ui = ' '.join(re.findall(r"'([^'\\]*(?:\\.[^'\\]*)*)'", blk))

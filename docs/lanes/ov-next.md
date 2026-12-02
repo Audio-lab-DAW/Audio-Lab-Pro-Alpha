@@ -19,7 +19,10 @@ S18 v0.456: progress line `ovProg` (ov_s18.py), wired to export and project open
 ## Done later (2 Dec)
 OV7b v0.477: Mixer window drop target for the reference song (ov7b.py, `#ov7m`). Left of OV7: keyboard pick-up, device racks.
 H27 v0.467: Mixer window snap + ghost (ov_h27.py, `ovH27*`, `#mixWin .ovGh`, h27_test.py). H12/H13 already released (v0.380/381): skip. v0.468: live-session checks of the Mixer button, strip black layer and tooltip bar (h27_checks.py; tip bar tint without blur, ov_h27b.py). Next run: OV7 left first (keyboard pick-up, mixer reference slot, device racks); after that 'overlays complete'.
+## Done later (2 Dec, run 4)
+H31 a part 1 v0.482: visible strings renamed to Fortuan 4:2:1 (script /tmp only, list in backlog-log). Part 2 (main logo in About and start band) waits for docs/fortuan-brief.md (task SC). Tests asserting names updated.
 ## Next (one per daily run; two if small)
+- H31 a part 2: the logo, once docs/fortuan-brief.md is on main.
 - OV7 left: keyboard pick-up, mixer reference slot, device racks. E20 switch needs lane B hook.
 - OV4 rest: "Keep working" sends a job to notify; read-outs.
 - OV5 left: only lane G's `mdJob` pill (not mine).

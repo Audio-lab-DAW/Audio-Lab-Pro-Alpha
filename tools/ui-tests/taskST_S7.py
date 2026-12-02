@@ -93,7 +93,7 @@ with sync_playwright() as p:
         ck(f'{L}: Back up now keeps one backup with every setting',R(pg,"ST7.backups().length")==1 and R(pg,"ST7.backups()[0].UI.chase")==False and R(pg,"document.getElementById('st7BkSel').options.length")==1)
         with pg.expect_download() as dl:pg.click('#st7BkFile')
         d=dl.value;path=d.path();data=json.load(open(path))
-        ck(f'{L}: Save as a file gives the backup as JSON',d.suggested_filename.startswith('AudioLab settings backup') and data.get('kind')=='audiolab-settings-backup' and data['UI'].get('clipA')==36,d.suggested_filename)
+        ck(f'{L}: Save as a file gives the backup as JSON',d.suggested_filename.startswith('Fortuan Pro settings backup') and data.get('kind')=='audiolab-settings-backup' and data['UI'].get('clipA')==36,d.suggested_filename)
         if not lite: pg.evaluate("()=>document.getElementById('st7Bk').scrollIntoView()");pg.locator('#st7Bk').screenshot(path=f'{OUT}/s7_backup_card_{L}.png')
         # Reset all: the list, cancel
         keys0=R(pg,"JSON.stringify(UI.keys||{})")
