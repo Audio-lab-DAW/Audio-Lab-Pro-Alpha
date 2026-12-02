@@ -8953,3 +8953,9 @@ Native engine (NB): port the ladder (`sndAcid` in the al-poly block: 4 TPT one-p
 2. Point at rows: the line at the bottom says what that preset would change.
 3. Type "super", Enter: the Supersaw preset is applied. Esc closes without a change.
 4. Do the same on an effect (Compressor's Preset list).
+
+## 2 December 2026, v0.477: task OV7 part b (lane F, overlays): the Mixer window is a drop target for the reference song
+- H27, H12, H13 were already released (v0.467, v0.380, v0.381): skipped. Dragging an audio file over the open Mixer shows a dashed amber outline and a label ("Drop to set the reference song"); the drop loads it as the reference, the same as dropping on the Map. Painted on enter and leave only. Left of OV7: keyboard pick-up, device racks. Lint and start-up smoke clean.
+### Test: task OV7b
+1. Open the Mixer window and drag an audio file over it: a dashed outline and a label appear.
+2. Drop it: "Reference ... is on"; press play and the reference plays with your mix. Press Esc mid-drag: the outline goes away.

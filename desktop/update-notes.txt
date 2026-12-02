@@ -34,3 +34,4 @@ v0.472 task LT H29: each mixer channel has a timing nudge: ‹ earlier, › late
 v0.473 task SND-7: Acid v2: 18 dB diode-style ladder at 2x with the drive inside, accent that builds on consecutive accents, new knobs Accent decay, Tracking, Soft attack, Sub
 v0.475: the ruler, section names, loop, Master lane and the Map's analyser strip show through glass windows (task UV)
 v0.476: preset menu with search, tag chips and a line saying what a preset changes (task DS-B2)
+v0.477: drop an audio file on the open Mixer window to set the reference song, with a dashed outline and a label (task OV7b)
