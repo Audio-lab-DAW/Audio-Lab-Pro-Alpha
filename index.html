@@ -8015,7 +8015,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.485',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.486',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -38770,6 +38770,43 @@ try{const _s=ltTwoStep;ltTwoStep=function(){if(!(NBE.on&&NBE.ready))return _s.ap
     else if(!LT2.heavyA){LT2.heavyA=true;msg='The live path ran out at 256 samples too, so Dual buffer is off for now: the whole song plays at the Song buffer. A clean minute of playing turns it back on.'}}
   else if(LT2.down){LT2.down=false;LT2.clean=0;if(LT2.heavyA){LT2.heavyA=false;msg='A clean minute of playing: Dual buffer is on again.'}else if(LT2.pbA>128){LT2.pbA=128;msg='A clean minute of playing, so the automatic Live buffer came back down to 128 samples.'}}
   if(msg){try{toast(msg)}catch(e){}try{ltTwoPaint()}catch(e){}}}}catch(e){}
+/* task NB H31 b: the main logo in the update window's header (the user, 2 Dec 04:57). The mark (three orbits at 3u, 5u, 7u, tilted
+   0.42, turned -18 degrees, moons at 0, 240, 120 degrees = time 0, lit from the centre, depth-scaled widths D/(D - d), each moon's
+   shadow on the orbits outside it; docs/fortuan-brief.md) on a tile of the theme's ground, "Fortuan" in Inter Semibold, "PRO" in
+   letter-spaced JetBrains Mono in the amber unit colour. Colours: the splash's theme mapping (orbits ink, centre and inner moons sel,
+   outer moon accent, unlit side bg at 60 %), from TM_HOOKS.tokens; redrawn once per theme change (TM_HOOKS.applied), never per frame. */
+const NBFT={un:null};
+function nbFtTok(){let t=null;try{t=window.TM_HOOKS&&TM_HOOKS.tokens?TM_HOOKS.tokens():null}catch(e){}if(t&&t.bg&&t.ink)return t;
+  const cs=getComputedStyle(document.documentElement),o={};for(const k of['bg','ink','sel','accent','unit'])o[k]=(cs.getPropertyValue('--tm-'+k)||'').trim();
+  if(!o.bg||!o.ink){const L=window.LOOK||{};o.bg=o.bg||cs.getPropertyValue('--bg').trim()||'#101214';o.ink=o.ink||cs.getPropertyValue('--ink').trim()||'#ececf1';o.sel=o.sel||'#f5c84c';o.accent=o.accent||'#4c8dff';o.unit=o.unit||L.unit||'#ffb547'}return o}
+function nbFtMix(a,b,t){const h=x=>{x=String(x).replace('#','');if(x.length===3)x=x.replace(/./g,c=>c+c);return[0,2,4].map(i=>parseInt(x.substr(i,2),16)||0)},A=h(a),B=h(b);return'rgb('+A.map((v,i)=>Math.round(v*t+B[i]*(1-t))).join(',')+')'}
+function nbFtMark(cv,px){const dpr=Math.max(1,window.devicePixelRatio||1),T=nbFtTok(),c=cv.getContext('2d');cv.width=Math.round(px*dpr);cv.height=Math.round(px*dpr);cv.style.width=cv.style.height=px+'px';
+  const u=29,Q=.42,SI=Math.sqrt(1-Q*Q),R=[3*u,5*u,7*u],SZ=[.5*u,.56*u,.72*u],A0=[0,240,120],DC=3*R[2],RD=Math.PI/180,pf=Y=>DC/(DC-Y*SI),s=px*dpr*.96/(15.2*u);
+  const uSel=nbFtMix(T.bg,T.sel,.6),uAcc=nbFtMix(T.bg,T.accent,.6),shd=nbFtMix(T.bg,T.ink,.62),lw=a=>Math.max(4*pf(-R[2]*Math.sin(a))*s,.9*dpr)/s;
+  c.setTransform(1,0,0,1,0,0);c.fillStyle=T.bg;const r0=px*dpr*.22,W=cv.width;c.beginPath();if(c.roundRect)c.roundRect(0,0,W,W,r0);else c.rect(0,0,W,W);c.fill();
+  c.translate(W/2,W/2);c.rotate(-18*RD);c.scale(s,s);c.lineCap='round';
+  const orb=side=>{c.strokeStyle=T.ink;for(let i=0;i<3;i++)for(let j=0;j<60;j++){const a=(side?180:0)+j*3,b=a+3,ar=a*RD,br=b*RD,Ym=-R[i]*Math.sin((ar+br)/2);
+      c.lineWidth=Math.max(4*pf(Ym)*s,.9*dpr)/s;c.beginPath();c.moveTo(R[i]*Math.cos(ar),-Q*R[i]*Math.sin(ar));c.lineTo(R[i]*Math.cos(br),-Q*R[i]*Math.sin(br));c.stroke()}
+    /* each moon's shadow on every orbit outside its own, on this half */
+    c.strokeStyle=shd;for(let i=0;i<3;i++){const hw=Math.asin(SZ[i]/R[i]);for(let q=i+1;q<3;q++){const m=A0[i]*RD;if((Math.sin(m)>0)!==!side)continue;
+      c.lineWidth=lw(m);c.beginPath();for(let k=0;k<=8;k++){const a=m-hw+2*hw*k/8;k?c.lineTo(R[q]*Math.cos(a),-Q*R[q]*Math.sin(a)):c.moveTo(R[q]*Math.cos(a),-Q*R[q]*Math.sin(a))}c.stroke()}}};
+  const moon=(i,back)=>{const a=A0[i]*RD,X=R[i]*Math.cos(a),Y=-R[i]*Math.sin(a);if((Y<-1)!==back)return;const x=X,y=Q*Y,r=SZ[i]*pf(Y);
+    let ex=-Math.cos(a),ey=Q*Math.sin(a);const kph=Math.sin(a)*SI,n=Math.hypot(ex,ey);ex/=n;ey/=n;const nx=-ey,ny=ex;
+    c.fillStyle=i<2?T.sel:T.accent;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();c.fillStyle=i<2?uSel:uAcc;c.beginPath();
+    for(let j=0;j<=36;j++){const p=Math.PI*j/36,qx=x+r*(Math.cos(p)*nx-Math.sin(p)*ex),qy=y+r*(Math.cos(p)*ny-Math.sin(p)*ey);j?c.lineTo(qx,qy):c.moveTo(qx,qy)}
+    for(let j=36;j>=0;j--){const p=Math.PI*j/36;c.lineTo(x+r*(Math.cos(p)*nx-kph*Math.sin(p)*ex),y+r*(Math.cos(p)*ny-kph*Math.sin(p)*ey))}c.closePath();c.fill()};
+  orb(0);for(let i=0;i<3;i++)moon(i,true);
+  const sr=String(nbFtMix(T.sel,T.sel,1)).slice(4,-1);c.fillStyle='rgba('+sr+',.07)';c.beginPath();c.arc(0,0,2.2*u,0,7);c.fill();c.fillStyle='rgba('+sr+',.14)';c.beginPath();c.arc(0,0,1.5*u,0,7);c.fill();
+  c.fillStyle=T.sel;c.beginPath();c.arc(0,0,.85*u,0,7);c.fill();
+  orb(1);for(let i=0;i<3;i++)moon(i,false)}
+function nbFtLogo(){const h=document.querySelector('#updDlg .updh');if(!h)return;let ic=h.querySelector('.cdi,.uywlogo');
+  if(ic){const m=document.createElement('span');m.className='nbftm';m.innerHTML='<canvas aria-hidden="true"></canvas>';ic.replaceWith(m)}/* a new element: the app icon's late picture (uywPic) lands on the old one, no longer shown */
+  const cv=h.querySelector('.nbftm canvas');if(cv)nbFtMark(cv,44);
+  const d=h.querySelector(':scope>div');if(d&&!d.querySelector('.nbftw')){const w=document.createElement('span');w.className='nbftw';w.setAttribute('aria-label','Fortuan Pro');w.innerHTML='<span>Fortuan</span><i>PRO</i>';d.insertBefore(w,d.firstChild)}
+  const pro=h.querySelector('.nbftw i');if(pro)pro.style.color=nbFtTok().unit||'';
+  if(!NBFT.un&&window.TM_HOOKS&&TM_HOOKS.applied)NBFT.un=TM_HOOKS.applied(()=>{try{if(document.getElementById('updDlg'))nbFtLogo()}catch(e){}})}
+{const st=document.createElement('style');st.textContent='.updh .nbftm{flex:none;width:44px;height:44px;display:block;border-radius:10px;overflow:hidden}.updh .nbftm canvas{display:block}.nbftw{display:flex;align-items:baseline;gap:7px;margin-bottom:2px;line-height:1}.nbftw span{font:600 17px/1 Inter,system-ui,sans-serif;color:var(--ink);letter-spacing:-.01em}.nbftw i{font:500 10.5px/1 "JetBrains Mono",ui-monospace,Menlo,monospace;font-style:normal;letter-spacing:.32em}';document.head.appendChild(st)}
+try{const _uoFt=updOpen;updOpen=function(){const x=_uoFt.apply(this,arguments);try{nbFtLogo()}catch(e){}return x}}catch(e){}
 /* ===== end of task NB's block ===== */
 
 }
