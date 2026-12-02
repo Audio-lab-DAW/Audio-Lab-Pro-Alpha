@@ -5,7 +5,7 @@ Note: `md` names are shared with lane G's MD1 (mdOrb, mdJob): new top-level name
 
 ## Status
 - H32 Shaper: DONE as the existing Volume Shaper (fx 'ftvs', lane C FT-F16a/b, v0.293/0.294) extended, not a second device (v0.496): lengths 1/16 to 4 bars, 6 ms glide on a changed setting, snap inside short cycles (`mdShStep`, wrapper of HND.ftvs), preset groups without product names, six psytrance/EDM presets (`mdkick` `mdroll` `mdlead` `mdmast` `md16` `mdrise`). Edit script tools/engine-lab/md/md_h32.py (block ==MDH32== before the first `FT_HOOKS.volumeShaper=`), test tools/ui-tests/taskMD_H32.py (+ .pin.json).
-- H33 Transient shaper: next. App already has fx 'trans' (in FXCAT Dynamics): check it first, extend or replace (R1) instead of a second device.
+- H33 Transient shaper: step 1 DONE (v0.501): fx 'trans' processor Trn replaced in place via `MDTR_WL` (spliced into WLSRC with "+MDTR_WL+"), `mdTrSp` (params to worklet), `mdTrLat` + fxLat wrapper (look-ahead). Script md_h33.py (mark ==MDH33==), test taskMD_H33.py (+ .pin.json). Next: step 2 panel (display-first: envelope, detected transients, gain; band switches bl bm bh), step 3 band UI and psy/EDM presets.
 - H34 Clipper: app already has fx 'clip' (Colour & distortion): check it first; oversampling rules in docs/quality-build.md (lane N).
 - H35 Master headroom guard: engine on the master, before the limiter; lanes K and E areas with the user's permission.
 
