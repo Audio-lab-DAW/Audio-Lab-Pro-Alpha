@@ -9,7 +9,7 @@ Plan: docs/features-build.md (table in section 4, log entries 'task FT' in docs/
 
 - F25b Reference A/B part 2 (v0.514): `ftr2*` functions, `FTR.stage` monitor stage, command `ref.mode`; X21 needle and loop later
 
-- F31a Sample browser part 1 (v0.517): `FTSB`, `ftsb*`, `FT_HOOKS.sampleBrowser`, command `smp.panel`; entries {k,d,p,n,x}; F31b adds `a` (tempo, key, kind) and preview
+- F31a Sample browser part 1 (v0.518): `FTSB`, `ftsb*`, `FT_HOOKS.sampleBrowser`, command `smp.panel`; entries {k,d,p,n,x}; F31b adds `a` (tempo, key, kind) and preview
 
 ## Next (in this order)
 - (F25b done) Reference A/B part 2 (spectra overlaid, listening modes mono/side/sub/small speaker on one monitor stage for mix and reference, X21 difference line, X22 target curve; build on `FTR` and `FT_HOOKS.reference`; reference audio goes MON.out -> mixG -> destination, reference path bypasses MON today)

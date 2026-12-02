@@ -8027,7 +8027,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.517',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.518',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -37768,7 +37768,7 @@ function ftr2Build(el){const st=document.createElement('style');st.textContent=`
 function ftr2Paint(){const el=FTR.el;if(!el||el.hidden)return;for(const b of el.querySelectorAll('[data-md]'))b.classList.toggle('on',b.dataset.md===(FTR.mode||'stereo'));const c=el.querySelector('[data-cmp]');if(c)c.value=FTR.cmp||'ref';
   FTR.slots.forEach(s=>{if(s.lt===undefined&&s.buf){s.lt=null;ftr2Lt(s)}});const h=el.querySelector('.ftr2h');if(h)h.textContent=!FTR.slots.length?'Add a reference to compare':!play.on?'Press play to see the spectra':FTR.cmp==='target'&&!ftr2Target()?'measuring the references…':'';ftr2Kick();ftr2Draw()}
 FT_HOOKS.reference.mode=ftrMode;FT_HOOKS.reference.modes=FT2_MODES;FT_HOOKS.reference.bands=ftr2Bands;FT_HOOKS.reference.stage=ftr2Stage;FT_HOOKS.reference.diff=ftr2Diff;
-/* v0.517 (task FT-F31a): Sample browser, part 1 (starred card F31). Folders, an index that never blocks the page, search, tags, favourites, colours, drag to a track or to the Sampler.
+/* v0.518 (task FT-F31a): Sample browser, part 1 (starred card F31). Folders, an index that never blocks the page, search, tags, favourites, colours, drag to a track or to the Sampler.
    Folders: showDirectoryPicker (the desktop app and Chrome); where it is missing, a folder input (kept until the page closes). Handles and the index are kept in IndexedDB 'fortuan-samples' (stores dirs, files, meta), not in the project.
    Hook FT_HOOKS.sampleBrowser = {open, close, addDir(handle), addFiles(fileList), rescan(id), search(q,opt), meta(k), setMeta(k,o), file(entry), list(), drag()}. Command smp.panel. No settings rows. F31b adds entry.a (tempo, key, kind) and the preview. */
 const FTSB={dirs:[],files:[],meta:new Map(),mem:new Map(),el:null,q:'',show:'all',col:'',sel:null,drag:null,busy:null,msg:'',db:null,res:[],top:0,hidden:0};
