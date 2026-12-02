@@ -2711,7 +2711,7 @@ body.gls #mapw.cfon,body.fxmin #mapw.cfon,#mapw.cfon.glfsol{background:rgb(var(-
 .ws{position:fixed;inset:0;z-index:2147479000;font-family:Inter,system-ui,sans-serif;color:#e6e8ee;--wsink:#eaf0ff;--wsa:#6096ff;--wsb:#9fc2ff;--wsp:#b9d0ff;--wsm:#8190b2;transition:opacity .12s ease}
 .ws[hidden]{display:none}.ws.out{opacity:0;pointer-events:none}.ws.fade{opacity:0}
 .ws .wsBk{position:absolute;inset:0;background-color:rgba(4,5,8,.9);background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);background-size:24px 24px}
-.ws .wsCard{position:absolute;background:#0c0d12;border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 80px rgba(0,0,0,.55);box-sizing:border-box}
+.ws .wsCard{overflow:hidden;position:absolute;background:#0c0d12;border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 80px rgba(0,0,0,.55);box-sizing:border-box}
 .ws .wsGlow{position:absolute;pointer-events:none}
 .ws .wsCv{position:absolute;pointer-events:none;display:block}
 .ws .wsLogo,.ws .wsVer,.ws .wsBar{position:absolute;left:0;top:0;pointer-events:none}
@@ -7923,7 +7923,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.477',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.478',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -27503,6 +27503,20 @@ let scStV=null;
 function scStHead(){try{const sh=document.querySelector('#set .sheet');if(!sh||(scStV&&scStV.cv.isConnected))return;const cv=document.createElement('canvas');cv.className='sciv scStCv';sh.prepend(cv);
   scStV=SCI.view({cv,place:'W4',move:false,paint:(g,w,h,t,k)=>{const W=Math.min(340,w*.42);SCI.D.corner(g,w+14,-14,W,Math.min(1,k*1.6),3)}})}catch(e){}}
 {const _o=openSettings;openSettings=function(){const r=_o.apply(this,arguments);scStHead();return r}}
+/* ===== v0.478 (task SC-G, lane G, science look): W10 orbit chart behind the start screen's project list (docs/science-look-round-2.md, step SC-G) =====
+   W10 (faint): the start screen's list of recent projects gets an orbit chart behind it, one ring per recent project (up to five), each body turning at that
+   project's tempo (inner body once per 4 bars). The user's change: the circle sits further left, behind the list, and is cut by the window's left edge. Slow motion
+   only while the start screen is open (SCI view: still unless Motion is Ambient, nothing in Light mode, frozen in the background); the view is removed on close.
+   wsOpen and wsClose are wrapped, their code is not changed. The canvas is the first child of the card, under every other layer. */
+let scPjV=null;
+function scPjOff(){try{if(scPjV){scPjV.stop();scPjV=null}const c=document.querySelector('#wsS .scPjCv');if(c)c.remove()}catch(e){}}
+function scPjOn(){try{const el=document.getElementById('wsS'),card=el&&el.querySelector('.wsCard');if(!card||(scPjV&&scPjV.cv.isConnected))return;if(scPjV)scPjOff();
+  const cv=document.createElement('canvas');cv.className='sciv scPjCv';card.prepend(cv);
+  scPjV=SCI.view({cv,place:'W10',move:true,paint:(g,w,h,t,k)=>{const F=WS.F,top=(F?F.B:Math.round(h*.28))+6,H=h-top;if(H<90)return;
+    const L=(WS.recent||[]).slice(0,5),n=Math.max(2,L.length),rates=[];for(let i=0;i<n;i++)rates.push((+(L[i]&&L[i].S&&L[i].S.bpm)||120)*Math.PI*2/960);
+    const R=Math.min(H*.62,w*.3);g.save();g.beginPath();g.rect(0,top,w,H);g.clip();SCI.D.orbits(g,w*.15,top+H*.5,R,t,k,{n,rate:1,rates,ticks:true,cross:true});g.restore()}})}catch(e){}}
+{const _o=wsOpen;wsOpen=function(){const r=_o.apply(this,arguments);try{scPjOn()}catch(e){}return r};
+ const _c=wsClose;wsClose=function(){const r=_c.apply(this,arguments);try{setTimeout(()=>{if(!WS.on)scPjOff()},200)}catch(e){}return r}}
 /* W11: baseline with beat ticks in an empty lane (y = top of the lane, w = width of the view) */
 function scLane(g,y,w){const k=SCI.level('W11');if(!(k>0)||!(V.ppb>0))return;const by=Math.round(y+V.th-8)+.5,a=.5*k;g.save();g.lineWidth=1;g.strokeStyle='rgba('+SCI.C.LB+','+(.34*k).toFixed(3)+')';
   g.beginPath();g.moveTo(X0,by);g.lineTo(w,by);let step=1;while(step*V.ppb<7)step*=2;const b0=Math.floor(V.x/step)*step,b1=V.x+(w-X0)/V.ppb;

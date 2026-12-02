@@ -8959,3 +8959,13 @@ Native engine (NB): port the ladder (`sndAcid` in the al-poly block: 4 TPT one-p
 ### Test: task OV7b
 1. Open the Mixer window and drag an audio file over it: a dashed outline and a label appear.
 2. Drop it: "Reference ... is on"; press play and the reference plays with your mix. Press Esc mid-drag: the outline goes away.
+
+## 2 December 2026, v0.478: task SC-G (lane G, science look): W10 project list orbits
+Edit script `tools/design-lab/sc/sc_g.py` (block `sc_g_block.js`). No audio change; no test file (streamlining). Lint clean; headless 2194x1139 at 1.75x, dark and Light, looked at, no new console errors; Electron smoke runs in the gate.
+- **W10 (faint, slow):** the start screen's list of recent projects has an orbit chart behind it: one ring per recent project (up to five), each body turning at that project's tempo (inner body once per 4 bars), tick ring and dashed cross. As the user asked: the circle sits further left behind the list and is cut off by the card's left edge. Moves only with Motion set to Ambient (otherwise one still picture), nothing in Light mode, removed when the start screen closes (`wsOpen`/`wsClose` wrapped). Card width unchanged (lane Q's).
+- Next: the X details not built by MD1 (X9, X8, X1, X2, X6 ...).
+### Test (task SC-G, for the user)
+1. Open the start screen (+ menu, Start screen…): behind the Recent projects list, faint blue rings with tiny ticks, partly cut off by the window's left edge. Text stays readable.
+2. With several recent projects, Settings > Interface > Motion = Ambient: the small bodies on the rings turn slowly, faster for faster projects.
+3. Close the start screen: the drawing is gone (nothing runs behind).
+4. Light mode: no rings at all.
