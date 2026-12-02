@@ -24,12 +24,14 @@ native/bridge/page-nb.js, put in by an insert script (re-run on the fresh file a
   crossfade (dlCur/dlNext/dlFade), graph->played flags (null in renders). Acid v2 ladder + ad/trk/sa/sub. nb_played_check 7/7.
 - Run 28 (alengine 0.26, no page): H31 b shell names (relName 'Fortuan Pro ...', About title match, update messages; nu_window_check 10/10;
   rename analysis in the log). H30 step 1: core/dev_echotape.h 'etape' (et::EchoTape), aletapecheck 36/36, fx_check 41/41 (in native-ci).
+- Run 29 (v0.486, alengine 0.27): H31 b DONE (logo in the update window: nbFtMark/nbFtLogo, theme mapping). H30 step 2: Swing (parity loop
+  lnE/vE/preIn/preFb, xs hand-over), Pulse (gOdd/gEven), Pattern tap swing + patpan. aletapecheck 46/46.
 ## Next (one or two per run)
 0. Check a native-app-N newer than 28 came out (git ls-remote --tags origin 'native-app-*'); none: log what to click.
-1. H30 step 2: Swing (alternating repeat times), Pulse (odd/even), Pattern pan shapes; step 3: the Dock panel (display-first 'echo trail',
+1. H30 step 3: the Dock panel (display-first 'echo trail',
    front Time Repeats Blend Warmth Drag Cut low Cut high + Machine + mode; tweak tray the other 13), effects browser entry "Echo Tape"
    (web engine: 'plays in the native engine only'), the six presets of research 4 (our names), save/load, automation; step 4 Mac list.
-2. H31 b logo in the update window header when docs/fortuan-brief.md is on main (lane F does About). Then playback thread on os_workgroup;
+2. Playback thread on os_workgroup;
    ports: Psy Bass v2 (gd, bl/be, snp), SND-4 EQ. native app complete = items 8b + 9 released + a build newer than 28 on top.
 ## Anchors
 - Engine: engine/engine_main.cpp (renderProject, loadProject), mix/scene_load.h, mix/bus_graph.h, core/device.h.

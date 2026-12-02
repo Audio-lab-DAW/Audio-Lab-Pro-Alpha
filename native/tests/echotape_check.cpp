@@ -247,6 +247,58 @@ int main() {
         check("13 CPU, worst mode and machine, Smear and 16 taps on (% of one core)", worst < 5 * slack, worst);
         check("13 CPU, Clean / One as it opens (% of one core)", clean < 1 * slack, clean);
     }
+    // 14 to 18 (step 2): Swing, Pulse, Pattern's pan shapes and tap swing
+    auto echoesAt = [&](const std::vector<float>& x, std::initializer_list<double> ms, size_t c0) {
+        double w = 0; for (double m : ms) { const size_t a = (size_t)(m / 1000 * SR) + c0 - 300; const size_t k = argmaxAbs(x, a, a + 600); w = std::max(w, std::fabs(((double)k - c0) / SR * 1000 - m)); } return w; };
+    {
+        Rig r(std::string("{") + OPEN + R"(,"mode":"One","time":100,"rep":50,"swing":60})"); auto L = zeros(0.6); click(L, 0); r.run(L, L, oL, oR);
+        const double w = echoesAt(oL, {100, 220, 300, 420}, 24);
+        check("14 Swing +60: echoes at 100, 220, 300, 420 ms (worst, ms)", w < 0.05 && peak(oL, (size_t)(0.19 * SR), (size_t)(0.21 * SR)) < 1e-3, w);
+        Rig q(std::string("{") + OPEN + R"(,"mode":"One","time":100,"rep":50,"swing":-60})"); q.run(L, L, oL, oR);
+        const double w2 = echoesAt(oL, {100, 180, 300, 380}, 24);
+        check("14 Swing -60 (shuffle): 100, 180, 300, 380 ms (worst, ms)", w2 < 0.05, w2);
+        Rig t(std::string("{") + OPEN + R"(,"mode":"Two","time":100,"timeR":150,"rep":50,"swing":30,"spread":100})"); t.run(L, L, oL, oR);
+        const double wl = echoesAt(oL, {100, 210, 300}, 24), wr = echoesAt(oR, {150, 315, 450}, 24);
+        check("14 Two, Swing +30: L 100 210 300, R 150 315 450 (worst, ms)", std::max(wl, wr) < 0.05, std::max(wl, wr));
+    }
+    {
+        Rig r(std::string("{") + OPEN + R"(,"mode":"One","time":100,"rep":50,"pulse":100})"); auto L = zeros(0.6); click(L, 0, 0.05); r.run(L, L, oL, oR);   // quiet: the lifted echo stays under the out stage's soft limit
+        double lev[3]; for (int k = 0; k < 3; k++) { const size_t a = (size_t)((k + 1) * 0.1 * SR) - 200; lev[k] = std::sqrt(energy(oL, a, a + 400)); }
+        const double d1 = db(lev[1] / lev[0]) + 18.06, d2 = db(lev[2] / lev[1]) - 6.02;
+        if (getenv("ETDBG")) printf("  levels %g %g %g\n", db(lev[0]), db(lev[1]), db(lev[2]));
+        check("15 Pulse +100: echo 2 18 dB under 1, echo 3 6 dB over 2 (worst error, dB)", std::fabs(d1) < 0.2 && std::fabs(d2) < 0.2, std::max(std::fabs(d1), std::fabs(d2)));
+    }
+    {
+        Rig r(std::string("{") + OPEN + R"(,"mode":"Bounce","time":500,"timeR":250,"rep":70,"spread":100,"swing":60})"); auto L = zeros(1.8); L[0] = 1; r.run(L, L, oL, oR);
+        bool ok = true; double worst = 0;
+        struct P { double ms; bool left; } ps[] = {{500, true}, {800, false}, {1250, true}, {1550, false}};
+        for (auto& q : ps) { const auto& A = q.left ? oL : oR; const size_t at = (size_t)(q.ms / 1000 * SR); const size_t m = argmaxAbs(A, at - 100, at + 100); worst = std::max(worst, std::fabs((double)m - at)); ok = ok && peak(A, at - 100, at + 100) > 0.1; }
+        check("16 Bounce, Swing +60: L 500, R 800, L 1250, R 1550 (worst, samples)", ok && worst <= 1, worst);
+    }
+    {
+        Rig r(std::string("{") + OPEN + R"(,"mode":"Pattern","pat":[[4,100],[8,100],[12,100]],"patlen":2,"rep":0,"spread":100,"swing":60,"patpan":"Sweep right"})"); auto L = zeros(0.6); click(L, 0); r.run(L, L, oL, oR);
+        std::vector<float> M(oL.size()); for (size_t i = 0; i < M.size(); i++) M[i] = oL[i] + oR[i];
+        const double w = echoesAt(M, {125, 275, 375}, 24);
+        check("17 Pattern, Swing +60: taps at 125, 275, 375 ms (worst, ms)", w < 0.05, w);
+        const size_t a0 = (size_t)(0.125 * SR) - 200, a2 = (size_t)(0.375 * SR) - 200;
+        const double l0 = energy(oL, a0, a0 + 450), r0 = energy(oR, a0, a0 + 450), l2 = energy(oL, a2, a2 + 450), r2 = energy(oR, a2, a2 + 450);
+        check("17 pan Sweep right: first tap left, last tap right (dB L-R, first)", l0 > 4 * r0 && r2 > 4 * l2, db(std::sqrt(l0 / std::max(r0, 1e-30))));
+        Rig c(std::string("{") + OPEN + R"(,"mode":"Pattern","pat":[[4,100],[8,100],[12,100]],"patlen":2,"rep":0,"spread":100,"patpan":"Centre"})"); c.run(L, L, oL, oR);
+        double sd = 0; for (size_t i = 0; i < oL.size(); i++) sd = std::max(sd, (double)std::fabs(oL[i] - oR[i]));
+        check("17 pan Centre: left = right (largest difference)", sd < 1e-6, sd);
+    }
+    {   // Swing and Pulse moved while echoes sound: no clicks (the parity loop starts and ends cleanly), the loop keeps going
+        Rig r(R"({"mach":"Reel","mode":"One","sync":"Free","time":200,"rep":40,"blend":100,"drag":0,"spread":0})");
+        std::vector<float> L((size_t)(4 * SR)); for (size_t i = 0; i < L.size(); i++) L[i] = (float)(0.5 * std::sin(2 * M_PI * 440 * i / SR));
+        r.run(L, L, oL, oR, [&](size_t i) { if (i == (size_t)(1.5 * SR) / 512 * 512) r.set(R"({"swing":60,"pulse":80})"); if (i == (size_t)(2.6 * SR) / 512 * 512) r.set(R"({"swing":0,"pulse":0})"); });
+        // Swing glides the heads (pitch up to 1.5x for a moment) and Pulse lifts the level, so a plain step test would flag both:
+        // a click is a sharp corner, so the test is the second difference over the local level, against the steady part
+        auto corner = [&](size_t a, size_t b) { double m = 0; for (size_t i = a; i < b; i++) { double lv = 0; for (size_t k = i - 240; k < i + 240; k += 8) lv = std::max(lv, (double)std::fabs(oL[k])); if (lv > 0.02) m = std::max(m, std::fabs(oL[i] - 2.0 * oL[i - 1] + oL[i - 2]) / lv); } return m; };
+        const double j = corner((size_t)(1.4 * SR), (size_t)(3.9 * SR)), j0 = corner((size_t)(1.0 * SR), (size_t)(1.4 * SR));
+        if (getenv("ETDBG")) for (size_t i = (size_t)(1.4 * SR); i < (size_t)(3.9 * SR); i += 1) { const double c1 = corner(i, i + 1); if (c1 > 2.5 * j0) printf("  corner at %.4f s: %.2f\n", i / SR, c1 / j0); }
+        check("18 Swing and Pulse on and off while sounding: no click (sharpest corner / steady)", j < j0 * 3.0 && allFinite(oL), j / j0);
+        check("18 ... the echo keeps sounding after (rms at 3.5-3.9 s)", std::sqrt(energy(oL, (size_t)(3.5 * SR), (size_t)(3.9 * SR)) / (0.4 * SR)) > 0.05, std::sqrt(energy(oL, (size_t)(3.5 * SR), (size_t)(3.9 * SR)) / (0.4 * SR)));
+    }
     printf("echotape_check: %d of %d passed\n", total - fails, total);
     return fails ? 1 : 0;
 }

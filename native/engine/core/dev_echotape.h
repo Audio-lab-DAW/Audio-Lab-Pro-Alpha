@@ -12,7 +12,16 @@
 //   smear, ssize 0..100 %    splace 'After' | 'Loop'  xfeed 0..100 %  xbias -100..100 %  duck 0..100 %  duckr 50..1000 ms
 //   glide 5..1500 ms (0 or missing: the machine's)  age 0..100 %  drive -12..18 dB  level -24..12 dB
 //   pat [[step, level %], ...] (step in 1/64 notes, up to 16 taps)  patlen 1..8 beats  patshape 'Flat' | 'Decay' | 'Rise' |
-//   'Swell' | 'Dip' | 'Cluster'   kill (a number: each new value empties the loop with a 10 ms fade)
+//   'Swell' | 'Dip' | 'Cluster'   patpan 'Alternate' | 'Centre' | 'Wide' | 'Pairs' | 'Sweep right' | 'Sweep left' | 'Scatter'
+//   kill (a number: each new value empties the loop with a 10 ms fade)
+//
+// Swing and Pulse (step 2, research 3.8): every second echo comes later (Swing +) or earlier (shuffle, -) by Swing x time / 3
+// (100 % = a triplet swing), and Pulse lifts the odd echoes (1, 3, 5) and lowers the even ones by up to 6 dB (- the other way).
+// One and Two carry the echo's parity through the loop with a second line per side: the odd line O (read at T - s, the input
+// entering s later) feeds the even line E (read at T + s), E feeds O back (s later when s < 0): echoes at T, 2T + s, 3T, 4T + s.
+// With Swing and Pulse at 0 the loop is the plain one (O feeds itself) and E only drains what it still holds. Bounce is
+// already odd (left) and even (right): the right line is read s later, the left s earlier with the input s later. Pattern
+// moves every second tap by Swing x its gap / 3 and accents odd and even taps; taps glide to new places (no clicks).
 //
 // Signal flow (research 2 and 6.1): input -> Drive in -> sum with the feedback -> loop saturator (2x oversampled,
 // the machine's or Warmth type's curve) -> delay line -> read (cubic, Drag wobble, Lean, Offset; time changes glide
@@ -129,6 +138,9 @@ struct EchoTape : Processor {
     RenderContext& c;
     static constexpr int kOs = Oversample2x<16>::latency();   // 31 frames in the loop, taken out of the read time
     Line ln[2]; Voice v[3];   // v[2]: the right side of Pattern's taps
+    Line lnE[2]; Voice vE[2]; Diffuser dfLoopE[2]; DelayLine preIn[2], preFb[2];   // Swing / Pulse: the even lines and the parity shifts
+    double tgtE[2] = {0, 0}, wantIn[2] = {0, 0}, wantFb[2] = {0, 0}, pIn[2] = {0, 0}, pFb[2] = {0, 0}; long eLeft[2] = {0, 0}; bool split = false; double xs = 0;   // xs: the hand-over between the plain loop and the parity loop (10 ms)
+    double swingT = 0, gOdd = 1, gEven = 1, pulseAt = 0; std::vector<double> tapCur; std::vector<double> tapPan;
     Diffuser dfLoop[2], dfOut[2];
     Lfo wob[2], flut[2]; Noise hiss; Svf hissHp; Follower det; DcBlock outDc[2];
     Smoother sRep, sBlend, sWarm, sLheat, sOheat, sDrag, sLc, sHc, sTone, sFade, sSpread, sDuck, sAge, sDrive, sLevel, sXf, sXb, sSmear, sPulse;
@@ -141,6 +153,8 @@ struct EchoTape : Processor {
 
     explicit EchoTape(RenderContext& cx) : c(cx), sr(cx.sampleRate) {
         for (auto& l : ln) l.d.allocate((size_t)(sr * 8.6) + 64);   // Pattern: 8 beats at 60 BPM, plus Lean and wobble
+        for (auto& l : lnE) l.d.allocate((size_t)(sr * 5.5) + 64);   // the even lines: 4 s + a third (Swing 100 %)
+        for (int k = 0; k < 2; k++) { preIn[k].allocate((size_t)(sr * 1.4) + 8); preFb[k].allocate((size_t)(sr * 1.4) + 8); dfLoopE[k].alloc(sr); vE[k].dc.setCutoff(5, sr); }
         for (int k = 0; k < 2; k++) { dfLoop[k].alloc(sr); dfOut[k].alloc(sr); wob[k].nz.seed(0x5EED1u + 77u * k); flut[k].nz.seed(0xF1A7u + 31u * k); outDc[k].setCutoff(5, sr); v[k].dc.setCutoff(5, sr); }
         hiss.seed(0xA6E5u); hissHp.set(2000, 0.707, sr, Svf::HP);
         for (Smoother* s : {&sRep, &sWarm, &sLheat, &sOheat, &sDrag, &sTone, &sFade, &sSpread, &sDuck, &sAge, &sDrive, &sXf, &sXb, &sSmear, &sPulse}) s->setTime(8, sr);
@@ -175,13 +189,26 @@ struct EchoTape : Processor {
         gTime = (gm > 0 ? clampd(gm, 5, 1500) : M.glideMs) / 1000;
         double offMs = clampd(p.nnNum("offset", 8), 0, 25) * std::min(1.0, clampd(p.nnNum("spread", 80), 0, 200) / 50);
         const double t0 = secsFor(0);
+        swingT = clampd(p.nnNum("swing", 0), -100, 100) / 100;
         if (mode == One) { tgt[0] = t0 * sr; tgt[1] = (t0 + offMs / 1000) * sr; }
         else if (mode == Pattern) {
             patBeats = clampd(p.nnNum("patlen", 2), 1, 8);
             tgt[0] = tgt[1] = patBeats * 60.0 / std::max(20.0, c.bpm) * sr;   // the loop repeats the whole pattern
             readPattern();
         } else { tgt[0] = t0 * sr; tgt[1] = secsFor(1) * sr; }
-        for (auto& t : tgt) t = clampd(t, std::max(0.0015 * sr, kOs + 4.0), ln[0].d.buf.size() - 64.0);
+        const double lo = std::max(0.0015 * sr, kOs + 4.0);
+        for (auto& t : tgt) t = clampd(t, lo, std::min(sr * 4.0, ln[0].d.buf.size() - 64.0));
+        // Swing: the parity shifts (research 3.8); s = Swing x the echo time / 3
+        for (int k = 0; k < 2; k++) { tgtE[k] = tgt[k]; wantIn[k] = wantFb[k] = 0; }
+        if (mode == One || mode == Two) {
+            for (int k = 0; k < 2; k++) {
+                const double T = tgt[k], sh = swingT * T / 3;
+                tgt[k] = std::max(lo, T - std::max(sh, 0.0)); tgtE[k] = std::max(lo, T + sh); wantIn[k] = std::max(sh, 0.0); wantFb[k] = std::max(-sh, 0.0);
+            }
+        } else if (mode == Bounce) {
+            const double sh = swingT * std::min(tgt[0], tgt[1]) / 3;
+            tgt[0] = std::max(lo, tgt[0] - std::max(sh, 0.0)); tgt[1] = std::max(lo, tgt[1] + sh); wantIn[0] = std::max(sh, 0.0); wantFb[0] = std::max(-sh, 0.0);
+        }
         const double rep = clampd(p.nnNum("rep", 35), 0, 120) / 100;
         sRep.set(std::min(rep, fbCap)); sBlend.set(clampd(p.nnNum("blend", 25), 0, 100) / 100);
         sWarm.set(clampd(p.nnNum("warm", 35), 0, 100) / 100); sLheat.set(clampd(p.nnNum("lheat", 50), 0, 100) / 50);
@@ -199,7 +226,8 @@ struct EchoTape : Processor {
         lastKill = kv;
         if (first) {
             for (Smoother* s : {&sRep, &sBlend, &sWarm, &sLheat, &sOheat, &sDrag, &sLc, &sHc, &sTone, &sFade, &sSpread, &sDuck, &sAge, &sDrive, &sLevel, &sXf, &sXb, &sSmear, &sPulse}) s->snap(s->target);
-            for (int k = 0; k < 2; k++) { ln[k].cur = ln[k].want = tgt[k]; }
+            for (int k = 0; k < 2; k++) { ln[k].cur = ln[k].want = tgt[k]; lnE[k].cur = lnE[k].want = tgtE[k]; pIn[k] = wantIn[k]; pFb[k] = wantFb[k]; }
+            if (mode == Pattern) for (size_t t = 0; t < taps.size() && t < tapCur.size(); t++) tapCur[t] = taps[t].beats;
             first = false;
         }
     }
@@ -225,13 +253,33 @@ struct EchoTape : Processor {
             taps[i].lev *= m;
             taps[i].beats = clampd(taps[i].beats, 0.0015 * c.bpm / 60, patBeats);
         }
+        // Swing: every second tap later (or earlier) by Swing x its gap to the tap before / 3, never past its neighbours
+        if (swingT != 0) for (size_t i = 1; i < n; i += 2) {
+            const double gap = taps[i].beats - taps[i - 1].beats; if (gap <= 0) continue;
+            const double room = swingT > 0 ? (i + 1 < n ? taps[i + 1].beats - taps[i].beats : patBeats - taps[i].beats) : gap;
+            taps[i].beats += clampd(swingT * gap / 3, -0.9 * room, 0.9 * std::max(0.0, room));
+        }
+        if (tapCur.size() != n) { tapCur.assign(n, 0); for (size_t i = 0; i < n; i++) tapCur[i] = taps[i].beats; }
+        // the pan shapes (our names): where each tap sits, -1 left to +1 right
+        const std::string pp = str("patpan", "Alternate"); tapPan.assign(n, 0.0);
+        for (size_t i = 0; i < n; i++) {
+            const double x = n > 1 ? (double)i / (n - 1) : 0.5; double q = 0;
+            if (n < 2 || pp == "Centre") q = 0;
+            else if (pp == "Wide") q = i & 1 ? 1.0 : -1.0;
+            else if (pp == "Pairs") q = (i >> 1) & 1 ? 0.8 : -0.8;
+            else if (pp == "Sweep right") q = -0.9 + 1.8 * x;
+            else if (pp == "Sweep left") q = 0.9 - 1.8 * x;
+            else if (pp == "Scatter") { const double g = (i + 1) * 0.6180339887498949; q = (g - std::floor(g)) * 1.8 - 0.9; }
+            else q = i & 1 ? 0.6 : -0.6;   // Alternate
+            tapPan[i] = q;
+        }
     }
     void setCoefs(double lc, double hc, double tone, double fade) {
         const Machine& M = kMach[machI];
-        for (int k = 0; k < 3; k++) {
-            Voice& V = v[k];
+        for (int k = 0; k < 5; k++) {
+            Voice& V = k < 3 ? v[k] : vE[k - 3];
             double hcE = hc;
-            if (M.bbd) hcE = std::min(hc, clampd(12000 * std::sqrt(0.05 / std::max(1e-3, ln[std::min(k, 1)].cur / sr)), 1500, 10000));
+            if (M.bbd) hcE = std::min(hc, clampd(12000 * std::sqrt(0.05 / std::max(1e-3, (k < 3 ? ln[std::min(k, 1)].cur : lnE[k - 3].cur) / sr)), 1500, 10000));
             V.hp.set(std::max(lc, M.floorLc), 0.707, sr, Svf::HP);
             V.lp.set(hcE, 0.707, sr, Svf::LP); V.lp2.set(hcE * 1.15, 0.54, sr, Svf::LP);
             if (M.capHc > 0) V.cap.set(M.capHc, 0.6, sr, Svf::LP);
@@ -241,8 +289,9 @@ struct EchoTape : Processor {
             if (M.emph) { V.preE.set(6000, 0.707, sr, Svf::HighShelf, 3); V.deE.set(6000, 0.707, sr, Svf::HighShelf, -3); }
         }
     }
-    double loopFilter(int k, double x, bool open) {
-        const Machine& M = kMach[machI]; Voice& V = v[k];
+    double loopFilter(int k, double x, bool open) { return loopFilterV(v[k], x, open); }
+    double loopFilterV(Voice& V, double x, bool open) {
+        const Machine& M = kMach[machI];
         if (!open || M.floorLc > 0) x = V.hp.tickMode(x, Svf::HP);
         if (!open || M.bbd) { x = V.lp.tickMode(x, Svf::LP); if (M.bbd) x = V.lp2.tickMode(x, Svf::LP); }
         if (M.capHc > 0) x = V.cap.tickMode(x, Svf::LP);
@@ -257,8 +306,9 @@ struct EchoTape : Processor {
         return kMach[machI].kind;
     }
     // the record side: the loop saturator, 2x oversampled (its latency is constant whatever the curve)
-    double recordSide(int k, double x, Kind kd, double warm, double heat, double inLev) {
-        const Machine& M = kMach[machI]; Voice& V = v[k];
+    double recordSide(int k, double x, Kind kd, double warm, double heat, double inLev) { return recordSideV(v[k], x, kd, warm, heat, inLev); }
+    double recordSideV(Voice& V, double x, Kind kd, double warm, double heat, double inLev) {
+        const Machine& M = kMach[machI];
         if (M.emph) x = V.preE.tickMode(x, Svf::HighShelf);
         const double h = warm * heat;
         if (kd == kPump) {   // a 1:2 compressor from the input's level, then the tape curve: the echo breathes
@@ -309,6 +359,11 @@ struct EchoTape : Processor {
         const bool smearLoop = str("splace", "After") == "Loop";
         const double ssize = 0.3 + 1.7 * clampd(p.nnNum("ssize", 50), 0, 100) / 100;
         const double hissBase = dbToGain(M.hissDb);
+        // Swing / Pulse in One and Two: the parity loop (O feeds E, E feeds O) while either is on or a shift is still gliding home
+        const bool wantSplit = (mode == One || mode == Two) && (swingT != 0 || sPulse.target != 0 || sPulse.v != 0 || pIn[0] > 1e-3 || pIn[1] > 1e-3 || pFb[0] > 1e-3 || pFb[1] > 1e-3);
+        if (wantSplit && !split) for (int k = 0; k < 2; k++) if (eLeft[k] <= 0) { lnE[k].d.reset(); vE[k].reset(); dfLoopE[k].reset(); lnE[k].cur = tgtE[k]; lnE[k].fading = false; }
+        split = wantSplit;
+        const double pc = 1 - tauCoef(0.03, sr);   // the parity shifts glide (30 ms, at most a third of a sample per sample)
         for (int i = 0; i < n; i++) {
             const double rep = tk(sRep), blend = tk(sBlend), warm = tk(sWarm), heat = tk(sLheat), oheat = tk(sOheat);
             const double eps = tk(sDrag) * M.wobMul, tone = tk(sTone), fade = tk(sFade), spread = tk(sSpread);
@@ -335,13 +390,21 @@ struct EchoTape : Processor {
             double off[2]; const double fr = --ctl / 8.0;
             for (int k = 0; k < 2; k++) off[k] = offB[k] + (offA[k] - offB[k]) * fr;
             for (int k = 0; k < 2; k++) if (ln[k].fading || ln[k].cur != tgt[k]) stepHead(ln[k], tgt[k], glideC);
+            for (int k = 0; k < 2; k++) {
+                if ((split || eLeft[k] > 0) && (lnE[k].fading || lnE[k].cur != tgtE[k])) stepHead(lnE[k], tgtE[k], glideC);
+                if (pIn[k] != wantIn[k]) { pIn[k] += clampd((wantIn[k] - pIn[k]) * pc, -1.0 / 3, 1.0 / 3); if (std::fabs(pIn[k] - wantIn[k]) < 1e-6) pIn[k] = wantIn[k]; }
+                if (pFb[k] != wantFb[k]) { pFb[k] += clampd((wantFb[k] - pFb[k]) * pc, -1.0 / 3, 1.0 / 3); if (std::fabs(pFb[k] - wantFb[k]) < 1e-6) pFb[k] = wantFb[k]; }
+            }
+            if (pulse != pulseAt) { pulseAt = pulse; gOdd = dbToGain(6 * pulse); gEven = dbToGain(-6 * pulse); }
             double y[2];
             if (mode == Pattern) {
                 // one line, read at every tap; the loop repeats the whole pattern (read at its length)
                 double acc[2] = {0, 0}; const double spb = 60.0 / std::max(20.0, c.bpm) * sr;
                 for (size_t t = 0; t < taps.size(); t++) {
-                    const double s = ln[0].d.read(std::max(2.0, taps[t].beats * spb - kOs + off[0])) * taps[t].lev;
-                    const double pan = taps.size() > 1 ? (t & 1 ? 1.0 : -1.0) * 0.6 : 0.0;
+                    if (t < tapCur.size() && tapCur[t] != taps[t].beats) { tapCur[t] += clampd((taps[t].beats - tapCur[t]) * pc, -1.0 / (3 * spb), 1.0 / (3 * spb)); if (std::fabs(tapCur[t] - taps[t].beats) < 1e-9) tapCur[t] = taps[t].beats; }
+                    const double at = t < tapCur.size() ? tapCur[t] : taps[t].beats;
+                    const double s = ln[0].d.read(std::max(2.0, at * spb - kOs + off[0])) * taps[t].lev * (t & 1 ? gEven : gOdd);
+                    const double pan = t < tapPan.size() ? tapPan[t] : 0.0;
                     acc[0] += s * (1 - pan) * 0.5 * 2 / (1 + std::fabs(pan)); acc[1] += s * (1 + pan) * 0.5 * 2 / (1 + std::fabs(pan));
                 }
                 const double lp = loopFilter(0, ln[0].read(-kOs + off[0]), open);
@@ -357,26 +420,49 @@ struct EchoTape : Processor {
                     const double a = std::min(1.0, (smearLoop ? smear : 0.0) + M.smearLoop);
                     r0 = dfLoop[0].tick(r0, ssize, a, sr, 0); r1 = dfLoop[1].tick(r1, ssize, a, sr, 0.37);
                 }
-                y[0] = r0; y[1] = r1;
-                const double pu = 0 * pulse;   // Pulse (odd/even repeats) comes with step 2
-                double f0, f1, w0, w1;
                 if (mode == Bounce) {   // the mono input goes to the left line, the left line feeds the right, the right the left
+                    y[0] = r0 * gOdd; y[1] = r1 * gEven;   // left = echoes 1, 3, 5; right = 2, 4, 6
                     const double hs = hissIn(age, hissBase);
-                    f0 = limit(v[0].dc.tick(r1 * rep)); f1 = limit(v[1].dc.tick(r0 * rep));
-                    w0 = 0.5 * (xl + xr) * drive * (1 + pu) + f0 + hs; w1 = f1;
+                    const double f0 = limit(v[0].dc.tick(r1 * rep)), f1 = limit(v[1].dc.tick(r0 * rep));
+                    preIn[0].push(0.5 * (xl + xr) * drive); preFb[0].push(f0);
+                    const double w0 = preIn[0].read(1 + pIn[0]) + preFb[0].read(1 + pFb[0]) + hs, w1 = f1;
+                    const double ks = killStep(0);
+                    ln[0].d.push(recordSide(0, w0, kd, warm, heat, inLev) * ks);
+                    ln[1].d.push(recordSide(1, w1, kd, warm, heat, inLev) * ks);
                 } else {
-                    double a = r0, b = r1;
-                    if (mode == Two && xf > 0) {   // Cross feed: each side takes part of its feedback from the other; Cross bias leans it
+                    if (split ? xs < 1 : xs > 0) xs = clampd(xs + (split ? 1 : -1) / (0.01 * sr), 0, 1);
+                    const bool eOn = split || xs > 0 || eLeft[0] > 0 || eLeft[1] > 0;
+                    double e0 = 0, e1 = 0;
+                    if (eOn) {
+                        e0 = loopFilterV(vE[0], lnE[0].read(-kOs + off[0]), open); e1 = loopFilterV(vE[1], lnE[1].read(-kOs + off[1]), open);
+                        if (smearLoop || M.smearLoop > 0) {
+                            const double a = std::min(1.0, (smearLoop ? smear : 0.0) + M.smearLoop);
+                            e0 = dfLoopE[0].tick(e0, ssize, a, sr, 0.19); e1 = dfLoopE[1].tick(e1, ssize, a, sr, 0.56);
+                        }
+                    }
+                    y[0] = gOdd * r0 + gEven * e0; y[1] = gOdd * r1 + gEven * e1;
+                    // Cross feed (Two): each side takes part of its feedback from the other; Cross bias leans it
+                    double a = r0, b = r1, cE = e0, dE = e1;
+                    if (mode == Two && xf > 0) {
                         const double xl2 = xf * (1 + xb) * 0.5, xr2 = xf * (1 - xb) * 0.5;
                         a = (1 - xl2) * r0 + xl2 * r1; b = (1 - xr2) * r1 + xr2 * r0;
+                        cE = (1 - xl2) * e0 + xl2 * e1; dE = (1 - xr2) * e1 + xr2 * e0;
                     }
-                    f0 = limit(v[0].dc.tick(a * rep * (1 - pu))); f1 = limit(v[1].dc.tick(b * rep * (1 - pu)));
+                    const double fO0 = limit(v[0].dc.tick(a * rep)), fO1 = limit(v[1].dc.tick(b * rep));
+                    const double fE0 = eOn ? limit(vE[0].dc.tick(cE * rep)) : 0.0, fE1 = eOn ? limit(vE[1].dc.tick(dE * rep)) : 0.0;
                     const double hs = hissIn(age, hissBase);
-                    w0 = xl * drive * (1 + pu) + f0 + hs; w1 = xr * drive * (1 + pu) + f1 + hs;
+                    preIn[0].push(xl * drive); preIn[1].push(xr * drive); preFb[0].push(fE0); preFb[1].push(fE1);
+                    const double i0 = preIn[0].read(1 + pIn[0]), i1 = preIn[1].read(1 + pIn[1]), b0 = preFb[0].read(1 + pFb[0]), b1 = preFb[1].read(1 + pFb[1]);
+                    // the parity loop (xs = 1): O feeds E, E feeds O; the plain loop (xs = 0): O feeds itself and E drains into O
+                    const double w0 = i0 + b0 + (1 - xs) * fO0 + hs, w1 = i1 + b1 + (1 - xs) * fO1 + hs, wE0 = xs * fO0, wE1 = xs * fO1;
+                    const double ks = killStep(0);
+                    ln[0].d.push(recordSide(0, w0, kd, warm, heat, inLev) * ks);
+                    ln[1].d.push(recordSide(1, w1, kd, warm, heat, inLev) * ks);
+                    if (eOn) {
+                        lnE[0].d.push(recordSideV(vE[0], wE0, kd, warm, heat, inLev) * ks); lnE[1].d.push(recordSideV(vE[1], wE1, kd, warm, heat, inLev) * ks);
+                        for (int k = 0; k < 2; k++) eLeft[k] = xs > 0 ? (long)(lnE[k].cur + 2 * kOs) + (long)(0.05 * sr) : eLeft[k] - 1;
+                    }
                 }
-                const double ks = killStep(0);
-                ln[0].d.push(recordSide(0, w0, kd, warm, heat, inLev) * ks);
-                ln[1].d.push(recordSide(1, w1, kd, warm, heat, inLev) * ks);
             }
             // out: Smear after, Out heat, Spread, Duck, Level, Blend
             double wl = y[0], wr = y[1];
@@ -393,7 +479,7 @@ struct EchoTape : Processor {
             outPeak = std::max(outPeak, std::max(std::fabs(wl), std::fabs(wr)));
             oL[i] = (float)ol; oR[i] = (float)orr;
             if (killLeft > 0) killLeft--;
-            if (killLeft == killLen) { for (auto& l : ln) l.d.reset(); for (int k = 0; k < 2; k++) { v[k].reset(); dfLoop[k].reset(); dfOut[k].reset(); } v[2].reset(); }
+            if (killLeft == killLen) emergency();
         }
         // the hard safety (research 3.7): a loop over +6 dBFS for 200 ms pulls Repeats down to 80 % (never expected)
         if (outPeak > 2.0) { hotFor += n / sr; if (hotFor > 0.2) fbCap = 0.8; } else { hotFor = 0; }
@@ -410,7 +496,11 @@ struct EchoTape : Processor {
     // Kill loop: 10 ms fade of what goes into the loop and of the echo, the line emptied, 10 ms back
     double killStep(int) const { return killOut(); }
     double killOut() const { if (killLeft <= 0) return 1; const int k = killLeft - killLen; return k > 0 ? (double)k / killLen : 1.0 - (double)killLeft / killLen; }
-    void emergency() { for (auto& l : ln) l.d.reset(); for (int k = 0; k < 2; k++) { v[k].reset(); dfLoop[k].reset(); dfOut[k].reset(); } v[2].reset(); }
+    void emergency() {
+        for (auto& l : ln) l.d.reset();
+        for (int k = 0; k < 2; k++) { v[k].reset(); dfLoop[k].reset(); dfOut[k].reset(); lnE[k].d.reset(); vE[k].reset(); dfLoopE[k].reset(); preIn[k].reset(); preFb[k].reset(); }
+        v[2].reset();
+    }
     std::vector<std::pair<std::string, double>> meters() const override {
         return {{"timeL", ln[0].cur / sr * 1000}, {"timeR", ln[1].cur / sr * 1000}, {"peak", lastPeak}, {"duck", duckEnv}};
     }
