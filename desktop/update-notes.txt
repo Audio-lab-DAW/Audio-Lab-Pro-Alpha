@@ -30,3 +30,4 @@ v0.467: task OV H27: the Mixer window snaps to the compact or full size while yo
 v0.468: task OV checks: the tooltip bar stays readable over busy content when the glass blur is off (Light mode)
 v0.470 task SC-F: science look: a freeze stamp when the app sleeps in the background, a faint orbit corner in Settings
 v0.471 task LT H29: per-channel timing nudge, the engine: a channel can play some ms early or late, identical in playback and every export (the mixer controls follow)
+v0.472 task LT H29: each mixer channel has a timing nudge: ‹ earlier, › later (Shift 10 ms), double-click the ms to type, a bar shows early or late

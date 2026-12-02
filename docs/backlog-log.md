@@ -8885,3 +8885,15 @@ Edit script `tools/design-lab/sc/sc_f.py` (block `sc_f_block.js`). No audio chan
 ### Test: task LT H29 (engine)
 1. Command palette: select a track, "Timing nudge: selected channel 1 ms later" five times: that track plays 5 ms late (a hi-hat flams against a kick on the same beat).
 2. "Timing nudge: reset the selected channel": in time again.
+
+## 2 December 2026, v0.472: task LT H29 (lane J): per-channel timing nudge, part 2 (the mixer) — timing nudge complete
+- Every channel strip (full and compact mixer, not the master) has a row under the pan: ‹ (earlier) · the ms number · › (later), 1 ms a click, Shift 10 ms; double-click the number to type (−7.5, 12, 0 resets; Enter or click away sets, Escape cancels); a thin centre-zero bar under it fills left (blue) for early and right (orange) for late. The tooltip says what early means (the other channels wait, extra latency), that playback and exports match, that it works with Delay compensation off, the played-track rule and that returns go only later. In the compact mixer the unit and button backgrounds drop so the number fits. The device panel's latency read-out (channel strip, left) shows the nudge too ("+5 ms nudge"). The strip keeps its look and the 62 % channel layer; the fader gives way a little when the strip is short.
+- Edit script tools/engine-lab/lt/lt_h29ui.py (block after H29). Test taskLT_H29.py 22/22 (rows on every strip, buttons, Shift, typing, compact, commands; Dark and Light screenshots checked). Lint clean; Electron start-up smoke (none, 20 s) clean.
+- **timing nudge complete.**
+- For task NB: nothing new for the engine beyond v0.471's note (the UI is the page's).
+### Test: task LT H29
+1. Open the Mixer: each channel shows ‹ 0 › under the pan knob.
+2. On the hi-hat channel click › five times: "+5 ms", an orange bar to the right; the hats sound a little behind the kick. Shift-click ‹: "−5 ms", a blue bar to the left (the hats now come first; the rest of the song waits 5 ms).
+3. Double-click the number, type 0, Enter: back in time.
+4. Make the Mixer narrow (compact): the row is still there with the number.
+5. Nudge a track 5 ms late, File > Export (and once with stems): the export sounds like playback. Save, close and reopen the song: the nudge is still there. ⌘Z undoes a nudge.
