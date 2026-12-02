@@ -47,7 +47,7 @@ JS_BUF = """(sec,sr,f)=>{const n=Math.round(sec*sr),b=new AudioBuffer({length:n,
 with sync_playwright() as p:
     b, pg, logs, R = boot(p, dsf=1.75)
     pg.set_viewport_size({'width': 2194, 'height': 1139}); pg.wait_for_timeout(500)
-    v = R("VERSION"); ok(tuple(map(int, v.split('.'))) >= (0, 509), 'version 0.509 or later', v)
+    v = R("VERSION"); ok(tuple(map(int, v.split('.'))) >= (0, 510), 'version 0.510 or later', v)
     ok(J(R, "SCA.some(a=>a.id==='ref.flip'&&a.d==='Shift+X')&&SCA.some(a=>a.id==='ref.panel')"), 'commands ref.flip and ref.panel')
     ok(J(R, "typeof FT_HOOKS.reference.flip==='function'"), 'hook FT_HOOKS.reference')
     ok(J(R, "!FTR.mixG&&FTR.slots.length===0"), 'no reference: the audio graph is untouched')

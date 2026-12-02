@@ -82,8 +82,8 @@ macros (DL8), toolbars, scripts (DL13) and the Assistant (DL15); docs/extensions
 | `arr.secDup` | Duplicate the section at the playhead |  |  | 0.273 |
 | `arr.insertBars` | Insert empty bars at the playhead… |  |  | 0.273 |
 | `arr.build` | Build designer… |  |  | 0.503 |
-| `ref.flip` | Flip between the mix and the reference | Shift+X |  | 0.509 |
-| `ref.panel` | Reference tracks… |  |  | 0.509 |
+| `ref.flip` | Flip between the mix and the reference | Shift+X |  | 0.510 |
+| `ref.panel` | Reference tracks… |  |  | 0.510 |
 | `arr.secDelete` | Delete the section at the playhead and close the gap |  |  | 0.273 |
 | `arr.placeAudio` | Place an audio file at the playhead… |  |  | 0.488 |
 

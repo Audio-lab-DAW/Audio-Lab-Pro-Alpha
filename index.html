@@ -6753,7 +6753,7 @@ function a2mCreate(){if(!A2M||!A2M.notes.length){toast('No notes found. Lower th
 /* ---------- reference song: a finished mix you can play alongside yours, on or off ---------- */
 const REF={buf:null,name:'',on:false,src:null,pass:-1};
 function refStop(){if(REF.src){const x=REF.src;REF.src=null;try{x.onended=null;x.stop()}catch(e){}try{x.disconnect()}catch(e){}}}
-function refSync(force){try{ftrSync(force)}catch(e){}}/* v0.509 (task FT-F25a): the reference list is lane I's block FT-F25a */
+function refSync(force){try{ftrSync(force)}catch(e){}}/* v0.510 (task FT-F25a): the reference list is lane I's block FT-F25a */
 function refLoad(file){ftrAdd(file)}
 function refPick(){const inp=document.createElement('input');inp.type='file';inp.accept='audio/*,.wav,.aif,.aiff,.flac,.mp3,.m4a';inp.onchange=()=>{const f=inp.files&&inp.files[0];if(f)refLoad(f)};inp.click()}
 function refToggle(){ftrFlip()}
@@ -8027,7 +8027,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.509',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.510',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -37447,7 +37447,7 @@ function ftbPaint(light){const el=FTB.el;if(!el||el.hidden)return;const o=FTB.o,
     g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=hr;g.beginPath();for(let i=0;i<=nb;i++){const x=4+(w-8)*i/nb;g.moveTo(x,4);g.lineTo(x,h-4)}g.stroke();
     g.strokeStyle=cs.getPropertyValue('--tm-sel').trim()||'#f5c84c';g.lineWidth=1.6;g.beginPath();for(let k=0;k<=240;k++){const u=k/240,x=4+(w-8)*u,y=h-4-(h-8)*am*ftbShape(o.shape,Math.min(.9999,u),8);k?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}}
 FT_HOOKS.buildDesigner={open:ftbOpen,close:ftbClose,write:ftbWrite,shape:ftbShape,lines:ftbLines,curve:ftbCurve};
-/* v0.509 (task FT-F25a): Reference A/B, part 1 (starred card F25). Up to eight reference songs in one panel. Each is measured once for integrated
+/* v0.510 (task FT-F25a): Reference A/B, part 1 (starred card F25). Up to eight reference songs in one panel. Each is measured once for integrated
    loudness (ITU-R BS.1770: K-weighting, 400 ms blocks, absolute gate -70 LUFS, relative gate -10 LU, counted as it is played: a mono file sounds on both sides)
    and plays with a gain that brings it to the target: the mix as the loudness map measured it, or -14 or -9 LUFS. One key (Shift+X, command ref.flip) flips
    between the mix and the reference at the same song position, or at the reference's own cue; the flip is a 12 ms cross-fade (setTargetAtTime), so it makes no click.

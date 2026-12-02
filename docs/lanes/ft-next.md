@@ -4,7 +4,7 @@ Plan: docs/features-build.md (table in section 4, log entries 'task FT' in docs/
 
 ## Done
 - Controllers C1a to C3c; F1 linked clips, F2 arranger moves, F9a/b step clips, F16a/b Volume Shaper, F18a/b kick and bass lab
-- F25a Reference A/B part 1 (v0.509): block "v0.509 (task FT-F25a)", `FTR`, `ftr*`, command `ref.flip` (Shift+X), `ref.panel`; old REF functions call it; references not saved in the project
+- F25a Reference A/B part 1 (v0.510): block "v0.510 (task FT-F25a)", `FTR`, `ftr*`, command `ref.flip` (Shift+X), `ref.panel`; old REF functions call it; references not saved in the project
 - F20 Build designer (v0.503): `FT_HOOKS.buildDesigner`, command `arr.build`, block "v0.503 (task FT-F20)" before the F18b block
 
 ## Next (in this order)
