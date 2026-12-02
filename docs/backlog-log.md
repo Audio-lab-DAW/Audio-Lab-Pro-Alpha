@@ -9180,3 +9180,13 @@ Test: task OV H31 a / OV7c: 1. Open the Mixer with two tracks that have effects.
 - fortuan splash complete.
 Test: task SC H31 g: Settings, General, Start screen drawings…: eight Fortuan entries with a switch and Only this one; open the start screen after choosing one: it shows that drawing; empty project list shows the small 4:2:1 mark; About, Sound engine tab: small mark by the heading, two-view drawing at the bottom.
 Summary line: SC H31 g released (v0.495): eight splash drawings on the start screen list, A0 and C2 placed; fortuan splash complete; next the X measurement details.
+
+## 2 December 2026, task RG: release gate on GitHub, v0.494 not promoted
+- Snapshot b0d1b8d4a4 (v0.494) against v0.466; run https://github.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha/actions/runs/46883609853 (logs in its artifacts).
+- Failed: d windows open and close, the update window with long notes [windows]: 16 checks ok; Settings: AudioLab menu card TypeError: Cannot read properties of undefined (reading 'a')
+    at paintBg (audiolab://app/index.html:23425:84)
+    at Object.tick (audiolab://app/index.html:23436:56)
+    at setLoop (audiolab://app/index.html:23443:142)
+    at setLoop (audiolab://app/inde
+- Likely: one of 28 releases since v0.466, newest b0d1b8d v0.494: task LT H15 (lane J): duFit's knob fit kept per device signature, checked , oldest 2a79e82 v0.467: task OV H27 (lane F): the Mixer window snaps to the compact or full size w
+- Installed apps keep v0.466. The scheduling chat refires the lane named above; the gate runs again by itself at the next slot.
