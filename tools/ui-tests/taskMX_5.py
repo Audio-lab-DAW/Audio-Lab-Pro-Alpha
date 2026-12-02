@@ -24,7 +24,7 @@ def ok(c, m, d=''):
     N[0] += 1; print(('ok   ' if c else 'FAIL ') + m + (('   ' + str(d)[:300]) if d != '' else ''), flush=True)
     if not c: FAIL.append(m)
 INIT = "if(!sessionStorage.getItem('c5i')){sessionStorage.setItem('c5i','1');localStorage.setItem('audiolab-ui',JSON.stringify({splash:false,lat3:1}))}"
-REFS = {'Kick': -18.45925, 'Bass': -36.72277}
+REFS = {'Kick': -18.46250, 'Bass': -36.72472}
 
 # the impulse scene: one armed instrument track; the result is [first arrival, largest peak] in samples after the left impulse, per impulse
 SCENE = r"""(fx,arm)=>{ensureCtx();const k=Object.keys(PRESETS)[0],t=mkTrack('inst',k,'Played','#ffd166');t.vol=1;t.pan=0;t.arm=!!arm;t.clips=[];t.fx=fx.map(([ty,p])=>{const f=mkFx(ty);Object.assign(f.p,p);return f});
@@ -109,7 +109,8 @@ with sync_playwright() as p:
     GC = [['gate', {'look': 10, 'thr': -80, 'floor': 0}], ['clip', {}]]
     e = meas(pg, R, GC, True, False); f2 = meas(pg, R, GC, True, True); print('gate and clipper off', e['out'], 'on', f2['out'])
     G10 = int(10 * sr / 1000 + .5)
-    ok(len(e['out']) == 3 and all(near(o[0], G10 + 192, 8) and near(o[1], G10 + 192, 3) for o in e['out']), 'off: a Gate with 10 ms look-ahead and an oversampled Soft Clipper delay by %d samples' % (G10 + 192), e['out'])
+    CL = J(R, "fxLat({on:true,type:'clip',p:mkFx('clip').p},%d)" % sr)  # task MD H34: the Clipper's own delay (was the browser shaper's 192 at 4x)
+    ok(len(e['out']) == 3 and all(near(o[0], G10 + CL, 8) and near(o[1], G10 + CL, 3) for o in e['out']), 'off: a Gate with 10 ms look-ahead and an oversampled Clipper delay by %d samples' % (G10 + CL), e['out'])
     ok(len(f2['out']) == 3 and all(0 <= o[0] <= 1 for o in f2['out']), 'on: both run their stand-ins, the sound arrives at once (%s)' % [o[0] for o in f2['out']], f2['out'])
     # ---- no work while it is off ----
     J(R, "(()=>{window.__sgN=0;const g=syncGraph;window.__sgO=g;syncGraph=function(){__sgN++;return g.apply(this,arguments)};delete UI.mxDpl;clearTimeout(mxDplEval.t);mxDplEval.t=undefined;mxDplEval();return 1})()")

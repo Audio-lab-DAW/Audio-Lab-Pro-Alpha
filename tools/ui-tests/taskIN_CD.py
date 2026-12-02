@@ -112,7 +112,7 @@ shot('inD_clip.png')
 R("UI.lite=true;0"); pg.wait_for_timeout(700); shot('inD_clip_light.png'); R("UI.lite=false;0")
 
 # 2. the same sine into a -18 dB threshold: clipping 12.0 dB at the real input level; the columns equal the analyser's own samples
-play('S6', [{'type': 'clip', 'p': {'gain': 0, 'thr': -18, 'ceil': -.3, 'bias': 0, 'mix': 100, 'out': 0}}], 1800)
+play('S6', [{'type': 'clip', 'p': {'gain': 0, 'ceil': -18, 'knee': 0, 'mix': 100, 'out': 0}}], 1800)  # task MD H34: the Clipper's knee starts at -18 dB (ceiling -18, Shape 0)
 D = cap(); T = D['txt']
 cl = [s for s in T if s.startswith('clipping ')]
 ck('clipping amount from the real input level: %s (12.0 dB)' % cl, cl and abs(num(cl[0].split()[1]) - 12.0) < .1)
@@ -129,7 +129,7 @@ print('    lit share', [round(x, 3) for x in fr])
 ck('a 100 ms burst every 300 ms lights a third of the columns (%.3f to %.3f): the time across is true' % (min(fr), max(fr)), all(abs(x - 1 / 3) < .04 for x in fr))
 
 # 4. above full scale: red marks and a red read-out
-play('S3', [{'type': 'clip', 'p': {'gain': 0, 'thr': 0, 'ceil': 0, 'bias': 0, 'mix': 100, 'out': 6}}], 1800)
+play('S3', [{'type': 'clip', 'p': {'gain': 0, 'ceil': 0, 'knee': 0, 'mix': 100, 'out': 6}}], 1800)  # task MD H34
 D = cap(); T = D['txt']; o = D['o']; exp = 20 * math.log10(max(abs(o['mx']), abs(o['mn'])))
 T = [x.strip() for x in T]; pk = [T[T.index('PEAK') + 1]] if 'PEAK' in T else []; pk = [x for x in pk if x.startswith('+')]
 ck('the output above full scale: red marks at the edge (%d columns), peak %s dBFS (the columns\' highest: %+.1f)' % (o['fs'], pk, exp), o['fs'] >= o['cols'] - 2 and pk and abs(num(pk[0]) - exp) < .1 and exp > 3)

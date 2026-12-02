@@ -120,7 +120,7 @@ with sync_playwright() as p:
     fr = J(R, "S.tracks.map(t=>t.name)"); ok('Kick' in fr and 'Bass' in fr, 'Fractals open', fr[:5])
     ids = J(R, "Object.fromEntries(S.tracks.map(t=>[t.name,t.id]))")
     R("S.master=-10;changed(true);syncGraph();0")
-    REFS = {'Kick': ('618b92532706', -18.45925), 'Bass': ('f0fd39415e29', -36.72277)}
+    REFS = {'Kick': ('5012fda08cac', -18.46250), 'Bass': ('532cad6ae6eb', -36.72472)}
     for nm in ('Kick', 'Bass'):
         x = render(pg, 64, 96, ids[nm], 44100); lv = db(float(np.sqrt(np.mean(x.astype(np.float64) ** 2))))
         print('Fractals %s %.5f dB %s (reference %s, %.5f)' % (nm, lv, hsh(x), REFS[nm][0], REFS[nm][1]))
@@ -149,12 +149,13 @@ with sync_playwright() as p:
     # the plan's delays are on links only where needed
     R(RESET); R(SETUP['post send'] + "changed(true);syncGraph();0")
     pl = J(R, "(()=>{const X=MX_HOOKS.pdcPlan(48000);return[X.T,X.eo.get(MXT.src.id)||0,[...X.es.values()],X.d.get(MXT.src.id)||0,X.d.get(MXT.ref.id)||0]})()")
-    ok(pl == [224, 96, [], 0, 224], 'post send: the longest path is the send (128 + 96 samples); the track\'s direct output waits 96 samples for the return, the reference waits 224 (target, output, sends, delays)', pl)
+    CL = J(R, "fxLat(MXT.src.fx[0],48000)")  # task MD H34: the Clipper's own delay (was the browser shaper's 128 at 2x)
+    ok(pl == [CL + 96, 96, [], 0, CL + 96], 'post send: the longest path is the send (%d + 96 samples); the track\'s direct output waits 96 samples for the return, the reference waits %d (target, output, sends, delays)' % (CL, CL + 96), pl)
     ok(J(R, "!NODES.get(MXT.ref.id).mxOE"), 'the reference track (no extra link delay needed) got no extra delay node')
     # compensation off
     R("UI.pdc=false;changed(true);syncGraph();0"); x = render(pg, 0, 4, None, 48000); P = pick(x, 48000)
     off = [r - l for l, r in zip(P[0], P[1]) if l is not None and r is not None]
-    ok(off and all(o == 128 + 96 for o in off), 'Delay compensation off: no delays, the send path is late by its devices (%s samples)' % off)
+    ok(off and all(o == CL + 96 for o in off), 'Delay compensation off: no delays, the send path is late by its devices (%s samples)' % off)
     R("delete UI.pdc;changed(true);syncGraph();0")
 
     # ---- latency change while playing: a fade, no click ----
