@@ -68,7 +68,8 @@ public:
 
     // One call of the node. src0/src1: the input (src1 null for a mono input); dst0, dst1: the output.
     // In place is allowed (each frame is read before it is written, and the pre-delay is never 0 frames).
-    void process(const float* src0, const float* src1, float* dst0, float* dst1, unsigned frames_to_process) {
+    // task NB FX run 53: key0/key1 (lane K's sidechain, mxKeyUp's worklet): the detector reads the key, the pre-delay the input
+    void process(const float* src0, const float* src1, float* dst0, float* dst1, unsigned frames_to_process, const float* key0 = nullptr, const float* key1 = nullptr) {
         const float db_threshold = parameters_[kParamThreshold];
         const float db_knee = parameters_[kParamKnee];
         const float ratio = parameters_[kParamRatio];
@@ -90,6 +91,7 @@ public:
         SetPreDelayTime(kPreDelay);
 
         const float* src[2] = {src0, src1 ? src1 : src0};
+        const float* kin[2] = {key0 ? key0 : src[0], key0 ? (key1 ? key1 : key0) : src[1]};
         float* dst[2] = {dst0, dst1};
         unsigned frame_index = 0;
         while (frame_index < frames_to_process) {
@@ -110,7 +112,8 @@ public:
                 for (unsigned j = 0; j < 2; ++j) {
                     const float undelayed_source = src[j][frame_index];
                     pre_delay_buffers_[j][pre_delay_write_index] = undelayed_source;
-                    const float abs_undelayed_source = undelayed_source > 0 ? undelayed_source : -undelayed_source;
+                    const float det_source = kin[j][frame_index];
+                    const float abs_undelayed_source = det_source > 0 ? det_source : -det_source;
                     if (compressor_input < abs_undelayed_source) compressor_input = abs_undelayed_source;
                 }
                 const float scaled_input = compressor_input;

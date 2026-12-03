@@ -131,8 +131,9 @@ struct Gate : Processor {
         const bool ex = p.is("mode", "expander"), listen = p.truthy("listen");
         const double ra = p.orNum("ratio", 2), dec = js::exp(-1 / (.005 * sr));
         const int look = (int)lookd;
+        const float* kL = keyL ? keyL + keyPos : nullptr; const float* kR = keyR ? keyR + keyPos : kL;   // task NB FX run 53: sidechain (al-mxgate)
         for (int i = 0; i < n; i++) {
-            double d = ((double)L[i] + (double)R[i]) * .5;
+            double d = kL ? ((double)kL[i] + (double)kR[i]) * .5 : ((double)L[i] + (double)R[i]) * .5;
             hp[0] += hpc * (d - hp[0]); d -= hp[0];
             lp[0] += lpc * (d - lp[0]); d = lp[0];
             const double a = js::abs(d);
@@ -159,6 +160,7 @@ struct Gate : Processor {
         if (c >= 512) { c = 0; lastLv = ml; lastG = mg; lastOpen = mo; mg = 1; ml = -120; mo = 0; }
     }
     double lastLv = -120, lastG = 1, lastOpen = 0;
+    bool runsOnSilence() const override { return keyL != nullptr; }
     std::vector<std::pair<std::string, double>> meters() const override { return {{"lv", lastLv}, {"g", lastG}, {"open", lastOpen}}; }
     void flushTiny() override { z(lv); z(g); z(hold); z(hp[0]); z(hp[1]); z(lp[0]); z(lp[1]); z(c); z(mg); z(ml); z(mo); }
 };

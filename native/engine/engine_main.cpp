@@ -119,6 +119,8 @@
 // alengine 0.44 (task NB FX run 48): the MIDI devices (core/dev_midi.h): the Chord turns clip notes and played keys into its chord in
 //   the engine (BusNode::nOn/nOff, strummed notes wait on the node's own clock); Arpeggiator, MIDI Toolkit, Bouncy Notes pass the sound
 //   (the page sends the clips' notes after them, mfxNotes).
+// alengine 0.47 (task NB FX run 53): the Pro EQ's dynamic bands (lane L's SND-5a) move in the engine, also from a sidechain key;
+//   the Compressor and the Gate listen to lane K's sidechain row (f.p.sc.src) too.
 // alengine 0.46 (task NB FX run 51): lane L's Clouds (granular, core/dev_cld.h) plays in the engine.
 // alengine 0.45 (task NB, send lanes): a send's level is a live value ({"k":"send","from":..} in "params" and "auto"), gliding over
 //   the quantum; the page keeps a send whose lane has points (lane C's FX throws, t:<track>:sd-<return>) even at level 0.
@@ -1884,7 +1886,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.46\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.47\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut

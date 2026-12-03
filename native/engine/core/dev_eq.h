@@ -12,7 +12,11 @@
 //   band-pass; bells and shelves at 0 dB are left out until they are first used (mkEQ2's `keep`), so the chain is
 //   rebuilt only when its shape changes; at most 64 stages per chain (SNDEQ_N).
 //   out gain = 10^((out + auto) / 20); auto (the 'auto' switch) from the stages' response at 48 points.
-// The dynamic bands' gain moves from a timer in live play in the web engine and is not ported yet.
+// Dynamic bands (task NB FX run 53, lane L's SND-5a): a band with 'dyn' (bell, shelf or tilt) measures its own band
+// with a band-pass detector (constant 0 dB peak, Q at least 0.5) on the chain's input, or on the sidechain key when lane
+// K's row (f.p.sc.src) names a track; mean square smoothed with 4 ms, level = 10 log10 + 3 dB; the move is
+// range * clamp((level - threshold) / 8, 0, 1), approached once per block with the old 30 ms steps (fast 0.55 / slow
+// 0.18 per 30 ms), added to the band's gain; the stage's coefficients glide over the block. Playback = bounce.
 #pragma once
 #include <memory>
 #include <algorithm>
@@ -96,7 +100,39 @@ struct Matched {
         if (ramp) { std::copy(nt, nt + 5, c); ramp = false; }
     }
 };
-struct Stage { int bi, k, n; char ch; std::unique_ptr<Matched> q; };
+struct Stage { int bi, k, n; char ch; std::unique_ptr<Matched> q; int t = 0; double f = 1000, qq = 1, g = 0; bool dyn = false; };
+// one dynamic band's detector (per chain: stereo, mid or side)
+struct Det {
+    int bi = 0; char ch = 't'; double dr = -6, th = -24, f = 1000, q = 1;
+    double bf = -1, bq = -1, b0 = 0, a1 = 0, a2 = 0, z[2][2] = {{0, 0}, {0, 0}}, ms = 0, nv = 0;
+    void block(const float* x0, const float* x1, int n, double sr) {   // x1 null: one channel
+        if (f != bf || q != bq) {
+            bf = f; bq = q;
+            const double ff = std::min(std::max(f, 20.0), sr * .49), qq = std::max(q, .5), w = 2 * 3.14159265358979323846 * ff / sr, al = std::sin(w) / (2 * qq), a0 = 1 + al;
+            b0 = al / a0; a1 = -2 * std::cos(w) / a0; a2 = (1 - al) / a0;
+        }
+        const double ce = 1 - std::exp(-1 / (.004 * sr));
+        const int nc = x1 ? 2 : 1;
+        double m = ms;
+        for (int j = 0; j < n; j++) {
+            double acc = 0;
+            for (int c = 0; c < nc; c++) {
+                const double x = (c ? x1 : x0)[j], v = b0 * x + z[c][0];
+                z[c][0] = -a1 * v + z[c][1]; z[c][1] = -b0 * x - a2 * v; acc += v * v;
+            }
+            m += (acc / nc - m) * ce;
+        }
+        if (!(m >= 0 && m < 1e30)) { m = 0; for (auto& r : z) r[0] = r[1] = 0; }
+        if (m < 1e-30) m = 0;
+        ms = m;
+        for (auto& r : z) for (double& v : r) if (v < 1e-30 && v > -1e-30) v = 0;
+        const double fa = 1 - std::exp(std::log(.45) * n / (.03 * sr)), sl = 1 - std::exp(std::log(.82) * n / (.03 * sr));
+        const double lv = 4.342944819032518 * std::log(m + 1e-12) + 3, u = (lv - th) / 8, tg = dr * (u < 0 ? 0 : u > 1 ? 1 : u);
+        const bool fast = (tg < nv) == (dr < 0);
+        nv += (tg - nv) * (fast ? fa : sl);
+        if (!std::isfinite(nv)) nv = 0;
+    }
+};
 
 inline double jnum(const JValue& x) { return Params::toNumber(x); }
 
@@ -107,6 +143,7 @@ struct ProEQ : Processor {
     std::string sig;
     bool ms = false;
     std::vector<Stage> stages;
+    std::vector<Det> dets;   // the dynamic bands' detectors (kept across rebuilds by band and chain)
     float outGain = 1.f;
     double autoDb = 0;
     explicit ProEQ(RenderContext& ctx) : sr(ctx.sampleRate) {}
@@ -182,15 +219,34 @@ struct ProEQ : Processor {
             const Band& b = bands[st.bi];
             Matched& q = *st.q;
             const double fr = js::max(10, js::min(ny, b.f));
-            if (solo == st.bi) { q.set(5, sr, fr, js::max(.4, b.q), 0); continue; }
-            const double gg = b.g * gs;                                                        // + the dynamic band's move: live only
-            if (b.t == "tilt") { q.set(st.k ? 2 : 1, sr, fr, .5, st.k ? gg / 2 : -gg / 2); continue; }
+            st.dyn = false;
+            if (solo == st.bi) { st.t = 5; st.f = fr; st.qq = js::max(.4, b.q); st.g = 0; continue; }
+            const double gg = b.g * gs;                                                        // + the dynamic band's move (dets)
+            st.dyn = b.dyn && solo < 0 && isShelfPeakTilt(b.t);
+            if (b.t == "tilt") { st.t = st.k ? 2 : 1; st.f = fr; st.qq = .5; st.g = st.k ? gg / 2 : -gg / 2; continue; }
             int t = -1;
             for (int m = 0; m < 8; m++) if (b.t == TN[m]) t = m;
             if (t < 0) t = q.kt >= 0 ? (int)q.kt : 0;     // an unknown type keeps the old one
             const double qq = isPass(b.t) ? Matched::butter(st.k, st.n) * (st.k == st.n - 1 ? js::max(.3, b.q) / .70710678 : 1) : js::max(.1, b.q);
-            q.set(t, sr, fr, qq, isShelfPeak(b.t) ? gg : 0);
+            st.t = t; st.f = fr; st.qq = qq; st.g = isShelfPeak(b.t) ? gg : 0;
         }
+        // the detectors: one per dynamic band and chain; an existing one keeps its level
+        std::vector<Det> nd;
+        for (const Stage& st : stages) {
+            if (!st.dyn) continue;
+            bool seen = false; for (const Det& d : nd) if (d.bi == st.bi && d.ch == st.ch) seen = true;
+            if (seen) continue;
+            Det d; for (const Det& o : dets) if (o.bi == st.bi && o.ch == st.ch) d = o;
+            const Band& b = bands[st.bi];
+            const JValue& bj = p.at("bands").a[st.bi];
+            d.bi = st.bi; d.ch = st.ch;
+            d.dr = bj["dr"].t == JValue::Number ? bj["dr"].n : -6; if (!std::isfinite(d.dr)) d.dr = 0;   // b.dr??-6
+            d.th = bj["th"].t == JValue::Number ? bj["th"].n : -24; if (!std::isfinite(d.th)) d.th = -24;   // b.th??-24
+            d.f = js::max(20, js::min(sr / 2 - 60, b.f)); d.q = js::max(.5, b.q);
+            nd.push_back(d);
+        }
+        dets.swap(nd);
+        setStages();
         double au = 0;
         if (Params::truthy(p.at("auto")) && !stages.empty()) {
             const int n = 48;
@@ -205,6 +261,17 @@ struct ProEQ : Processor {
         const JValue& o = p.at("out");
         outGain = (float)js::pow(10, ((Params::truthy(o) ? Params::toNumber(o) : 0) + au) / 20);   // (p.out||0)
     }
+
+    double dynOf(const Stage& st) const { if (st.dyn) for (const Det& d : dets) if (d.bi == st.bi && d.ch == st.ch) return d.nv; return 0; }
+    void setStages() { for (Stage& st : stages) st.q->set(st.t, sr, st.f, st.qq, st.g + (st.t <= 2 ? dynOf(st) : 0)); }
+    // measure the dynamic bands for this block on the key (when set) or on the chain's input, then move their stages
+    void detect(char ch, const float* a, const float* b, int n) {
+        bool any = false;
+        const float* kL = keyL ? keyL + keyPos : nullptr; const float* kR = keyR ? keyR + keyPos : nullptr;
+        for (Det& d : dets) if (d.ch == ch) { any = true; if (kL) d.block(kL, kR, n, sr); else d.block(a, b, n, sr); }
+        if (any) for (Stage& st : stages) if (st.ch == ch && st.dyn) st.q->set(st.t, sr, st.f, st.qq, st.g + (st.t <= 2 ? dynOf(st) : 0));
+    }
+    bool runsOnSilence() const override { return keyL != nullptr && !dets.empty(); }   // a key reads on while this track is silent
 
     bool built = false;
     void ensure() { if (!built) { built = true; apply(); } }
@@ -223,6 +290,7 @@ struct ProEQ : Processor {
         if (!ms) {
             const float* in[2] = {L, R};
             float* out[2] = {oL, oR};
+            if (!dets.empty()) detect('t', L, chans > 1 ? R : nullptr, n);
             runChain('t', in, out, chans, n);
             monoOut = monoIn;
         } else {
@@ -236,6 +304,7 @@ struct ProEQ : Processor {
             for (int i = 0; i < n; i++) { s[i] = L[i]; if (!monoIn) s[i] += nr[i]; }
             gainFixed(.5f, s, s, n);
             float *mo = buf_[3].data(), *so = buf_[4].data();
+            if (!dets.empty()) { detect('m', m, nullptr, n); detect('s', s, nullptr, n); }
             const float* im[1] = {m}; float* om[1] = {mo}; runChain('m', im, om, 1, n);
             const float* is[1] = {s}; float* os[1] = {so}; runChain('s', is, os, 1, n);
             gainFixed(-1.f, so, nr, n);   // nS
@@ -248,7 +317,9 @@ struct ProEQ : Processor {
         if (monoOut) std::copy(oL, oL + n, oR);
     }
     void flushTiny() override {}
-    std::vector<std::pair<std::string, double>> meters() const override { return {{"auto", autoDb}, {"stages", (double)stages.size()}}; }
+    std::vector<std::pair<std::string, double>> meters() const override { std::vector<std::pair<std::string, double>> r{{"auto", autoDb}, {"stages", (double)stages.size()}};
+        for (const Det& d : dets) r.push_back({"dyn" + std::to_string(d.bi), d.nv});
+        return r; }
 
 private:
     std::vector<float> buf_[5];

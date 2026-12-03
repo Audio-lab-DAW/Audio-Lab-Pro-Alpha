@@ -146,6 +146,9 @@ target_link_libraries(altapcheck PRIVATE al_jsmath al_fdlibm)
 # task NB FX run 51: Clouds (dev_cld.h)
 add_executable(alcldcheck tests/cld_check.cpp)
 target_link_libraries(alcldcheck PRIVATE al_jsmath al_fdlibm)
+# task NB FX run 53: the Pro EQ's dynamic bands (dev_eq.h)
+add_executable(aleqdyncheck tests/eqdyn_check.cpp)
+target_link_libraries(aleqdyncheck PRIVATE al_jsmath al_fdlibm)
 target_link_libraries(aletapecheck PRIVATE al_jsmath al_fdlibm)
 
 # the project document and its edit protocol (task NB-R7): the state the engine will own

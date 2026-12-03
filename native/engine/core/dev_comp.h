@@ -40,11 +40,13 @@ struct Comp : Processor {
     void process(const float* L, const float* R, float* oL, float* oR, int n) override {
         NodeFloatState fz;
         ensure();
-        k.process(L, monoIn ? nullptr : R, oL, oR, (unsigned)n);
+        const float* kL = keyL ? keyL + keyPos : nullptr; const float* kR = keyR ? keyR + keyPos : nullptr;   // task NB FX run 53: sidechain
+        k.process(L, monoIn ? nullptr : R, oL, oR, (unsigned)n, kL, kR);
         monoOut = false;
         // GainNode: exactly 1 copies, anything else multiplies (gainFixed: 0 writes silence)
         if (makeup != 1.f) { gainFixed(makeup, oL, oL, n); gainFixed(makeup, oR, oR, n); }
     }
+    bool runsOnSilence() const override { return keyL != nullptr; }   // a key reads on while this track is silent
     void flushTiny() override {}
     std::vector<std::pair<std::string, double>> meters() const override {
         return {{"reduction", (double)k.reduction()}, {"latency", (double)k.latencyFrames()}};

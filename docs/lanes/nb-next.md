@@ -23,10 +23,10 @@ ci_local.sh breaks. index.html: only marked NB blocks (source native/bridge/page
 - New effects from lane L (or any lane): port in the next run (check: FXDEF keys from the page minus devices.cpp's registry).
 - Run 49 (0.45): send lanes (lane C's FX throws, t:<track>:sd-<return>) play in the engine ('send' in params and auto, BusConn::levelNow
   glide); a send's level is a value, not structure (nbVals/nbSkel), so a throw no longer reloads the song. Check: nb_auto_check 21/21.
-- Run 51 (0.46): lane L's Clouds (SND-19, dev_cld.h, grains seeded from p._nbid; build/alcldcheck 56/56). native-app-59 = v0.559.
+- Run 51 (0.46): Clouds (SND-19, dev_cld.h, alcldcheck). Run 53 (0.47): EQ dynamic bands (SND-5a, dev_eq.h Det) + sidechain key for eq, comp, gate (aleqdyncheck).
 ## Next
 0. Each run: git ls-remote --tags origin 'native-app-*' (newest native-app-60 = v0.568); no new tag and the last request > 60 min old: ci_local.sh --app,
-   then the retry rules (v0.568 requested in run 51 came out as native-app-60; no request open). Check new effects: index.html with
+   then the retry rules (v0.571 requested in run 53, ~18:50 UTC). Also check lane L's changes to EXISTING devices (git log on index.html, 'task SND'). Check new effects: index.html with
    'window.__FX=FXDEF;' put before 'const IPAR={' in a temp copy, Object.keys in Playwright, minus devices.cpp (run 52: only vst3).
 1. Before a build request: bash tools/native-lab/ci_local.sh --app (engine 9/9 + packaged app 3/3); write its result line in the log.
 2. Fix what the user reports from native-app-44 or later (RL1 first, Mac list items 1-35).

@@ -10224,3 +10224,18 @@ Summary line: v0.540 FT-S4 released: draw fades, swells, dips and holds over a t
 - NB needs: port `Chain.setDyn/detect` (RBJ band-pass, 4 ms mean square, `+3 dB`, 8 dB soft step, fast 0.45 / slow 0.82 per 30 ms, per block); key = second input.
 - Left for SND-5b: linear-phase mode (B25), the last step.
 - Summary: task SND-5a released v0.570: Pro EQ dynamic bands run in the audio engine (exact, keyed, in the export); next SND-5b linear-phase mode.
+
+## 3 December 2026, v0.571: task NB FX run 53: the EQ's dynamic bands and the Compressor's and Gate's sidechain in 421Brain (alengine 0.47)
+- task NB: native-app-60 (v0.568) is the newest build; no request was open. New since run 52: lane L's SND-5a (v0.570) moves the Pro EQ's dynamic bands in the audio thread and renders them in the export; the native EQ had left them static.
+- dev_eq.h: one detector per dynamic band and chain (band-pass at the band, Q at least 0.5, on the chain's input or on the sidechain key; mean square over 4 ms; level + 3 dB; move = range x clamp((level - threshold) / 8); the old 30 ms steps, fast 0.55 / slow 0.18), added to the band's gain, the stage gliding over the block; works on bells, shelves, tilt and in mid/side. Meter lines carry dyn<band>.
+- Sidechain (lane K's row f.p.sc.src) now also reaches the EQ, the Compressor (detector on the key, the 6 ms pre-delay on the input, as mxKeyUp's al-mxkey) and the Gate (level from the key, as al-mxgate); before only OTT, Multiband, Ducker and Volume Shaper had their key in the engine.
+- Checks: build/aleqdyncheck 16/16 (also ASan+UBSan; UBSan names a left shift inside vendored llvm-libc's log, not ours): loud tone -6 dB at range -6, quiet untouched, +6 up, static band untouched, out-of-band tone does not trigger, shelf, tilt, mid/side side band, key drives the band, no click, blocks 32 = 512 within 0.0001 dB, 'Tight bass' preset, hot input finite; keyed Compressor -21 dB on a quiet input, Gate shut by a silent key and opened by a loud one. Lint clean, smoke ok (none, 20 s).
+- task NB: ci_local: PASS 11/11 checks + the packaged app 3/3 runs on 2 cores (v0.571, before the push). Native build requested.
+- effects native: 50 of 50 (the EQ's dynamic bands and three sidechains completed).
+### Test on your Mac: task NB FX run 53 (in the next native test build, 421Brain 0.47)
+- RL1 first: add a VST3 instrument into an open song while 421Brain plays: it sounds at once.
+- Pro EQ, preset 'Tight bass', on a bass track, 421Brain on: the 220 Hz band dips on loud notes (the band's ring moves) and comes back on quiet ones; Export: the same dip in the file.
+- Compressor with its Sidechain set to the kick track: the pad ducks on each kick in 421Brain, as in the web engine.
+- Gate with its Sidechain set to the hats: the track opens only on hats.
+- Summary line: task NB FX run 53: the EQ's dynamic bands and the Compressor/Gate/EQ sidechain play in 421Brain (alengine 0.47, v0.571); aleqdyncheck 16/16; ci_local PASS 11/11 + app 3/3; native build requested.
+
