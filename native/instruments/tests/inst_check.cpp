@@ -136,7 +136,7 @@ int main(int argc, char** argv) {
         else only.push_back(argv[i]);
     }
     // this week's five (the other names registered are the same instruments under the app's preset keys)
-    if (only.empty()) for (const char* k : {"kick", "drums", "psyb", "acid", "analog", "plant", "sfx", "zsnare", "zclap", "zhat", "ztom", "sbass", "perc", "sampler", "venom", "wtab", "growl", "crk", "orb", "vfm", "bball", "emit", "vgrain", "grid"}) if (makeInstrument(k)) only.push_back(k);
+    if (only.empty()) for (const char* k : {"kick", "drums", "psyb", "acid", "analog", "plant", "sfx", "zsnare", "zclap", "zhat", "ztom", "sbass", "perc", "sampler", "venom", "wtab", "growl", "crk", "orb", "vfm", "bball", "emit", "vgrain", "grid", "fm6"}) if (makeInstrument(k)) only.push_back(k);
     int fails = 0;
     for (const std::string& name : only) {
         if (!makeInstrument(name)) { std::printf("%-8s FAIL not registered\n", name.c_str()); fails++; continue; }
@@ -208,6 +208,7 @@ int main(int argc, char** argv) {
             {"emit", "{\"preset\":\"emit\",\"buf\":\"@glass\",\"on2\":true,\"ang2\":180,\"pit2\":7,\"ms1\":\"up\",\"mt1\":\"ang\",\"ma1\":100,\"edx\":1,\"ym1\":true,\"gain\":0.9}"},
             {"vgrain", "{\"preset\":\"vgrain\",\"buf\":\"@glass\",\"num\":4,\"mot\":\"w\",\"tx\":\"pitch\",\"ty\":\"rev\",\"ay\":100,\"sync\":true,\"div\":\".25\",\"gpit\":12}"},
             {"grid", "{\"preset\":\"grid\",\"gain\":0.6,\"g\":{\"mods\":[{\"id\":\"s\",\"type\":\"super\",\"p\":{}},{\"id\":\"e\",\"type\":\"adsr\",\"p\":{}},{\"id\":\"f\",\"type\":\"ladder\",\"p\":{}},{\"id\":\"v\",\"type\":\"vca\",\"p\":{}},{\"id\":\"r\",\"type\":\"verb\",\"p\":{}},{\"id\":\"o\",\"type\":\"out\",\"p\":{}}],\"cables\":[{\"a\":\"s\",\"ao\":0,\"b\":\"f\",\"bi\":0},{\"a\":\"e\",\"ao\":0,\"b\":\"f\",\"bi\":1},{\"a\":\"f\",\"ao\":0,\"b\":\"v\",\"bi\":0},{\"a\":\"e\",\"ao\":0,\"b\":\"v\",\"bi\":1},{\"a\":\"v\",\"ao\":0,\"b\":\"r\",\"bi\":0},{\"a\":\"r\",\"ao\":0,\"b\":\"o\",\"bi\":0}]},\"g0_det\":32,\"g1_a\":0.005,\"g1_s\":0.7,\"g2_cut\":3800,\"g2_res\":1.2,\"g4_size\":2.2,\"g4_mix\":28,\"g5_lvl\":0.6}"},
+            {"fm6", "{\"preset\":\"fm6\",\"alg\":1,\"kf\":true,\"gain\":0.7,\"att\":0.002,\"dec\":2.4,\"sus\":0.05,\"rel\":0.5,\"fb\":0,\"ei\":85,\"vi\":40,\"wd\":55,\"cpit\":0,\"cfin\":0,\"r1\":1,\"l1\":90,\"t1\":0,\"r2\":14,\"l2\":30,\"t2\":0,\"r3\":1,\"l3\":70,\"t3\":0,\"r4\":1,\"l4\":42,\"t4\":0,\"r5\":1,\"l5\":26,\"t5\":6,\"r6\":1,\"l6\":18,\"t6\":0,\"r\":0.95,\"ipk\":\"ep\"}"},
             {"zhat", "{\"preset\":\"zhat\",\"pitch\":11,\"tone\":11500,\"hp\":8000,\"noise\":25,\"dec\":0.6,\"drive\":25,\"gain\":0.7,\"vt\":0,\"rr\":0,\"ipk\":\"bopen\"}"},
             {"drums", "{\"preset\":\"drums\",\"gain\":0.5,\"pads\":[{\"type\":\"kd\",\"k\":{\"tune\":28,\"len\":0.6},\"tune\":0,\"dec\":1,\"tone\":0.5,\"lvl\":0.8,\"pan\":0},{\"type\":\"clap\",\"tune\":3,\"lvl\":1,\"pan\":-0.5,\"mute\":false}]}"}};
         for (auto& c : cases) {
@@ -359,6 +360,18 @@ int main(int argc, char** argv) {
             // next pass through each loop (so they never click), up to Size later; the motion's knobs move the particles
             {"vgrain", "", "gain", .1}, {"vgrain", "", "og", -12}, {"vgrain", "", "ggn", .1}, {"vgrain", "", "gpan", -1},
             {"vgrain", "", "gpit", 7}, {"vgrain", "", "sus", .2}, {"vgrain", "", "ax", -100},
+            // task NI run 12: FM6 (a held note in Twin fans with every operator up; the Algorithm crossfades over 10 ms; Op 5's
+            // Fine on a higher Ratio, so a few cents show within 10 ms)
+            {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "gain", 0.1}, {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "og", -12}, {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "dec", 0.05},
+            {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "sus", 0.2}, {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "fb", 80}, {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "ei", 100},
+            {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "vi", 0}, {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "wd", 0}, {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "cpit", 7},
+            {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "cfin", 50}, {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "alg", 0}, {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "alg", 3},
+            {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "r1", 3.5}, {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "l1", 30}, {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "t1", 30},
+            {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "r2", 3.5}, {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "l2", 10}, {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "t2", 30},
+            {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "r3", 3.5}, {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "l3", 10}, {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "t3", 30},
+            {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "r4", 3.5}, {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "l4", 10}, {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "t4", 30},
+            {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "r5", 3.5}, {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "l5", 10}, {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40;r5=4", "t5", 30},
+            {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "r6", 3.5}, {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "l6", 10}, {"fm6", "alg=7;l2=70;l3=50;l4=60;l5=50;l6=40", "t6", 30},
             // task NI run 11: the Grid, every module's numbers are knobs "g<module>_<key>" (the default patch; then presets
             // with the other modules: a held note)
             {"grid", "", "gain", .1}, {"grid", "", "g0_semi", 7}, {"grid", "", "g1_cut", 4000}, {"grid", "", "g1_res", 15},
@@ -434,7 +447,7 @@ int main(int argc, char** argv) {
             return SR / (bl + d);
         };
         int bOk = 0, bN = 0;
-        const char* insts[] = {"analog", "acid", "psyb", "plant", "sbass", "venom", "wtab", "growl", "crk", "orb", "vfm", "bball", "emit", "vgrain", "grid"};
+        const char* insts[] = {"analog", "acid", "psyb", "plant", "sbass", "venom", "wtab", "growl", "crk", "orb", "vfm", "bball", "emit", "vgrain", "grid", "fm6"};
         for (const char* in : insts) {
             if (!makeInstrument(in)) continue;
             const long blk = 128, t0 = (long)(.5 * SR) / blk * blk, total = (long)(1.4 * SR);

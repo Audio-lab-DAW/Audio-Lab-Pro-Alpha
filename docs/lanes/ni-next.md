@@ -2,11 +2,11 @@
 Owns native/instruments/ for the new instruments (NB keeps native/dsp, the bridge, the build). Goal: every built-in instrument plays
 natively by the end of the week (the user, 2 Dec 20:45). Not effects (NB). Prefix ni. Old lane D "NI-31" commits are another task.
 
-## STATUS (run 11, 3 Dec): 32 of 33 native (Object.keys(PRESETS) minus vst3). NEXT and last: fm6 (FM6, task SND-17b, v0.546:
-  six operators, 8 algorithms, 17 presets, worklet al-fm6; read its block in index.html and snd17b_src.js in tools/engine-lab/snd).
-  Then log 'native instruments complete' and stop. Before that, re-list PRESETS: lane L may add more.
+## STATUS (run 12, 3 Dec): 33 of 33 native: native instruments COMPLETE (logged). A later run: if the newest 'task NI' entry says
+  complete, re-list Object.keys(PRESETS) minus vst3 (+ NBVB 'nbv...' VST3 keys, not built-ins); port only a NEW built-in instrument,
+  else end at once. Lane L may still change existing ones (SND-18b Growl): a check that finds a bug there may be fixed.
 
-## The list: 33 instruments (32 native)
+## The list: 33 instruments (33 native)
 - NB2/NB: saw square sub bass reese pad strings pluck keys (Analog), drums, kick, acid, psyb.
 - NI runs 1-10: plant, sfx (space.h), zsnare zclap zhat ztom (pzdrums.cpp), sbass, perc, sampler (Classic, One-shot, Grains; user
   sample: page niSmpInst sends bufs + inst.sfile -> scene_load), venom, wtab (user tables _wtu/_wtua/_wtub, page niWtuInst), growl,
@@ -14,6 +14,8 @@ natively by the end of the week (the user, 2 Dec 20:45). Not effects (NB). Prefi
 - NI run 11: grid (grid.cpp): 30 module types, per-note patch copy; tail Delay/Chorus/Reverb shared per track (linear: fed by
   every voice x velocity); knobs 'g<i>_<key>' (page niGridInst flattens I.g; raw g.mods[i].p numbers work too); a missing g keeps
   the built-in 'basic' patch. Choice texts (wave, type, vowel, oct) are in the structure: a change reloads.
+- NI run 12: fm6 (fm6.cpp): six operators, FM6ALG's 8 arrangements (alg crossfades 10 ms on shared phases), always 2x inside
+  with one halfband per side for the sum (latency 16). l3..l6, r2..r6, t2..t6, fb, ei, vi, wd main=false (need another level up).
 - A missing one: scene_load (lenient) skips it, names it "instrument <preset> (track id)" in 'skipped': the track is SILENT natively.
 
 ## Checks (all must pass before a push)

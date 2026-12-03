@@ -10024,3 +10024,18 @@ Summary line: v0.540 FT-S4 released: draw fades, swells, dips and holds over a t
 - **NB needs:** `sndCmbCore` (plain arithmetic: sqrt, floor, exp, sin, tanh): per side four lines (Float64 ring buffers of size >= sr/18+16, power of two), D = max(2, sr/f - (1-a)/a) with a = 1 - exp(-2 pi damp / sr), f = freq x exp(semitones ln2/12) x exp(+-spread x 20 ln2/1200) capped at 0.45 sr; D smoothed per sample (1 - exp(-1/(sr 0.02))), other parameters per sample (1 - exp(-1/(sr 0.01))); read by 4-point Lagrange (Hi-Fi) or linear; loop low pass one pole; input high pass 10 Hz (R = 1 - 2 pi 10 / sr); Resonator y = x + g LP(delayed y), Notch y = x + g LP(delayed x), g = 0.99 x feedback; drive y += d (tanh(2y)/2 - y) when d > 0.0001; wet x sqrt(1 - g^2) (Resonator) or 1/sqrt(1 + g^2) (Notch), voice weight 1/sqrt(notes); Motion = D x (1 +- 0.03 mod sin), opposite on the two sides; values under 1e-30 written as 0.
 - **Left for 18b:** Growl live voice in a worklet (B18) and ADAA fold at 4x (B19, Q3), then SND-19 Clouds, then SND-5.
 - **Summary for the scheduling chat:** v0.552 SND-18a released: new Comb and Resonator device (chords, notch type, damping, spread, motion, drive); next SND-18b (Growl).
+
+## 3 December 2026: task NI run 12 (lane J's second task, native instruments): FM6, and native instruments complete
+- Built (native/instruments/fm6.cpp): **FM6** ('fm6', task SND-17b's six-operator FM), written fresh from lane L's notes: six sine operators per voice with Ratio, Level and Fine each, the eight arrangements (Stack, Pairs, Two towers, Fan out, Fan in, Organ, Bell, Twin fans), Feedback on operator 6, Env > Mod, Vel > Mod, Width, ADSR, Pitch, Fine, Gain and Output; 16 voices (a 17th note takes the oldest after a 4 ms fade); all 17 presets.
+- Better than the web version (N6): it always runs at twice the rate (the app's Hi-Fi) with one halfband per side for the whole sum (16 frames late, reported to delay compensation); every knob glides on sounding notes (5 ms), the envelope is computed every sample, and switching the Algorithm crossfades over 10 ms on the same phases, so it never clicks.
+- No page change: the bridge already sends every key of FM6's object.
+- Checks: inst_check fm6 PASS (knobs 12 of 12 main; the knobs that need another operator up are covered by the glide checks); presets 490 of 490 (FM6's 17: sound, no NaN, under +3 dB, end, no click at start or end); glides 256 of 256 (30 new: every FM6 knob, both Algorithm switches); bend and mod wheel 32 of 32; json ok; all 25 checked instruments PASS; ASan+UBSan clean; ci_local --app PASS 10 of 10 + app 3 of 3.
+- **instruments native: 33 of 33. native instruments complete.** For the next build (task NB, please request one with your next batch).
+### Test on your Mac (task NI), with the native engine on, in the next native test build (after this entry):
+1. FM6, Electric piano: play chords from C3 to C5: a soft, bell-edged electric piano; a hard key is brighter than a soft one.
+2. FM6, Glass bell and Tower bell: play C4 and C5: clear, slightly out-of-tune bells that ring for seconds after you let go.
+3. FM6, FM bass and Slap bass: play C3 to C4: a round bass two octaves down; Slap has a click at the start.
+4. FM6, Drawbar organ: hold a chord: a steady organ, no fade.
+5. FM6, Metal riser: hold one note for three seconds: a metallic noise that builds up.
+6. Hold a chord on any preset and switch the Algorithm in the Sound tab: the tone changes smoothly, no click; Feedback to 100 % gets buzzy but never blows up.
+- Summary line: NI run 12: FM6 is native (6 operators, 8 algorithms, 17 presets, always 2x inside); 33 of 33 instruments: native instruments complete.
