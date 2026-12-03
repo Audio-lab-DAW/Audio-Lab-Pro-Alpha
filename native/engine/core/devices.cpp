@@ -20,6 +20,7 @@
 #include "dev_sat.h"
 #include "dev_conv.h"   // task NB FX run 44
 #include "dev_stft.h"   // task NB FX run 45
+#include "dev_voice.h"  // task NB FX run 46
 
 namespace al {
 template <class T> static ProcessorFactory mk() { return [](RenderContext& c) { return std::unique_ptr<Processor>(new T(c)); }; }
@@ -90,5 +91,6 @@ void registerCoreDevices() {
     deviceRegistry()["reson"] = mk<stft::Reson>();
     deviceRegistry()["pshift"] = mk<stft::PitchShifter>();
     deviceRegistry()["pcorr"] = mk<stft::PitchCorrect>();
+    deviceRegistry()["voice"] = mk<vox::Voice>();   // task NB FX run 46: the Voice (PSOLA; D frames late, as the page's vxLat)
 }
 }  // namespace al

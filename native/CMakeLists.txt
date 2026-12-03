@@ -137,6 +137,9 @@ add_dependencies(alconvcheck al_rustfft_build)
 # task NB FX run 45: the Resonance Suppressor, Pitch Shifter and Pitch Correction (dev_stft.h)
 add_executable(alstftcheck tests/stft_check.cpp)
 target_link_libraries(alstftcheck PRIVATE al_jsmath al_fdlibm)
+# task NB FX run 46: the Voice (dev_voice.h)
+add_executable(alvoicecheck tests/voice_check.cpp)
+target_link_libraries(alvoicecheck PRIVATE al_jsmath al_fdlibm)
 target_link_libraries(aletapecheck PRIVATE al_jsmath al_fdlibm)
 
 # the project document and its edit protocol (task NB-R7): the state the engine will own
