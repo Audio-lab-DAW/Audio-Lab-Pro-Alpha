@@ -25,3 +25,4 @@ v0.524: task NB FX run 38: the Phaser and the Blur in the native engine (alengin
 v0.527: task NB FX run 39: Filter v2 and the Auto Filter in the native engine (alengine 0.35), with task MD native run 2 and task NI run 2; task NB 3 Dec run 39
 v0.531: task NB FX run 40: the Hall reverb and Echo Diffusion and Duck in the native engine (alengine 0.36), with task NI run 3; task NB 3 Dec run 40
 v0.534: task NB FX run 41: the Timeless delay's and Space reverb's new knobs and Fractal in the native engine (alengine 0.37), with task NI run 4 (Venom); task NB 3 Dec run 41
+v0.538: task NB FX run 42: the Bounce Delay and the Vector Delay in the native engine (alengine 0.38), with task NI run 6 (Growl, Fractal); task NB 3 Dec run 42
