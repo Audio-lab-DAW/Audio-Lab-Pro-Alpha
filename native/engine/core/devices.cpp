@@ -17,6 +17,7 @@
 #include "dev_hall.h"
 #include "dev_crk.h"
 #include "dev_dly2.h"
+#include "dev_sat.h"
 
 namespace al {
 template <class T> static ProcessorFactory mk() { return [](RenderContext& c) { return std::unique_ptr<Processor>(new T(c)); }; }
@@ -43,7 +44,7 @@ void registerCoreDevices() {
     deviceRegistry()["side"] = mk<side::Side>();
     // task NB-N3g: Chromium's WaveShaperNode (oversampled, with its FFT) and DelayNode
     deviceRegistry()["clip"] = mk<shape::Clip>();
-    deviceRegistry()["drive"] = mk<shape::Drive>();
+    deviceRegistry()["drive"] = mk<sat::Drive>();   // task NB FX run 43: the Saturate core, one band (was shape::Drive)
     // task NB-N3h: the Timeless delay (a DelayNode feedback loop run quantum by quantum as Chromium pulls it)
     deviceRegistry()["tdelay"] = mk<tdl::TDelay>();
     // task NB-N3i: the Space reverb (Chromium's ConvolverNode with the app's generated impulse)
@@ -80,5 +81,7 @@ void registerCoreDevices() {
     // task NB FX run 42 (3 Dec): the Bounce Delay and the Vector Delay (dev_dly2.h, written fresh on the toolkit)
     deviceRegistry()["bdelay"] = mk<dly2::BounceDelay>();
     deviceRegistry()["vdelay"] = mk<dly2::VectorDelay>();
+    // task NB FX run 43: Saturate (lane L SND-16a)
+    deviceRegistry()["sat"] = mk<sat::Saturate>();
 }
 }  // namespace al

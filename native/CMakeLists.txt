@@ -127,6 +127,9 @@ target_link_libraries(alhallcheck PRIVATE al_jsmath al_fdlibm)
 # task NB FX run 41: Fractal (dev_crk.h)
 add_executable(alcrkcheck tests/crk_check.cpp)
 target_link_libraries(alcrkcheck PRIVATE al_jsmath al_fdlibm)
+# task NB FX run 43: Saturate and the Drive (dev_sat.h)
+add_executable(alsatcheck tests/sat_check.cpp)
+target_link_libraries(alsatcheck PRIVATE al_jsmath al_fdlibm)
 target_link_libraries(aletapecheck PRIVATE al_jsmath al_fdlibm)
 
 # the project document and its edit protocol (task NB-R7): the state the engine will own

@@ -446,6 +446,19 @@ X1, _, _ = render([track("a", "mix.wav", [{"type": "vdelay", "p": dict(VD0, em=T
 X2, _, _ = render([track("a", "mix.wav", [{"type": "vdelay", "p": dict(VD0, em=True, erate='1/8', burst=2)}])], 3 * SR)
 check("vdelay_emitter_renders_identically_twice (max diff)", max(abs(a - b) for a, b in zip(X1, X2)) == 0, max(abs(a - b) for a, b in zip(X1, X2)))
 
+# task NB FX run 43: Saturate and the Drive (dev_sat.h; its own checks: build/alsatcheck) through the bus graph, Hi-Fi on and off
+def SP(**o):
+    d = dict(m1='tube', m2='tube', m3='tube', x1=150, x2=2500, d1=20, d2=20, d3=20, l1=0, l2=0, l3=0, bias=0, tone=20000, mix=100, out=0, _sq='clean'); d.update(o); return d
+SAT_PRE = {"init": SP(), "tape": SP(m1='tape', m2='tape', m3='tape', d1=25, d2=18, d3=10, tone=12000, mix=70), "psy": SP(m1='soft', m2='diode', m3='fold', d1=15, d2=50, d3=20, l3=-6, bias=20, mix=85),
+           "rect": SP(m1='tube', m2='rectify', m3='tube', d1=10, d2=35, d3=10, mix=60, _sq='classic'), "dark": SP(m1='fuzz', m2='fuzz', m3='fuzz', d1=40, d2=40, d3=40, tone=3500)}
+DRV_PRE = {"tape_warmth": dict(drive=15, mix=100), "parallel_crunch": dict(drive=65, mix=35, mode='clip'), "destruction": dict(drive=100, mix=100, mode='fold', _sq='clean'), "old_project": dict(drive=30)}
+for kind, pres in (("sat", SAT_PRE), ("drive", DRV_PRE)):
+    for nm, pp in pres.items():
+        L, R, info = render([track("a", "mix.wav", [{"type": kind, "p": dict(pp)}])], 2 * SR)
+        lv = db(rms(L)) - mix_db; pk = max(abs(v) for v in L + R); wet = max(abs(a - b) for a, b in zip(L, mixL))
+        good = all(math.isfinite(v) for v in L + R) and rms(L) > 1e-3 and -24 < lv < 16 and pk < 3.0 and info["timesRealTime"] > AL_RT and wet > 0.01
+        check("%s_preset_%s_works (level dB vs dry)" % (kind, nm), good, lv)
+
 ok = all(c["ok"] for c in checks)
 print(json.dumps({"tool": "fx_check", "ok": ok, "passed": sum(c["ok"] for c in checks), "of": len(checks), "checks": checks}, indent=1))
 sys.exit(0 if ok else 1)
