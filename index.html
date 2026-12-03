@@ -8031,7 +8031,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.536',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.537',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -39997,10 +39997,16 @@ function nbScene(lite){   /* lite (the knob check every 25 ms): no clips, no sou
    audio clip's: the same key and WAV file (bufs), named in the instrument as "sfile" (the shell maps it to the file; the
    engine's scene_load reads it). The built-in samples ('@choir', '@glass', '@rain') are made by the engine itself. The same
    object in the lite and the full scene, so the structure check sees no change. ---- */
-function niSmpInst(I,bufs){if(!I||I.preset!=='sampler'||typeof I.buf!=='string'||I.buf[0]==='@'||typeof BUFS==='undefined'||!BUFS.has(I.buf))return I;
+function niSmpInst(I,bufs){if(I&&(I.preset==='wtab'||I.preset==='venom'))return niWtuInst(I);if(!I||I.preset!=='sampler'||typeof I.buf!=='string'||I.buf[0]==='@'||typeof BUFS==='undefined'||!BUFS.has(I.buf))return I;
   const E=BUFS.get(I.buf),B=E&&E.buf;if(!B||!B.numberOfChannels)return I;const key=nbKey(B);
   if(bufs&&!NBE.sentKeys.has(key)&&!bufs.some(b=>b.key===key)){const ch=[];for(let i=0;i<Math.min(2,B.numberOfChannels);i++)ch.push(B.getChannelData(i));bufs.push({key,sr:B.sampleRate,ch})}
   return Object.assign({},I,{sfile:key})}
+/* ---- task NI run 5: your own wavetables (SND-10b, S.wtu) reach the engine: the Wavetable's 'u<k>' as "_wtu", Venom's
+   A and B tables 16+k as "_wtua" and "_wtub" (the record itself: k, a, b), in the lite and the full scene alike. ---- */
+function niWtuInst(I){if(typeof S!=='object'||!S||!S.wtu||!S.wtu.length)return I;const f=k=>S.wtu.find(r=>r.k===k)||null,o={};
+  if(I.preset==='wtab'){const w=String(I.wt||'');if(w[0]==='u'){const R=f(+w.slice(1));if(R)o._wtu=R}}
+  else{const a=I.aw|0,b=I.bw|0;if(a>=16){const R=f(a-16);if(R)o._wtua=R}if(b>=16){const R=f(b-16);if(R)o._wtub=R}}
+  return Object.keys(o).length?Object.assign({},I,o):I}
 /* ---- end task NI ---- */
 function nbRun(f){NBE.q=NBE.q.then(f).catch(e=>console.warn('AudioLab native engine',e));return NBE.q}
 /* task NB, live knobs (the user, 30 Nov 05:56: knobs and automation lag): a scene is split into its structure (tracks,

@@ -1,0 +1,361 @@
+// Wavetable (preset "wtab"), native (task NI run 5): the app's scanning wavetable synth, written fresh in C++ on
+// native/dsp after the app's voice engine (PWL's wavetable path, pvParams 'wtab', SND-10a):
+//   the 12 built-in tables (Basic shapes, Analog PWM, Vowels, Filter sweep, Digital bells, Drawbar organ, Metal,
+//   Growl, Glass, Strings, Hard sync, Digital edge), 8 frames each, made here once per process from the app's own
+//   recipes (wtFrame: 255 harmonics, energy 1), each frame in 9 band-limited levels (255, 128, 64 ... 1 harmonics)
+//   of 1024 points with the cubic read of SND-10a; the level is picked per note so nothing folds back;
+//   Position, Scan rate and Scan depth (a sine LFO moves the position), Env scan and Env time (an envelope that
+//   rises in 3 ms and falls with Env time moves it), Voices (1 to 5 unison oscillators), Detune, Stereo,
+//   Sub (a sine an octave down, before the filter), Noise, the filter (Low-pass, High-pass, Band-pass: ftype;
+//   Cutoff, Reso; Filter env opens it by up to 5 x at the start and it settles in 0.04 s + 0.3 x Decay),
+//   Attack, Decay, Sustain, Release, Level and the track's output trim og (dB).
+//   Your own tables (SND-10b, wt 'u<k>'): the project's S.wtu record reaches the instrument as "_wtu" (the page's
+//   task NI block adds it to the instrument's object); without it the Basic table plays.
+//
+// Every continuous knob glides on the sounding voices (H20, about 6 ms): Position, Scan rate, Scan depth, Env scan
+// (its depth), Voices (each unison oscillator fades in or out and the spread re-forms), Detune, Stereo, Cutoff,
+// Reso, Filter env (its depth), Sub, Noise, Sustain, Level, og. Attack, Decay, Release and Env time reach the next
+// note (as in the app). Pitch bend and the mod wheel as the other built-in instruments (instrument.h); velocity
+// scales the level. 24 voices, a 25th note takes the oldest after a 3 ms fade.
+#include <array>
+#include <cmath>
+#include <memory>
+#include <mutex>
+#include "../dsp/al_dsp.h"
+#include "instrument.h"
+
+namespace al {
+namespace inst {
+
+namespace {
+constexpr int WTH = 256, WTF = 8, NL = 9, NP = 1024, TW = NP + 3;
+const char* const kWtNames[] = {"basic", "pwm", "vowel", "sweep", "bell", "organ", "metal", "growl", "glass", "strings", "sync", "digital"};
+constexpr int kNT = 12;
+
+// one frame's harmonic amplitudes (sine parts), the app's wtFrame, energy 1
+std::array<double, WTH> wtFrame(int ti, int i) {
+    std::array<double, WTH> a{};
+    const double t = i / double(WTF - 1), PI = 3.141592653589793;
+    switch (ti) {
+        case 0:   // basic
+            for (int n = 1; n < WTH; n++) {
+                const double sn = n == 1 ? 1 : 0, tri = n % 2 ? (1.0 / (n * n)) * ((((n - 1) / 2) % 2) ? -1 : 1) : 0, saw = 1.0 / n, sq = n % 2 ? 1.0 / n : 0;
+                const double p25 = std::sin(n * PI * .25) / n, p12 = std::sin(n * PI * .125) / n;
+                const double S[8] = {sn, tri * 1.2, saw * .7, sq * .8, p25 * .9, p12 * .9, saw, std::pow(std::fabs(std::sin(n * .7)), 2) / std::sqrt((double)n)};
+                a[n] = S[i];
+            }
+            break;
+        case 1: { const double d = .5 - t * .45; for (int n = 1; n < WTH; n++) a[n] = std::sin(n * PI * d) / n; } break;
+        case 2: {
+            static const double V[8][3] = {{800, 1150, 2900}, {400, 1700, 2600}, {270, 2140, 2950}, {450, 800, 2830}, {325, 700, 2530}, {600, 1040, 2250}, {500, 1850, 2450}, {350, 1400, 2500}};
+            for (int n = 1; n < WTH; n++) {
+                const double f = n * 110.0; double g = 0;
+                for (int k = 0; k < 3; k++) { const double c = V[i][k]; g += std::exp(-std::pow((f - c) / (c * .16 + 60), 2)) * (k ? .7 : 1); }
+                a[n] = g / std::pow((double)n, .6) * (n == 1 ? 1.4 : 1);
+            }
+        } break;
+        case 3: {
+            const double c = 1 + t * t * 26;
+            for (int n = 1; n < WTH; n++) { const double d = (n - c) / (1.2 + t * 1.5); a[n] = (1.0 / n) * (1 / (1 + std::max(0.0, n - c) * .35)) * (1 + 3.2 * std::exp(-d * d)); }
+        } break;
+        case 4: { static const int K[8] = {2, 3, 5, 4, 7, 6, 9, 8}; const int k = K[i]; for (int n = 1; n < WTH; n++) a[n] = (1 / std::pow((double)n, .55)) * (n % k == 0 ? 1 : (n == 1 ? .8 : .13)); } break;
+        case 5: {
+            static const double D[8][9] = {{1, 0, 0, 0, 0, 0, 0, 0, 0}, {1, 1, 0, 0, 0, 0, 0, 0, 0}, {1, 0, 1, 0, 0, 0, 0, 0, 0}, {1, 1, 1, 1, 0, 0, 0, 0, 0}, {1, 0, 1, 0, 1, 0, 0, 0, 0},
+                                           {1, 1, 1, 1, 1, 1, 0, 0, 0}, {1, .5, 1, .6, .4, .7, .3, .5, .4}, {1, 1, .8, 1, .7, 1, .6, .8, 1}};
+            static const int ix[9] = {1, 2, 3, 4, 6, 8, 10, 12, 16};
+            for (int k = 0; k < 9; k++) a[ix[k]] += D[i][k] / (1 + k * .15);
+        } break;
+        case 6: {
+            static const int M[8] = {3, 5, 7, 4, 6, 9, 11, 13}; const int m = M[i];
+            for (int n = 1; n < WTH; n++) { const int r = (n * m) % 11; a[n] = (1 / std::pow((double)n, .6)) * (r < 3 ? 1 : .18) + (n % m == 0 ? .5 / n : 0); }
+        } break;
+        case 7: {
+            const double ph = t * PI * 3;
+            for (int n = 1; n < WTH; n++) a[n] = (1 / std::pow((double)n, .55)) * (.45 + .55 * std::sin(n * .45 + ph)) * (.5 + .5 * std::sin(n * .13 + ph * 1.7));
+        } break;
+        case 8: {
+            static const std::vector<std::vector<int>> C = {{1}, {1, 3}, {2, 5}, {3, 7}, {4, 9, 14}, {5, 11}, {6, 13, 18}, {8, 16, 21}};
+            for (int n = 1; n < WTH; n++) { double g = 0; for (int c : C[i]) g += std::exp(-std::pow((n - c) / 1.7, 2)); a[n] = g / std::pow((double)n, .35); }
+        } break;
+        case 9: { const double c = 3 + t * 30; for (int n = 1; n < WTH; n++) a[n] = (1.0 / n) * std::exp(-std::pow(n / c, 2)) * (1 + .25 * std::sin(n * 1.7 + i)); } break;
+        case 10: { const double s = 1 + t * 5.5; for (int n = 1; n < WTH; n++) a[n] = std::fabs(std::sin(n * PI * s / (s + 1.0))) / n; } break;
+        case 11: {
+            static const int Q[8] = {2, 3, 4, 5, 6, 8, 10, 12}; const int q = Q[i];
+            for (int n = 1; n < WTH; n++) a[n] = (1 / std::pow((double)n, .45)) * (((n * q) & 7) < 3 ? 1 : .15) * ((n & 1) ? 1 : .8);
+        } break;
+        default: a[1] = 1;
+    }
+    double e = 0;
+    for (int n = 1; n < WTH; n++) e += a[n] * a[n];
+    const double k = 1 / std::sqrt(std::max(1e-9, e));
+    for (int n = 1; n < WTH; n++) a[n] *= k;
+    return a;
+}
+
+// a table: 8 frames x 9 levels x 1027 points (one before, two after the 1024 for the cubic read); level l holds the
+// harmonics up to 256 >> l (level 0 all 255); every level scaled by the full frame's peak (the app's wtMips)
+struct Table { std::vector<float> d; const float* at(int f, int l) const { return d.data() + (size_t)(f * NL + l) * TW; } };
+
+std::shared_ptr<const Table> buildTable(const std::vector<std::array<double, WTH>>& A, const std::vector<std::array<double, WTH>>* B) {
+    auto T = std::make_shared<Table>();
+    T->d.assign((size_t)WTF * NL * TW, 0.f);
+    std::vector<double> raw((size_t)NL * NP);
+    for (int f = 0; f < WTF; f++) {
+        const auto& a = A[f];
+        const std::array<double, WTH>* b = B ? &(*B)[f] : nullptr;
+        for (int k = 0; k < NP; k++) {
+            const double w = 2 * 3.141592653589793 * k / NP, c2 = 2 * std::cos(w);
+            double s1 = std::sin(w), s0 = 0, u1 = std::cos(w), u0 = 1, v = 0;
+            for (int n = 1; n < WTH; n++) {
+                v += a[n] * s1;
+                if (b) { v += (*b)[n] * u1; const double q = c2 * u1 - u0; u0 = u1; u1 = q; }
+                const double t = c2 * s1 - s0; s0 = s1; s1 = t;
+                if ((n & (n - 1)) == 0) { int lg = 0; while ((1 << lg) < n) lg++; raw[(size_t)(8 - lg) * NP + k] = v; }
+            }
+            raw[k] = v;
+        }
+        double mx = 1e-9;
+        for (int k = 0; k < NP; k++) mx = std::max(mx, std::fabs(raw[k]));
+        const double g = 1 / mx;
+        for (int l = 0; l < NL; l++) {
+            float* o = T->d.data() + (size_t)(f * NL + l) * TW;
+            for (int k = -1; k <= NP + 1; k++) o[k + 1] = (float)(raw[(size_t)l * NP + ((k + NP) % NP)] * g);
+        }
+    }
+    return T;
+}
+
+std::shared_ptr<const Table> builtIn(int ti) {
+    static std::once_flag once[kNT];
+    static std::shared_ptr<const Table> T[kNT];
+    std::call_once(once[ti], [ti] {
+        std::vector<std::array<double, WTH>> A;
+        for (int f = 0; f < WTF; f++) A.push_back(wtFrame(ti, f));
+        T[ti] = buildTable(A, nullptr);
+    });
+    return T[ti];
+}
+
+// a user table (SND-10b): up to 16 frames of 255 harmonics as sine (a) and cosine (b) parts; 8 frames picked along
+// it with the in-between frames blended (the app's wtuFrame)
+std::shared_ptr<const Table> userTable(const JValue& R) {
+    const JValue& ja = R["a"]; const JValue& jb = R["b"];
+    if (ja.t != JValue::Array || ja.a.empty()) return nullptr;
+    const int n = (int)ja.a.size();
+    auto row = [&](const JValue& m, int f, int h) { if (m.t != JValue::Array || f >= (int)m.a.size()) return 0.0; const JValue& r = m.a[f]; return r.t == JValue::Array && h < (int)r.a.size() ? r.a[h].num(0) : 0.0; };
+    std::vector<std::array<double, WTH>> A(WTF), B(WTF);
+    for (int i = 0; i < WTF; i++) {
+        const double p = i / double(WTF - 1) * (n - 1);
+        const int i0 = std::min(n - 1, (int)std::floor(p)), i1 = std::min(n - 1, i0 + 1);
+        const double t = p - i0;
+        A[i][0] = B[i][0] = 0;
+        for (int h = 1; h < WTH; h++) {
+            const double a0 = row(ja, i0, h), a1 = row(ja, i1, h), b0 = row(jb, i0, h), b1 = row(jb, i1, h);
+            A[i][h] = std::isfinite(a0 + a1) ? a0 + (a1 - a0) * t : 0;
+            B[i][h] = std::isfinite(b0 + b1) ? b0 + (b1 - b0) * t : 0;
+        }
+    }
+    return buildTable(A, &B);
+}
+
+inline double cubic(const float* w, double t) {   // t in [0,1): the 4-point read of SND-10a
+    const double q = t * NP; const int qi = (int)q; const double x = q - qi;
+    const double w0 = w[qi], w1 = w[qi + 1], w2 = w[qi + 2], w3 = w[qi + 3];
+    return w1 + .5 * x * (w2 - w0 + x * (2 * w0 - 5 * w1 + 4 * w2 - w3 + x * (3 * (w1 - w2) + w3 - w0)));
+}
+}  // namespace
+
+class Wavetable : public Instrument {
+public:
+    Wavetable() { tab_ = builtIn(0); }
+    const std::vector<ParamInfo>& params() const override {
+        static const std::vector<ParamInfo> P = {
+            {"pos", "Position", "x%", 0, 1, .2}, {"lfoRate", "Scan rate", "Hz", .05, 20, .4, false},   // acts only with Scan depth up
+            {"lamt", "Scan depth", "%", 0, 100, 0}, {"penv", "Env scan", "%", -100, 100, 0}, {"pd", "Env time", "s", .02, 4, .5, false},   // with Env scan
+            {"uni", "Voices", "", 1, 5, 1}, {"det", "Detune", "ct", 0, 60, 12, false},   // with Voices above 1
+            {"width", "Stereo", "%", 0, 100, 70, false},   // with Voices above 1
+            {"cut", "Cutoff", "Hz", 60, 18000, 6000}, {"res", "Reso", "", .1, 15, 1}, {"fenv", "Filter env", "%", 0, 100, 0},
+            {"sub", "Sub", "%", 0, 100, 0}, {"noise", "Noise", "%", 0, 100, 0}, {"a", "Attack", "s", .001, 4, .01},
+            {"d", "Decay", "s", .01, 4, .3}, {"s", "Sustain", "x%", 0, 1, .7}, {"r", "Release", "s", .01, 6, .3},
+            {"gain", "Level", "x%", 0, 1, .5}, {"og", "Output", "dB", -24, 12, 0, false}};
+        return P;
+    }
+    void setText(const std::string& key, const std::string& v) override {
+        if (key == "ftype") { ft_ = v == "highpass" ? dsp::Svf::HP : v == "bandpass" ? dsp::Svf::BP : dsp::Svf::LP; return; }
+        if (key != "wt") return;
+        wt_ = v;
+        pick();
+    }
+    void setJson(const JValue& o) override {
+        // task NI: the project's own table for wt 'u<k>' (S.wtu record), sent by the page as "_wtu": {k, a, b}
+        const JValue& u = o["_wtu"];
+        if (u.t == JValue::Object) { user_ = userTable(u); userK_ = "u" + std::to_string((long long)u["k"].num(-1)); }
+        Instrument::setJson(o);
+        pick();
+    }
+
+protected:
+    void pick() {
+        // swapped from the control side before the song plays (as the other instruments' settings); a sounding voice
+        // keeps the table it started with
+        std::shared_ptr<const Table> t;
+        for (int i = 0; i < kNT; i++) if (wt_ == kWtNames[i]) t = builtIn(i);
+        if (!t && !wt_.empty() && wt_[0] == 'u' && user_ && wt_ == userK_) t = user_;
+        if (!t) t = builtIn(0);
+        std::atomic_store(&tab_, t);
+    }
+    void reset() override {
+        for (V& v : v_) v.on = false;
+        for (dsp::Smoother* s : {&pos_, &lfr_, &lam_, &pen_, &uni_, &det_, &wid_, &cut_, &res_, &fen_, &sub_, &noi_, &sus_, &gain_, &og_}) s->setTime(6, sr_);
+        settle();
+        age_ = 0; k_ = 0; seed_ = 1;
+    }
+    void settle() override {
+        pos_.snap(p("pos")); lfr_.snap(p("lfoRate")); lam_.snap(p("lamt")); pen_.snap(p("penv")); uni_.snap(p("uni")); det_.snap(p("det"));
+        wid_.snap(p("width")); cut_.snap(p("cut")); res_.snap(p("res")); fen_.snap(p("fenv")); sub_.snap(p("sub")); noi_.snap(p("noise"));
+        sus_.snap(p("s")); gain_.snap(p("gain")); og_.snap(std::pow(10.0, p("og") / 20));
+    }
+    void changed(const std::string& key) override {
+        const double x = p(key);
+        if (key == "pos") pos_.set(x); else if (key == "lfoRate") lfr_.set(x); else if (key == "lamt") lam_.set(x);
+        else if (key == "penv") pen_.set(x); else if (key == "uni") uni_.set(x); else if (key == "det") det_.set(x);
+        else if (key == "width") wid_.set(x); else if (key == "cut") cut_.set(x); else if (key == "res") res_.set(x);
+        else if (key == "fenv") fen_.set(x); else if (key == "sub") sub_.set(x); else if (key == "noise") noi_.set(x);
+        else if (key == "s") sus_.set(x); else if (key == "gain") gain_.set(x); else if (key == "og") og_.set(std::pow(10.0, x / 20));
+    }
+    void onNoteOn(int pitch, double vel) override {
+        V* slot = nullptr; int live = 0;
+        for (V& v : v_) if (v.on && !v.fade) live++;
+        for (V& v : v_) if (!v.on) { slot = &v; break; }
+        if (live >= kPoly || !slot) {
+            V* old = nullptr;
+            for (V& v : v_) if (v.on && !v.fade && (!old || v.born < old->born)) old = &v;
+            if (old) old->fade = old->fadeN = std::max(1, (int)(.003 * sr_));
+            if (!slot) { slot = old; slot->on = false; }
+        }
+        V& v = *slot;
+        v = V();
+        v.on = true; v.pitch = pitch; v.born = ++age_; v.pk = vel; v.f0 = dsp::mtof(pitch);
+        v.tab = std::atomic_load(&tab_);
+        // the band-limited level: the highest harmonic stays under Nyquist with the widest detune and a full bend up
+        const double fTop = v.f0 * std::exp2((det_.target + 2) / 1200.0) * std::exp2(kBendSt / 12.0);
+        const double mh = std::floor(sr_ * .5 / fTop);
+        int lv = 0; while (lv < 8 && (256 >> lv) > mh) lv++;
+        v.lv = lv;
+        const int nu = (int)std::lround(dsp::clampd(uni_.target, 1, kUni));
+        for (int k = 0; k < kUni; k++) {
+            v.w[k] = k < nu ? 1 : 0;
+            // every oscillator starts at 0, as the app's (its presets' levels were set with that start)
+            v.ph[k] = 0;
+            v.jit[k] = jitter();
+        }
+        v.nA = std::max(1L, (long)std::lround(p("a") * sr_)); v.n5 = (long)std::lround(.005 * sr_);
+        v.cD = dsp::tauCoef(p("d") / 3 + .001, sr_);
+        v.cR = dsp::tauCoef(p("r") / 3 + .001, sr_);
+        v.relEnd = std::max(1L, (long)std::lround((p("r") * 3 + .05) * sr_));
+        v.fe = 1; v.cF = dsp::tauCoef(.04 + p("d") * .3, sr_);
+        v.pe = 0; v.peUp = 1.0 / std::max(1.0, .003 * sr_); v.cP = dsp::tauCoef(std::max(.02, p("pd")) / 3, sr_);
+        v.noise.seed(0x51ED + 977u * (uint32_t)age_);
+    }
+    void onNoteOff(int pitch) override {
+        // as the app: a note lasts at least its Attack (+5 ms), so a short note on a slow pad still reaches its level
+        for (V& v : v_) if (v.on && v.pitch == pitch && !v.rel && !v.relAt) { if (v.n >= v.nA + v.n5) v.rel = true; else v.relAt = true; }
+    }
+    void onAllOff() override { for (V& v : v_) if (v.on && !v.fade) v.fade = v.fadeN = std::max(1, (int)(.005 * sr_)); }
+
+    void renderSpan(float* L, float* R, int n) override {
+        for (int i = 0; i < n; i++) {
+            const double pos = pos_.tick(), lfr = lfr_.tick(), lam = lam_.tick(), pen = pen_.tick(), nu = uni_.tick(), det = det_.tick();
+            const double wid = wid_.tick(), cut = cut_.tick(), res = res_.tick(), fen = fen_.tick(), sub = sub_.tick(), noi = noi_.tick();
+            const double sus = sus_.tick(), g = gain_.tick() * .7 * og_.tick();
+            const bool coef = (k_++ & 15) == 0;
+            const double pm = pitchMod(sr_);
+            // lowpass and highpass: the resonance in dB as the app's filter (10^(res/20)); bandpass: res as its Q
+            const double q = ft_ == dsp::Svf::BP ? std::max(.1, res) : std::pow(10.0, res / 20.0);
+            const int nHi = std::min(kUni, (int)std::lround(dsp::clampd(nu, 1, kUni)));
+            double outL = 0, outR = 0;
+            for (V& v : v_) {
+                if (!v.on) continue;
+                double wsum = 0;
+                for (int k = 0; k < kUni; k++) { const double t = k < nHi ? 1.0 : 0.0; v.w[k] = t + (v.w[k] - t) * kW; if (v.w[k] < 1e-5 && t == 0) v.w[k] = 0; wsum += v.w[k]; }
+                const double nuG = std::max(1.0, wsum);
+                // position: the knob, the scan LFO and the scan envelope (up in 3 ms, down with Env time)
+                v.lph += lfr / sr_; if (v.lph >= 1) v.lph -= 1;
+                if (v.peUp > 0) { v.pe += v.peUp; if (v.pe >= 1) { v.pe = 1; v.peUp = 0; } } else v.pe *= v.cP;
+                if (coef || v.n == 0) {
+                    double ps = pos + lam / 100 * .5 * std::sin(dsp::kTau * v.lph) + pen / 100 * v.pe;
+                    ps = dsp::clampd(ps, 0, 1);
+                    // reached in a straight line over the next 16 samples (no steps in the blend between frames)
+                    if (v.n == 0) { v.ps = ps; v.psInc = 0; } else v.psInc = (ps - v.ps) / 16;
+                    // the filter: Cutoff opened by Filter env (up to 5 x, at most 18 kHz) at the start, settling back
+                    double fc = cut * (1 + fen / 100 * 4 * v.fe);
+                    fc = dsp::clampd(std::min(fc, std::max(cut, 18000.0)), 20, 20000);
+                    v.fl.set(fc, q, sr_); v.fr.set(fc, q, sr_);
+                }
+                v.fe *= v.cF;
+                v.ps = dsp::clampd(v.ps + v.psInc, 0, 1);
+                {
+                    const double fp = v.ps * (WTF - 1);
+                    int fi = (int)fp; if (fi > WTF - 2) fi = WTF - 2;
+                    v.wfr = fp - fi; v.tA = v.tab->at(fi, v.lv); v.tB = v.tab->at(fi + 1, v.lv);
+                }
+                const double f = v.f0 * pm;
+                double sl = 0, sr2 = 0;
+                for (int k = 0; k < kUni; k++) {
+                    if (v.w[k] <= 0) continue;
+                    const double sp = nuG <= 1.0001 ? 0 : dsp::clampd(k / (nuG - 1) * 2 - 1, -1, 1);
+                    const double inc = f * std::exp2((sp * det + v.jit[k]) / 1200.0) / sr_;
+                    const double t = v.ph[k];
+                    const double a = cubic(v.tA, t), b = cubic(v.tB, t), x = (a + (b - a) * v.wfr) * v.w[k];
+                    double ph = t + inc; ph -= std::floor(ph); v.ph[k] = ph;
+                    const double pan = sp * wid / 100, ang = (pan + 1) * dsp::kPi / 4, m = 1.1 / std::sqrt(nuG);
+                    sl += x * std::cos(ang) * m; sr2 += x * std::sin(ang) * m;
+                }
+                if (noi > 1e-4) { const double nz = v.noise.next() * noi / 100 * .5; sl += nz; sr2 += nz; }
+                if (sub > 1e-4) { const double s = std::sin(dsp::kTau * v.sph) * sub / 100 * .8; sl += s; sr2 += s; }
+                v.sph += f * .5 / sr_; if (v.sph >= 1) v.sph -= 1;
+                const double yl = v.fl.tickMode(sl, ft_), yr = v.fr.tickMode(sr2, ft_);
+                if (v.relAt && v.n >= v.nA + v.n5) { v.relAt = false; v.rel = true; }
+                // amp: a straight attack, then toward Sustain; the release from wherever it is
+                if (!v.rel && v.n < v.nA) v.e += v.pk / v.nA;
+                else if (!v.rel) v.e = v.pk * sus + (v.e - v.pk * sus) * v.cD;
+                else v.e *= v.cR;
+                double a = v.e;
+                if (v.fade) { a *= (double)v.fade / v.fadeN; if (--v.fade == 0) v.on = false; }
+                // the end: at -80 dB, or (as the app) 3 x Release + 50 ms after the key: a 20 ms fade to zero
+                if (v.rel && (v.e < 1e-4 * std::max(.05, v.pk) || ++v.relN > v.relEnd)) {
+                    if (v.tail == 0) v.tail = v.tailN = std::max(1, (int)(.02 * sr_));
+                    a *= (double)v.tail / v.tailN;
+                    if (--v.tail == 0) v.on = false;
+                }
+                v.n++;
+                outL += yl * a; outR += yr * a;
+            }
+            L[i] = (float)(outL * g); R[i] = (float)(outR * g);
+        }
+    }
+
+private:
+    static constexpr int kPoly = 24, kUni = 5;
+    static constexpr double kW = .9965;   // a unison oscillator fades in or out in about 6 ms at 48 kHz
+    struct V {
+        bool on = false, rel = false, relAt = false; int pitch = 0, fade = 0, fadeN = 0, tail = 0, tailN = 1, lv = 0; long n = 0, nA = 1, n5 = 240, relN = 0, relEnd = 0; unsigned long born = 0;
+        double pk = 0, e = 0, f0 = 440, cD = 0, cR = 0, fe = 1, cF = 0, pe = 0, peUp = 0, cP = 0, lph = 0, sph = 0, wfr = 0, ps = 0, psInc = 0;
+        double w[kUni] = {0}, jit[kUni] = {0}, ph[kUni] = {0};
+        std::shared_ptr<const Table> tab; const float* tA = nullptr; const float* tB = nullptr;
+        dsp::Svf fl, fr; dsp::Noise noise;
+    };
+    // a small fixed detune per unison oscillator (+-1 cent, as the app's), the same every render
+    double jitter() { seed_ = seed_ * 1664525u + 1013904223u; return ((seed_ >> 8) & 0xFFFF) / 65535.0 * 2 - 1; }
+    V v_[kPoly + 4];
+    std::string wt_ = "basic", userK_;
+    std::shared_ptr<const Table> tab_, user_;
+    dsp::Svf::Mode ft_ = dsp::Svf::LP;
+    dsp::Smoother pos_, lfr_, lam_, pen_, uni_, det_, wid_, cut_, res_, fen_, sub_, noi_, sus_, gain_, og_;
+    unsigned long age_ = 0; unsigned k_ = 0; uint32_t seed_ = 1;
+};
+
+REGISTER_AL_INSTRUMENT("wtab", Wavetable);
+
+}  // namespace inst
+}  // namespace al

@@ -18,9 +18,11 @@
 // Every continuous knob glides on sounding voices (H20, about 5 ms; the unison levels and stereo spread follow over
 // about 2 ms, so Unison and Level never click); the envelopes' times, the selectors and Octave/Semi reach the next
 // sample as the app does. Pitch bend and the mod wheel as the other built-in instruments; velocity as the app's.
-// Not yet: the user's own tables (SND-10b, aw/bw 16 and up): they play the first built-in table until NI part 2.
+// The user's own tables (SND-10b, aw/bw 16 and up; NI run 5): the page sends the project's record as "_wtua"/"_wtub".
 #include <cmath>
 #include <cstring>
+#include <functional>
+#include <memory>
 #include <map>
 #include <mutex>
 #include <vector>
@@ -103,16 +105,18 @@ void hWave(int t, double fr, int n, int fi, double& A, double& ph) {
     A = 0;
 }
 bool isTime(int t) { return t == 0 || t == 1 || t == 4 || t == 5 || t == 6 || t == 9 || t == 12 || t == 14; }
-std::vector<float> buildTable(int ti) {
+// ti >= 0: built-in table ti; ti < 0: harmonics from uh(f, n, A, ph) (task NI run 5: the user's own tables)
+using HarmFn = std::function<void(int, int, double&, double&)>;
+std::vector<float> buildTable(int ti, const HarmFn& uh = nullptr) {
     std::vector<float> out((size_t)NF * NM * TW, 0.f);
     const int N = TS;
     std::vector<double> re(N), im(N), r2(N), i2(N);
     for (int f = 0; f < NF; f++) {
         const double fr = f / (double)(NF - 1);
         std::fill(re.begin(), re.end(), 0.0); std::fill(im.begin(), im.end(), 0.0);
-        if (isTime(ti)) { for (int k = 0; k < N; k++) re[k] = tWave(ti, fr, k / (double)N); fft(re, im, false); }
+        if (ti >= 0 && isTime(ti)) { for (int k = 0; k < N; k++) re[k] = tWave(ti, fr, k / (double)N); fft(re, im, false); }
         else for (int n = 1; n < N / 2; n++) {
-            double A, ph; hWave(ti, fr, n, f, A, ph);
+            double A, ph; if (ti < 0) uh(f, n, A, ph); else hWave(ti, fr, n, f, A, ph);
             const double m = N * A / 2;
             re[n] = m * std::sin(ph); im[n] = -m * std::cos(ph); re[N - n] = re[n]; im[N - n] = -im[n];
         }
@@ -130,6 +134,30 @@ std::vector<float> buildTable(int ti) {
         }
     }
     return out;
+}
+// task NI run 5: a user table (SND-10b, the project's S.wtu record {k, a, b}: up to 16 frames of 255 harmonics as sine
+// and cosine parts), as the app's wtuVnReg: 16 frames along it (in-between frames blended), level hypot(a, b) and
+// phase atan2(b, a) per harmonic, the same band-limited levels as the built-in ones. Null when the record is empty.
+std::shared_ptr<const std::vector<float>> userTable(const JValue& R) {
+    const JValue &ja = R["a"], &jb = R["b"];
+    if (ja.t != JValue::Array || ja.a.empty()) return nullptr;
+    const int n = (int)ja.a.size(), WH = 256;
+    auto at = [](const JValue& m, int f, int h) { if (m.t != JValue::Array || f >= (int)m.a.size()) return 0.0; const JValue& r = m.a[f]; const double x = r.t == JValue::Array && h < (int)r.a.size() ? r.a[h].num(0) : 0.0; return std::isfinite(x) ? x : 0.0; };
+    std::vector<double> A((size_t)NF * WH, 0), B((size_t)NF * WH, 0);
+    for (int i = 0; i < NF; i++) {
+        const double p = i / double(NF - 1) * (n - 1);
+        const int i0 = std::min(n - 1, (int)std::floor(p)), i1 = std::min(n - 1, i0 + 1);
+        const double t = p - i0;
+        for (int h = 1; h < WH; h++) {
+            A[(size_t)i * WH + h] = at(ja, i0, h) + (at(ja, i1, h) - at(ja, i0, h)) * t;
+            B[(size_t)i * WH + h] = at(jb, i0, h) + (at(jb, i1, h) - at(jb, i0, h)) * t;
+        }
+    }
+    return std::make_shared<const std::vector<float>>(buildTable(-1, [&](int f, int h, double& a, double& ph) {
+        if (h >= WH) { a = 0; ph = 0; return; }
+        const double x = A[(size_t)f * WH + h], y = B[(size_t)f * WH + h];
+        a = std::sqrt(x * x + y * y); ph = std::atan2(y, x);
+    }));
 }
 // all 16, once per process (about 16 MB), made off the audio thread (the first Venom's constructor)
 const std::vector<std::vector<float>>& tables() {
@@ -238,11 +266,23 @@ public:
             mgN_ = (int)std::min<size_t>(G.a.size() / 3, kMg);
             for (int i = 0; i < mgN_ * 3; i++) mg_[i] = G.a[i].num(0);
         }
+        // task NI run 5: A and B tables 16 and up are the project's own (S.wtu), sent by the page as "_wtua"/"_wtub"
+        auto user = [&](const char* key, const char* rec, std::shared_ptr<const std::vector<float>>& dst) {
+            const double w = o[key].num(-1); const JValue& R = o[rec];
+            std::shared_ptr<const std::vector<float>> t;
+            if (w >= 16 && R.t == JValue::Object && (long long)R["k"].num(-1) == (long long)w - 16) t = userTable(R);
+            std::atomic_store(&dst, t);
+        };
+        user("aw", "_wtua", uA_); user("bw", "_wtub", uB_);
+        inJson_ = true;
         Instrument::setJson(o);
+        inJson_ = false;
     }
 
 protected:
     static constexpr int kPool = 40, kMg = 48;
+    // the user's own tables on A and B (null: the built-in table aw/bw); a live change of the table knob drops them
+    std::shared_ptr<const std::vector<float>> uA_, uB_, uAp_, uBp_; bool inJson_ = false;   // uAp_/uBp_: this block's (audio thread)
     struct V {
         bool on = false; int note = 60; double vel = 1; long age = 0;
         bool rel = false, fast = false; int es1 = 0, es2 = 0, es3 = 0, es4 = 0; double e1 = 0, e2 = 0, e3 = 0, e4 = 0;
@@ -267,6 +307,8 @@ protected:
     }
     void settle() override { for (int k : kSmooth) cur_[k] = tgt_[k]; }
     void changed(const std::string& key) override {
+        if (!inJson_ && key == "aw") std::atomic_store(&uA_, std::shared_ptr<const std::vector<float>>());
+        if (!inJson_ && key == "bw") std::atomic_store(&uB_, std::shared_ptr<const std::vector<float>>());
         auto it = keyIndex().find(key);
         if (it == keyIndex().end()) return;
         const int i = it->second;
@@ -281,6 +323,7 @@ protected:
     void onAllOff() override { for (V& v : pool_) if (v.on) { v.rel = true; v.fast = true; } }
 
     void renderSpan(float* L, float* R, int n) override {
+        uAp_ = std::atomic_load(&uA_); uBp_ = std::atomic_load(&uB_);
         for (int i = 0; i < n; i++) {
             for (int k : kSmooth) { const double d = cur_[k] - tgt_[k]; cur_[k] = std::fabs(d) < 1e-12 ? tgt_[k] : tgt_[k] + d * smC_; }
             pm_ = pitchMod(sr_);
@@ -510,8 +553,8 @@ private:
         for (int k = 0; k < v.bun * 2; k++) v.gb[k] += (v.gbT[k] - v.gb[k]) * gC_;
         const double pA2 = std::max(0.0, std::min(1.0, P(ap) + mo[4])), pB2 = std::max(0.0, std::min(1.0, P(bp) + mo[5]));
         double bL = 0, bR = 0, bc = 0, aL = 0, aR = 0;
-        const float* tB = tab(Pi(bw));
-        const float* tA = tab(Pi(aw));
+        const float* tB = uBp_ ? uBp_->data() : tab(Pi(bw));
+        const float* tA = uAp_ ? uAp_->data() : tab(Pi(aw));
         bool bAny = false; for (int k = 0; k < v.bun * 2; k++) if (v.gb[k] != 0) { bAny = true; break; }
         if (v.lvB > 0 || bAny || wA == 1 || v.fmA > 0) {
             const double f = pB2 * (NF - 1); const int f0i = (int)f, f1i = std::min(NF - 1, f0i + 1); const double ff = f - f0i;

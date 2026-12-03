@@ -130,7 +130,7 @@ int main(int argc, char** argv) {
         else only.push_back(argv[i]);
     }
     // this week's five (the other names registered are the same instruments under the app's preset keys)
-    if (only.empty()) for (const char* k : {"kick", "drums", "psyb", "acid", "analog", "plant", "sfx", "zsnare", "zclap", "zhat", "ztom", "sbass", "perc", "sampler", "venom"}) if (makeInstrument(k)) only.push_back(k);
+    if (only.empty()) for (const char* k : {"kick", "drums", "psyb", "acid", "analog", "plant", "sfx", "zsnare", "zclap", "zhat", "ztom", "sbass", "perc", "sampler", "venom", "wtab"}) if (makeInstrument(k)) only.push_back(k);
     int fails = 0;
     for (const std::string& name : only) {
         if (!makeInstrument(name)) { std::printf("%-8s FAIL not registered\n", name.c_str()); fails++; continue; }
@@ -193,6 +193,7 @@ int main(int argc, char** argv) {
             {"perc", "{\"preset\":\"perc\",\"rt\":\"plate\",\"tune\":12,\"decay\":4,\"mat\":100,\"pos\":0.31,\"stiff\":90,\"noise\":2,\"inh\":30,\"bright\":18000,\"pk\":\"crystal\",\"gain\":0.6}"},
             {"sampler", "{\"preset\":\"sampler\",\"buf\":\"@glass\",\"mode\":\"grain\",\"pos\":0.4,\"size\":0.4,\"dens\":20,\"spray\":25,\"scan\":2,\"prand\":3,\"a\":0.05,\"r\":0.5,\"cut\":9000,\"ftype\":\"lowpass\",\"rev\":false,\"loop\":null,\"gain\":0.6}"},
             {"venom", "{\"preset\":\"venom\",\"aw\":2,\"ap\":0.3,\"aun\":3,\"aud\":0.18,\"bw\":9,\"bl\":0.45,\"sl\":0.55,\"ft\":0,\"fc\":650,\"fr\":0.5,\"l1y\":1,\"l1i\":3,\"mono\":1,\"dt\":1,\"mb\":150,\"ms\":[1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],\"mt\":[1,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0],\"ma\":[0.55,0.35,0,0,0,0,0,0,0,0,0,0,0,0,0,0],\"vol\":0.5}"},
+            {"wtab", "{\"preset\":\"wtab\",\"wt\":\"growl\",\"pos\":0.3,\"lamt\":70,\"lfoRate\":2.2,\"cut\":1500,\"res\":4,\"fenv\":30,\"sub\":30,\"d\":0.25,\"s\":0.7,\"r\":0.1,\"gain\":0.5,\"ftype\":\"lowpass\"}"},
             {"zhat", "{\"preset\":\"zhat\",\"pitch\":11,\"tone\":11500,\"hp\":8000,\"noise\":25,\"dec\":0.6,\"drive\":25,\"gain\":0.7,\"vt\":0,\"rr\":0,\"ipk\":\"bopen\"}"},
             {"drums", "{\"preset\":\"drums\",\"gain\":0.5,\"pads\":[{\"type\":\"kd\",\"k\":{\"tune\":28,\"len\":0.6},\"tune\":0,\"dec\":1,\"tone\":0.5,\"lvl\":0.8,\"pan\":0},{\"type\":\"clap\",\"tune\":3,\"lvl\":1,\"pan\":-0.5,\"mute\":false}]}"}};
         for (auto& c : cases) {
@@ -227,7 +228,7 @@ int main(int argc, char** argv) {
             pN++;
             auto I = fresh(in); I->setJson(v);
             const double t0 = .05, d = .6, t1 = 1.2;
-            const Render r = render(*I, {{t0, d, 48, .9}, {t1, d, 60, .7}}, 128, 2.0, std::max({4.5, 3 + 1.8 * v["r"].num(0), 1.3 * v["decay"].num(0), 2 + 3.2 * v["r1"].num(0)}));   // a long release or ring: its own time
+            const Render r = render(*I, {{t0, d, 48, .9}, {t1, d, 60, .7}}, 128, 2.0, std::max({4.5, 3 + 1.8 * v["r"].num(0) + (in == "wtab" ? v["a"].num(0) : 0), 1.3 * v["decay"].num(0), 2 + 3.2 * v["r1"].num(0)}));   // a long release or ring: its own time (the Wavetable holds a note through its Attack, as the app)
             const double pk = peakOf(r), endPk = peakOf(r, (long)r.L.size() - (long)(.1 * SR));
             auto step = [&](double x, double y) { double m = 0; for (long i = std::max(1L, (long)(x * SR)); i < (long)(y * SR); i++) m = std::max(m, (double)std::max(std::fabs(r.L[i] - r.L[i - 1]), std::fabs(r.R[i] - r.R[i - 1]))); return m; };
             const double body = std::max(step(t0 + .003, t0 + d), 1e-4);
@@ -292,7 +293,13 @@ int main(int argc, char** argv) {
             {"venom", "s2=.8", "fe", .8}, {"venom", "", "s1", .2}, {"venom", "", "sl", .8}, {"venom", "", "nl", .5}, {"venom", "", "cm", .8},
             {"venom", "", "vol", .1}, {"venom", "", "og", -12}, {"venom", "", "fma", .6}, {"venom", "", "bl", .7}, {"venom", "", "aun", 7},
             {"venom", "aun=5", "aud", 1}, {"venom", "aun=5", "abl", 0}, {"venom", "awm=2", "awa", .7}, {"venom", "dt=1", "dd", 1},
-            {"venom", "dt=1", "dm", 0}, {"venom", "aun=5", "wd", 0}, {"venom", "aun=5", "mb", 250}, {"venom", "", "afi", 50}};
+            {"venom", "dt=1", "dm", 0}, {"venom", "aun=5", "wd", 0}, {"venom", "aun=5", "mb", 250}, {"venom", "", "afi", 50},
+            // task NI run 5: the Wavetable (a held note; Voices fades its oscillators in; Scan depth from the sine frame, as a scan
+            // across the saw and square frames has their own steeper edges in the turn's 30 ms)
+            {"wtab", "", "pos", .9}, {"wtab", "lamt=60", "lfoRate", 8}, {"wtab", "pos=0", "lamt", 30}, {"wtab", "pd=4", "penv", -80},
+            {"wtab", "", "uni", 5}, {"wtab", "uni=3", "det", 50}, {"wtab", "uni=3", "width", 0}, {"wtab", "", "cut", 500},
+            {"wtab", "cut=1500", "res", 12}, {"wtab", "d=4", "fenv", 80}, {"wtab", "", "sub", 80}, {"wtab", "", "noise", 50},
+            {"wtab", "", "s", .2}, {"wtab", "", "gain", .1}, {"wtab", "", "og", -12}};
         // (the Kick's Click sounds only at the hit's start: it reaches the next hit; a drum pad's own knobs too)
         int gOk = 0, gN = 0;
         for (const G& c : cases) {
@@ -351,7 +358,7 @@ int main(int argc, char** argv) {
             return SR / (bl + d);
         };
         int bOk = 0, bN = 0;
-        const char* insts[] = {"analog", "acid", "psyb", "plant", "sbass", "venom"};
+        const char* insts[] = {"analog", "acid", "psyb", "plant", "sbass", "venom", "wtab"};
         for (const char* in : insts) {
             if (!makeInstrument(in)) continue;
             const long blk = 128, t0 = (long)(.5 * SR) / blk * blk, total = (long)(1.4 * SR);
@@ -385,6 +392,53 @@ int main(int argc, char** argv) {
         }
         if (bOk != bN) fails++;
         std::printf("bend     %d of %d bend and mod wheel checks pass\n", bOk, bN);
+    }
+    // task NI run 5: the user's own tables (SND-10b, the project's S.wtu record, sent by the page as "_wtu" for the
+    // Wavetable and "_wtua"/"_wtub" for Venom): a record of one saw frame plays as the built-in saw, a sine record as the
+    // sine; a table the record of which did not come plays the Basic table (no crash); a Venom record plays on A
+    if (makeInstrument("wtab") && makeInstrument("venom")) {
+        auto rec = [](int k, bool saw) {
+            std::string a = "[0", b = "[0";
+            double e = 0; for (int n = 1; n < 256; n++) e += saw ? 1.0 / (n * n) : (n == 1);
+            for (int n = 1; n < 256; n++) { char t[32]; std::snprintf(t, sizeof t, ",%.6g", saw ? 1.0 / n / std::sqrt(e) : (n == 1 ? 1.0 : 0.0)); a += t; b += ",0"; }
+            a += "]"; b += "]";
+            return "{\"k\":" + std::to_string(k) + ",\"name\":\"t\",\"a\":[" + a + "],\"b\":[" + b + "]}";
+        };
+        auto run = [&](const std::string& js) {
+            al::JValue v; std::string err; al::parseJson(js, v, err);
+            auto I = fresh(v["preset"].str()); I->setJson(v);
+            return render(*I, {{.05, .5, 45, .9}}, 128, .7, .5);
+        };
+        auto corr = [](const Render& a, const Render& b) { double ab = 0, aa = 1e-12, bb = 1e-12; for (size_t i = 0; i < a.L.size(); i++) { ab += a.L[i] * b.L[i]; aa += a.L[i] * a.L[i]; bb += b.L[i] * b.L[i]; } return ab / std::sqrt(aa * bb); };
+        const std::string W = "{\"preset\":\"wtab\",\"uni\":1,\"cut\":18000,\"res\":0.1,\"a\":0.003,\"s\":1,";
+        int uOk = 0, uN = 0; char buf[200];
+        auto line = [&](bool ok, const char* what, const std::string& d) { uN++; uOk += ok; std::printf("usertab  %s %-40s %s\n", ok ? "ok  " : "FAIL", what, d.c_str()); };
+        {
+            const Render u = run(W + "\"wt\":\"u5\",\"pos\":0,\"_wtu\":" + rec(5, true) + "}"), b = run(W + "\"wt\":\"basic\",\"pos\":" + std::to_string(6.0 / 7) + "}");
+            const double c = corr(u, b); std::snprintf(buf, sizeof buf, "correlation with the built-in saw %.4f, rms %.4f / %.4f", c, rms(u), rms(b));
+            line(finite(u) && c > .999, "Wavetable: a saw record plays as the saw", buf);
+        }
+        {
+            const Render u = run(W + "\"wt\":\"u7\",\"pos\":0.5,\"_wtu\":" + rec(7, false) + "}"), b = run(W + "\"wt\":\"basic\",\"pos\":0}");
+            const double c = corr(u, b); std::snprintf(buf, sizeof buf, "correlation with the built-in sine %.4f", c);
+            line(finite(u) && c > .999, "Wavetable: a sine record plays as the sine", buf);
+        }
+        {
+            const Render u = run(W + "\"wt\":\"u9\",\"pos\":0}"), b = run(W + "\"wt\":\"basic\",\"pos\":0}");
+            std::snprintf(buf, sizeof buf, "correlation with Basic %.4f", corr(u, b));
+            line(finite(u) && same(u, b), "Wavetable: a missing record plays Basic", buf);
+        }
+        {
+            const std::string V = "{\"preset\":\"venom\",\"aun\":1,\"bl\":0,\"al\":0.8,\"fo\":0,\"dt\":0,\"s1\":1,\"a1\":0.003,\"fc\":20000,\"fr\":0,\"cm\":0,\"mono\":0,";
+            const Render u = run(V + "\"aw\":21,\"ap\":0,\"_wtua\":" + rec(5, true) + "}"), b = run(V + "\"aw\":0,\"ap\":" + std::to_string(10.0 / 15) + "}"), z = run(V + "\"aw\":0,\"ap\":0}");
+            const double c = std::fabs(corr(u, b)), lv = 20 * std::log10(rms(u) / std::max(1e-12, rms(b)));
+            std::snprintf(buf, sizeof buf, "|correlation| with Venom's saw frame %.4f, level %+.2f dB, vs the sine frame %.4f", c, lv, std::fabs(corr(u, z)));
+            // (the built-in saw is drawn in time and peaks at 1; a record's 255 harmonics overshoot by about 18 %
+            // (Gibbs), so the peak-levelled table sits about 1.4 dB lower, as in the app)
+            line(finite(u) && c > .98 && std::fabs(lv) < 2 && std::fabs(corr(u, z)) < .95, "Venom: a saw record on A plays the saw", buf);
+        }
+        if (uOk != uN) fails++;
+        std::printf("usertab  %d of %d user table checks pass\n", uOk, uN);
     }
     // task NB: Psy Bass v2 (lane L's SND-6a): Ladder drive rounds a screaming resonance, Blip starts the note high and
     // comes back, Snap attack starts at once without a click, Ladder drive 0 is the old ladder
