@@ -10216,3 +10216,11 @@ Summary line: v0.540 FT-S4 released: draw fades, swells, dips and holds over a t
 - task NB: effects native: 50 of 50 (FXDEF read from the running page minus the engine's registry: only the VST3 host); no new effects since run 51, task NI asks for no build, no Mac reports to fix, no native changes by other lanes since run 51. Nothing to build this run.
 - task NB: Quick Look extensions in the Native Test app left out on purpose: their bundle ids belong to the Developer Release (com.audiolab.studio.*), and the self-check launch on the build Mac would register them with Launch Services. Possible later with per-variant ids from lane PF.
 - Summary line: task NB run 52: native-app-60 (v0.568, Clouds) is out; effects native 50 of 50, nothing new to port; no build requested.
+
+## 3 December 2026, v0.570: task SND-5a (Pro EQ dynamic bands in the audio thread, B24)
+- The dynamic bands are no longer measured on the main thread every 30 ms: the EQ worklet (`al-snd-eq`) has a detector per dynamic band (band-pass at the band's frequency and Q, 4 ms level, same -24/-12 dB steps and the same attack/release feel, now once per 128 samples). The gain change is added to the band's gain inside the worklet, so it is exact, follows fast material, and the export renders it. Key (sidechain) enters input 2 of the worklet; `mxEqKey` (lane K) now connects there. No gate pin moved (the test songs have no dynamic band).
+- Code: `tools/engine-lab/snd/snd5_edit.py` (re-runnable), test `taskSND_5.py` 7/7 (`# for: task SND-5`); taskSND_4 16/16 unchanged. Lint clean, smoke clean.
+- Test: (1) Open a Pro EQ, make a band at 1 kHz, turn Dynamic on, range -12 dB, threshold -24. (2) Play loud material: that band dips only when 1 kHz is loud; the curve in the display moves with it. (3) Export the song: the dip is in the file too. (4) Set a sidechain source on the EQ: a loud source makes the band dip.
+- NB needs: port `Chain.setDyn/detect` (RBJ band-pass, 4 ms mean square, `+3 dB`, 8 dB soft step, fast 0.45 / slow 0.82 per 30 ms, per block); key = second input.
+- Left for SND-5b: linear-phase mode (B25), the last step.
+- Summary: task SND-5a released v0.570: Pro EQ dynamic bands run in the audio engine (exact, keyed, in the export); next SND-5b linear-phase mode.
