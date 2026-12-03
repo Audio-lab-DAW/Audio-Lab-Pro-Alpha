@@ -8033,7 +8033,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.542',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.543',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -40056,11 +40056,13 @@ function nbScene(lite){   /* lite (the knob check every 25 ms): no clips, no sou
   const scene={sr:ctx?ctx.sampleRate:48000,quantum:128,bpm:S.bpm,master:masterGain(),masterFx:nbFx(S.mfx),nodes,inputs};if(NG&&NG.sh>0)scene.nudgeLeadUs=NG.sh;
   return{scene,bufs};
 }
+/* task NI run 9: Emit and Vector Grain play the user's sample natively too (the same "sfile") */
+const NI_SMPI=new Set(['sampler','emit','vgrain']);
 /* ---- task NI (native instruments): the Sampler's own sample (a dropped or loaded file, BUFS) goes to the engine like an
    audio clip's: the same key and WAV file (bufs), named in the instrument as "sfile" (the shell maps it to the file; the
    engine's scene_load reads it). The built-in samples ('@choir', '@glass', '@rain') are made by the engine itself. The same
    object in the lite and the full scene, so the structure check sees no change. ---- */
-function niSmpInst(I,bufs){if(I&&(I.preset==='wtab'||I.preset==='venom'))return niWtuInst(I);if(!I||I.preset!=='sampler'||typeof I.buf!=='string'||I.buf[0]==='@'||typeof BUFS==='undefined'||!BUFS.has(I.buf))return I;
+function niSmpInst(I,bufs){if(I&&(I.preset==='wtab'||I.preset==='venom'))return niWtuInst(I);if(!I||!NI_SMPI.has(I.preset)||typeof I.buf!=='string'||I.buf[0]==='@'||typeof BUFS==='undefined'||!BUFS.has(I.buf))return I;
   const E=BUFS.get(I.buf),B=E&&E.buf;if(!B||!B.numberOfChannels)return I;const key=nbKey(B);
   if(bufs&&!NBE.sentKeys.has(key)&&!bufs.some(b=>b.key===key)){const ch=[];for(let i=0;i<Math.min(2,B.numberOfChannels);i++)ch.push(B.getChannelData(i));bufs.push({key,sr:B.sampleRate,ch})}
   return Object.assign({},I,{sfile:key})}

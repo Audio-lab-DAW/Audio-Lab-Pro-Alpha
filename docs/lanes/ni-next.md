@@ -2,7 +2,7 @@
 Owns native/instruments/ for the new instruments (NB keeps native/dsp, the bridge, the build). Goal: every built-in instrument plays
 natively by the end of the week (the user, 2 Dec 20:45). Not effects (NB). Prefix ni. Old lane D "NI-31" commits are another task.
 
-## The list: 32 instruments (Object.keys(PRESETS) minus vst3); native now 29 of 32
+## The list: 32 instruments (Object.keys(PRESETS) minus vst3); native now 30 of 32
 - Native (NB2/NB): saw square sub bass reese pad strings pluck keys (Analog), drums, kick, acid, psyb. NI run 1: plant, sfx, zsnare, zclap, zhat, ztom. NI run 2: sbass (sbass.cpp), perc (perc.cpp). NI run 3: sampler (sampler.cpp: Classic, One-shot, Grains). NI run 4: venom (venom.cpp: all of it, SND-9/10a/11). NI run 5: wtab (wtab.cpp, 48 presets within 0.4 dB rms
   of the web), user tables for wtab AND venom (page niWtuInst sends S.wtu records as _wtu / _wtua / _wtub).
 - A missing one: scene_load (lenient) skips it, names it "instrument <preset> (track id)" in 'skipped': the track is SILENT natively.
@@ -14,7 +14,8 @@ natively by the end of the week (the user, 2 Dec 20:45). Not effects (NB). Prefi
   12. done (run 6): crk (fractal.cpp on NB's dev_crk.h; latency 78; song clock Instrument::songPos, bus_graph.h 'task NI run 6')
   13-14. done (run 7): orb, vfm (particle_fm.cpp: one engine, two motions VecPhys/OrbPhys; I.balls/I.bm read in setJson; 0.0 dB rms of the web)
   15. done (run 8): bball (bounce.cpp: modal banks per ball, landings on exact frames; 12 presets equal to the web worklet, 0.1 dB)
-  16. NEXT: emit ('al-emit' ~13450-13651, one per run)  17. vgrain ('al-vgrain' ~13660-13906)  18. grid (biggest: 2 parts)
+  16. done (run 9): emit (emit.cpp; built-in samples now in builtin_samples.h, shared; page NI_SMPI sends sfile for emit+vgrain)
+  17. NEXT: vgrain ('al-vgrain' ~13800-14030; presets: scratch dump.js pattern gives VGPRE too)  18. grid (biggest: 2 parts)
 - Each: native/instruments/<name>.cpp on native/dsp (not inst_dsp.h, that is NB2's), REGISTER_AL_INSTRUMENT("<preset>"), add to
   CMakeLists (al_instruments) and inst_check's default list, glide cases, json case, presets in tests/presets_ni.h.
 
@@ -32,9 +33,8 @@ natively by the end of the week (the user, 2 Dec 20:45). Not effects (NB). Prefi
 - inst_check's 'silent tail is slow' check times only tail blocks under -80 dBFS (run 8: Bounce rings past the pattern).
 - inst_check's generic checks need: same bits at 37/128/512 frames (per-sample state only, coefficient grid on a global counter),
   'ends' under -100 dB 3 s after the last note, every main knob changes the sound (knobs that need another one: main=false).
-- Level check vs web: node runs the worklet string (VWL) with a stub AudioWorkletProcessor (scratch vnweb.js pattern).
-- Web levels: scratch dump.py pattern: serve index.html with a line injected after IPRE.<x>=... exposing the block's consts
-  (window.__WT={P,F,set PVCH,S0 synth0,WL wlLoad}); the main script is one block, its consts are not on window.
+- Presets/web levels: serve a copy of index.html with 'window.__X={P:XPRE,F:xParams,...};' injected after IPRE.<x>=[...]
+  (the main script is one block, its consts are not on window); playwright reads them; F(k) for every key = presets_ni.h lines.
 - Log: docs/backlog-log.md entry 'task NI', 'instruments native: N of 32', a Test on your Mac step each, ONE summary line.
 - index.html: apply a page-nb.js change to index.html with a small script of your own; NB's nb_page_insert.py replaces the
   whole NB block and would wipe lane O's ==MDH35N== block that sits inside it (3 Dec). VERSION = highest on main + 0.001.
