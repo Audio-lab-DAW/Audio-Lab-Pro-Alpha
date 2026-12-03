@@ -176,4 +176,5 @@ macros (DL8), toolbars, scripts (DL13) and the Assistant (DL15); docs/extensions
 | `mix.guardToggle` | Headroom guard on the master: on or off (task MD H35) |  |  | 0.522 |
 | `mix.guardReset` | Headroom guard: reset to 0 dB (task MD H35) |  |  | 0.522 |
 | `auto.range` | Draw automation over the range (fade, swell, dip, hold) (lane C, task FT-S4) |  |  | 0.540 |
+| `auto.piece` | Repeat, stretch, cut or copy the automation piece of the range (lane C, task FT-F4) |  |  | 0.544 |
 | `mix.mfit` | Fit to headroom (the song's loudest moments and the tracks that make them) (task FH H36) |  |  | 0.529 |

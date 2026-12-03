@@ -9889,3 +9889,8 @@ Summary line: v0.540 FT-S4 released: draw fades, swells, dips and holds over a t
 - (c) taskSC_C2: passes 13/13 locally every time; the check "playing: 15 to 32 pictures a second" is timing on a busy runner. Now up to three one-second measurements with the same limits (like gate fix 2's LT_5a); no assertion changed.
 - Not done: taskMX_5's Dual Path lines fail on current main (impulse 223/226 vs 221 and a Settings card check), also on the reference, so not in this report; lane K should look.
 - Summary for the scheduling chat: v0.539 nightly items all repaired (stale Bass pin from SND-12, two missing command rows, a timing check); H37 research stays complete; lane K: taskMX_5 Dual Path checks fail on main.
+
+## 3 December 2026, v0.544: automation pieces (task FT-F4, lane I/FX)
+- Built: draw a range (Alt + right-drag), right-click inside it on an open parameter lane: Repeat the piece 1, 3 or 7 more times, Stretch to half, double or four times (later points move with it), Cut out and close the gap, Copy the piece, Paste at the playhead. Everything writes plain automation points, so playback, export, the engine and saving are unchanged. One undo step each. Command `auto.piece`, hook `FT_HOOKS.autoPiece`. Code: block "v0.544 (task FT-F4)", `ftF4.py`, names `ftf4*`. Test `taskFT_F4.py` 10/10 (`# for: task FT-F4`). Lint clean.
+- Test: 1) Open a track's volume lane and draw a few points. 2) Alt + right-drag a range over them, right-click inside the range on the lane. 3) Pick Repeat 3 more times: the shape runs four times. 4) Pick Stretch to double: the shape is twice as long. 5) Ctrl/Cmd+Z undoes each.
+- Summary: F4 released v0.544 (automation pieces: repeat, stretch, cut, copy, paste); next F-order card S2.
