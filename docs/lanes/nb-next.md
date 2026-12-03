@@ -14,20 +14,20 @@ ci_local.sh breaks. index.html: only marked NB blocks (source native/bridge/page
 - Runs 42-43 (0.38-0.39): Bounce + Vector Delay (dev_dly2.h); Saturate + Drive on one core (dev_sat.h, build/alsatcheck).
 - Run 44 (0.40): Convolution reverb + True stereo (dev_conv.h on convolver.h's Reverb, new process4 and maxFft 32768; impulse rebuilt 120 ms
   after the last knob change, 20 ms crossfade; build/alconvcheck 61/61); engine's VISIBLE name 421Brain (step 2 = list only, native-mac-build.md).
+- Run 45 (0.41): Resonance Suppressor, Pitch Shifter, Pitch Correction on one STFT base (dev_stft.h, N 2048, 2048 late = page's fxLat; YIN by FFT).
 
-## The effects list (3 Dec run 44): FXDEF minus vst3 ftvs ftrot = 46 (lane L: SND-13 hall, SND-16a sat)
-Native (34 of 46): conv sat bdelay vdelay crk hall chorus clip comp crush deess delay drive duck eq etape filter fshift gate imager limit reverb side tdelay trans tstop vocoder
+## The effects list (3 Dec run 45): FXDEF minus vst3 ftvs ftrot = 46 (lane L: SND-13 hall, SND-16a sat)
+Native (37 of 46): reson pshift pcorr conv sat bdelay vdelay crk hall chorus clip comp crush deess delay drive duck eq etape filter fshift gate imager limit reverb side tdelay trans tstop vocoder
 ott mband phaser blur filter2 afilt ftvs (lane O's Volume Shaper). (util is native too, but it is the track's own trim, not an FXDEF effect.)
 Missing, IN THIS ORDER (two or three per run, one if big):
 1-2. (done runs 38-43: phaser blur filter2 afilt tdelay reverb crk bdelay vdelay sat drive v2; SND-16b is Grid-only: nothing for NB)
-3. NEXT: reson (Resonance suppressor), pshift, pcorr, voice (big: one per run). conv done run 44 (a loaded IR file plays the generated space)
+3. NEXT: voice (big: one run). reson pshift pcorr done run 45; conv done run 44 (a loaded IR file plays the generated space)
 4. analysis, audio passes through: loud, measure, spec, tuner (their displays need the engine's meters)
 5. MIDI devices (notes before the instrument): chord, arp, mutil, bnotes
-6. lane O's four are done (MD native run 3: 'MD devices native 4 of 4').
 When all 46 (and lane O's) are native: log 'native effects complete'.
 
 ## Next
-0. Each run: git ls-remote --tags origin 'native-app-*' (newest native-app-52); no new tag and the last request > 60 min old: ci_local.sh --app,
+0. Each run: git ls-remote --tags origin 'native-app-*' (newest native-app-53); no new tag and the last request > 60 min old: ci_local.sh --app,
    then the retry rules (three retries per version, then one line for the scheduling chat).
 1. Before a build request: bash tools/native-lab/ci_local.sh --app (engine 9/9 + packaged app 3/3); write its result line in the log.
 2. Fix what the user reports from native-app-44 or later (RL1 first, Mac list items 1-35).

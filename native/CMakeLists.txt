@@ -134,6 +134,9 @@ target_link_libraries(alsatcheck PRIVATE al_jsmath al_fdlibm)
 add_executable(alconvcheck tests/conv_check.cpp)
 target_link_libraries(alconvcheck PRIVATE al_jsmath al_fdlibm al_rustfft)
 add_dependencies(alconvcheck al_rustfft_build)
+# task NB FX run 45: the Resonance Suppressor, Pitch Shifter and Pitch Correction (dev_stft.h)
+add_executable(alstftcheck tests/stft_check.cpp)
+target_link_libraries(alstftcheck PRIVATE al_jsmath al_fdlibm)
 target_link_libraries(aletapecheck PRIVATE al_jsmath al_fdlibm)
 
 # the project document and its edit protocol (task NB-R7): the state the engine will own

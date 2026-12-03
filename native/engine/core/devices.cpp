@@ -19,6 +19,7 @@
 #include "dev_dly2.h"
 #include "dev_sat.h"
 #include "dev_conv.h"   // task NB FX run 44
+#include "dev_stft.h"   // task NB FX run 45
 
 namespace al {
 template <class T> static ProcessorFactory mk() { return [](RenderContext& c) { return std::unique_ptr<Processor>(new T(c)); }; }
@@ -85,5 +86,9 @@ void registerCoreDevices() {
     // task NB FX run 43: Saturate (lane L SND-16a)
     deviceRegistry()["sat"] = mk<sat::Saturate>();
     deviceRegistry()["conv"] = mk<cvr::ConvReverb>();   // task NB FX run 44: Convolution reverb with True stereo
+    // task NB FX run 45: the spectral three on one STFT base (2048 frames late, as the page's fxLat already compensates)
+    deviceRegistry()["reson"] = mk<stft::Reson>();
+    deviceRegistry()["pshift"] = mk<stft::PitchShifter>();
+    deviceRegistry()["pcorr"] = mk<stft::PitchCorrect>();
 }
 }  // namespace al

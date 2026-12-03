@@ -112,6 +112,7 @@
 // alengine 0.39 (task NB FX run 43): Saturate and the Drive on one core (core/dev_sat.h: three bands, ten models, ADAA, Hi-Fi 2x).
 // alengine 0.40 (task NB FX run 44): the Convolution reverb with True stereo (core/dev_conv.h on convolver.h, its tails at FFT 32768);
 //   the engine's visible name is 421Brain (task NB 421Brain step 1: only what the user reads; this program keeps its file name).
+// alengine 0.41 (task NB FX run 45): the Resonance Suppressor, Pitch Shifter and Pitch Correction on one STFT base (core/dev_stft.h).
 // alengine 0.38 (task NB FX run 42): the Bounce Delay and the Vector Delay (core/dev_dly2.h, written fresh on the toolkit).
 #include "../common/json.h"
 #include "../common/wav.h"
@@ -1799,7 +1800,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.40\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.41\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut

@@ -470,6 +470,20 @@ for nm, a in CONV_PRE.items():
         good = all(math.isfinite(v) for v in L + R) and rms(R) > 1e-3 and -12 < lv < 12 and pk < 3.0 and clicks(L, mixL) < 4 and info["timesRealTime"] > rt_floor and wet > 0.01
         check("conv_preset_%s%s_works (level dB vs dry)" % (nm, "_true_stereo" if ts else ""), good, lv)
 
+# task NB FX run 45: the spectral three (dev_stft.h; their own checks: build/alstftcheck) through the bus graph (2048 frames late:
+# the page's fxLat sends that to delay compensation, so the engine reports none)
+STFT_PRE = {"reson_voc": dict(depth=55, sel=1, sharp=8, lo=150, hi=12000, att=8, rel=120, max=12, mode='hard'),
+            "reson_hard": dict(depth=85, sel=1.8, sharp=5, lo=100, hi=14000, att=4, rel=80, max=24, mode='hard'),
+            "pshift_up12": dict(pitch=12, formant=0, keep=True, fine=0, mix=100), "pshift_giant": dict(pitch=-7, formant=-6, keep=False, fine=0, mix=100),
+            "pcorr_hard": dict(scaleN='chrom', key=0, speed=1, amount=100, keep=False, tune=0, cus=False),
+            "pcorr_major": dict(scaleN='major', key=0, speed=50, amount=100, keep=True, tune=0, cus=False)}
+for nm, pp in STFT_PRE.items():
+    kind = nm.split("_")[0]
+    L, R, info = render([track("a", "mix.wav", [{"type": kind, "p": dict(pp)}])], 2 * SR)
+    lv = db(rms(L[2048:])) - mix_db; pk = max(abs(v) for v in L + R); wet = max(abs(a - b) for a, b in zip(L, mixL))
+    good = all(math.isfinite(v) for v in L + R) and rms(L) > 1e-3 and -20 < lv < 6 and pk < 3.0 and info["timesRealTime"] > AL_RT and wet > 0.01
+    check("%s_preset_works (level dB vs dry)" % nm, good, lv)
+
 ok = all(c["ok"] for c in checks)
 print(json.dumps({"tool": "fx_check", "ok": ok, "passed": sum(c["ok"] for c in checks), "of": len(checks), "checks": checks}, indent=1))
 sys.exit(0 if ok else 1)
