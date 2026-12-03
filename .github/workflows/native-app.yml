@@ -222,7 +222,7 @@ jobs:
           N=$(node -p "require('./desktop/package.json').productName")
           V=$(sed -n "s/.*const VERSION='\([0-9.]*\)'.*/\1/p" index.html | head -1)
           W=$([ "$MACHINE" = own ] && echo "the Mac mini" || echo "GitHub's hosted Mac")
-          printf '%s %s, native build %s (task NB): the desktop app with the native engine inside. Unsigned (ad hoc): right-click the app, Open, then Open. View > Play Through the Native Engine (on/off). Built from %s on %s.\n' "$N" "$V" "${{ github.run_number }}" "${GITHUB_SHA::10}" "$W" > publish/notes.txt
+          printf '%s %s, native build %s (task NB): the desktop app with 421Brain, the native engine, inside. Unsigned (ad hoc): right-click the app, Open, then Open. View > Play Through 421Brain (on/off). Built from %s on %s.\n' "$N" "$V" "${{ github.run_number }}" "${GITHUB_SHA::10}" "$W" > publish/notes.txt
           # task NB H25 step 1: the feed of the Native Test app's updater (desktop/native-update.js)
           node tools/native-lab/native_manifest.js "$Z" "$T" "${{ github.run_number }}" publish/native-test-manifest.json
           echo "$N $V (build ${{ github.run_number }})" > publish/title.txt

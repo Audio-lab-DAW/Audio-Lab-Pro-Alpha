@@ -28,7 +28,7 @@ const res = []; const check = (ok, what, x) => { res.push(!!ok); console.log((ok
     check(op && op[1].buffer === 128 && op[1].uid === 'u1' && C.indexOf(op) < C.indexOf(tb), 'Dual buffer on (Auto): the device reopens at 128 samples, before the two paths', C);
     check(tb && tb[1].on === true && tb[1].aheadMs === 40, 'the two paths on, the song rendered 40 ms ahead (Song buffer Auto)', tb);
     const line = await R('ltTwoLine()');
-    check(/^Native engine: Live 5\.3 ms · Song 40 ms/.test(line), 'the line under Live buffer reads the engine', line);
+    check(/^421Brain: Live 5\.3 ms · Song 40 ms/.test(line), 'the line under Live buffer reads the engine', line);
     await R('__C.length=0;const t=S.tracks.find(t=>t.kind==="inst")||S.tracks[0];t.arm=true;window.__T=String(t.id)'); await sleep(900);
     C = JSON.parse(await R('JSON.stringify(__C)')); const id = await R('__T');
     check(C.length === 1 && C[0][0] === 'twobuf' && !('on' in C[0][1]) && JSON.parse(C[0][1].live).includes(id), 'arming a track sends only the live tracks', C);

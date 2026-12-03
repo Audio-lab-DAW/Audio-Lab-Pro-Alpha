@@ -74,6 +74,22 @@ The user will rename `Audio-lab-DAW/Audio-Lab-Pro-Alpha` to `Audio-lab-DAW/Fortu
 
 Ready: the only thing that would have broken (the Mac job's lock) is fixed; every other place either reads the name at run time or relies on GitHub's redirect, which installed apps already depend on today.
 
+## Renaming the engine (task NB 421Brain, 3 December 2026)
+
+The user (3 Dec, 05:01 Brussels): "The engine right now is called alengine and I'd like to change it to 421Brain". Step 1 (done, v0.541): every name the user can see says 421Brain (About and the update window, Settings > Audio lines, device panels, messages, the performance report, the View menu item "Play Through 421Brain", release notes). Step 2 (not done; the user decides): the names below stay `alengine`. A code name cannot start with a digit, so it would be `brain421`.
+
+| Place | Now | What renaming it would break |
+|---|---|---|
+| The engine's executable `Contents/Resources/bin/alengine` (CMake target `alengine`, `native-app.yml` copies and signs it) | `alengine` | `desktop/native-engine.js` of every installed build looks only for `bin/alengine`: an app whose shell and engine differ in name finds no engine. A full update ships shell and engine together, so it is safe only if the new shell looks for both names |
+| `bin/alengine-version.json` in the bundle | file name | installed builds 0.453 and later read it in the DOWNLOADED app before a full update (`bundleEngine`, the check that the download holds the engine the manifest names) and for "Go back to the previous app": without it that check is silently skipped (the install still goes on) and the kept app shows no engine version |
+| `engine` field of `native-test-manifest.json` and the `native-feed` branch ("alengine 0.39") | field value | nothing breaks (installed apps read `engineVersion`; the window now shows 421Brain); keep the field NAMES `engine`, `engineVersion` forever |
+| Bridge messages and the engine's ready line (JSON `cmd`s, the `alengine` words in its first line) | protocol | a page newer than its engine (PAGE UPDATE) talks to an old engine: a renamed message is not understood. Never rename; add new names only with a protocol bump |
+| The self-check (`selfcheck_verify.js`, `native-app.yml` steps `build/alengine selftest`) | paths | only the build; must change in the same commit as the target |
+| Crash reports (macOS names the process `alengine`; the page's error lines) | process name | old reports and new ones would carry different names; harmless |
+| Folders and checks under `native/` and `tools/native-lab/` (`fake-alengine.js`, `alengine` in comments and test names) | code | nothing for the user; churn for every lane |
+
+Safe order, if the user wants step 2: (1) a build whose shell looks for `bin/brain421` and falls back to `bin/alengine`, and whose updater reads either version file; release it and wait until the user's Mac runs it (that build and later can take the rename); (2) in the next build, ship the engine as `bin/brain421` plus a `brain421-version.json` AND keep `alengine-version.json` (older installed apps check the downloaded app with it); (3) the CMake target and the checks in the same commit as (2); (4) never rename the manifest fields or the bridge messages. Builds 0.453 to the one in (1) can then still full-update to the renamed app.
+
 ## The picks folded into the stages (27 November 2026, task NB-N3g)
 
 Your picks that land in this task, and where each one goes (the rest of AE2 is lane J, task LT; AE3 lane K; AE4 lane L; AE1 lane N):

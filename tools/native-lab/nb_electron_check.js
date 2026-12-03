@@ -116,7 +116,7 @@ const res = []; const check = (ok, what, x) => { res.push(!!ok); console.log((ok
     // task NB, item 6: the performance report and Settings' strip name the engine's own output device; the report its slow blocks
     { let o = ''; for (let i = 0; i < 30; i++) { o = await R("(()=>NBE.st&&NBE.st.device?JSON.stringify({out:ltpOutDev(),rep:window.NB_HOOKS.report(),dev:NBE.st.device}):'')()"); if (o) break; await sleep(100); }
       const x = o ? JSON.parse(o) : {};
-      check(x.dev && x.out.includes(x.dev) && /native engine/.test(x.out) && /slow blocks in the engine: \d+/.test(x.rep), 'the report names the engine\'s output device and its slow blocks', { out: x.out, dev: x.dev, slow: (x.rep || '').match(/slow blocks[^;]*/) }); }
+      check(x.dev && x.out.includes(x.dev) && /421Brain/.test(x.out) && /slow blocks in the engine: \d+/.test(x.rep), 'the report names the engine\'s output device and its slow blocks', { out: x.out, dev: x.dev, slow: (x.rep || '').match(/slow blocks[^;]*/) }); }
     await R('toggle()'); await sleep(600);
     const st2 = await page.evaluate(() => window.audiolabDesktop.nativeEngine.cmd('status'));
     check(st2 && !st2.playing, 'Stop: the engine stops', st2 && { playing: st2.playing });
@@ -211,7 +211,7 @@ const res = []; const check = (ok, what, x) => { res.push(!!ok); console.log((ok
         + "const fh=fxDevHtml(t,f,null);o.fxPanel=/Wide Verb/.test(fh)&&/Echo Co/.test(fh)&&/Bypass/.test(fh);"
         + "selT=t.id;renderFx();const bb=document.querySelector('[data-nbvb][data-nbvf=\"inst\"]');if(bb)bb.click();o.byp=!!t.inst.byp;o.skel=/\"byp\":true/.test(nbSkel(nbScene(true).scene));"
         + "S.tracks=S.tracks.filter(x=>x!==t);NBV.list=keep;nbVbSync();changed(true);DSB.q='';return JSON.stringify(o)})()"));
-      check(x.instGrp === 1 && x.instRows.includes('Zeta Synth') && /only through the native engine/.test(x.desc) && x.added === 1 && x.preset === 'vst3' && x.key && x.name === 'Zeta Synth', 'VST3: a scanned instrument is in the instrument browser (search by maker) and becomes a VST3 track', x);
+      check(x.instGrp === 1 && x.instRows.includes('Zeta Synth') && /only through 421Brain/.test(x.desc) && x.added === 1 && x.preset === 'vst3' && x.key && x.name === 'Zeta Synth', 'VST3: a scanned instrument is in the instrument browser (search by maker) and becomes a VST3 track', x);
       check(x.fxGrp === 1 && x.fxType === 'vst3' && x.fxName === 'Wide Verb', 'VST3: a scanned effect is in the effects browser and goes into the chain', x);
       check(x.panel && !x.stand && x.fxPanel && x.byp && x.skel, 'VST3 device panel: name, maker, Open window, Bypass (sent to the engine), no stand-in synth knobs', x);
       // task NB RL1: the panel says 'Plays in the native engine' only when the engine reports that instance processing
@@ -221,7 +221,7 @@ const res = []; const check = (ok, what, x) => { res.push(!!ok); console.log((ok
         + "NBE.st={plugins:[{key:'a',instance:3,active:true,processing:true,blocks:10,idleMs:5000}]};o.idle=nbVbRun('a',sp,true);"
         + "NBE.st={plugins:[]};NBE.info={skipped:['plug-in Zeta (track 4): could not load Zeta']};o.miss=nbVbRun('a',sp,true);"
         + "Object.assign(NBE,k);return JSON.stringify(o)})()"));
-      check(y.ok.t === 'Plays in the native engine.' && !y.ok.bad && /Instance 3/.test(y.ok.tip) && y.off.bad && /^Not processing yet: the plug-in refused/.test(y.off.t)
+      check(y.ok.t === 'Plays in 421Brain.' && !y.ok.bad && /Instance 3/.test(y.ok.tip) && y.off.bad && /^Not processing yet: the plug-in refused/.test(y.off.t)
         && y.idle.bad && /has not called it for 5 s/.test(y.idle.t) && y.miss.bad && /could not load Zeta/.test(y.miss.t),
         'VST3 panel (RL1): "Plays in the native engine" only when the engine reports the instance processing, else "Not processing yet: <reason>" with Try again', y);
     }
