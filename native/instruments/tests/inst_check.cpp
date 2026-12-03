@@ -53,7 +53,7 @@ std::vector<N> patternFor(const std::string& preset) {
     return v;
 }
 
-struct Render { std::vector<float> L, R; double sec = 0, tailSec = 0; };
+struct Render { std::vector<float> L, R; double sec = 0, tailSec = 0, tailLen = 0; };   // tail: the quiet blocks after the notes (task NI run 8)
 
 Render render(Instrument& I, const std::vector<N>& pat, int block, double len, double tail) {
     const long total = (long)((len + tail) * SR), soundEnd = (long)(len * SR);
@@ -73,7 +73,13 @@ Render render(Instrument& I, const std::vector<N>& pat, int block, double len, d
         const auto t0 = std::chrono::steady_clock::now();
         I.process(&r.L[pos], &r.R[pos], n);
         const double dt = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-        (pos >= soundEnd ? r.tailSec : r.sec) += dt;
+        // task NI run 8: the denormal check times only the blocks of the tail that are quiet (under -80 dBFS): an
+        // instrument whose notes ring or bounce on past the pattern (Bounce) is still working there, not stalling
+        if (pos >= soundEnd) {
+            float q = 0;
+            for (int i = 0; i < n; i++) q = std::max(q, std::max(std::fabs(r.L[pos + i]), std::fabs(r.R[pos + i])));
+            if (q < 1e-4f) { r.tailSec += dt; r.tailLen += (double)n / SR; }
+        } else r.sec += dt;
     }
     return r;
 }
@@ -130,7 +136,7 @@ int main(int argc, char** argv) {
         else only.push_back(argv[i]);
     }
     // this week's five (the other names registered are the same instruments under the app's preset keys)
-    if (only.empty()) for (const char* k : {"kick", "drums", "psyb", "acid", "analog", "plant", "sfx", "zsnare", "zclap", "zhat", "ztom", "sbass", "perc", "sampler", "venom", "wtab", "growl", "crk", "orb", "vfm"}) if (makeInstrument(k)) only.push_back(k);
+    if (only.empty()) for (const char* k : {"kick", "drums", "psyb", "acid", "analog", "plant", "sfx", "zsnare", "zclap", "zhat", "ztom", "sbass", "perc", "sampler", "venom", "wtab", "growl", "crk", "orb", "vfm", "bball"}) if (makeInstrument(k)) only.push_back(k);
     int fails = 0;
     for (const std::string& name : only) {
         if (!makeInstrument(name)) { std::printf("%-8s FAIL not registered\n", name.c_str()); fails++; continue; }
@@ -168,7 +174,7 @@ int main(int argc, char** argv) {
             if (!moved) bad.push_back("knob " + pi.key + " does nothing");
             else if (ok) knobsOk++;
         }
-        const double cpu = ref.sec / len * 100, tailCpu = ref.tailSec / tail * 100;
+        const double cpu = ref.sec / len * 100, tailCpu = ref.tailLen >= .3 ? ref.tailSec / ref.tailLen * 100 : 0;
         if (cpu > 25) bad.push_back("CPU " + std::to_string(cpu) + "%");
         if (tailCpu > std::max(2.0, cpu * 1.5)) bad.push_back("silent tail is slow (denormals?)");
         std::printf("%-8s %s  peak %.1f dB, knobs %d of %d, CPU %.2f%% of a core (tail %.2f%%)%s\n", name.c_str(), bad.empty() ? "ok  " : "FAIL",
@@ -198,6 +204,7 @@ int main(int argc, char** argv) {
             {"crk", "{\"preset\":\"crk\",\"ns\":3,\"l1\":60,\"l2\":100,\"l3\":30,\"spd\":62,\"len\":30,\"shp\":0,\"sm\":0,\"wv\":\"sub\",\"tone\":900,\"sub\":80,\"kf\":\"c\",\"rtg\":false,\"oc\":0,\"md\":\"p\"}"},
             {"orb", "{\"preset\":\"orb\",\"num\":4,\"rat\":3,\"rn\":true,\"idx\":1.5,\"ft\":\"lp\",\"cut\":1800,\"q\":2,\"td\":\"pitch\",\"ad\":60,\"snap\":\"whole tone\",\"rvs\":true,\"balls\":[[0.5,0,0.8],0,null,[-0.3,0.4,0.2,0.5,0.5]],\"bm\":[2,1,1,0.5]}"},
             {"vfm", "{\"preset\":\"vfm\",\"num\":8,\"ops\":3,\"alg\":\"o\",\"rat\":1.41,\"idx\":3,\"cw\":\"2\",\"mw\":\"1\",\"mot\":\"w\",\"flow\":60,\"ft\":\"bp\",\"cut\":900,\"x0\":0.2,\"x1\":0.7}"},
+            {"bball", "{\"preset\":\"bball\",\"mat\":\"m\",\"sync\":\"1/8\",\"bmode\":\"half\",\"hold\":\"n\",\"auto\":true,\"ivl\":\"1/8\",\"dec\":3,\"hard\":70,\"rdir\":60,\"seed\":7,\"voices\":4}"},
             {"zhat", "{\"preset\":\"zhat\",\"pitch\":11,\"tone\":11500,\"hp\":8000,\"noise\":25,\"dec\":0.6,\"drive\":25,\"gain\":0.7,\"vt\":0,\"rr\":0,\"ipk\":\"bopen\"}"},
             {"drums", "{\"preset\":\"drums\",\"gain\":0.5,\"pads\":[{\"type\":\"kd\",\"k\":{\"tune\":28,\"len\":0.6},\"tune\":0,\"dec\":1,\"tone\":0.5,\"lvl\":0.8,\"pan\":0},{\"type\":\"clap\",\"tune\":3,\"lvl\":1,\"pan\":-0.5,\"mute\":false}]}"}};
         for (auto& c : cases) {
@@ -243,7 +250,8 @@ int main(int argc, char** argv) {
             if (pk > 1.41) bad.push_back("too loud");
             if (endPk > 1e-5) bad.push_back("does not end");
             const bool clickKind = (in == "sfx" && (nm == "thud" || nm == "tom" || nm == "rim")) || (in == "ztom" && v["click"].num(0) > 0)
-                                   || (in == "perc" && v["noise"].num(0) >= 20);   // Percussion's strike noise (Tom, Wood block)   // their click IS the attack (the app's too)
+                                   || (in == "perc" && v["noise"].num(0) >= 20)
+                                   || (in == "bball" && v["sync"].str("off") != "off");   // Bounce in time: the first landing IS the note's start   // Percussion's strike noise (Tom, Wood block)   // their click IS the attack (the app's too)
             if (sOn > 2 * body + 1e-4 && !clickKind) bad.push_back("click at the start");
             if (sOff > 2 * body + 1e-4) bad.push_back("click at the end");
             if (bad.empty()) pOk++;
@@ -323,7 +331,11 @@ int main(int argc, char** argv) {
             {"orb", "", "sc", 200}, {"orb", "", "spd", 400}, {"orb", "", "ei", 100}, {"orb", "", "og", -12},
             {"vfm", "", "gain", .1}, {"vfm", "", "ggn", .2}, {"vfm", "", "idx", 8}, {"vfm", "", "rat", 5}, {"vfm", "", "cpit", 7},
             {"vfm", "", "sus", .2}, {"vfm", "", "gpan", -1}, {"vfm", "", "ax", -100}, {"vfm", "", "ay", 100}, {"vfm", "", "sc", 200},
-            {"vfm", "", "spd", 400}, {"vfm", "", "ei", 100}, {"vfm", "", "og", -12}};
+            {"vfm", "", "spd", 400}, {"vfm", "", "ei", 100}, {"vfm", "", "og", -12},
+            // task NI run 8: Bounce (the default marimba, its first landing at 0.3 s still rings at the turn): what rings glides
+            // (Decay, Damping, Tune, Fine, Key spread, Output); Hardness, Brightness, Dynamics and Click shape the next landing
+            {"bball", "", "dec", .1}, {"bball", "dmp=0", "dmp", 100}, {"bball", "", "tune", 7}, {"bball", "", "fine", 40},
+            {"bball", "", "spr", 100}, {"bball", "", "og", -12}};
         // (the Kick's Click sounds only at the hit's start: it reaches the next hit; a drum pad's own knobs too)
         int gOk = 0, gN = 0;
         for (const G& c : cases) {
@@ -382,7 +394,7 @@ int main(int argc, char** argv) {
             return SR / (bl + d);
         };
         int bOk = 0, bN = 0;
-        const char* insts[] = {"analog", "acid", "psyb", "plant", "sbass", "venom", "wtab", "growl", "crk", "orb", "vfm"};
+        const char* insts[] = {"analog", "acid", "psyb", "plant", "sbass", "venom", "wtab", "growl", "crk", "orb", "vfm", "bball"};
         for (const char* in : insts) {
             if (!makeInstrument(in)) continue;
             const long blk = 128, t0 = (long)(.5 * SR) / blk * blk, total = (long)(1.4 * SR);
