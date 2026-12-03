@@ -91,7 +91,7 @@ Status column: open, **done vX.XXX**, or gated (waits for something outside lane
 | FT-S2 | From UX1: looping clips by dragging the corner notch (works with F1 linked clips and F4 automation clips). | done v0.549 |
 | FT-F21 | FX throws: a momentary send that writes automation (works from Push's buttons too). | open |
 | FT-F5 | Arrangement snap and grid menu (setting row for lane B's Navigation page, hook). | open |
-| FT-F6 | Crossfades between audio clips and glue clips into one. | open |
+| FT-F6 | Crossfades between audio clips and glue clips into one. | **done v0.564** |
 
 ### Group K: key, notes and generators
 | Step | What | Status |
