@@ -342,6 +342,70 @@ D1, _, _ = render([track("a", "pad.wav", [{"type": "delay", "p": dict(time=.25, 
 wetdb = lambda x: db(rms([x[i] - pad[i] for i in range(SR // 2, int(1.5 * SR))]))
 check("echo_duck_lowers_the_repeats_under_a_pad (dB)", wetdb(D1) - wetdb(D0) < -6, wetdb(D1) - wetdb(D0))
 
+# task NB FX run 41: lane L's SND-14 on the Timeless delay (Diffusion, Duck, Tape, the Hi-Fi ADAA drive; Hi-Fi reaches the engine as p._sq)
+TD = lambda **o: dict(dict(sync='free', time=.25, feedback=45, mix=28, lowcut=180, highcut=4500, drive=35, wow=30, rate=.6, width=60, ping=False), **o)
+TD_PRE = {"Warm tape": TD(sync='1/4 dotted'), "Ping-pong 1/8": TD(sync='1/8', feedback=50, mix=30, lowcut=250, highcut=8000, drive=10, wow=5, rate=.8, width=100, ping=True),
+ "Dub space": TD(sync='1/4', feedback=78, mix=35, lowcut=300, highcut=2500, drive=55, wow=40, rate=.35, width=80), "Slapback": TD(time=.09, feedback=10, mix=30, lowcut=100, highcut=9000, drive=20, wow=10, rate=1, width=20),
+ "Wide shimmer": TD(sync='1/8 dotted', feedback=65, mix=32, lowcut=900, highcut=14000, drive=0, wow=60, rate=3.5, width=100, ping=True)}
+for nm, pp in TD_PRE.items():
+    for ex, tag in ((dict(_sq='classic'), 'classic'), (dict(_sq='clean', diff=60, tape=50, duck=40), 'hifi_all_new_knobs')):
+        L, R, info = render([track("a", "mix.wav", [{"type": "tdelay", "p": dict(pp, **ex)}])], 2 * SR)
+        lv = db(rms(L)) - mix_db; pk = max(abs(v) for v in L + R)
+        good = all(math.isfinite(v) for v in L + R) and rms(L) > 1e-3 and -12 < lv < 12 and pk < 3.0 and clicks(L, mixL) < 4 and info["timesRealTime"] > AL_RT
+        check("tdelay_preset_%s_%s_works (level dB vs dry)" % (nm.replace(' ', '_'), tag), good, lv)
+T0, _, _ = render([track("a", "mix.wav", [{"type": "tdelay", "p": TD()}])], 2 * SR)
+T0b, _, _ = render([track("a", "mix.wav", [{"type": "tdelay", "p": TD(diff=0, tape=0, duck=0, _sq='classic')}])], 2 * SR)
+check("tdelay_new_knobs_at_0_classic_is_the_old_sound (max diff)", max(abs(a - b) for a, b in zip(T0, T0b)) == 0, max(abs(a - b) for a, b in zip(T0, T0b)))
+Ti0, _, _ = render([track("a", "imp.wav", [{"type": "tdelay", "p": TD(mix=100, wow=0, drive=0, diff=0)}])], 2 * SR)
+Ti1, _, _ = render([track("a", "imp.wav", [{"type": "tdelay", "p": TD(mix=100, wow=0, drive=0, diff=100)}])], 2 * SR)
+sp = lambda x: (lambda seg: sum(1 for v in seg if abs(v) > 0.1 * max(1e-9, max(abs(u) for u in seg))))(x[int(.5 * SR) - 2000:int(.5 * SR) + 6000])
+check("tdelay_diffusion_smears_the_repeats (frames over -20 dB around the 2nd repeat, 100 / 0)", sp(Ti1) > 2 * sp(Ti0), sp(Ti1) / max(1, sp(Ti0)))
+# Tape darkens the repeats: the 8 kHz content of the wet tail drops
+wav_write(os.path.join(OUT, 'noiseb.wav'), [0.3 * (rnd.random() * 2 - 1) if i < SR // 10 else 0.0 for i in range(2 * SR)])
+def hf(x, a, b): return rms([x[i] - x[i - 1] for i in range(a, b)])
+Tt0, _, _ = render([track("a", "noiseb.wav", [{"type": "tdelay", "p": TD(mix=100, wow=0, drive=0, highcut=20000, lowcut=20, feedback=60, tape=0)}])], 2 * SR)
+Tt1, _, _ = render([track("a", "noiseb.wav", [{"type": "tdelay", "p": TD(mix=100, wow=0, drive=0, highcut=20000, lowcut=20, feedback=60, tape=100)}])], 2 * SR)
+tr = lambda x: db(hf(x, int(.55 * SR), int(1.3 * SR))) - db(rms(x, int(.55 * SR), int(1.3 * SR)))
+check("tdelay_tape_darkens_the_repeats (top-end tilt dB, tape 100 minus 0)", tr(Tt1) - tr(Tt0) < -1.5, tr(Tt1) - tr(Tt0))
+Td0, _, _ = render([track("a", "pad.wav", [{"type": "tdelay", "p": TD(mix=100, duck=0)}])], 2 * SR)
+Td1, _, _ = render([track("a", "pad.wav", [{"type": "tdelay", "p": TD(mix=100, duck=80)}])], 2 * SR)
+check("tdelay_duck_lowers_the_repeats_under_a_pad (dB)", wetdb(Td1) - wetdb(Td0) < -6, wetdb(Td1) - wetdb(Td0))
+Th, _, _ = render([track("a", "loud.wav", [{"type": "tdelay", "p": TD(mix=100, drive=100, feedback=95, tape=100, _sq='clean')}])], 10 * SR)
+check("tdelay_hifi_drive_100_feedback_95_tape_100_stays_bounded (peak)", all(math.isfinite(v) for v in Th) and max(abs(v) for v in Th) < 4, max(abs(v) for v in Th))
+Tc, _, _ = render([track("a", "mix.wav", [{"type": "tdelay", "p": TD(_sq='clean', drive=60)}])], 2 * SR)
+Tk, _, _ = render([track("a", "mix.wav", [{"type": "tdelay", "p": TD(_sq='classic', drive=60)}])], 2 * SR)
+check("tdelay_hifi_switch_changes_the_drive_path (max diff)", max(abs(a - b) for a, b in zip(Tc, Tk)) > 1e-4, max(abs(a - b) for a, b in zip(Tc, Tk)))
+
+# task NB FX run 41: lane L's SND-15 on the Space reverb (Duck, Pre-delay sync, the Hi-Fi tail with early reflections)
+RV = lambda **o: dict(dict(decay=2.2, predelay=15, damp=6000, lowcut=120, mix=25), **o)
+for tag, ex in (("classic", dict(_sq='classic')), ("hifi", dict(_sq='clean')), ("hifi_duck_sync", dict(_sq='clean', duck=60, psync='1/16'))):
+    L, R, info = render([track("a", "mix.wav", [{"type": "reverb", "p": RV(**ex)}])], 2 * SR)
+    lv = db(rms(L)) - mix_db; pk = max(abs(v) for v in L + R)
+    good = all(math.isfinite(v) for v in L + R) and rms(L) > 1e-3 and -12 < lv < 12 and pk < 3.0 and clicks(L, mixL) < 4 and info["timesRealTime"] > AL_RT
+    check("reverb_%s_works (level dB vs dry)" % tag, good, lv)
+Rc, _, _ = render([track("a", "imp.wav", [{"type": "reverb", "p": RV(mix=100, predelay=0, lowcut=20, _sq='classic')}])], 3 * SR)
+Rh, _, _ = render([track("a", "imp.wav", [{"type": "reverb", "p": RV(mix=100, predelay=0, lowcut=20, _sq='clean')}])], 3 * SR)
+wt = lambda x: [x[i] - 0.5 * (imp[i] if i < len(imp) else 0.0) for i in range(len(x))]
+check("reverb_hifi_tail_has_the_plain_tails_level (dB, 0.1-2 s)", abs(db(rms(wt(Rh), SR // 10, 2 * SR)) - db(rms(wt(Rc), SR // 10, 2 * SR))) < 1.5, db(rms(wt(Rh), SR // 10, 2 * SR)) - db(rms(wt(Rc), SR // 10, 2 * SR)))
+first = lambda x, th: next((i for i in range(len(x)) if abs(x[i]) > th), -1)
+Rs, _, _ = render([track("a", "imp.wav", [{"type": "reverb", "p": RV(mix=100, predelay=0, lowcut=20, psync='1/8', _sq='clean')}])], 3 * SR, bpm=120)
+ws = wt(Rs); on = first(ws[int(.02 * SR):], 0.02) + int(.02 * SR)
+check("reverb_predelay_sync_1/8_at_120_starts_250ms_late (ms)", 245 <= on * 1000 / SR <= 275, on * 1000 / SR)
+npad = [0.3 * (rnd.random() * 2 - 1) for i in range(2 * SR)]; wav_write(os.path.join(OUT, 'npad.wav'), npad)   # broadband: a random impulse's level at one tone varies
+Rd0, _, _ = render([track("a", "npad.wav", [{"type": "reverb", "p": RV(mix=100, duck=0)}])], 2 * SR)
+Rd1, _, _ = render([track("a", "npad.wav", [{"type": "reverb", "p": RV(mix=100, duck=80)}])], 2 * SR)
+rwet = lambda x: db(rms([x[i] - 0.5 * npad[i] for i in range(SR // 2, int(1.5 * SR))]))   # the dry is 1 - mix/200
+check("reverb_duck_lowers_the_tail_under_a_pad (dB)", rwet(Rd1) - rwet(Rd0) < -6, rwet(Rd1) - rwet(Rd0))
+
+# task NB FX run 41: Fractal ('crk', dev_crk.h; its own checks: build/alcrkcheck) through the bus graph, three presets of the page
+CRK = lambda **o: dict(dict(ns=4, l1=100, l2=100, l3=100, l4=100, l5=100, l6=100, l7=100, l8=100, spd=35, len=45, shp=15, sm=.6, sw=0, rl=0, rt=0, seed=1, mix=100, spr=0, dep=0, pha=0, phr=.3, phf=40, md='p'), **o)
+for nm, pp in (("pump4", CRK(md='s', ns=4, spd=15, len=70, shp=45, sm=2)), ("tg16", CRK(ns=8, l1=100, l2=60, l3=100, l4=0, l5=100, l6=60, l7=0, l8=100, spd=35, len=60, shp=20, sm=1)),
+               ("phgrowl", CRK(ns=3, l1=100, l2=35, l3=70, spd=72, len=40, shp=5, sm=0, pha=70, phr=.35, phf=65))):
+    L, R, info = render([track("a", "mix.wav", [{"type": "crk", "p": pp}])], 2 * SR)
+    lv = db(rms(L)) - mix_db; pk = max(abs(v) for v in L + R)
+    good = all(math.isfinite(v) for v in L + R) and rms(L) > 1e-3 and -30 < lv < 6 and pk < 3.0 and info["timesRealTime"] > AL_RT and max(abs(a - b) for a, b in zip(L, mixL)) > 0.05
+    check("crk_preset_%s_works (level dB vs dry)" % nm, good, lv)
+
 ok = all(c["ok"] for c in checks)
 print(json.dumps({"tool": "fx_check", "ok": ok, "passed": sum(c["ok"] for c in checks), "of": len(checks), "checks": checks}, indent=1))
 sys.exit(0 if ok else 1)

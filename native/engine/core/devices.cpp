@@ -15,6 +15,7 @@
 #include "dev_fx2.h"
 #include "dev_filt.h"
 #include "dev_hall.h"
+#include "dev_crk.h"
 
 namespace al {
 template <class T> static ProcessorFactory mk() { return [](RenderContext& c) { return std::unique_ptr<Processor>(new T(c)); }; }
@@ -73,5 +74,7 @@ void registerCoreDevices() {
     deviceRegistry()["afilt"] = mk<flt::AutoFilter>();
     // task NB FX run 40 (3 Dec): lane L's SND-13 Hall reverb, written on the toolkit (dev_hall.h)
     deviceRegistry()["hall"] = mk<hall::Hall>();
+    // task NB FX run 41 (3 Dec): Fractal, the pulse-pattern effect (dev_crk.h, ported from crkCore / CrkFx; the instrument is lane J's)
+    deviceRegistry()["crk"] = mk<crk::Fractal>();
 }
 }  // namespace al

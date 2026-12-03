@@ -240,7 +240,7 @@ struct AutoFilter : Processor {
         if (m == Comb) { const double g = clampd(q, -.95, .95); r = std::fabs(g) / .98; md = g < 0 ? Notch : LP; }
         else r = clampd(std::log(std::max(.5, q) / .5) / std::log(50.0), 0, 1);
         if (m == Formant) fr = fr * 1000 / 1200;
-        core.setOs(strOf(p, "q", "classic") == "clean" ? 2 : 1);
+        core.setOs((strOf(p, "_sq", "") == "clean" || strOf(p, "q", "classic") == "clean") ? 2 : 1);   // Hi-Fi: the page sends p._sq (run 41)
         core.setModel(m, md);
         core.targets(fr, r, p.nnNum("drive", 0) / 100, p.nnNum("mix", 100) / 100, 0, p.nnNum("vowel", 1));
         const double lamt = clampd(p.nnNum("lamt", 0), 0, 100) / 100 * 4800, env = clampd(p.nnNum("env", 0), -100, 100) / 100 * 4800 * 3.5;

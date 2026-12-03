@@ -11,7 +11,9 @@
 const NBE={failed:false,on:false,busy:false,ready:false,sent:'',keys:new WeakMap(),k:0,sentKeys:new Set(),last:{on:false,pass:-1},starts:0,loop:'',timer:null,q:Promise.resolve(),off:null,info:null};
 function nbApi(){return window.audiolabDesktop&&window.audiolabDesktop.nativeEngine||null}
 function nbKey(buf){let k=NBE.keys.get(buf);if(!k){k='nb'+Date.now().toString(36)+'_'+(++NBE.k);NBE.keys.set(buf,k)}return k}
-function nbFx(list){return(list||[]).filter(f=>f&&f.on!==false&&f.type).map(f=>({type:f.type,p:f.p||{}}))}   /* a VST3 effect: {type:'vst3',p:{path,uid,name,key,state}} as the engine reads it */
+function nbFx(list){return(list||[]).filter(f=>f&&f.on!==false&&f.type).map(f=>({type:f.type,p:f.type==='vst3'?(f.p||{}):nbFxP(f)}))}   /* a VST3 effect: {type:'vst3',p:{path,uid,name,key,state}} as the engine reads it */
+/* task NB run 41: the device's Hi-Fi switch (sqOf, non-enumerable p._sq on the page) goes to the engine as p._sq */
+function nbFxP(f){const p=f.p||{};let q=null;try{q=typeof sqOf==='function'?sqOf(f):(p._sq||null)}catch(e){}return q?Object.assign({},p,{_sq:q}):p}
 function nbScene(lite){   /* lite (the knob check every 25 ms): no clips, no sounds */
   const solo=S.tracks.some(t=>t.solo),ids=new Set(S.tracks.map(t=>String(t.id))),nodes=[],inputs={'@master':[]},bufs=[],add=(to,c)=>{(inputs[to]=inputs[to]||[]).push(c)};
   let NG=null;if(!lite&&typeof ltNgPlan==='function'){try{const P=ltNgPlan(1e6,false);if(P&&P.any)NG=P}catch(e){NG=null}}   /* task NB H29: lane J's timing nudge, its plan at 1 MHz = microseconds (alengine 0.24) */

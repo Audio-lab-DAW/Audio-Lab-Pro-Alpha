@@ -107,6 +107,8 @@
 // alengine 0.34 (task NB FX run 38): the Phaser and the Blur (core/dev_fx2.h, written fresh on the toolkit).
 // alengine 0.35 (task NB FX run 39): Filter v2 and the Auto Filter (core/dev_filt.h, written fresh on the toolkit).
 // alengine 0.36 (task NB FX run 40): the Hall reverb (core/dev_hall.h); Diffusion and Duck on the Echo delay (lane L's SND-14).
+// alengine 0.37 (task NB FX run 41): the Timeless delay's SND-14 knobs (Diffusion, Duck, Tape, Hi-Fi ADAA drive) and the Space
+// reverb's SND-15 (Duck, Pre-delay sync, Hi-Fi tail); the page now sends each device's Hi-Fi switch as p._sq.
 #include "../common/json.h"
 #include "../common/wav.h"
 #include "minijson.h"
@@ -1793,7 +1795,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.36\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.37\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut

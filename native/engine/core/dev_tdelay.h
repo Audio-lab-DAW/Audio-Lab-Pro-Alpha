@@ -26,6 +26,8 @@
 #include "dev_shape.h"
 #include "dyncomp.h"
 #include "webnodes.h"
+#include "dev_nb.h"
+#include "../../dsp/al_oversample.h"
 
 namespace al {
 namespace tdl {
@@ -179,6 +181,54 @@ private:
     size_t w_ = 0;
 };
 
+// task NB FX run 41 (3 Dec): lane L's SND-14 on the Timeless delay, one Loop per repeat line after the cuts (before the old
+// shaper): Diffusion (four allpasses, crossfade slewed 0.002 per sample), with Hi-Fi the drive tanh(k x)/tanh(k) in first-order
+// ADAA at 2x (the old curve then passes the sound through), and Tape: (tanh(kt s + b) - tanh b) / (kt (1 - tanh^2 b)),
+// kt = 1 + 1.2 tape, b = 0.35 tape (ADAA 2x with Hi-Fi), a one-pole low pass at 16 kHz (1 - 0.6 tape) and a 20 Hz DC block.
+// Drive and Tape glide (5 ms). All off and settled: an exact copy (the old path).
+struct DxLoop {
+    nb::EchoAp ap; double a = 0, lp = 0, x1 = 0, y1 = 0, kS = 1, tS = 0; bool on = false, first = true;
+    dsp::Oversample2x<8> osD, osT; dsp::Adaa adD, adT;
+    void init(int side, double sr) {
+        static const double ML[4] = {4.1, 6.3, 9.7, 13.9}, MR[4] = {4.7, 7.1, 10.9, 15.1};
+        ap.init(side ? MR : ML, sr);
+    }
+    void reset() { ap.clear(); lp = x1 = y1 = 0; osD.reset(); osT.reset(); adD.reset(); adT.reset(); }
+    void block(float* x, size_t n, double diff, double k, double tape, bool hq, double sr) {
+        if (first) { kS = k; tS = tape; first = false; }
+        const bool doD = hq, doT = tape > 0 || tS > 1e-6;
+        if (diff == 0 && a < 1e-6 && !doD && !doT) { a = 0; tS = tape; kS = k; if (on) { on = false; reset(); } return; }
+        on = true;
+        const double gs = 1 - std::exp(-1 / (.005 * sr)), R = std::exp(-2 * dsp::kPi * 20 / sr);
+        double tk = std::tanh(kS), bias = .35 * tS, kt = 1 + 1.2 * tS, tb = std::tanh(bias), nt = 1 / (kt * (1 - tb * tb)),
+               ca = 1 - std::exp(-2 * dsp::kPi * std::min(16000 * (1 - .6 * tS), .45 * sr) / sr);
+        for (size_t i = 0; i < n; i++) {
+            if (kS != k || tS != tape) {
+                kS += (k - kS) * gs; tS += (tape - tS) * gs;
+                if (std::fabs(kS - k) < 1e-7) kS = k;
+                if (std::fabs(tS - tape) < 1e-7) tS = tape;
+                if ((i & 7) == 0 || (kS == k && tS == tape)) {
+                    tk = std::tanh(kS); bias = .35 * tS; kt = 1 + 1.2 * tS; tb = std::tanh(bias); nt = 1 / (kt * (1 - tb * tb));
+                    ca = 1 - std::exp(-2 * dsp::kPi * std::min(16000 * (1 - .6 * tS), .45 * sr) / sr);
+                }
+            }
+            double v = x[i];
+            a += (diff - a) * .002;
+            if (a > 1e-6) v = v * (1 - a) + ap.tick(v) * a;
+            if (doD) { const double kk = kS; v = osD.process(kk * v, [this](double u) { return adD.tick(u); }) / tk; }
+            if (tS > 1e-6) {
+                const double s = kt * v + bias;
+                const double o = hq ? osT.process(s, [this](double u) { return adT.tick(u); }) : std::tanh(s);
+                v = (o - tb) * nt; lp += ca * (v - lp); v = lp;
+                const double yy = v - x1 + R * y1; x1 = v; y1 = yy; v = yy;
+            }
+            x[i] = (float)v;
+        }
+        if (std::fabs(lp) < 1e-30) lp = 0;
+        if (std::fabs(y1) < 1e-30) y1 = 0;
+    }
+};
+
 struct TDelay : shape::GridDevice {
     struct Side {
         std::unique_ptr<DelayKernel> d;
@@ -187,6 +237,7 @@ struct TDelay : shape::GridDevice {
         SetTargetParam dt{0.f, 0.f, 4.f};
         std::vector<float> prev, cur, tmp, times, in;
         bool prevOn = false;
+        DxLoop dx;
         Side(double sr, unsigned Q) : d(new DelayKernel(4, (float)sr, Q)), hp(sr), lp(sr), sh(Q), prev(Q, 0.f), cur(Q), tmp(Q), times(Q), in(Q) {
             hp.setType(cr::BiquadType::Highpass); lp.setType(cr::BiquadType::Lowpass); sh.setOversample(cr::Oversample::None);
         }
@@ -198,11 +249,14 @@ struct TDelay : shape::GridDevice {
     double setFrame = 0;   // the quantum holding the .value events (sample-accurate GainNodes)
     bool built = false;
     std::vector<float> a_, b_, c_, l1_, l2_, o_;
+    double pDiff = 0, pTape = 0, pDuck = 0, pK = 1; bool pHq = false;   // SND-14 (run 41)
+    double dEnv = 0, dG = 1;
 
     explicit TDelay(RenderContext& c) : GridDevice(c, (unsigned)std::max(1, c.quantum)), Q((unsigned)std::max(1, c.quantum)),
         S{Side(c.sampleRate, Q), Side(c.sampleRate, Q)}, lfo((float)c.sampleRate, cr::OscType::Sine) {
         lfo.sched.startAt(0, 0);
         for (auto* v : {&a_, &b_, &c_, &l1_, &l2_, &o_}) v->assign(Q, 0.f);
+        S[0].dx.init(0, c.sampleRate); S[1].dx.init(1, c.sampleRate);
     }
     static double syncs(const std::string& s) {   // SYNCS (undefined: NaN)
         return s == "1/2" ? 2 : s == "1/4" ? 1 : s == "1/4 dotted" ? 1.5 : s == "1/4 triplet" ? 2.0 / 3 : s == "1/8" ? .5 :
@@ -231,6 +285,10 @@ struct TDelay : shape::GridDevice {
         gWet = (float)(p.num("mix") / 100);
         setFrame = now * ctx.sampleRate;
         gOg = shape::ogGain(p);
+        auto cl01 = [](double v) { return std::isfinite(v) ? std::min(1.0, std::max(0.0, v)) : 0.0; };
+        pDiff = cl01(p.nnNum("diff", 0) / 100); pTape = cl01(p.nnNum("tape", 0) / 100); pDuck = cl01(p.nnNum("duck", 0) / 100);
+        pK = 1 + cl01(p.nnNum("drive", 0) / 100) * 6;
+        pHq = p.at("_sq").t == JValue::String && p.at("_sq").s == "clean";
     }
     void ensure() override { if (!built) { built = true; apply(); } }
     void set(const JValue& np) override { Processor::set(np); built = true; apply(); }
@@ -265,6 +323,8 @@ struct TDelay : shape::GridDevice {
         X.d->process(in, X.times.data(), X.tmp.data(), Q);
         { const float* i1[1] = {X.tmp.data()}; float* o1[1] = {X.in.data()}; X.hp.process(i1, o1, 1, (int)Q); }
         { const float* i1[1] = {X.in.data()}; float* o1[1] = {X.tmp.data()}; X.lp.process(i1, o1, 1, (int)Q); }
+        X.dx.block(X.tmp.data(), Q, pDiff, pK, pTape, pHq, ctx.sampleRate);
+        if (pHq) { std::copy(X.tmp.begin(), X.tmp.end(), X.cur.begin()); return; }   // Hi-Fi: the old curve passes the sound
         for (unsigned o = 0; o < Q; o += X.sh.subBlock()) {   // the shaper in its sub-blocks (128 when Q is 512)
             const float* i2[1] = {X.tmp.data() + o}; float* o2[1] = {X.cur.data() + o};
             X.sh.processSubBlock(i2, o2, 1);
@@ -296,6 +356,16 @@ struct TDelay : shape::GridDevice {
         // merger -> wet -> out (in copied, wet added)
         const bool wOn = gain(gWet, A.cur.data(), true, a_.data(), Q, sa);
         gain(gWet, B.cur.data(), true, b_.data(), Q, sa);
+        if (wOn && (pDuck > 0 || dG < .99999)) {   // SND-14 Duck on the wet output: the dry input's peak (3 / 250 ms)
+            const double sr = ctx.sampleRate, ca = std::exp(-1 / (.003 * sr)), cr = std::exp(-1 / (.25 * sr)), cg = std::exp(-1 / (.002 * sr));
+            for (size_t i = 0; i < Q; i++) {
+                const double xa = std::fabs((double)L[i]), xb = std::fabs((double)(mono ? L[i] : R[i])), m = xa > xb ? xa : xb;
+                dEnv = m > dEnv ? dEnv * ca + m * (1 - ca) : dEnv * cr + m * (1 - cr);
+                const double t = 1 - pDuck * std::min(1.0, dEnv * 3); dG = t + (dG - t) * cg;
+                a_[i] = (float)(a_[i] * dG); b_[i] = (float)(b_[i] * dG);
+            }
+            if (dEnv < 1e-30) dEnv = 0;
+        } else if (pDuck == 0) { dEnv = 0; dG = 1; }
         for (size_t i = 0; i < Q; i++) {
             const float dl = L[i], dr = mono ? L[i] : R[i];
             if (wOn) { float x = dl; x += a_[i]; float y = dr; y += b_[i]; L[i] = x; R[i] = y; }

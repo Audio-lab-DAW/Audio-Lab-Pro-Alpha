@@ -124,6 +124,9 @@ target_link_libraries(alfiltcheck PRIVATE al_jsmath al_fdlibm)
 # task NB FX run 40: the Hall reverb (dev_hall.h)
 add_executable(alhallcheck tests/hall_check.cpp)
 target_link_libraries(alhallcheck PRIVATE al_jsmath al_fdlibm)
+# task NB FX run 41: Fractal (dev_crk.h)
+add_executable(alcrkcheck tests/crk_check.cpp)
+target_link_libraries(alcrkcheck PRIVATE al_jsmath al_fdlibm)
 target_link_libraries(aletapecheck PRIVATE al_jsmath al_fdlibm)
 
 # the project document and its edit protocol (task NB-R7): the state the engine will own
