@@ -21,3 +21,4 @@ v0.547: task PF P1: songs save as one .421 file (safe save with a backup of the 
 v0.548: task NI: the Grid plays in the native engine (every module and preset); its module knobs glide live there
 v0.550: task PF P2: song audio is stored smaller and exact: 16 and 24-bit recordings as FLAC, other audio as exact float; the work runs in the background; waveforms are stored in the song so it opens faster
 v0.551: task NB: Loudness, Spectrum, Tuner and Meter play in 421Brain and their displays show what it plays
+v0.552: task SND-18a: new Comb and Resonator device: tuned delay lines that ring at a note or a chord (Resonator) or cut it out (Notch), with damping, spread, motion and drive
