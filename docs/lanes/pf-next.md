@@ -25,9 +25,11 @@ lint needs `npm i --prefix tools/release-gate/.deps acorn@8.14.0`. UI tests: run
   S.pfSrc[bufId] {n,size,mt,fp,sr,ch,len,abs,lib,emb}; UI.pfSamples smart|embed|link; pfWantLink, pfLinkRows, pfLinksOpen (pfUnpack), stand-in E.pfMissing,
   #pfLinks sheet, pfCollectAll; desktop pf-files.js link-stat/read/locate/search/ask + pf-links.json; hooks importFiles->pfSrcNote, ftsbFile wrapped.
   Test taskPF_P5b.py 20/20 (PF_LK.pick/dir/delay hooks), p5b_links_node.js. Run UI tests one or two at a time (4 at once crash or slow).
+- P6 v0.563 (p6_page.js, p6_edit.py: block + .421 texts; main.js File menu, Open Recent, addRecentDocument in openFileInApp). wsFill wrapped (pfWsRows: key, cover).
+  Tests taskPF_P6.py 6/6, p6_electron_open.js (2 GB sparse .421 by path, second start, menu).
 ## Next
-- P6 dialogs polish (Project file page still says ".audiolab" in its texts) + recent list and start screen pictures via pfPreviewOf (lane Q hook),
-  P7 thumbnails (Quick Look, Windows DLL, macOS custom icon fallback, PNG next to the song), P8 hooks for lane I (DAWproject, stems).
+- P7 thumbnails (Quick Look extension, Windows thumbnail DLL, macOS custom icon fallback, "PNG next to the song" option), last; nothing depends on it.
+- P8 hooks for lane I (DAWproject, stems on pfZip: spec section 14). Then log 'project file v2 complete'.
 
 ## Anchors
 packProject, unpackProject, writeProject, openProjectFile, openProjectBlob, autosaveOne (index.html ~10040-10330); audiolabHost (~10990);

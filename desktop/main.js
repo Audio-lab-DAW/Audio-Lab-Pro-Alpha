@@ -372,6 +372,7 @@ function findAudiolabArg(argv) {
 // task PF (H37) P0: the page reads the file in ranges through desktop/pf-files.js (al:file-stat, al:file-read); an older page gets base64 as before
 let pfFiles = null; try { pfFiles = require('./pf-files'); } catch (e) { console.warn('pf-files', e); }
 function openFileInApp(file) {
+  try { if (/\.(421|audiolab)$/i.test(String(file))) app.addRecentDocument(file); } catch (_) {}   // task PF P6: Open Recent (macOS) and the jump list (Windows)
   if (!win || win.isDestroyed() || !appReady) { pendingFile = file; return; }
   if (pfFiles) {
     if (pfFiles.grantSaved) pfFiles.grantSaved(file); else pfFiles.grant(file);   // P1: kept across restarts, so Save can write the song again
@@ -432,7 +433,13 @@ function buildMenu() {
     {
       label: 'File',
       submenu: [
-        { label: 'Open Project…', accelerator: 'CmdOrCtrl+O', click: () => runInApp('window.audiolabHost&&window.audiolabHost.openDialog()') },
+        { label: 'Open Song…', accelerator: 'CmdOrCtrl+O', click: () => runInApp('window.audiolabHost&&window.audiolabHost.openDialog()') },
+        ...(isMac ? [{ role: 'recentDocuments', submenu: [{ role: 'clearRecentDocuments' }] }] : []),   // task PF P6: Open Recent
+        { type: 'separator' },
+        // task PF P6: Save, Save As and Save a Copy run the page's own save (the page keeps handling the keys: registerAccelerator false)
+        { label: 'Save', accelerator: 'CmdOrCtrl+S', registerAccelerator: false, click: () => runInApp('typeof curP==="function"&&curP()&&writeProject(curP(),false)') },
+        { label: 'Save As…', accelerator: 'Shift+CmdOrCtrl+S', registerAccelerator: false, click: () => runInApp('typeof curP==="function"&&curP()&&writeProject(curP(),true)') },
+        { label: 'Save a Copy…', click: () => runInApp('typeof pfSaveCopy==="function"&&curP()&&pfSaveCopy(curP())') },
         { type: 'separator' },
         isMac ? { role: 'close' } : { role: 'quit' }
       ]
