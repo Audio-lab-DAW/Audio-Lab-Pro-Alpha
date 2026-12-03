@@ -97,7 +97,7 @@ async function pfBrowserBackup(h,fileId){try{if(!navigator.storage||!navigator.s
   const L=[];for await(const k of d.keys())L.push(k);L.sort();for(const k of L.slice(0,Math.max(0,L.length-2)))await d.removeEntry(k)}catch(e){}}
 /* the desktop writes through the main process: temp file next to the song, flush, check, backup of the previous save, swap */
 async function pfDeskWrite(F,path,blob,fileId){const t=await F.saveBegin(path);try{for(let o=0;o<blob.size;o+=4<<20)await F.saveWrite(t,new Uint8Array(await blob.slice(o,o+(4<<20)).arrayBuffer()));
-  return await F.saveCommit(t,{fileId:fileId||'',backupsInApp:!!(typeof UI!=='undefined'&&UI.pfBakApp)})}catch(e){try{await F.saveAbort(t)}catch(_){}throw e}}
+  return await F.saveCommit(t,{fileId:fileId||'',backupsInApp:!!(typeof UI!=='undefined'&&UI.pfBakApp),pics:typeof pfPicOpts==='function'?pfPicOpts():null})}catch(e){try{await F.saveAbort(t)}catch(_){}throw e}}
 /* Save and Save as. The first Save of an old .audiolab project writes Name.421 next to it and leaves the old file as it was. */
 async function pfWriteProject(p,asNew,o){if(!p)return false;o=o||{};const F=pfIsDesk(),base=fileSafe(String(p.name||'').replace(PF_EXT,'')),c0=p.chg||0,q=!!o.quiet;let conv=false;
  const done=(fn,path,M,dl)=>{const k0=typeof pfJKey==='function'?pfJKey(p):null;p.file=fn;if(path)p.path=path;p.fileId=M.fileId;p.saveSeq=M.saveSeq;p.created=M.created;p.dirty=(p.chg||0)!==c0;p.savedAt=Date.now();p.name=fn.replace(PF_EXT,'');

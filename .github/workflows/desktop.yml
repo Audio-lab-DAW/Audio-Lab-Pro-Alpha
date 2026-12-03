@@ -56,6 +56,21 @@ jobs:
       - name: Compile the Icon Composer app icon (Mac)
         if: runner.os == 'macOS'
         run: bash scripts/build-mac-icon.sh
+      # task PF P7 (H37): Finder thumbnail and space-bar preview of .421 songs (Mac), Explorer thumbnail (Windows). Optional: a failure here
+      # leaves the app without them and the release goes on (scripts/afterPack.js adds them only when they were built).
+      - name: Build the Quick Look extensions of .421 songs (Mac)
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        run: bash scripts/build-mac-thumb.sh arm64
+      - name: Build the Explorer thumbnail of .421 songs (Windows)
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && cd native\pf-thumb\win && build.cmd"
+          if (!(Test-Path native\pf-thumb\win\pf-thumb.dll)) { throw "pf-thumb.dll was not built" }
+          New-Item -ItemType Directory -Force bin | Out-Null; Copy-Item native\pf-thumb\win\pf-thumb.dll bin\pf-thumb.dll
       - name: Build and publish to the GitHub release
         shell: bash
         # the DMG and the installer carry the name and number: AudioLab-Pro-Developer-Release-0.386-arm64.dmg (task NB, 30 Nov)

@@ -32,6 +32,7 @@ async function read(p, off, len) {
    volume; Windows retries for 3 s while antivirus or a sync client holds the file). A failure at any step leaves the old file as it was.
    PF_FAIL_AT=<begin|write|sync|verify|backup|rename> ends the process at that step (the crash tests). */
 const crypto = require('crypto'), zlib = require('zlib');
+const pfThumb = require('./pf-thumb');   // task PF P7
 let paths = { userData: '' }, grantsFile = '';
 const saves = new Map();   // token -> {target, tmp, fh, n}
 const failAt = (step) => { if (process.env.PF_FAIL_AT === step) { try { process.stderr.write('PF_FAIL_AT ' + step + '\n'); } catch (e) {} process.exit(70); } };
@@ -104,7 +105,9 @@ async function saveCommit(t, o) {
     failAt('backup'); const backup = await backupOld(s.target, !!o.backupsInApp, fileId);
     failAt('rename'); forget(s.target); await renameRetry(s.tmp, s.target);
     try { const d = await fs.promises.open(path.dirname(s.target), 'r'); try { await d.sync(); } catch (e) {} await d.close(); } catch (e) { /* Windows cannot open a folder */ }
-    return { ok: true, size: v.size, parts: v.parts, backup };
+    // task PF P7: the picture outside the app (the song's Finder icon where no Quick Look extension shows it; "<song>.png" when asked). Never fails the save.
+    let pics = null; if (o.pics && typeof o.pics === 'object') { const j = pfThumb.afterSave(s.target, { finderIcon: String(o.pics.finderIcon || 'auto'), pngNext: !!o.pics.pngNext }).catch((e) => ({ error: e.message })); if (o.pics.wait) pics = await j; }
+    return { ok: true, size: v.size, parts: v.parts, backup, pics };
   } catch (e) {
     if (s.fh) { try { await s.fh.close(); } catch (_) {} }
     try { await fs.promises.unlink(s.tmp); } catch (_) {}

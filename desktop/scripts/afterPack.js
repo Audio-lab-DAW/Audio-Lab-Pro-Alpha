@@ -3,6 +3,14 @@
 const { execFileSync } = require('child_process');
 const path = require('path');
 exports.default = async function (context) {
+  // task PF P7 (H37): the Explorer thumbnail DLL of .421 songs (built into bin/ by the workflow; optional, the installer registers it when present)
+  if (context.electronPlatformName === 'win32') {
+    const fs = require('fs'), dll = path.join(__dirname, '..', 'bin', 'pf-thumb.dll');
+    if (fs.existsSync(dll)) { // named per version: Explorer's thumbnail process may still hold the previous one while an update installs
+      const nm = 'pf-thumb-' + context.packager.appInfo.version + '.dll'; fs.copyFileSync(dll, path.join(context.appOutDir, 'resources', nm)); console.log('  • ' + nm + ' added (Explorer thumbnails of .421 songs)'); }
+    else console.log('  • pf-thumb.dll not built: Explorer shows the plain song icon');
+    return;
+  }
   if (context.electronPlatformName !== 'darwin') return;
   const app = path.join(context.appOutDir, context.packager.appInfo.productFilename + '.app');
   // The macOS 26 icon (task IC1): Assets.car (compiled from icon-assets/mac-icon/AppIcon.icon by scripts/build-mac-icon.sh) beside the
@@ -15,7 +23,17 @@ exports.default = async function (context) {
   if (process.env.CI && !(car && icns && key('CFBundleIconName') === 'AppIcon' && /^icon(\.icns)?$/.test(key('CFBundleIconFile')))) {
     throw new Error('Mac icon incomplete: the app needs Resources/Assets.car + CFBundleIconName=AppIcon and Resources/icon.icns + CFBundleIconFile (run scripts/build-mac-icon.sh before the build)');
   }
+  // task PF P7 (H37): the Quick Look extensions (Finder thumbnail and space-bar preview of .421 songs), when scripts/build-mac-thumb.sh built them.
+  // Optional: without them Finder shows the document icon, and the app can set each song's own icon after a Save (desktop/pf-thumb.js).
+  const exts = ['FortuanThumb.appex', 'FortuanPreview.appex'].filter((n) => fs.existsSync(path.join(__dirname, '..', 'bin', n)));
+  const plug = path.join(app, 'Contents', 'PlugIns'), ent = path.join(__dirname, '..', 'native', 'pf-thumb', 'mac', 'ext.entitlements');
+  for (const n of exts) { fs.mkdirSync(plug, { recursive: true }); fs.rmSync(path.join(plug, n), { recursive: true, force: true }); execFileSync('ditto', [path.join(__dirname, '..', 'bin', n), path.join(plug, n)]); }
+  console.log('  • Quick Look extensions: ' + (exts.length ? exts.join(', ') : 'none built'));
   console.log('  • ad-hoc signing', app);
   execFileSync('codesign', ['--force', '--deep', '--sign', '-', app], { stdio: 'inherit' });
+  if (exts.length) {   // --deep signs them without the sandbox entitlement Quick Look needs: sign them again with it, then seal the app around them
+    for (const n of exts) execFileSync('codesign', ['--force', '--sign', '-', '--entitlements', ent, path.join(plug, n)], { stdio: 'inherit' });
+    execFileSync('codesign', ['--force', '--sign', '-', app], { stdio: 'inherit' });
+  }
   execFileSync('codesign', ['--verify', '--deep', '--strict', app], { stdio: 'inherit' });
 };

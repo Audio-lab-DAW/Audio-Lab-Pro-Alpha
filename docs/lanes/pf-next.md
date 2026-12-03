@@ -27,8 +27,10 @@ lint needs `npm i --prefix tools/release-gate/.deps acorn@8.14.0`. UI tests: run
   Test taskPF_P5b.py 20/20 (PF_LK.pick/dir/delay hooks), p5b_links_node.js. Run UI tests one or two at a time (4 at once crash or slow).
 - P6 v0.563 (p6_page.js, p6_edit.py: block + .421 texts; main.js File menu, Open Recent, addRecentDocument in openFileInApp). wsFill wrapped (pfWsRows: key, cover).
   Tests taskPF_P6.py 6/6, p6_electron_open.js (2 GB sparse .421 by path, second start, menu).
+- P7 v0.565 (p7_page.js, p7_edit.py refreshes p1): desktop/native/pf-thumb (pf_zip.h, mac/*.swift, win/pf_thumb.cpp), scripts/build-mac-thumb.sh,
+  afterPack adds appex/DLL when built, build/installer.nsh, desktop/pf-thumb.js (Finder icon fallback, <song>.png), UI.pfFicon/pfPngNext;
+  pf-files.js + pf-thumb.js now in build.files (were missing). Tests taskPF_P7.py 10/10 + p7_thumb_node.js 20/20; workflow pf-thumb.yml (Mac, Windows).
 ## Next
-- P7 thumbnails (Quick Look extension, Windows thumbnail DLL, macOS custom icon fallback, "PNG next to the song" option), last; nothing depends on it.
 - P8 hooks for lane I (DAWproject, stems on pfZip: spec section 14). Then log 'project file v2 complete'.
 
 ## Anchors

@@ -1,7 +1,7 @@
 {
   "name": "audiolab-studio",
   "productName": "AudioLab Pro",
-  "version": "0.563.0",
+  "version": "0.565.0",
   "description": "AudioLab Pro - a Digital Audio Workstation",
   "author": "Audio-lab-DAW",
   "license": "UNLICENSED",
@@ -34,6 +34,8 @@
     "files": [
       "main.js",
       "preload.js",
+      "pf-files.js",
+      "pf-thumb.js",
       "dock-icon.png",
       "icon-assets/picker/*.png",
       "icon-assets/picker/icons.json",
@@ -199,7 +201,8 @@
       "allowToChangeInstallationDirectory": true,
       "perMachine": false,
       "installerIcon": "build/icon.ico",
-      "uninstallerIcon": "build/icon.ico"
+      "uninstallerIcon": "build/icon.ico",
+      "include": "build/installer.nsh"
     },
     "afterPack": "scripts/afterPack.js",
     "asarUnpack": [
