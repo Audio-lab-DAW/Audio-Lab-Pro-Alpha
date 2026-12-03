@@ -17,3 +17,4 @@ v0.567: task PF P8: under the hood: the song file's ZIP and audio code is ready 
 v0.568: task NB: the new Clouds effect also plays in 421Brain, the native engine (421Brain 0.46)
 v0.571: task NB: in 421Brain, the native engine, the EQ's dynamic bands now move (also from a sidechain), and the Compressor and Gate follow their sidechain source (421Brain 0.47)
 v0.570: task SND-5a: the Pro EQ's dynamic bands now work inside the audio engine: faster and exact, they follow the sidechain, and the export renders them
+v0.573: task SND-5b: the Pro EQ has a Linear phase switch: the bands change the level without bending the timing (the sound is delayed 2048 samples, the mixer makes up for it)
