@@ -31,7 +31,7 @@ One step per run, in the order of section 7 of the research. A step that does no
 | SND-16 | N2, B28, B29, Q4, Q5 | Saturate (multiband, 10 models, ADAA + 2x); ADAA and oversampling on the remaining shapers (Clean); Drive ADAA, the curve beyond +-1, tone, bias, modes | 16a done v0.535 (Saturate, Drive), 16b done v0.539 (Grid Fold and Drive) |
 | SND-17 | N3, B17 | FM6 six-operator FM; Vector FM and Orbit per-sample index, averaged feedback | 17a done v0.542 (B17), 17b done v0.546 (FM6): done |
 | SND-18 | N4, B18, B19, Q3 (Growl) | Comb and Resonator; Growl live voice and ADAA fold at 4x | 18a done v0.552 (N4 Comb and Resonator); B19 Growl 4x ADAA done v0.557 (18b part 1); B18 live Growl voice done v0.562 (18c): done |
-| SND-19 | N6 | Clouds granular effect. (B30, the Limiter's true peak, is built by lane N with Q13 in SQ4, as the AE1 picks say; lane L logs it there when released.) | |
+| SND-19 | N6 | Clouds granular effect. (B30, the Limiter's true peak, is built by lane N with Q13 in SQ4, as the AE1 picks say; lane L logs it there when released.) done v0.566 (device `clouds`, worklet `al-snd-cld`) |
 
 After the last step the run says "built-in sounds complete".
 
