@@ -50,11 +50,26 @@ struct Filter : Processor {
 
 // ---- Echo delay: stereo or ping-pong, the repeats darkened and thinned by a filter in the loop, a soft limit in
 // the loop so 95 % feedback never runs away; the time glides (tape-like) when changed ----
+// task NB FX run 40 (3 Dec): lane L's SND-14 Diffusion and Duck on the Echo: per repeat line, after the cuts, a crossfade
+// (slewed 0.002 per sample) of the line and four allpasses (g 0.55, 4.1 6.3 9.7 13.9 ms left, 4.7 7.1 10.9 15.1 ms right);
+// Duck: a peak follower of the dry input (3 ms attack, 250 ms release) lowers the wet, gain = 1 - duck min(1, 3 env), 2 ms.
+struct EchoAp {
+    std::vector<double> b[4]; size_t i[4] = {0, 0, 0, 0};
+    void init(const double* ms, double sr) { for (int k = 0; k < 4; k++) { b[k].assign((size_t)std::lround(ms[k] * .001 * sr) + 1, 0); i[k] = 0; } }
+    void clear() { for (auto& x : b) std::fill(x.begin(), x.end(), 0.0); }
+    double tick(double x) {
+        for (int k = 0; k < 4; k++) { auto& A = b[k]; const double d = A[i[k]], u = x - .55 * d; x = d + .55 * u; A[i[k]] = flush(u); i[k] = i[k] + 1 >= A.size() ? 0 : i[k] + 1; }
+        return x;
+    }
+};
 struct Echo : Processor {
     RenderContext& c; DelayLine d[2]; Svf hp[2], lp[2]; Smoother tm, fb, wet; double lc = -1, hc = -1; bool first = true;
+    EchoAp ap[2]; double da = 0, env = 0, dg = 1;
     explicit Echo(RenderContext& cx) : c(cx) {
         for (auto& x : d) x.allocate((size_t)(cx.sampleRate * 4.2));
         tm.setTime(60, cx.sampleRate); fb.setTime(20, cx.sampleRate); wet.setTime(20, cx.sampleRate);
+        static const double ML[4] = {4.1, 6.3, 9.7, 13.9}, MR[4] = {4.7, 7.1, 10.9, 15.1};
+        ap[0].init(ML, cx.sampleRate); ap[1].init(MR, cx.sampleRate);
     }
     bool runsOnSilence() const override { return true; }   // the repeats go on after the input stops
     void process(const float* L, const float* R, float* oL, float* oR, int n) override {
@@ -69,10 +84,22 @@ struct Echo : Processor {
         tm.set(secs * sr); fb.set(f); wet.set(w);
         if (first) { tm.snap(secs * sr); fb.snap(f); wet.snap(w); first = false; }
         const bool ping = p.truthy("ping");
+        const double dif = clampd(p.nnNum("diff", 0), 0, 100) / 100, duck = clampd(p.nnNum("duck", 0), 0, 100) / 100;
+        const double ca = std::exp(-1 / (.003 * sr)), cr = std::exp(-1 / (.25 * sr)), cg = std::exp(-1 / (.002 * sr));
         for (int i = 0; i < n; i++) {
-            const double D = tm.tick(), g = fb.tick(), m = wet.tick();
-            const double yl = lp[0].tickMode(hp[0].tickMode(d[0].read(D), Svf::HP), Svf::LP);
-            const double yr = lp[1].tickMode(hp[1].tickMode(d[1].read(D), Svf::HP), Svf::LP);
+            const double D = tm.tick(), g = fb.tick(), m0 = wet.tick();
+            double yl = lp[0].tickMode(hp[0].tickMode(d[0].read(D), Svf::HP), Svf::LP);
+            double yr = lp[1].tickMode(hp[1].tickMode(d[1].read(D), Svf::HP), Svf::LP);
+            if (dif > 0 || da > 1e-6) {   // Diffusion (0 and settled: the old path, untouched)
+                da += (dif - da) * .002; if (dif == 0 && da < 1e-6) { da = 0; ap[0].clear(); ap[1].clear(); }
+                yl = (1 - da) * yl + da * ap[0].tick(yl); yr = (1 - da) * yr + da * ap[1].tick(yr);
+            }
+            double m = m0;
+            if (duck > 0 || dg < .99999) {   // Duck on the wet output
+                const double pk = std::max(std::fabs((double)L[i]), std::fabs((double)R[i]));
+                env = pk > env ? env * ca + pk * (1 - ca) : env * cr + pk * (1 - cr);
+                const double t = 1 - duck * std::min(1.0, env * 3); dg = t + (dg - t) * cg; m *= dg;
+            } else { env = 0; dg = 1; }
             double inl, inr;
             if (ping) { inl = 0.5 * (L[i] + R[i]) + g * yr; inr = g * yl; }       // the repeats bounce left, right, left
             else { inl = L[i] + g * yl; inr = R[i] + g * yr; }
@@ -82,7 +109,7 @@ struct Echo : Processor {
         }
     }
     std::vector<std::pair<std::string, double>> meters() const override { return {{"delayFrames", tm.v}}; }
-    void flushTiny() override {}
+    void flushTiny() override { z(env); }
 };
 
 // ---- Ducker: this track gets quieter while the trigger track plays. The key is the trigger track's output this

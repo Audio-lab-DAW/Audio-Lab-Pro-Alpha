@@ -315,6 +315,33 @@ for kind, pres in (("filter2", F2_PRE), ("afilt", AF_PRE)):
         good = all(math.isfinite(v) for v in L + R) and rms(L) > 1e-4 and -40 < lv < 12 and pk < 3.0 and clicks(L, mixL) < 4 and info["timesRealTime"] > AL_RT
         check("%s_preset_%s_works (level dB vs dry)" % (kind, nm.replace(' ', '_')), good, lv)
 
+# task NB FX run 40: the Hall reverb (lane L's SND-13), every preset of the page (sndHallP defaults + ND('hall')'s overrides)
+def HP(**o):
+    d = dict(mode='hall',size=1,decay=2.8,pdl=20,damp=7000,lowcut=80,diff=70,mod=35,rate=.6,shim=0,freeze=0,duck=0,width=100,mix=30,out=0); d.update(o); return d
+HALL_PRE = {"Warm hall": HP(), "Concert hall": HP(size=1.2, decay=3.2, pdl=25, damp=6000, mix=28), "Cathedral": HP(size=1.8, decay=9, pdl=40, damp=3800, mod=50, mix=34),
+ "Small room": HP(size=.55, decay=.7, pdl=5, damp=8000, diff=55, mod=15, mix=22), "Bright plate": HP(mode='plate', size=1, decay=2, pdl=0, damp=12000, diff=85, mod=30, mix=26),
+ "Vocal plate": HP(mode='plate', size=.9, decay=1.6, pdl=12, damp=9000, lowcut=180, mix=22), "Snare plate": HP(mode='plate', size=.7, decay=1.1, pdl=0, damp=11000, mix=30),
+ "Shimmer pad": HP(size=1.4, decay=7, pdl=30, damp=9000, mod=60, shim=55, mix=40), "Ducked bloom": HP(size=1.3, decay=4.5, pdl=15, duck=70, mix=45),
+ "Dark drone": HP(size=1.7, decay=14, damp=2200, lowcut=120, mod=55, mix=45), "Wide and short": HP(size=.8, decay=1.4, width=170, mix=25),
+ "Psy lead hall": dict(decay=1.8, pdl=26, size=55, damp=8000, lowcut=400, width=100, mix=18)}
+for nm, pp in HALL_PRE.items():
+    L, R, info = render([track("a", "mix.wav", [{"type": "hall", "p": dict(pp)}])], 2 * SR)
+    lv = db(rms(L)) - mix_db; pk = max(abs(v) for v in L + R)
+    good = all(math.isfinite(v) for v in L + R) and rms(L) > 1e-3 and -12 < lv < 12 and pk < 3.0 and clicks(L, mixL) < 4 and info["timesRealTime"] > AL_RT
+    check("hall_preset_%s_works (level dB vs dry)" % nm.replace(' ', '_'), good, lv)
+Ht, _, _ = render([track("a", "imp.wav", [{"type": "hall", "p": HP(decay=3, mix=100)}])], 2 * SR)
+check("hall_rings_after_a_burst (dB of 0.5-1 s)", db(rms(Ht, SR // 2, SR)) > -60, db(rms(Ht, SR // 2, SR)))
+
+# task NB FX run 40: lane L's SND-14 Diffusion and Duck on the Echo delay
+E0, _, _ = render([track("a", "imp.wav", [{"type": "delay", "p": dict(time=.25, feedback=50, mix=100, diff=0)}])], 2 * SR)
+E1, _, _ = render([track("a", "imp.wav", [{"type": "delay", "p": dict(time=.25, feedback=50, mix=100, diff=100)}])], 2 * SR)
+spread_n = lambda x: (lambda seg: sum(1 for v in seg if abs(v) > 0.1 * max(abs(u) for u in seg)))(x[int(.75 * SR) - 2000:int(.75 * SR) + 4000])
+check("echo_diffusion_smears_the_repeats (frames over -20 dB around the 3rd repeat, diff 100 / diff 0)", spread_n(E1) > 2 * spread_n(E0), spread_n(E1) / max(1, spread_n(E0)))
+D0, _, _ = render([track("a", "pad.wav", [{"type": "delay", "p": dict(time=.25, feedback=40, mix=100, duck=0)}])], 2 * SR)
+D1, _, _ = render([track("a", "pad.wav", [{"type": "delay", "p": dict(time=.25, feedback=40, mix=100, duck=80)}])], 2 * SR)
+wetdb = lambda x: db(rms([x[i] - pad[i] for i in range(SR // 2, int(1.5 * SR))]))
+check("echo_duck_lowers_the_repeats_under_a_pad (dB)", wetdb(D1) - wetdb(D0) < -6, wetdb(D1) - wetdb(D0))
+
 ok = all(c["ok"] for c in checks)
 print(json.dumps({"tool": "fx_check", "ok": ok, "passed": sum(c["ok"] for c in checks), "of": len(checks), "checks": checks}, indent=1))
 sys.exit(0 if ok else 1)

@@ -11,14 +11,15 @@ ci_local.sh breaks. index.html: only marked NB blocks (source native/bridge/page
 - Run 37 (alengine 0.33): OTT + Multiband (core/dev_mb.h, lane L's SND-3 fresh on the toolkit; sidechain p.sc.src via the bus key);
   fx_check 84/84 (also ASan+UBSan, AL_RT=1), build/almbcheck 7/7 (glides, block sizes, bit-identical). Effects native 23 of 44.
 - Run 38 (0.34): Phaser + Blur (dev_fx2.h). Run 39 (0.35): Filter v2 + Auto Filter (dev_filt.h, one core FCore, IIR 2x, no latency);
-  fx_check 176/176 (also ASan+UBSan), build/alfiltcheck 70/70. native-app-47 out.
+  fx_check 176/176 (also ASan+UBSan), build/alfiltcheck 70/70. native-app-48 out.
+- Run 40 (0.36): Hall (dev_hall.h, build/alhallcheck 20/20) + Echo SND-14 Diffusion/Duck (dev_nb.h); fx_check 191/191.
 
 ## The effects list (2 Dec run 39): FXDEF minus vst3 ftvs ftrot = 45 (lane L's SND-13 added hall)
-Native (27): chorus clip comp crush deess delay drive duck eq etape filter fshift gate imager limit reverb side tdelay trans tstop vocoder
+Native (28): hall chorus clip comp crush deess delay drive duck eq etape filter fshift gate imager limit reverb side tdelay trans tstop vocoder
 ott mband phaser blur filter2 afilt. (util is native too, but it is the track's own trim, not an FXDEF effect.)
 Missing, IN THIS ORDER (two or three per run, one if big):
 1. (done: phaser, blur run 38; filter2, afilt run 39)
-2. NEXT: hall (lane L's SND-13; its log entry 'NB needs' has the network), then
+2. NEXT: the Timeless delay's SND-14 knobs (diff, duck, tape, Hi-Fi ADAA drive; 'NB needs' in the SND-14 log entry), then
 3. crk (Fractal), bdelay, vdelay, conv (Convolution reverb), reson (Resonance suppressor), pshift, pcorr, voice (big: one per run)
 4. analysis, audio passes through: loud, measure, spec, tuner (their displays need the engine's meters)
 5. MIDI devices (notes before the instrument): chord, arp, mutil, bnotes
@@ -26,7 +27,7 @@ Missing, IN THIS ORDER (two or three per run, one if big):
 When all 44 (and lane O's) are native: log 'native effects complete'.
 
 ## Next
-0. Each run: git ls-remote --tags origin 'native-app-*' (newest native-app-47); no new tag and the last request > 60 min old: ci_local.sh --app,
+0. Each run: git ls-remote --tags origin 'native-app-*' (newest native-app-48); no new tag and the last request > 60 min old: ci_local.sh --app,
    then the retry rules (three retries per version, then one line for the scheduling chat).
 1. Before a build request: bash tools/native-lab/ci_local.sh --app (engine 9/9 + packaged app 3/3); write its result line in the log.
 2. Fix what the user reports from native-app-44 or later (RL1 first, Mac list items 1-35).

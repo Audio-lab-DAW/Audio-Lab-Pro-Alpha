@@ -14,6 +14,7 @@
 #include "dev_md.h"  // task MD native
 #include "dev_fx2.h"
 #include "dev_filt.h"
+#include "dev_hall.h"
 
 namespace al {
 template <class T> static ProcessorFactory mk() { return [](RenderContext& c) { return std::unique_ptr<Processor>(new T(c)); }; }
@@ -68,5 +69,7 @@ void registerCoreDevices() {
     // task NB FX run 39 (2 Dec): lane L's Filter v2 and the Auto Filter (with its Hi-Fi models), written fresh on the toolkit (dev_filt.h)
     deviceRegistry()["filter2"] = mk<flt::Filter2>();
     deviceRegistry()["afilt"] = mk<flt::AutoFilter>();
+    // task NB FX run 40 (3 Dec): lane L's SND-13 Hall reverb, written on the toolkit (dev_hall.h)
+    deviceRegistry()["hall"] = mk<hall::Hall>();
 }
 }  // namespace al
