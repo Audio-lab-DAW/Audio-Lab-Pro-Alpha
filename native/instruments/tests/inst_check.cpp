@@ -136,7 +136,7 @@ int main(int argc, char** argv) {
         else only.push_back(argv[i]);
     }
     // this week's five (the other names registered are the same instruments under the app's preset keys)
-    if (only.empty()) for (const char* k : {"kick", "drums", "psyb", "acid", "analog", "plant", "sfx", "zsnare", "zclap", "zhat", "ztom", "sbass", "perc", "sampler", "venom", "wtab", "growl", "crk", "orb", "vfm", "bball", "emit", "vgrain"}) if (makeInstrument(k)) only.push_back(k);
+    if (only.empty()) for (const char* k : {"kick", "drums", "psyb", "acid", "analog", "plant", "sfx", "zsnare", "zclap", "zhat", "ztom", "sbass", "perc", "sampler", "venom", "wtab", "growl", "crk", "orb", "vfm", "bball", "emit", "vgrain", "grid"}) if (makeInstrument(k)) only.push_back(k);
     int fails = 0;
     for (const std::string& name : only) {
         if (!makeInstrument(name)) { std::printf("%-8s FAIL not registered\n", name.c_str()); fails++; continue; }
@@ -207,6 +207,7 @@ int main(int argc, char** argv) {
             {"bball", "{\"preset\":\"bball\",\"mat\":\"m\",\"sync\":\"1/8\",\"bmode\":\"half\",\"hold\":\"n\",\"auto\":true,\"ivl\":\"1/8\",\"dec\":3,\"hard\":70,\"rdir\":60,\"seed\":7,\"voices\":4}"},
             {"emit", "{\"preset\":\"emit\",\"buf\":\"@glass\",\"on2\":true,\"ang2\":180,\"pit2\":7,\"ms1\":\"up\",\"mt1\":\"ang\",\"ma1\":100,\"edx\":1,\"ym1\":true,\"gain\":0.9}"},
             {"vgrain", "{\"preset\":\"vgrain\",\"buf\":\"@glass\",\"num\":4,\"mot\":\"w\",\"tx\":\"pitch\",\"ty\":\"rev\",\"ay\":100,\"sync\":true,\"div\":\".25\",\"gpit\":12}"},
+            {"grid", "{\"preset\":\"grid\",\"gain\":0.6,\"g\":{\"mods\":[{\"id\":\"s\",\"type\":\"super\",\"p\":{}},{\"id\":\"e\",\"type\":\"adsr\",\"p\":{}},{\"id\":\"f\",\"type\":\"ladder\",\"p\":{}},{\"id\":\"v\",\"type\":\"vca\",\"p\":{}},{\"id\":\"r\",\"type\":\"verb\",\"p\":{}},{\"id\":\"o\",\"type\":\"out\",\"p\":{}}],\"cables\":[{\"a\":\"s\",\"ao\":0,\"b\":\"f\",\"bi\":0},{\"a\":\"e\",\"ao\":0,\"b\":\"f\",\"bi\":1},{\"a\":\"f\",\"ao\":0,\"b\":\"v\",\"bi\":0},{\"a\":\"e\",\"ao\":0,\"b\":\"v\",\"bi\":1},{\"a\":\"v\",\"ao\":0,\"b\":\"r\",\"bi\":0},{\"a\":\"r\",\"ao\":0,\"b\":\"o\",\"bi\":0}]},\"g0_det\":32,\"g1_a\":0.005,\"g1_s\":0.7,\"g2_cut\":3800,\"g2_res\":1.2,\"g4_size\":2.2,\"g4_mix\":28,\"g5_lvl\":0.6}"},
             {"zhat", "{\"preset\":\"zhat\",\"pitch\":11,\"tone\":11500,\"hp\":8000,\"noise\":25,\"dec\":0.6,\"drive\":25,\"gain\":0.7,\"vt\":0,\"rr\":0,\"ipk\":\"bopen\"}"},
             {"drums", "{\"preset\":\"drums\",\"gain\":0.5,\"pads\":[{\"type\":\"kd\",\"k\":{\"tune\":28,\"len\":0.6},\"tune\":0,\"dec\":1,\"tone\":0.5,\"lvl\":0.8,\"pan\":0},{\"type\":\"clap\",\"tune\":3,\"lvl\":1,\"pan\":-0.5,\"mute\":false}]}"}};
         for (auto& c : cases) {
@@ -241,7 +242,19 @@ int main(int argc, char** argv) {
             pN++;
             auto I = fresh(in); I->setJson(v);
             const double t0 = .05, d = .6, t1 = 1.2;
-            const Render r = render(*I, {{t0, d, 48, .9}, {t1, d, 60, .7}}, 128, 2.0, std::max({4.5, 3 + 1.8 * v["r"].num(0) + (in == "wtab" ? v["a"].num(0) : 0), 1.3 * v["decay"].num(0), 2 + 3.2 * v["r1"].num(0)}));   // a long release or ring: its own time (the Wavetable holds a note through its Attack, as the app)
+            double gTail = 0;   // task NI run 11: the Grid rings as long as its patch says (the longest envelope, then its echoes and rooms in a row)
+            if (in == "grid") {
+                double env = 0, fx = 0;
+                for (const al::JValue& m : v["g"]["mods"].a) {
+                    const std::string ty = m["type"].str(); const al::JValue& q = m["p"];
+                    if (ty == "adsr") env = std::max(env, 3 * q["r"].num(.4) + q["a"].num(.01) + 1);
+                    if (ty == "ad") env = std::max(env, q["a"].num(.005) + 2.5 * q["d"].num(.4) + 1);
+                    if (ty == "delay") fx += q["time"].num(.25) * std::log(1e-5) / std::log(std::max(.01, q["fb"].num(40) / 100)) + .5;
+                    if (ty == "verb") fx += q["size"].num(1.8);
+                }
+                gTail = env + fx;
+            }
+            const Render r = render(*I, {{t0, d, 48, .9}, {t1, d, 60, .7}}, 128, 2.0, std::max({4.5, 3 + 1.8 * v["r"].num(0) + (in == "wtab" ? v["a"].num(0) : 0), 1.3 * v["decay"].num(0), 2 + 3.2 * v["r1"].num(0), gTail}));   // a long release or ring: its own time (the Wavetable holds a note through its Attack, as the app)
             const double pk = peakOf(r), endPk = peakOf(r, (long)r.L.size() - (long)(.1 * SR));
             auto step = [&](double x, double y) { double m = 0; for (long i = std::max(1L, (long)(x * SR)); i < (long)(y * SR); i++) m = std::max(m, (double)std::max(std::fabs(r.L[i] - r.L[i - 1]), std::fabs(r.R[i] - r.R[i - 1]))); return m; };
             const double body = std::max(step(t0 + .003, t0 + d), 1e-4);
@@ -345,7 +358,16 @@ int main(int argc, char** argv) {
             // task NI run 10: Vector Grain (a held note). Start, Size, Fade and Reverse glide too but are taken over at the
             // next pass through each loop (so they never click), up to Size later; the motion's knobs move the particles
             {"vgrain", "", "gain", .1}, {"vgrain", "", "og", -12}, {"vgrain", "", "ggn", .1}, {"vgrain", "", "gpan", -1},
-            {"vgrain", "", "gpit", 7}, {"vgrain", "", "sus", .2}, {"vgrain", "", "ax", -100}};
+            {"vgrain", "", "gpit", 7}, {"vgrain", "", "sus", .2}, {"vgrain", "", "ax", -100},
+            // task NI run 11: the Grid, every module's numbers are knobs "g<module>_<key>" (the default patch; then presets
+            // with the other modules: a held note)
+            {"grid", "", "gain", .1}, {"grid", "", "g0_semi", 7}, {"grid", "", "g1_cut", 4000}, {"grid", "", "g1_res", 15},
+            {"grid", "", "g2_s", .1}, {"grid", "", "g5_lvl", .1}, {"grid", "", "g1_mod", 0},
+            {"grid", "@supersaw", "g0_det", 0}, {"grid", "@supersaw", "g2_cut", 600}, {"grid", "@supersaw", "g4_mix", 0}, {"grid", "@supersaw", "g5_mix", 90},
+            {"grid", "@hoover", "g2_drive", 100}, {"grid", "@hoover", "g3_pan", -1}, {"grid", "@growl", "g1_amt", 100},
+            {"grid", "@cz", "g0_morph", 1}, {"grid", "@squarelead", "g0_width", 80}, {"grid", "@chip", "g1_bits", 2},
+            {"grid", "@glass", "g1_ratio", 7}, {"grid", "@choir", "g1_res", 20}, {"grid", "@acid", "g6_time", .05},
+            {"grid", "@vibes", "g6_mod", 100}, {"grid", "@wurli", "g4_rate", 12}};
         // (the Kick's Click sounds only at the hit's start: it reaches the next hit; a drum pad's own knobs too)
         int gOk = 0, gN = 0;
         for (const G& c : cases) {
@@ -354,6 +376,14 @@ int main(int argc, char** argv) {
             auto setup = [&](Instrument& I) {
                 std::string st = c.setup; size_t a = 0;
                 while (a < st.size()) { size_t b = st.find(';', a); if (b == std::string::npos) b = st.size(); const std::string kv = st.substr(a, b - a);
+                    if (!kv.empty() && kv[0] == '@') {   // task NI run 11: a Grid preset by its key
+                        const std::string all = kNiPresets, tag = "\"ipk\":\"" + kv.substr(1) + "\"";
+                        size_t p0 = 0;
+                        while (p0 < all.size()) { size_t p1 = all.find('\n', p0); if (p1 == std::string::npos) p1 = all.size();
+                            const std::string ln = all.substr(p0, p1 - p0); p0 = p1 + 1;
+                            if (ln.find("\"preset\":\"grid\"") != std::string::npos && ln.find(tag) != std::string::npos) { al::JValue pv; std::string er; if (al::parseJson(ln, pv, er)) I.setJson(pv); break; } }
+                        a = b + 1; continue;
+                    }
                     const size_t e = kv.find('='); if (e != std::string::npos) I.set(kv.substr(0, e), std::atof(kv.c_str() + e + 1)); a = b + 1; }
             };
             const std::string in = c.inst;
@@ -404,7 +434,7 @@ int main(int argc, char** argv) {
             return SR / (bl + d);
         };
         int bOk = 0, bN = 0;
-        const char* insts[] = {"analog", "acid", "psyb", "plant", "sbass", "venom", "wtab", "growl", "crk", "orb", "vfm", "bball", "emit", "vgrain"};
+        const char* insts[] = {"analog", "acid", "psyb", "plant", "sbass", "venom", "wtab", "growl", "crk", "orb", "vfm", "bball", "emit", "vgrain", "grid"};
         for (const char* in : insts) {
             if (!makeInstrument(in)) continue;
             const long blk = 128, t0 = (long)(.5 * SR) / blk * blk, total = (long)(1.4 * SR);

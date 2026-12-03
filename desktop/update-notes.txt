@@ -18,3 +18,4 @@ v0.543: task NI: Emit plays in the native engine, and Emit and Vector Grain send
 v0.545: task PF P0: the song file's new container (reader, writer, checks, repair scan); the desktop app opens a double-clicked song by reading it in pieces
 v0.546: task SND-17b: a new instrument, FM6: six FM operators, eight arrangements, 17 sounds (electric piano, bells, brass, bass, organ, pads)
 v0.547: task PF P1: songs save as one .421 file (safe save with a backup of the last 3 saves, checksums, damaged parts left out, newer files refused with a clear sentence); old .audiolab songs still open and their first Save writes Name.421 next to them
+v0.548: task NI: the Grid plays in the native engine (every module and preset); its module knobs glide live there

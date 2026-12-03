@@ -9962,3 +9962,18 @@ Summary line: v0.540 FT-S4 released: draw fades, swells, dips and holds over a t
 - task NB: ci_local: PASS 9/9 checks + the packaged app 3/3 runs on 2 cores.
 - task NB: native build requested (v0.547, alengine 0.42 shown as 421Brain 0.42: voice), the 60-minute rule kept (last request 07:01 UTC).
 - Summary line: task NB FX run 46: the Voice native (alengine 0.42, PSOLA correction, characters, choir, doubler); effects native 38 of 46; native-app-54 out; new build requested; ci_local PASS 9/9 + app 3/3.
+
+## 3 December 2026, v0.548: task NI run 11 (lane J's second task, native instruments): the Grid
+- Built (native/instruments/grid.cpp): **Grid** ('grid'), the whole modular patch in one go: all 30 modules (Note in, Velocity, Keytrack, Oscillator, Sub osc, Morph osc, Pulse, Supersaw, Noise, Filter with its 5 types, Ladder 24, Comb, Formant, Wavefolder, Drive, Bitcrush, Ring mod, Envelope, AD env, LFO, Sample & hold, Amp, Mixer, Attenuvert, Slew, Delay, Chorus, Pan, Reverb, Output), any cables (a loop reads the previous sample), every note its own copy of the patch (16 voices). Delay, Chorus and Reverb at the end of a patch run once for the whole track, fed by every note: same sound, tails ring on, far less CPU.
+- Better than the web version (N6): the Comb (Karplus plucks: Harp, Koto, Steel string) plays in tune up high; a Morph osc's FM moves both shapes; the Supersaw's saws start at spread phases; a new Delay time crossfades (no pitch sweep, no click); Fold and Drive are anti-aliased.
+- Page (v0.548, index.html and native/bridge/page-nb.js, block 'task NI run 11', niGridInst): the patch goes to the engine as its structure (modules, their texts, cables) and every module number as a knob 'g<module>_<key>': turning a module's knob glides on sounding notes without a reload; moving a tile changes nothing; a new module or cable reloads as before.
+- Checks: inst_check grid PASS (knobs 10 of 10 on the default patch); presets 473 of 473 (the Grid's 66: sound, no NaN, under +3 dB, end, no click at start or end); glides 226 of 226 (22 new: Level, Output, Osc pitch, Filter cut, res and mod, Env sustain, Supersaw detune, Ladder cut, Chorus and Reverb mix, Drive, Pan, Fold, Morph, Pulse width, Bitcrush, Ring ratio, Formant res, Delay time, Pan mod, LFO rate); bend and mod wheel 30 of 30; json ok (the page's form); ASan+UBSan clean; lint clean; quick start-up smoke clean; ci_local --app PASS 9 of 9 + app 3 of 3 (a first run had nb_twobuf_check fail on late blocks, the known busy-machine flake; it passed 34 of 34 alone after and in the full rerun).
+- **instruments native: 32 of 33** (left: FM6, new in v0.546 by task SND-17b: the next run). For the next build (task NB, please request one with your next batch).
+### Test on your Mac (task NI), with the native engine on, in the next native test build (after this entry):
+1. Grid, Supersaw lead: play C4 to C5: a bright, wide detuned lead with chorus and a room after it.
+2. Grid, Acid 303: play a fast line around C2: a squelchy saw bass with echoes 0.19 s apart.
+3. Grid, Karplus-Strong pluck and Harp: play C4 and C5: plucked strings that ring in tune, also high up.
+4. Grid, Ghost choir: hold a chord C3 to C5: a slow vowel 'o' choir in a big reverb.
+5. Grid, 808 kick and Snare: play C3: a falling-pitch kick and a short noisy snare.
+6. Grid, open the Grid window on any preset and turn a module's knob while a note sounds: it changes smoothly, no click and no restart.
+- Summary line: NI run 11: the Grid is native (all 30 modules, 66 presets, every module knob glides live); 32 of 33 instruments (FM6, new today, is next and last).

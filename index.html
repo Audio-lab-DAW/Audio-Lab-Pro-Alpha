@@ -8033,7 +8033,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.547',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.548',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -40485,7 +40485,7 @@ const NI_SMPI=new Set(['sampler','emit','vgrain']);
    audio clip's: the same key and WAV file (bufs), named in the instrument as "sfile" (the shell maps it to the file; the
    engine's scene_load reads it). The built-in samples ('@choir', '@glass', '@rain') are made by the engine itself. The same
    object in the lite and the full scene, so the structure check sees no change. ---- */
-function niSmpInst(I,bufs){if(I&&(I.preset==='wtab'||I.preset==='venom'))return niWtuInst(I);if(!I||!NI_SMPI.has(I.preset)||typeof I.buf!=='string'||I.buf[0]==='@'||typeof BUFS==='undefined'||!BUFS.has(I.buf))return I;
+function niSmpInst(I,bufs){if(I&&I.preset==='grid')return niGridInst(I);if(I&&(I.preset==='wtab'||I.preset==='venom'))return niWtuInst(I);if(!I||!NI_SMPI.has(I.preset)||typeof I.buf!=='string'||I.buf[0]==='@'||typeof BUFS==='undefined'||!BUFS.has(I.buf))return I;
   const E=BUFS.get(I.buf),B=E&&E.buf;if(!B||!B.numberOfChannels)return I;const key=nbKey(B);
   if(bufs&&!NBE.sentKeys.has(key)&&!bufs.some(b=>b.key===key)){const ch=[];for(let i=0;i<Math.min(2,B.numberOfChannels);i++)ch.push(B.getChannelData(i));bufs.push({key,sr:B.sampleRate,ch})}
   return Object.assign({},I,{sfile:key})}
@@ -40495,6 +40495,13 @@ function niWtuInst(I){if(typeof S!=='object'||!S||!S.wtu||!S.wtu.length)return I
   if(I.preset==='wtab'){const w=String(I.wt||'');if(w[0]==='u'){const R=f(+w.slice(1));if(R)o._wtu=R}}
   else{const a=I.aw|0,b=I.bw|0;if(a>=16){const R=f(a-16);if(R)o._wtua=R}if(b>=16){const R=f(b-16);if(R)o._wtub=R}}
   return Object.keys(o).length?Object.assign({},I,o):I}
+/* ---- end task NI ---- */
+/* ---- task NI run 11: the Grid's patch reaches the engine as its structure (modules with their texts, cables) and its
+   numbers as knobs "g<module index>_<key>": a turned module knob is a value (it glides on the sounding notes, no reload);
+   a moved tile is no change at all; a new module or cable is a new structure. ---- */
+function niGridInst(I){const G=I&&I.g;if(!G||!Array.isArray(G.mods))return I;const o=Object.assign({},I),mods=[];
+  G.mods.forEach((m,i)=>{const p={};for(const k in(m.p||{})){const v=m.p[k];if(typeof v==='number')o['g'+i+'_'+k]=v;else p[k]=v}mods.push({id:m.id,type:m.type,p})});
+  o.g={mods,cables:(G.cables||[]).map(c=>({a:c.a,ao:c.ao,b:c.b,bi:c.bi}))};return o}
 /* ---- end task NI ---- */
 function nbRun(f){NBE.q=NBE.q.then(f).catch(e=>console.warn('421Brain',e));return NBE.q}
 /* task NB, live knobs (the user, 30 Nov 05:56: knobs and automation lag): a scene is split into its structure (tracks,
