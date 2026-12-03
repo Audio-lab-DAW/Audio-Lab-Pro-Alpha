@@ -9,6 +9,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "plug_keys.h"
 
 namespace al {
 class PluginInstance;
@@ -27,4 +28,8 @@ std::vector<std::string> plugUiOpenKeys();
 // task NB, nothing covers Settings (the user, 30 Nov 17:46): behind=true hides the open windows (they stay open), false
 // shows them again where they were. A window opened while hidden waits hidden too. Returns how many it changed.
 int plugUiBehind(bool behind);
+// task NB N1 part 1: keys pressed while a plug-in window has the keyboard (not while the plug-in edits text) go to sink,
+// on the main thread; every key sent down is sent up too (also when the window loses the keyboard or closes). Set it
+// before plugUiMain. Command-W closes the plug-in window itself.
+void plugUiKeySink(std::function<void(const PlugKey&)> sink);
 }  // namespace al

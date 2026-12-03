@@ -147,6 +147,7 @@
 #include "mix/meters.h"       // task NB, meters from the engine
 #include "core/dev_tap.h"     // task NB FX run 47, the analysis devices
 #include "core/dev_md.h"   // task MD native: the headroom guard's read-out
+#include "plug/plug_keys.h"   // task NB N1: keys from a plug-in window
 #ifdef AL_WITH_VST3
 #include "plug/vst3_nodes.h"   // task NB, N4
 #include "plug/plug_ui.h"      // task NB, VST3 part 3: the plug-ins' windows
@@ -192,7 +193,7 @@ static void say(const std::string& line0) {
     for (auto& c : line) if (c == '\n' || c == '\r') c = ' ';
     std::lock_guard<std::mutex> g(out::m);
     if (!out::started) { fputs(line.c_str(), stdout); fputc('\n', stdout); fflush(stdout); return; }
-    if (out::q.size() >= out::OUT_MAX && line.compare(0, 6, "{\"ev\":") == 0) { out::dropped++; return; }
+    if (out::q.size() >= out::OUT_MAX && line.compare(0, 6, "{\"ev\":") == 0 && line.compare(0, 13, "{\"ev\":\"key\"") != 0) { out::dropped++; return; }   // task NB N1: a key's up is never dropped
     out::q.push_back(std::move(line));
     size_t n = out::q.size(); out::waiting = n; if (n > out::waitingMax.load()) out::waitingMax = n;
     out::cv.notify_one();
@@ -200,6 +201,11 @@ static void say(const std::string& line0) {
 static const char* tf(bool b) { return b ? "true" : "false"; }
 
 // ---- checks that need no sound card (also run on Linux) ------------------------------------------------
+// task NB N1 part 1: one key from a plug-in window as the page's line
+static std::string plugKeyLine(const PlugKey& k) {
+    return std::string("{\"ev\":\"key\",\"down\":") + (k.down ? "true" : "false") + ",\"code\":" + jstr(plugKeyCode(k.vk)) + ",\"key\":" +
+           jstr(plugKeyName(k.vk, k.chars)) + ",\"mods\":" + std::to_string(k.mods) + ",\"rep\":" + (k.rep ? "true" : "false") + "}";
+}
 static int selftest() {
     int bad = 0; std::string notes, notesInfo;
     auto check = [&](bool ok, const char* what) { if (!ok) { bad++; notes += std::string(notes.empty() ? "" : "; ") + what; } };
@@ -277,6 +283,14 @@ static int selftest() {
         notesInfo += ", follower cost " + jnum(std::round(us * 10) / 10) + " us per 128-frame block at 48 kHz (" + jnum(std::round(us / 2666.7 * 1000) / 10) + " % of the block's time)";
     }
     { Msg m; check(parseMsg("{\"cmd\":\"open\",\"rate\":96000,\"exclusive\":true,\"uid\":\"a b\\\"c\"}", m) && m.str("cmd") == "open" && m.num("rate") == 96000 && m.flag("exclusive") && m.str("uid") == "a b\"c", "message reader"); }
+    {   // task NB N1 part 1: keys from a plug-in window
+        PlugKey z; z.vk = 0x06; z.chars = "z"; PlugKey sh; sh.vk = 0x31; sh.chars = " "; sh.down = false; PlugKey up; up.vk = 0x7E; up.chars = "\xef\x9c\x80";
+        PlugKey de; de.vk = 0x06; de.chars = "y"; de.mods = 1; PlugKey f; f.vk = 0x37; f.mods = 8;
+        check(plugKeyLine(z) == "{\"ev\":\"key\",\"down\":true,\"code\":\"KeyZ\",\"key\":\"z\",\"mods\":0,\"rep\":false}" && plugKeyLine(sh).find("\"code\":\"Space\",\"key\":\" \"") != std::string::npos &&
+              plugKeyName(0x7E, up.chars) == "ArrowUp" && plugKeyName(0x06, de.chars) == "y" && plugKeyCode(0x06) == std::string("KeyZ") && plugKeyName(0x37, "") == "Meta" &&
+              plugKeyName(0x24, "\r") == "Enter" && plugKeyName(0x7A, "\xef\x9c\x84") == "F1" && plugKeyName(0x33, "\x7f") == "Backspace" && plugKeyCode(0x12) == std::string("Digit1"),
+              "keys from a plug-in window: Mac key numbers to the page's code and key (task NB N1)");
+    }
     { Msg m; check(parseMsg("{\"uid\":\"caf\\u00e9 \\ud83d\\ude00\\n\"}", m) && m.str("uid") == "caf\xc3\xa9 \xf0\x9f\x98\x80\n", "message reader: \\u escapes to UTF-8 (task NB-R4)"); }
     say(std::string("{\"re\":\"selftest\",\"ok\":") + tf(bad == 0) + ",\"failed\":" + std::to_string(bad) + ",\"notes\":" + jstr(notes) + ",\"measured\":" + jstr(notesInfo) + "}");
     return bad ? 1 : 0;
@@ -1887,7 +1901,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.48\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.49\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut
@@ -2129,6 +2143,7 @@ int main(int argc, char** argv) {
 #endif
     if (argc > 1 && std::string(argv[1]) == "selftest") return selftest();
 #ifdef AL_WITH_VST3
+    plugUiKeySink([](const PlugKey& k) { say(plugKeyLine(k)); });   // task NB N1 part 1: keys from a plug-in window to the page
     return plugUiMain([] { return run(); });   // task NB, 0.9: on the Mac the main thread runs the plug-ins' windows
 #else
     return run();

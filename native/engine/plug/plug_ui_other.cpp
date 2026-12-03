@@ -13,4 +13,5 @@ bool plugUiClose(const std::string&) { return false; }
 void plugUiCloseAll() {}
 std::vector<std::string> plugUiOpenKeys() { return {}; }
 int plugUiBehind(bool) { return 0; }
+void plugUiKeySink(std::function<void(const PlugKey&)>) {}
 }  // namespace al

@@ -35,6 +35,47 @@ The running list of the native Mac work (task NB). Plan: `docs/native-mac-plan.m
 | M1 | Meters from the engine (the user's VST3 test, 30 Nov 17:51) | **done on Linux (task NB, v0.409, alengine 0.14)**: per track (after fader and pan), bus and master: peak and RMS per channel, correlation; master true peak (4x, own windowed-sinc), momentary and short-term LUFS (BS.1770 K-weighting from the published formulas, as libebur128 derives them, MIT; no code copied) and the samples played, 16-bit; one `{"ev":"meters"}` line about 60 times a second from a meter thread (the device's thread only hands over sums: under 1 µs a block; the meter thread about 120 µs a line). The page: the analysers listening to a track or the master answer with the engine's data, so every meter, stereo field, Spectrum, LUFS and true-peak view draws unchanged. `nb_meters_check.py` 19/19, `nb_electron_check` 26/26. Not yet: displays inside devices, one track's spectrum |
 | N8 | Polish | not started |
 
+## Plug-in windows inside the app (task NB N1, 3 December 2026; the user, 22:51 to 22:55 Brussels: "Inside the app, mixer style")
+
+The user: with a VST3 window clicked, the QWERTY keyboard stops playing; he wants the plug-in inside the app, like the mixer's floating
+window: no window border, a grab tab to move it, an X on the right, nothing else.
+
+**Why it is not simple.** The plug-in's window belongs to 421Brain (alengine, a process of its own, so a crashing plug-in cannot take
+the app down). macOS gives no public way to put one process's view inside another process's window (Chrome's own CALayerHost is
+private API), and a child window (addChildWindow) must belong to the same process. Loading plug-ins into Electron's process instead
+would undo the crash safety and the audio path, so that is out.
+
+**The way (macOS).**
+- 421Brain keeps the plug-in's view, in a borderless panel (NSPanel, non-activating: clicking it does not take the app's focus away,
+  the Electron window stays the active one).
+- The page draws the frame (the mixer's floating-window look: grab tab, X) with an empty hole the plug-in's size; it sends the hole's
+  place in screen points (CSS px x the page zoom, plus the window's content origin) to the engine: `editor` action `frame`
+  {key, x, y, w, h, above}. The panel sits exactly in the hole, ordered just above the app's window by its window number
+  (`orderWindow:NSWindowAbove relativeTo:`; the number comes from Electron's getMediaSourceId, "window:<number>:0"), not floating
+  over other apps any more.
+- It follows: the frame dragged by its tab (rects sent each frame), the app window moved or resized (main.js 'move'/'resize'),
+  minimised, hidden, full screen or another Space (the panels hide with it). A page menu, dialog or Settings over a hole hides
+  that panel (the 'behind' command, used for Settings since 30 Nov, made per window).
+- HiDPI: all in points, the plug-in draws at the screen's scale itself. Plug-ins that can resize (IPlugView canResize) get a
+  corner grip on the frame later; a plug-in that resizes itself (resizeView) tells the page the new hole size.
+- Several plug-ins: one frame and one panel each, clicking a frame raises it and its panel together.
+- Keyboard: part 1 (below) sends every key the plug-in does not need for its own text to the page, so the QWERTY piano, the
+  transport and the shortcuts work while the plug-in is clicked. With the non-activating panel the app keeps its focus too.
+
+**Windows (N3).** The same frame; the plug-in's HWND is a popup OWNED by the Electron window (its HWND from getNativeWindowHandle
+works across processes), so it moves in z-order with the app and hides with it; keys forwarded the same way (a keyboard hook in the
+engine's UI thread for the popup).
+
+**Parts.**
+1. Keys from a plug-in window to the page (done, alengine 0.49, v0.580): the engine's key monitor sends {ev:'key', down, code, key,
+   mods, rep}; text fields of the plug-in keep their keys; every key sent down is sent up (also on losing the keyboard or closing);
+   Command-W closes the plug-in window; the page dispatches them as key events on the page (block 'task NB N1 part 1').
+2. The engine: borderless non-activating panel, `frame` and `above`, follow and hide; the old floating window stays as the fallback
+   until part 3 is out.
+3. The page: the mixer-style frame (grab tab, X), the hole, drag, overlays hide the panel.
+4. Resizable plug-ins, several at once, minimise, full screen and Spaces; then the old floating window goes.
+5. Windows: in docs/native-windows-build.md (N3).
+
 ## The build machine (task NB, 2 December 2026; the user: "let's make the Mac Mini the build machine ... we do both")
 
 How it works. `.github/workflows/native-app.yml` has four jobs. **linux-packaged** (GitHub's Linux machine) builds the engine and runs every engine check through `tools/native-lab/ci_local.sh` (task NB runs the same script before every build request, so the two never drift), then packages the app for Linux and plays a song through it. **mac** builds the Mac app on the **Mac mini** (a GitHub Actions self-hosted runner with the labels `self-hosted, macOS, ARM64`, running as a service). **publish** (GitHub's Linux machine) puts the pre-release, `native-test-manifest.json` and the `native-feed` branch up exactly as before, so the in-app updater (H25) is unchanged. **capacity-note** says on the run's page why no build came out. A build starts from a push of `native/app-build-request.txt` to main, a `native-build-*` tag, or Run workflow by hand.

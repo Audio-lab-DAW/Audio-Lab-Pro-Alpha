@@ -910,4 +910,13 @@ try{const P=AnalyserNode.prototype,oF=P.getFloatTimeDomainData,oB=P.getByteTimeD
   P.getByteFrequencyData=function(a){const s=nbTpUse(this);if(!s)return oBF.call(this,a);const d=nbTpSpec(this,s),n=Math.min(a.length,d.length),lo=this.minDecibels,k=255/(this.maxDecibels-lo);for(let i=0;i<n;i++)a[i]=Math.max(0,Math.min(255,Math.floor((d[i]-lo)*k)))}}catch(e){console.warn('421Brain analysis devices',e)}
 try{const A=nbApi();if(A&&A.on)A.on(e=>{if(e&&e.ev==='meters'&&e.tap)try{nbTpIn(e)}catch(er){console.warn('421Brain analysis devices',er)}})}catch(e){}
 /* end task NB FX run 47 */
+/* ===== task NB N1 part 1 (the user, 3 Dec 22:51: "when you have a VST open and you press the window of the VST, the QWERTY keyboard
+   doesn't respond anymore to play"): a key pressed while a plug-in's window has the keyboard comes from 421Brain as {ev:'key'} and is
+   played as if typed into the page: the QWERTY piano, the transport and the shortcuts keep working while the plug-in is clicked. Keys
+   the plug-in needs for its own text fields stay its own (421Brain sends none of them); Command-W closes the plug-in window. */
+function nbKeyIn(e){if(!e||!e.code)return;const m=+e.mods||0,t=document.body;if(!t)return;
+  const o={key:e.key||'',code:e.code,shiftKey:!!(m&1),ctrlKey:!!(m&2),altKey:!!(m&4),metaKey:!!(m&8),repeat:!!e.rep,modifierCapsLock:!!(m&16),bubbles:true,cancelable:true,composed:true};
+  try{t.dispatchEvent(new KeyboardEvent(e.down?'keydown':'keyup',o))}catch(x){console.warn('421Brain plug-in key',x)}}
+try{const A=nbApi();if(A&&A.on)A.on(e=>{if(e&&e.ev==='key')nbKeyIn(e)})}catch(e){}
+/* end task NB N1 part 1 */
 /* ===== end of task NB's block ===== */
