@@ -25,10 +25,11 @@ ci_local.sh breaks. index.html: only marked NB blocks (source native/bridge/page
   glide); a send's level is a value, not structure (nbVals/nbSkel), so a throw no longer reloads the song. Check: nb_auto_check 21/21.
 ## Next
 0. Each run: git ls-remote --tags origin 'native-app-*' (newest native-app-57); no new tag and the last request > 60 min old: ci_local.sh --app,
-   then the retry rules (three retries per version, then one line for the scheduling chat).
+   then the retry rules (v0.559: retry 1 sent in run 50, 3 Dec; after retry 3: one line for the scheduling chat).
 1. Before a build request: bash tools/native-lab/ci_local.sh --app (engine 9/9 + packaged app 3/3); write its result line in the log.
 2. Fix what the user reports from native-app-44 or later (RL1 first, Mac list items 1-35).
 3. New effects as lanes add them (list above); then fixes from the user's Mac tests. Instruments are lane J's (task NI).
+4. Maybe: lane PF's Quick Look extensions in the Native Test app (scripts/build-mac-thumb.sh arm64 before electron-builder in native-app.yml; optional, swiftc).
 ## Anchors
 - Devices: engine/core/devices.cpp (registry), core/device.h (Processor: set, process, keyL/keyR, maxAddedLatency); the page's fxLat/pdcMap
   already sends a device's own look-ahead as the track's delay (so a port with the web's latency adds none). Keys: mix/scene_load.h keyNames.
