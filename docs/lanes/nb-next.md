@@ -37,5 +37,4 @@ ci_local.sh breaks. index.html: only marked NB blocks (source native/bridge/page
 - Devices: engine/core/devices.cpp (registry), core/device.h (Processor: set, process, keyL/keyR, maxAddedLatency); the page's fxLat/pdcMap
   already sends a device's own look-ahead as the track's delay (so a port with the web's latency adds none). Keys: mix/scene_load.h keyNames.
 - Checks: tools/native-lab/fx_check.py build/albus (319: every native effect), nb_midi_check.py (ci_local 11), nb_midi_page_check.js; (AL_RT=1 with a sanitizer build: cmake -B build-asan -DCMAKE_CXX_FLAGS=-fsanitize=address,undefined).
-- Push: Audio-Lab-Pro-Alpha is refused by the run's proxy: push to https://github.com/Audio-lab-DAW/audio-lab-beta. gh api to the repo is refused in these runs (git ls-remote / fetch tags work).
-- Lint: npm i --prefix tools/release-gate/.deps acorn@8.14.0 (only when index.html changes).
+- Push: Audio-Lab-Pro-Alpha is refused by the run's proxy: push to https://github.com/Audio-lab-DAW/audio-lab-beta. gh api refused (ls-remote works). Lint: npm i --prefix tools/release-gate/.deps acorn@8.14.0.
