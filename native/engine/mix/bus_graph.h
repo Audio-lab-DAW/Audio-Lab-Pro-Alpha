@@ -19,6 +19,7 @@
 #include <atomic>
 #include "../../dsp/al_mix.h"
 #include "../core/graph.h"
+#include "../core/dev_midi.h"   // task NB FX run 48: the Chord device
 #include "../../instruments/instrument.h"   // task NB2's instruments, linked as the object library al_instruments
 #include <algorithm>
 #include <cmath>
@@ -89,6 +90,56 @@ struct BusNode {
     // track's mode; the input's channels monC0/monC1 replace the track's source, crossfaded over 64 frames (monG)
     bool monOn = false; int monC0 = 0, monC1 = 0; float monG = 0;
     bool fresh = true;                       // task NB H26: this node's first quantum since prepare() (pans set, not glided)
+    // ---- task NB FX run 48: the Chord device (dev_midi.h). Every note the instrument gets goes through nOn/nOff: with an
+    // on Chord in the track's chain each note becomes the chord (strummed, the added notes at the device's velocity); a
+    // note-off ends exactly the notes its note-on made (chs.held), even if the chord changed in between. A strummed note
+    // past this quantum waits in chs.q at its frame on the node's own clock (chs.clock: the first frame of the next
+    // process()); chordFlush() hands this quantum's ones to the instrument before it renders. No allocation.
+    struct ChordState {
+        struct Out { uint8_t n = 0; uint8_t p[midi::Chord::kMax]; int32_t d[midi::Chord::kMax]; };
+        struct Pend { long at; int kind; int pitch; double vel; long len; };
+        static constexpr int kQ = 512;
+        Out held[128]; Pend q[kQ]; int nq = 0; long clock = 0;
+    } chs;
+    const midi::Chord* chordDev() const {
+        if (!chain) return nullptr;
+        for (size_t i = 0; i < chain->size(); i++) { ChainSlot& s = chain->slot(i); if (s.on && s.type == "chord") return static_cast<const midi::Chord*>(&s.dev->proc()); }
+        return nullptr;
+    }
+    void chordEmit(long at, int kind, int pitch, double vel, long len, int Q) {   // at: frames from the next process()'s start
+        if (at < Q || chs.nq >= ChordState::kQ) { const int off = (int)std::max(0L, std::min(at, (long)Q - 1));
+            if (kind) inst->noteOn(off, pitch, vel, len); else inst->noteOff(off, pitch); return; }
+        chs.q[chs.nq++] = ChordState::Pend{chs.clock + at, kind, pitch, vel, len};
+    }
+    void nOn(int off, int pitch, double vel, long len, int Q, double sr) {
+        const midi::Chord* c = chordDev(); ChordState::Out& o = chs.held[pitch & 127];
+        if (!c || (c->n == 1 && c->iv[0] == 0)) { o.n = 0; inst->noteOn(off, pitch, vel, len); return; }
+        if (o.n) for (int i = 0; i < o.n; i++) chordEmit(off + o.d[i], 0, o.p[i], 0, -1, Q);   // the same key again: its chord ends first
+        o.n = 0;
+        for (int i = 0; i < c->n; i++) {
+            const int q = pitch + c->iv[i]; if (q < 0 || q > 127) continue;
+            const double v = c->iv[i] == 0 ? vel : vel * c->vel; if (!(v > 0)) continue;
+            const int32_t d = (int32_t)std::lround(i * c->strumMs * sr / 1000.0);
+            o.p[o.n] = (uint8_t)q; o.d[o.n] = d; o.n++;
+            chordEmit(off + d, 1, q, v, len, Q);
+        }
+    }
+    void nOff(int off, int pitch, int Q) {
+        ChordState::Out& o = chs.held[pitch & 127];
+        if (!o.n) { inst->noteOff(off, pitch); return; }
+        for (int i = 0; i < o.n; i++) chordEmit(off + o.d[i], 0, o.p[i], 0, -1, Q);
+        o.n = 0;
+    }
+    void chordClear() { chs.nq = 0; for (auto& o : chs.held) o.n = 0; }
+    void chordFlush(int Q) {   // before process(): this quantum's waiting notes, then the clock moves on by Q
+        int k = 0;
+        for (int i = 0; i < chs.nq; i++) {
+            const ChordState::Pend e = chs.q[i];
+            if (e.at < chs.clock + Q) { if (!instByp) { const int off = (int)std::max(0L, e.at - chs.clock); if (e.kind) inst->noteOn(off, e.pitch, e.vel, e.len); else inst->noteOff(off, e.pitch); } }
+            else chs.q[k++] = e;
+        }
+        chs.nq = k; chs.clock += Q;
+    }
 };
 
 struct BusGraph {
@@ -170,7 +221,7 @@ struct BusGraph {
         {
             if (!n.inst) return;
             size_t k = 0; while (k < n.notes.size() && n.notes[k].frame < (long)frame) k++;
-            n.notePos = k; n.inst->allNotesOff(0);
+            n.notePos = k; n.inst->allNotesOff(0); n.chordClear();   // task NB FX run 48
             // alengine 0.19: the clip lanes' bend and controllers as they stand at the frame (the last value of each)
             bool any = false; for (auto& e : n.notes) if (e.on == 2) { any = true; break; }
             if (!any) return;
@@ -240,8 +291,9 @@ struct BusGraph {
                 const NoteEv& e = nd.notes[nd.notePos++];
                 const int off = (int)std::max(0L, e.frame - (long)pos);
                 if (nd.instByp) continue;
-                if (e.on == 2) nd.inst->control(e.ctl, e.pitch, e.vel); else if (e.on) nd.inst->noteOn(off, e.pitch, e.vel, e.len); else nd.inst->noteOff(off, e.pitch);
+                if (e.on == 2) nd.inst->control(e.ctl, e.pitch, e.vel); else if (e.on) nd.nOn(off, e.pitch, e.vel, e.len, Q, sr); else nd.nOff(off, e.pitch, Q);   // task NB FX run 48: through the Chord
             }
+            nd.chordFlush(Q);
             if (nd.instByp) { for (int i = 0; i < Q; i++) L[i] = R[i] = 0.f; } else
             { nd.inst->songPos((long)pos, ctx.beat0);   // task NI run 6: the song's clock (the Fractal's pattern sits on the song's grid)
             nd.inst->process(L, R, Q); }

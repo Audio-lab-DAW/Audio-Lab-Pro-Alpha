@@ -22,6 +22,9 @@
 #include "dev_stft.h"   // task NB FX run 45
 #include "dev_voice.h"  // task NB FX run 46
 #include "dev_tap.h"    // task NB FX run 47
+#include "dev_midi.h"   // task NB FX run 48
+#include "dev_cmb.h"    // task NB FX run 48
+#include "dev_lfosh.h"  // task NB FX run 48
 
 namespace al {
 template <class T> static ProcessorFactory mk() { return [](RenderContext& c) { return std::unique_ptr<Processor>(new T(c)); }; }
@@ -98,5 +101,13 @@ void registerCoreDevices() {
     deviceRegistry()["spec"] = mk<tap::Spec>();
     deviceRegistry()["tuner"] = mk<tap::Tuner>();
     deviceRegistry()["measure"] = mk<tap::Measure>();
+    // task NB FX run 48: the MIDI devices (notes before the instrument; the sound passes through)
+    deviceRegistry()["chord"] = mk<midi::Chord>();
+    deviceRegistry()["arp"] = mk<midi::Pass>();
+    deviceRegistry()["mutil"] = mk<midi::Pass>();
+    deviceRegistry()["bnotes"] = mk<midi::Pass>();
+    deviceRegistry()["shaper"] = mk<lfosh::Shaper>();   // the LFO Shaper
+    deviceRegistry()["ftrot"] = mk<lfosh::PhaseRot>();  // lane C's Phase Rotate
+    deviceRegistry()["comb"] = mk<cmb::Comb>();   // lane L's SND-18a Comb and Resonator
 }
 }  // namespace al

@@ -116,6 +116,9 @@
 // alengine 0.43 (task NB FX run 47): the analysis devices Loudness, Spectrum, Tuner and Meter (core/dev_tap.h): the sound passes,
 //   the meter lines carry each one's readings and samples ("tap":{id:{k,m,s}}); {"cmd":"tap","id":..,"reset":true}.
 // alengine 0.42 (task NB FX run 46): the Voice (core/dev_voice.h: YIN pitch, PSOLA voices, correction, characters, choir, doubler).
+// alengine 0.44 (task NB FX run 48): the MIDI devices (core/dev_midi.h): the Chord turns clip notes and played keys into its chord in
+//   the engine (BusNode::nOn/nOff, strummed notes wait on the node's own clock); Arpeggiator, MIDI Toolkit, Bouncy Notes pass the sound
+//   (the page sends the clips' notes after them, mfxNotes).
 // alengine 0.38 (task NB FX run 42): the Bounce Delay and the Vector Delay (core/dev_dly2.h, written fresh on the toolkit).
 #include "../common/json.h"
 #include "../common/wav.h"
@@ -514,12 +517,13 @@ static void applyLiveOne(BusGraph* g, int ni, const Eng::LiveEv& e, int64_t now)
         BusNode& nd = g->nodes[ni]; inst::Instrument& I = *nd.inst;
         const int p = std::max(0, std::min(127, e.a));
         switch (e.kind) {
-            case LV_ON: if (nd.liveHeld[p]) I.noteOff(0, p); else E.liveHeldN++; nd.liveHeld[p] = 1; I.noteOn(0, p, std::max(0.01f, std::min(1.f, e.v)), -1); break;
-            case LV_OFF: if (nd.liveHeld[p]) { nd.liveHeld[p] = 0; E.liveHeldN--; } I.noteOff(0, p); break;
+            // task NB FX run 48: keys go through the track's Chord device too (nOn/nOff, bus_graph.h)
+            case LV_ON: if (nd.liveHeld[p]) nd.nOff(0, p, g->quantum); else E.liveHeldN++; nd.liveHeld[p] = 1; nd.nOn(0, p, std::max(0.01f, std::min(1.f, e.v)), -1, g->quantum, g->sr); break;
+            case LV_OFF: if (nd.liveHeld[p]) { nd.liveHeld[p] = 0; E.liveHeldN--; } nd.nOff(0, p, g->quantum); break;
             case LV_CC: I.control(1, p, std::max(0.f, std::min(1.f, e.v))); break;
             case LV_BEND: I.control(2, 0, std::max(-1.f, std::min(1.f, e.v))); break;
             case LV_PRESS: I.control(3, 0, std::max(0.f, std::min(1.f, e.v))); break;
-            default: for (int k = 0; k < 128; k++) if (nd.liveHeld[k]) { nd.liveHeld[k] = 0; E.liveHeldN--; } I.allNotesOff(0); I.control(2, 0, 0); I.control(1, 1, 0); I.control(3, 0, 0); break;
+            default: for (int k = 0; k < 128; k++) if (nd.liveHeld[k]) { nd.liveHeld[k] = 0; E.liveHeldN--; } I.allNotesOff(0); nd.chordClear(); I.control(2, 0, 0); I.control(1, 1, 0); I.control(3, 0, 0); break;
         }
         E.liveApplied++;
     }
@@ -648,7 +652,7 @@ static void renderProject(float* L, float* R, int frames) {
     if (g && !on && E.fade == 0) {   // task NB, live notes: the transport stands; render for live keys only
         if (!E.liveStopped) {        // just stopped: the clips' notes end; keys still held sound on
             E.liveStopped = true; E.qRead = E.qFill = 0; E.liveGain = E.liveHeldN > 0 ? 1.f : 0.f;   // task NB RL1: after Stop the tails stay muted, as before
-            for (auto& n : g->nodes) if (n.inst) { n.inst->allNotesOff(0); for (int k = 0; k < 128; k++) if (n.liveHeld[k]) n.inst->noteOn(0, k, 0.8, -1); }
+            for (auto& n : g->nodes) if (n.inst) { n.inst->allNotesOff(0); n.chordClear(); for (int k = 0; k < 128; k++) if (n.liveHeld[k]) n.nOn(0, k, 0.8, -1, g->quantum, g->sr); }
         }
         const bool audible = E.liveIdle > 0 || E.liveHeldN > 0 || E.monLive.load(std::memory_order_relaxed);   // alengine 0.17: or a track listens to the input
         const bool keep = E.plugKeep.load(std::memory_order_relaxed) && !E.bouncing.load(std::memory_order_relaxed);   // task NB RL1 (an export shares the plug-ins)
@@ -672,7 +676,7 @@ static void renderProject(float* L, float* R, int frames) {
         if (E.wasLiveOnly) { g->liveOnly = false; E.wasLiveOnly = false; g->clearDelays(); }   // task NB, live notes
         E.liveStopped = false;
         g->seek((size_t)sk); E.playFrame = sk; E.qRead = E.qFill = 0; E.fade = 0;
-        for (auto& n : g->nodes) if (n.inst) for (int k = 0; k < 128; k++) if (n.liveHeld[k]) n.inst->noteOn(0, k, 0.8, -1);   // a held key goes on sounding
+        for (auto& n : g->nodes) if (n.inst) for (int k = 0; k < 128; k++) if (n.liveHeld[k]) n.nOn(0, k, 0.8, -1, g->quantum, g->sr);   // a held key goes on sounding
         // task NB H26: from here the playback thread renders the playback nodes ahead (the device's thread has just set every
         // node to the jump, so both start from the same place). Live: the page's tracks, armed or listening ones, and keys
         // played in the last 4 s; the rest goes (back) to the playback path.
@@ -1859,7 +1863,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.43\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.44\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut

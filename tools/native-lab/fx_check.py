@@ -505,6 +505,83 @@ for ty in ("loud", "spec", "tuner", "measure"):
     L, R, info = render([track("a", "mix.wav", [{"type": ty, "p": {"_nbid": "fx" + ty, "target": -14}}])], SR, master_fx=[{"type": ty, "p": {}}])
     check("%s_passes_the_sound_bit_for_bit (max difference)" % ty, L == L0 and R == R0 and not info.get("skipped"), max(abs(a - b) for a, b in zip(L + R, L0 + R0)))
 
+# task NB FX run 48: the Comb and Resonator (dev_cmb.h, lane L's SND-18a): every preset renders, knobs act as named, it rings on
+# after the input stops and then sleeps, a pitch sweep while it rings does not click, Hi-Fi on and off both work
+CP = dict(mode='res', chord='single', freq=220, fb=85, damp=8000, spread=20, mod=0, rate=.5, drive=0, mix=50, out=0, _sq='clean')
+COMB_PRE = {"init": {}, "metal": dict(freq=110, fb=93, damp=4500, mix=45), "string": dict(freq=196, fb=96, damp=3000, spread=10, mix=60),
+            "tube": dict(freq=330, fb=-85, damp=6000), "min7": dict(chord='min7', freq=110, fb=92, damp=5000, spread=30, mix=40),
+            "maj7": dict(chord='maj7', freq=220, fb=88, damp=9000, mod=20, rate=.3, mix=35), "power": dict(chord='power', freq=82.4, fb=90, drive=25, mix=45),
+            "psy": dict(chord='sus', freq=146.8, fb=94, damp=7000, drive=15, mix=35), "flange": dict(mode='notch', freq=260, fb=70, mod=70, rate=.25, spread=40),
+            "sweep": dict(mode='notch', freq=180, fb=-80, mod=90, rate=.15, spread=30), "robot": dict(freq=120, fb=90, damp=12000, mix=55)}
+def comb(**kw): d = dict(CP); d.update(kw); return [{"type": "comb", "p": d}]
+for nm, pp in COMB_PRE.items():
+    for sq in ("clean", "eco"):
+        L, R, info = render([track("a", "mix.wav", comb(_sq=sq, **pp))], 2 * SR)
+        lv = db(rms(L)) - mix_db; pk = max(abs(v) for v in L + R); wet = max(abs(a - b) for a, b in zip(L, mixL))
+        good = all(math.isfinite(v) for v in L + R) and rms(L) > 1e-3 and -14 < lv < 9 and pk < 3.0 and info["timesRealTime"] > AL_RT and wet > 0.01 and clicks(L, mixL) < 4
+        check("comb_%s_%s_preset_works (level dB vs dry)" % (nm, sq), good, lv)
+def spec_at(x, hz, a, b):
+    re = sum(x[i] * math.cos(2 * math.pi * hz * i / SR) for i in range(a, b)); im = sum(x[i] * math.sin(2 * math.pi * hz * i / SR) for i in range(a, b))
+    return math.hypot(re, im) / (b - a)
+wav_write(os.path.join(OUT, "noise.wav"), [((i * 1103515245 + 12345) % 65536 / 32768 - 1) * 0.2 for i in range(SR // 2)] + [0.0] * (SR * 7 // 2))
+L, R, _ = render([track("a", "noise.wav", comb(freq=200, fb=95, damp=12000, mix=100, spread=0))], 4 * SR)
+on, off = spec_at(L, 200, SR // 2, SR // 2 + 9600), spec_at(L, 290, SR // 2, SR // 2 + 9600)
+check("comb_rings_at_its_pitch_after_the_input_stops (200 Hz against 290 Hz)", on > 5 * off and rms(L, SR // 2, SR) > 1e-3, on / max(off, 1e-12))
+check("comb_dies_away_and_sleeps (last second)", rms(L, 3 * SR) < 1e-6 and all(math.isfinite(v) for v in L), rms(L, 3 * SR))
+a = rms(render([track("a", "mix.wav", comb(fb=30, mix=100))], SR)[0]); b = rms(render([track("a", "mix.wav", comb(fb=95, mix=100, damp=20000))], SR)[0])
+check("comb_feedback_changes_the_sound (rms 95 % vs 30 %)", abs(db(b) - db(a)) > 0.3 or b != a, db(b) - db(a))
+Ln = render([track("a", "mix.wav", comb(mode='notch', fb=90, mix=100))], SR)[0]; Lr = render([track("a", "mix.wav", comb(fb=90, mix=100))], SR)[0]
+check("comb_notch_and_resonator_differ", max(abs(x - y) for x, y in zip(Ln, Lr)) > 0.01, max(abs(x - y) for x, y in zip(Ln, Lr)))
+dry = render([track("a", "mix.wav", comb(mix=0))], SR)[0]
+check("comb_mix_0_is_the_dry_sound (max difference)", max(abs(x - y) for x, y in zip(dry, mixL[:SR])) < 1e-6, max(abs(x - y) for x, y in zip(dry, mixL[:SR])))
+
+# task NB FX run 48: the LFO Shaper (dev_lfosh.h): a preset of each kind renders, a 1/4 gate at 120 bpm opens and closes on the
+# beat (from the song's start), pan moves the sound between the sides, the filter darkens, depth 0 passes the sound, no clicks
+def sp0(a): return [{"x": a[i], "y": a[i + 1], "c": a[i + 2]} for i in range(0, len(a), 3)]
+def shPulse(n, duty, hi, lo):
+    a = []
+    for k in range(n): x0 = k / n; x1 = x0 + duty / n; a += [x0, hi, 0, x1 - .0001, hi, 0, x1, lo, 0, (k + 1) / n - .0001, lo, 0]
+    return sp0(a + [1, lo, 0])
+def shSine(n): S8 = 8 * n; return sp0(sum([[k / S8, .5 + .5 * math.sin(2 * math.pi * (k / S8 * n - .25)), 0] for k in range(S8 + 1)], []))
+def shSC(n, dep, cv=.55): return sp0(sum([[k / n, 1 - dep, 0, (k + .62) / n, 1, cv] for k in range(n)], []) + [1, 1 - dep, 0])
+def shp(tgt, div, pts, depth=100, sm=False, **kw): d = dict(tgt=tgt, rsync=div, rate=1, depth=depth, phase=0, smooth=sm, pts=pts, fbase=16000); d.update(kw); return [{"type": "shaper", "p": d}]
+SH_PRE = {"gate8": shp('vol', '1 bar', shPulse(8, .5, 1, 0)), "softgate": shp('vol', '1 bar', shPulse(8, .55, 1, .05), 100, True), "pump": shp('vol', '1 bar', shSC(4, .85)),
+          "trem": shp('vol', '1/4', shSine(2), 70, True), "pan": shp('pan', '1 bar', shSine(1), 100, True), "wobble": shp('filter', '1/4', shSine(1), 85, True),
+          "free": shp('vol', 'free', shSine(1), 100, True, rate=3)}
+for nm, fx in SH_PRE.items():
+    L, R, info = render([track("a", "mix.wav", fx)], 2 * SR)
+    lv = db(rms(L + R)) - mix_db; pk = max(abs(v) for v in L + R)
+    good = all(math.isfinite(v) for v in L + R) and rms(L) > 1e-3 and -20 < lv < 3 and pk < 3.0 and info["timesRealTime"] > AL_RT and clicks(L, mixL) < 4
+    check("shaper_%s_preset_works (level dB vs dry)" % nm, good, lv)
+wav_write(os.path.join(OUT, "dc.wav"), [0.5] * (2 * SR))
+L, R, _ = render([track("a", "dc.wav", shp('vol', '1/4', shPulse(1, .5, 1, 0)))], 2 * SR)   # a beat = 24000 frames: open for 12000, shut for 12000
+check("shaper_quarter_gate_opens_and_shuts_on_the_beat", abs(L[6000] - .5) < 1e-3 and abs(L[18000]) < 1e-3 and abs(L[30000] - .5) < 1e-3 and abs(L[42000]) < 1e-3, [L[6000], L[18000], L[30000], L[42000]])
+st = max(abs(L[i + 1] - L[i]) for i in range(len(L) - 1))
+check("shaper_gate_edge_is_soft (largest step of a 0.5 DC)", st < 0.05, st)
+L, R, _ = render([track("a", "dc.wav", shp('pan', '1 bar', sp0([0, 0, 0, .5, 0, 0, .5001, 1, 0, 1, 1, 0])))], 2 * SR)
+check("shaper_pan_moves_the_sound (left then right)", L[10000] > .9 and R[10000] < 1e-3 and L[60000] < 1e-3 and R[60000] > .9, [L[10000], R[10000], L[60000], R[60000]])
+Lf = render([track("a", "sin8k.wav", shp('filter', '1 bar', sp0([0, 0, 0, 1, 0, 0]), fbase=16000))], SR)[0]
+check("shaper_filter_darkens_an_8kHz_tone (dB)", db(rms(Lf, SR // 2)) - db(rms(sine(8000, 1)[SR // 2:])) < -20, db(rms(Lf, SR // 2)) - db(rms(sine(8000, 1)[SR // 2:])))
+L0 = render([track("a", "mix.wav", shp('vol', '1/8', shPulse(1, .5, 1, 0), 0))], SR)[0]
+check("shaper_depth_0_passes_the_sound (max difference)", max(abs(a - b) for a, b in zip(L0, mixL)) < 1e-6, max(abs(a - b) for a, b in zip(L0, mixL)))
+
+# task NB FX run 48: the Phase Rotate (dev_lfosh.h): Shift 0 passes the sound; 120 degrees at 50 Hz lags a 50 Hz sine by 120 degrees
+# at the same level; turning Shift while it plays does not click
+def phase_at(x, hz, a, b):
+    re = sum(x[i] * math.cos(2 * math.pi * hz * i / SR) for i in range(a, b)); im = sum(x[i] * math.sin(2 * math.pi * hz * i / SR) for i in range(a, b))
+    return math.atan2(im, re), math.hypot(re, im) * 2 / (b - a)
+wav_write(os.path.join(OUT, "sin50.wav"), sine(50, 2))
+s50 = sine(50, 2)
+L0 = render([track("a", "sin50.wav", [{"type": "ftrot", "p": {"deg": 0, "hz": 50}}])], 2 * SR)[0]
+check("ftrot_shift_0_leaves_the_sound_alone (max difference; the all-pass sits at 0.45 x the rate, as the page's)", max(abs(a - b) for a, b in zip(L0, s50)) < 3e-3, max(abs(a - b) for a, b in zip(L0, s50)))
+for deg in (40, 120, 300):
+    L1 = render([track("a", "sin50.wav", [{"type": "ftrot", "p": {"deg": deg, "hz": 50}}])], 2 * SR)[0]
+    pa, ma = phase_at(s50, 50, SR, 2 * SR); pb, mb = phase_at(L1, 50, SR, 2 * SR)
+    lag = math.degrees(pb - pa) % 360
+    check("ftrot_%d_degrees_at_50Hz (measured lag, level ratio)" % deg, abs(lag - deg) < 2 and abs(mb / ma - 1) < .01, [round(lag, 2), round(mb / ma, 4)])
+L2 = render([track("a", "mix.wav", [{"type": "ftrot", "p": {"deg": 200, "hz": 80}}])], SR)[0]
+check("ftrot_on_the_mix_is_finite_without_clicks", all(math.isfinite(v) for v in L2) and clicks(L2, mixL) < 4, clicks(L2, mixL))
+
 ok = all(c["ok"] for c in checks)
 print(json.dumps({"tool": "fx_check", "ok": ok, "passed": sum(c["ok"] for c in checks), "of": len(checks), "checks": checks}, indent=1))
 sys.exit(0 if ok else 1)

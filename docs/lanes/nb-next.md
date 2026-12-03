@@ -16,25 +16,20 @@ ci_local.sh breaks. index.html: only marked NB blocks (source native/bridge/page
 - Run 47 (0.43): loud spec tuner measure (dev_tap.h): pass-through taps; meter lines carry "tap":{id:{k,m,s}} (p._nbid from the page); page block
   'task NB FX run 47' feeds their analysers and al-meter readings; cmd 'tap' reset. Checks: build/altapcheck, nb_tap_check.py (ci_local 10), nb_tap_page_check.js.
 
-## The effects list (3 Dec run 47): FXDEF minus vst3 ftvs ftrot = 46 (lane L: SND-13 hall, SND-16a sat)
-Native (42 of 46): loud spec tuner measure voice reson pshift pcorr conv sat bdelay vdelay crk hall chorus clip comp crush deess delay drive duck eq etape filter fshift gate imager limit reverb side tdelay trans tstop vocoder
-ott mband phaser blur filter2 afilt ftvs (lane O's Volume Shaper). (util is native too, but it is the track's own trim, not an FXDEF effect.)
-Missing, IN THIS ORDER (two or three per run, one if big):
-1-2. (done runs 38-43: phaser blur filter2 afilt tdelay reverb crk bdelay vdelay sat drive v2; SND-16b is Grid-only: nothing for NB)
-3. (done runs 44-46: conv, reson pshift pcorr, voice; a loaded IR file plays the generated space; Voice's Live mic stays web)
-4. (done run 47: loud, spec, tuner, measure)
-5. NEXT: MIDI devices (notes before the instrument): chord, arp, mutil, bnotes (then lane L's new effects, if any)
-When all 46 (and lane O's) are native: log 'native effects complete'.
-
+## The effects list: COMPLETE (3 Dec run 48, alengine 0.44): every FXDEF effect but 'vst3' (the plug-in host) is in the engine
+- Run 48: chord arp mutil bnotes (dev_midi.h: the Chord in the engine for clips AND keys, BusNode::nOn/nOff; the other three pass the
+  sound, the page sends clip notes after them = mfxNotes, block nbMfx), comb (lane L's SND-18a, dev_cmb.h), shaper (LFO Shaper, dev_lfosh.h,
+  had been missed in the count) and ftrot (lane C's Phase Rotate, dev_lfosh.h). 'native effects complete' logged.
+- New effects from lane L (or any lane): port in the next run (check: FXDEF keys from the page minus devices.cpp's registry).
 ## Next
-0. Each run: git ls-remote --tags origin 'native-app-*' (newest native-app-55); no new tag and the last request > 60 min old: ci_local.sh --app,
+0. Each run: git ls-remote --tags origin 'native-app-*' (newest native-app-56); no new tag and the last request > 60 min old: ci_local.sh --app,
    then the retry rules (three retries per version, then one line for the scheduling chat).
 1. Before a build request: bash tools/native-lab/ci_local.sh --app (engine 9/9 + packaged app 3/3); write its result line in the log.
 2. Fix what the user reports from native-app-44 or later (RL1 first, Mac list items 1-35).
-3. The effects list above. Drum designers (snare, clap, hat, tom) are lane J's (task NI).
+3. New effects as lanes add them (list above); then fixes from the user's Mac tests. Instruments are lane J's (task NI).
 ## Anchors
 - Devices: engine/core/devices.cpp (registry), core/device.h (Processor: set, process, keyL/keyR, maxAddedLatency); the page's fxLat/pdcMap
   already sends a device's own look-ahead as the track's delay (so a port with the web's latency adds none). Keys: mix/scene_load.h keyNames.
-- Checks: tools/native-lab/fx_check.py build/albus (AL_RT=1 with a sanitizer build: cmake -B build-asan -DCMAKE_CXX_FLAGS=-fsanitize=address,undefined).
+- Checks: tools/native-lab/fx_check.py build/albus (319: every native effect), nb_midi_check.py (ci_local 11), nb_midi_page_check.js; (AL_RT=1 with a sanitizer build: cmake -B build-asan -DCMAKE_CXX_FLAGS=-fsanitize=address,undefined).
 - Push: Audio-Lab-Pro-Alpha is refused by the run's proxy: push to https://github.com/Audio-lab-DAW/audio-lab-beta. gh api to the repo is refused in these runs (git ls-remote / fetch tags work).
 - Lint: npm i --prefix tools/release-gate/.deps acorn@8.14.0 (only when index.html changes).

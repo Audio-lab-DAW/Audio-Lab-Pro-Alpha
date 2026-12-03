@@ -23,3 +23,4 @@ v0.550: task PF P2: song audio is stored smaller and exact: 16 and 24-bit record
 v0.551: task NB: Loudness, Spectrum, Tuner and Meter play in 421Brain and their displays show what it plays
 v0.552: task SND-18a: new Comb and Resonator device: tuned delay lines that ring at a note or a chord (Resonator) or cut it out (Notch), with damping, spread, motion and drive
 v0.553: task PF P3: autosave keeps a recovery journal and no longer writes the song file; after a crash, reopening the song offers to recover; Save a copy and Open a backup
+v0.555: task NB: every built-in effect now plays in 421Brain: Chord, Arpeggiator, MIDI Toolkit, Bouncy Notes, Comb and Resonator, LFO Shaper and Phase Rotate

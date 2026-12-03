@@ -8034,7 +8034,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.554',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.555',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -40904,6 +40904,9 @@ function nbApi(){return window.audiolabDesktop&&window.audiolabDesktop.nativeEng
 function nbKey(buf){let k=NBE.keys.get(buf);if(!k){k='nb'+Date.now().toString(36)+'_'+(++NBE.k);NBE.keys.set(buf,k)}return k}
 function nbFx(list){return(list||[]).filter(f=>f&&f.on!==false&&f.type).map(f=>({type:f.type,p:f.type==='vst3'?(f.p||{}):nbFxP(f)}))}   /* a VST3 effect: {type:'vst3',p:{path,uid,name,key,state}} as the engine reads it */
 /* task NB run 41: the device's Hi-Fi switch (sqOf, non-enumerable p._sq on the page) goes to the engine as p._sq */
+/* task NB FX run 48: a clip's notes after the track's Arpeggiator, MIDI Toolkit and Bouncy Notes (the web engine's own mfxNotes, so the
+   patterns are the same note for note); the Chord is the engine's own (dev_midi.h), for clips and keys alike */
+function nbMfx(t,ns){try{return typeof mfxNotes==='function'?mfxNotes(t,ns):ns}catch(e){return ns}}
 function nbFxP(f){const p=f.p||{};let q=null;try{q=typeof sqOf==='function'?sqOf(f):(p._sq||null)}catch(e){}return q?Object.assign({},p,{_sq:q}):p}
 function nbScene(lite){   /* lite (the knob check every 25 ms): no clips, no sounds */
   const solo=S.tracks.some(t=>t.solo),ids=new Set(S.tracks.map(t=>String(t.id))),nodes=[],inputs={'@master':[]},bufs=[],add=(to,c)=>{(inputs[to]=inputs[to]||[]).push(c)};
@@ -40912,7 +40915,7 @@ function nbScene(lite){   /* lite (the knob check every 25 ms): no clips, no sou
     const n={id,kind:bus?t.kind:(t.inst?'midi':'audio'),vol:aud?(+t.vol||0):0,pan:+t.pan||0,fx:nbFx(t.fx)};
     if(NG){const x=NG.x.get(t.id);if(x>0)n.nudgeUs=x}
     if(lite){if(!bus&&t.inst)n.inst=niSmpInst(t.inst,null)}
-    else if(!bus&&t.inst)n.inst=niSmpInst(t.inst,bufs),n.clips=(t.clips||[]).filter(c=>c.notes&&!c.mute).map(c=>{const o={s:c.start,l:c.len,off:c.off||0,notes:c.notes};if(c.cc){const C={};for(const k in c.cc)if((k==='pb'||/^\d+$/.test(k))&&c.cc[k]&&c.cc[k].length)C[k]=c.cc[k];if(Object.keys(C).length)o.cc=C}return o});/* alengine 0.19: the clip's pitch bend and controller lanes play in the engine too */
+    else if(!bus&&t.inst)n.inst=niSmpInst(t.inst,bufs),n.clips=(t.clips||[]).filter(c=>c.notes&&!c.mute).map(c=>{const o={s:c.start,l:c.len,off:c.off||0,notes:nbMfx(t,c.notes)};if(c.cc){const C={};for(const k in c.cc)if((k==='pb'||/^\d+$/.test(k))&&c.cc[k]&&c.cc[k].length)C[k]=c.cc[k];if(Object.keys(C).length)o.cc=C}return o});/* alengine 0.19: the clip's pitch bend and controller lanes play in the engine too */
     else if(!bus){n.aclips=[];for(const c of t.clips||[]){if(c.notes||c.mute)continue;const B=srcView(c);if(!B||!B.buf)continue;const key=nbKey(B.buf),[o1,d1]=clipAudioSpan(c,0);
       const A={key,at:c.start,off:o1,dur:d1,gain:Math.pow(10,(c.gain||0)/20)},sp=(b0,b1)=>typeof secSpan==='function'?secSpan(b0,b1):(b1-b0)*60/S.bpm;
       if(c.fi>0){A.fi=sp(c.start,c.start+c.fi);A.ki=fadeK(c.fic)}if(c.fo>0){A.fo=sp(c.start+c.len-c.fo,c.start+c.len);A.ko=fadeK(c.foc)}   /* clip fades (alengine 0.20) */
