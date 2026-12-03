@@ -10191,3 +10191,17 @@ Summary line: v0.540 FT-S4 released: draw fades, swells, dips and holds over a t
 
 ## 3 December 2026: project file v2 complete (task PF, lane O)
 - P0 to P8 released (v0.545 to v0.567). The `.421` song file has safe save with backups, a checksum per part with repair, the autosave journal, the history and Time Machine versions, FLAC and exact float audio, stored waveforms, song info and cover, the picture in Finder and Explorer, embedded or linked samples with Collect all, and the doors for DAWproject and stems. Old .audiolab files open; newer files are refused with a sentence. Open questions of spec 19 still run on their defaults, each one switch away.
+
+## 3 December 2026, v0.568: task NB FX run 51: Clouds in 421Brain (alengine 0.46)
+- task NB: native-app-59 is out (the build of v0.559, retry 1: send lanes and FX throws in 421Brain).
+- task NB FX: lane L's new Clouds (SND-19, v0.566) plays in the native engine: `native/engine/core/dev_cld.h` from lane L's notes (sndCldCore: 5 s ring, 64 grains, Hermite with Hi-Fi on, Freeze, Feedback, Reverse, Spread). Feedback, mix, output, level and the grain edge glide per sample (10 ms); position, size, pitch, scatter and spread act on the next grain, so turned or automated knobs never click; no look-ahead (no latency). The grains are seeded from the page's device id (p._nbid, one line in index.html), so playback and bounce make the same grains. Unfrozen, after a ring length of silence it sleeps; frozen it keeps playing.
+- Checks: build/alcldcheck 56/56 (also ASan+UBSan: 12 presets x Hi-Fi on/off, mix 0 = dry, each knob changes the sound, pitch +12 doubles a tone, freeze drone, dies and sleeps, no click on 10 turned knobs, block 32 = 512 bit for bit, same id = same grains, hot input bounded); fx_check 333/333 (14 new for Clouds through the engine); lint clean; start-up smoke (none) clean.
+- task NB: effects native: 50 of 50 (every FXDEF effect but the VST3 host); native effects complete again.
+- task NB: ci_local: PASS 11/11 checks + the packaged app 3/3 runs on 2 cores (alengine 0.46, on main ff93b2c5 + this change).
+- task NB: native build requested (v0.568, alengine 0.46 shown as 421Brain 0.46), the 60-minute rule kept (last request 15:00 UTC).
+### Test on your Mac (task NB FX run 51, in the next Native Test build)
+1. RL1 first: in an open song add a VST3 instrument, play notes: it sounds.
+2. Clouds: Settings > Audio, play through 421Brain; put Clouds on a playing track; try Soft cloud, Shimmer up, Reverse wash and Stutter: each sounds like a cloud of grains, no clicks while you turn Position, Size and Pitch.
+3. Clouds Freeze: while the track plays tick Freeze, then stop the clip's sound (mute the clip): the drone goes on; untick Freeze: it fades away.
+4. Export the song with Clouds on it twice: the two files sound the same, and the same as playback.
+- Summary line: task NB FX run 51: lane L's Clouds plays in 421Brain (alengine 0.46): effects native 50 of 50; native-app-59 out; new build requested; ci_local PASS 11/11 + app 3/3.

@@ -582,6 +582,23 @@ for deg in (40, 120, 300):
 L2 = render([track("a", "mix.wav", [{"type": "ftrot", "p": {"deg": 200, "hz": 80}}])], SR)[0]
 check("ftrot_on_the_mix_is_finite_without_clicks", all(math.isfinite(v) for v in L2) and clicks(L2, mixL) < 4, clicks(L2, mixL))
 
+# task NB FX run 51: Clouds (dev_cld.h, lane L's SND-19) through the engine's registry: the presets render at a sane level, Mix 0
+# is the dry sound, the same song renders the same grains twice (playback = bounce), no clicks (its own check: build/alcldcheck)
+CLP = dict(freeze=0, pos=400, size=120, dens=20, pitch=0, scat=30, pj=0, rev=0, smooth=80, chaos=50, spread=70, fb=20, mix=50, out=0, _sq='clean', _nbid='fx3')
+def clouds(**kw): d = dict(CLP); d.update(kw); return [{"type": "clouds", "p": d}]
+for nm, pp in {"init": {}, "pad": dict(size=300, dens=30, scat=50, smooth=100, fb=45, mix=70), "dust": dict(size=25, dens=60, scat=70, chaos=100, smooth=50, mix=40),
+               "up": dict(pitch=12, size=250, dens=24, scat=20, fb=55, smooth=100, mix=45), "rev": dict(rev=100, pos=900, size=420, dens=10, scat=20, smooth=100, fb=50, mix=60),
+               "stut": dict(pos=120, size=60, dens=8, scat=0, chaos=0, smooth=30, spread=0, fb=0, mix=60)}.items():
+    for sq in ("clean", "eco"):
+        L, R, info = render([track("a", "mix.wav", clouds(_sq=sq, **pp))], 2 * SR)
+        lv = db(rms(L, SR // 2)) - db(rms(mixL, SR // 2)); pk = max(abs(v) for v in L + R); wet = max(abs(a - b) for a, b in zip(L, mixL))
+        good = all(math.isfinite(v) for v in L + R) and rms(L) > 1e-3 and -14 < lv < 9 and pk < 3.0 and info["timesRealTime"] > AL_RT and wet > 0.01 and clicks(L, mixL) < 4
+        check("clouds_%s_%s_preset_works (level dB vs dry)" % (nm, sq), good, lv)
+dry = render([track("a", "mix.wav", clouds(mix=0))], SR)[0]
+check("clouds_mix_0_is_the_dry_sound (max difference)", max(abs(x - y) for x, y in zip(dry, mixL[:SR])) < 1e-6, max(abs(x - y) for x, y in zip(dry, mixL[:SR])))
+A = render([track("a", "mix.wav", clouds(mix=100))], SR)[0]; B = render([track("a", "mix.wav", clouds(mix=100))], SR)[0]
+check("clouds_renders_the_same_grains_twice (playback = bounce)", A == B, max(abs(x - y) for x, y in zip(A, B)))
+
 ok = all(c["ok"] for c in checks)
 print(json.dumps({"tool": "fx_check", "ok": ok, "passed": sum(c["ok"] for c in checks), "of": len(checks), "checks": checks}, indent=1))
 sys.exit(0 if ok else 1)

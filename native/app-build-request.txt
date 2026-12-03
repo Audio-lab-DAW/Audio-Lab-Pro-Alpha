@@ -34,3 +34,4 @@ v0.551: task NB FX run 47: Loudness, Spectrum, Tuner and Meter in the native eng
 v0.555: task NB FX run 48: the MIDI devices, Comb and Resonator, LFO Shaper and Phase Rotate in the native engine (alengine 0.44, shown as 421Brain 0.44): native effects complete, with task NI run 12 (FM6: native instruments complete); task NB 3 Dec run 48
 v0.559: task NB run 49: send automation lanes and FX throws in the native engine (alengine 0.45, shown as 421Brain 0.45); task NB 3 Dec run 49
 v0.559: retry 1 of v0.559 (alengine 0.45, shown as 421Brain 0.45): no native-app tag 3 h after the request; ci_local PASS 11/11 + app 3/3 on 9f29d932; task NB 3 Dec run 50
+v0.568: task NB FX run 51: lane L's Clouds in the native engine (alengine 0.46, shown as 421Brain 0.46); ci_local PASS 11/11 + app 3/3; task NB 3 Dec run 51

@@ -8042,7 +8042,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.567',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.568',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -42642,6 +42642,8 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
    An engine before 0.43 leaves these devices out (the sound passes) and nothing changes here. */
 const NBTP={d:new Map(),an:new WeakMap(),types:new Set(['loud','spec','tuner','measure'])};
 {const _p=nbFxP;nbFxP=function(f){const p=_p.apply(this,arguments);return f&&f.id!=null&&NBTP.types.has(f.type)?Object.assign({},p,{_nbid:String(f.id)}):p}}
+/* task NB FX run 51: Clouds (lane L's SND-19) plays in 421Brain; it gets its device id (p._nbid) too, the engine seeds its grains from it, so playback and bounce make the same grains */
+{const _p=nbFxP;nbFxP=function(f){const p=_p.apply(this,arguments);return f&&f.id!=null&&f.type==='clouds'?Object.assign({},p,{_nbid:String(f.id)}):p}}
 function nbTpLive(id){const D=NBTP.d.get(id);return!!(NBE.on&&D&&performance.now()-D.at<600)}
 function nbTpX(id){try{if(typeof MFXM!=='undefined'&&MFXM.get(id))return MFXM.get(id);for(const N of NODES.values()){const x=N&&N.fxm&&N.fxm.get(id);if(x)return x}}catch(e){}return null}
 function nbTpWire(X,id,k){if(!X||X._nbTp===id)return;X._nbTp=id;

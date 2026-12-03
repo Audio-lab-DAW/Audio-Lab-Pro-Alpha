@@ -24,6 +24,7 @@
 #include "dev_tap.h"    // task NB FX run 47
 #include "dev_midi.h"   // task NB FX run 48
 #include "dev_cmb.h"    // task NB FX run 48
+#include "dev_cld.h"    // task NB FX run 51
 #include "dev_lfosh.h"  // task NB FX run 48
 
 namespace al {
@@ -109,5 +110,6 @@ void registerCoreDevices() {
     deviceRegistry()["shaper"] = mk<lfosh::Shaper>();   // the LFO Shaper
     deviceRegistry()["ftrot"] = mk<lfosh::PhaseRot>();  // lane C's Phase Rotate
     deviceRegistry()["comb"] = mk<cmb::Comb>();   // lane L's SND-18a Comb and Resonator
+    deviceRegistry()["clouds"] = mk<cld::Clouds>();   // task NB FX run 51: lane L's SND-19 Clouds (granular)
 }
 }  // namespace al

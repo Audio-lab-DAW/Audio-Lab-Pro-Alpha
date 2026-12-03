@@ -143,6 +143,9 @@ target_link_libraries(alvoicecheck PRIVATE al_jsmath al_fdlibm)
 # task NB FX run 47: the analysis devices (dev_tap.h)
 add_executable(altapcheck tests/tap_check.cpp)
 target_link_libraries(altapcheck PRIVATE al_jsmath al_fdlibm)
+# task NB FX run 51: Clouds (dev_cld.h)
+add_executable(alcldcheck tests/cld_check.cpp)
+target_link_libraries(alcldcheck PRIVATE al_jsmath al_fdlibm)
 target_link_libraries(aletapecheck PRIVATE al_jsmath al_fdlibm)
 
 # the project document and its edit protocol (task NB-R7): the state the engine will own
