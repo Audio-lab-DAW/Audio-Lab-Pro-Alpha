@@ -10330,3 +10330,11 @@ Summary line: v0.540 FT-S4 released: draw fades, swells, dips and holds over a t
 - NB needs: per-track and per-device render time in `status` (e.g. `costs:[{track,device,us}]`), so the heaviest lists come from 421Brain; until then they show the web engine's times. FT-F37 can fill `UF_HOOKS.costs`.
 - Test: 1) Click the CPU number at the right of the top bar: the Performance screen opens. 2) Close it, click the latency (ms) next to it: the same screen, not Settings. 3) Play a few seconds with 421Brain on: both engine cards move, the heaviest tracks fill. 4) Press Copy report and paste it into the chat. 5) Settings… opens Settings at Performance.
 - Summary: task UF1 released v0.581 (Performance screen back on the CPU/latency click, both engines, Copy report); next UF2 scaling.
+
+## 4 December 2026, v0.582: task FT-F14a (per-note slides and pressure)
+- Every note can now glide in pitch and carry a pressure shape. Piano roll: new Slide button (command "Note slide and pressure"): Slide up, Slide down, Scoop, Drop, Fall off, Lift with a range of 1 to 24 semitones, and Pressure swell in, swell out, hump or dip with a depth. The note shows its pitch line and a pressure bar. Pitch moves the oscillators and samples like the clip's pitch bend lane, pressure is a loudness swell. Playback, export, bounce and freeze all play it. Notes without it sound bit for bit as before.
+- Limits: a clip that has its own pitch bend or mod wheel lane keeps that lane and ignores the note slide; worklet instruments follow the pressure but not the slide; the native engine does not play it yet (lane NB); MPE input and MIDI export are F14b.
+- Code: `tools/feature-lab/ft/ftF14a.py` + `ftF14a_block.js`, test `taskFT_F14a.py` 21/21 (`# for: task FT-F14a`). Lint clean.
+- Test: (1) Open a MIDI clip in the piano roll, select one note, click Slide. (2) Pick Slide up with range 12: a line rises across the note; play it and the pitch climbs an octave. (3) Pick Pressure swell in at 100 %: the note starts silent and gets louder. (4) Undo twice: the note is plain again.
+- Summary: task FT-F14a released v0.582 (per-note pitch slide and pressure); next F14b MPE input, then F17.
+

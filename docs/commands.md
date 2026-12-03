@@ -83,6 +83,7 @@ macros (DL8), toolbars, scripts (DL13) and the Assistant (DL15); docs/extensions
 | `arr.insertBars` | Insert empty bars at the playhead… |  |  | 0.273 |
 | `arr.build` | Build designer… |  |  | 0.503 |
 | `note.chance` | Note chance, ratchet and condition… |  |  | 0.572 |
+| `note.expr` | Note slide and pressure… |  |  | 0.582 |
 | `note.generate` | Generate notes (Euclid, melody, transforms)… |  |  | 0.576 |
 | `file.importMidi` | Import MIDI file… |  |  | 0.575 |
 | `ref.flip` | Flip between the mix and the reference | Shift+X |  | 0.510 |
