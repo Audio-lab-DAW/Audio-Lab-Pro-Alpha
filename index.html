@@ -8042,7 +8042,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.568',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.569',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -29165,7 +29165,7 @@ function ltRaOk(t){try{if(t.kind!=='inst'||!t.inst||!LTRA_OK.has(t.inst.preset))
  if(ltRaPa(t)===null)return false;
  if(LTRA.lp&&!ltLpTrkOk(t))return false;
  return true}catch(e){return false}}
-const ltRaSig=t=>{try{const P=ltRaPa(t)||[];return JSON.stringify([t.clips,t.fx,t.inst,t.width,t.phase,t.trim,t.bmono,S.bpm,tmapKey(),P.map(id=>[id,S.pauto[id]])])}catch(e){return Math.random()+''}};
+const ltRaSig=t=>{try{const P=ltRaPa(t)||[];return JSON.stringify([S.prKey,t.clips,t.fx,t.inst,t.width,t.phase,t.trim,t.bmono,S.bpm,tmapKey(),P.map(id=>[id,S.pauto[id]])])}catch(e){return Math.random()+''}};
 const ltRaUt=t=>Math.pow(10,(t.trim||0)/20);
 /* one window [s,e) of one track, exactly as the exporter builds it (renderMix with only=track), without fader, pan and master */
 async function ltRaRender(t,s,e,sr){sr=sr||ctx.sampleRate;if(LTRA.lp)return ltLpRender(t,s,e,sr);const long=LTRA_LONG.has(t.inst.preset)||t.fx.some(f=>f.on&&LTRA_FXL.has(f.type)),pre=s>0?Math.min(s,64,Math.max(long?64:10,mapPre(s))):0,bs=s>0?beatOf(Math.floor(secOf(s-pre)*sr/128)*128/sr):s,len=secSpan(bs,e)+.05;/* the pre-roll starts on the song's 128-sample block grid: every window places its notes on the same sub-sample and block phase */
@@ -38817,7 +38817,7 @@ document.addEventListener('dblclick',e=>{const m=e.target.closest&&e.target.clos
 /* ---- MIDI effects: transform a clip's notes before they are scheduled ---- */
 const MFXC=new WeakMap();
 function mfxNotes(t,notes){if(!t||!t.fx||!notes)return notes;let any=false;for(const f of t.fx)if(f.on&&MIDIFX.has(f.type)){any=true;break}if(!any)return notes;
-  let h=notes.length;for(const n of notes)h=(h*31+n.p*7+Math.round(n.s*480)*13+Math.round(n.l*480)*17+Math.round((n.v||0)*127)+(n.m?1:0))|0;const sig=t.fx.filter(f=>f.on&&MIDIFX.has(f.type)).map(f=>f.type+JSON.stringify(f.p)).join('|')+'#'+h+'#'+S.bpm;const c=MFXC.get(notes);if(c&&c.sig===sig)return c.out;
+  let h=notes.length;for(const n of notes)h=(h*31+n.p*7+Math.round(n.s*480)*13+Math.round(n.l*480)*17+Math.round((n.v||0)*127)+(n.m?1:0))|0;const sig=t.fx.filter(f=>f.on&&MIDIFX.has(f.type)).map(f=>f.type+JSON.stringify(f.p)).join('|')+'#'+h+'#'+S.bpm+(t.fx.some(f=>f.on&&f.p&&f.p.scale==='project')?'#'+JSON.stringify(S.prKey||0):'');const c=MFXC.get(notes);if(c&&c.sig===sig)return c.out;
   let cur=notes;for(const f of t.fx){if(f.on&&MIDIFX.has(f.type)&&MFXRUN[f.type])cur=MFXRUN[f.type](f,cur)}MFXC.set(notes,{sig,out:cur});return cur}
 const MFXRUN={};
 pbxInit();/* particle devices (defined before askChoice) */
@@ -40459,12 +40459,22 @@ if(window.NI_HOOKS&&NI_HOOKS.kickBassView)NI_HOOKS.kickBassView.addRow(ftKbFixRo
 Object.assign(FT_HOOKS.kickBassLab,{best:ftKbBest,rotF0:ftRotF0,rotRun:ftRotRun,tailTarget:ftKbTailTarget});
 /* ---------------- MIDI utility pack ---------------- */
 const SCL={off:null,major:[0,2,4,5,7,9,11],minor:[0,2,3,5,7,8,10],dorian:[0,2,3,5,7,9,10],phrygian:[0,1,3,5,7,8,10],lydian:[0,2,4,6,7,9,11],mixolydian:[0,2,4,5,7,9,10],harmonic:[0,2,3,5,7,8,11],melodic:[0,2,3,5,7,9,11],pentmaj:[0,2,4,7,9],pentmin:[0,3,5,7,10],blues:[0,3,5,6,7,10],whole:[0,2,4,6,8,10],dim:[0,2,3,5,6,8,9,11],phrygdom:[0,1,4,5,7,8,10],hungarian:[0,2,3,6,7,8,11],chord:[0,4,7]};
-const SCN=[['off','No scale (off)'],['major','Major'],['minor','Minor'],['dorian','Dorian'],['phrygian','Phrygian'],['lydian','Lydian'],['mixolydian','Mixolydian'],['harmonic','Harmonic minor'],['melodic','Melodic minor'],['pentmaj','Pentatonic major'],['pentmin','Pentatonic minor'],['blues','Blues'],['whole','Whole tone'],['dim','Diminished'],['phrygdom','Phrygian dominant'],['hungarian','Hungarian minor']];
+const SCN=[['off','No scale (off)'],['project','Project key (follows the song)'],['major','Major'],['minor','Minor'],['dorian','Dorian'],['phrygian','Phrygian'],['lydian','Lydian'],['mixolydian','Mixolydian'],['harmonic','Harmonic minor'],['melodic','Melodic minor'],['pentmaj','Pentatonic major'],['pentmin','Pentatonic minor'],['blues','Blues'],['whole','Whole tone'],['dim','Diminished'],['phrygdom','Phrygian dominant'],['hungarian','Hungarian minor']];
 const ROOTS=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
 const inScale=(n,root,sc)=>{const s=SCL[sc];return !s||s.includes((((n-root)%12)+12)%12)};
 function quant(n,root,sc){const s=SCL[sc];if(!s)return n;for(let d=0;d<7;d++){if(inScale(n-d,root,sc))return n-d;if(inScale(n+d,root,sc))return n+d}return n}
 const mup=(o)=>Object.assign({trans:0,root:0,scale:'off',lo:0,hi:127,rmode:'fold',vcomp:0,voff:0,vfix:0,vrnd:0,hum:0,humlen:0,chance:100,h1:0,h2:0,strum:0,echo:0,edel:'1/8',efb:60,etr:0},o);
-MFXRUN.mutil=(f,notes)=>{const p=f.p,R=seedR(7+notes.length),bs=S.bpm/60/1000,out=[];const sc=p.scale||'off',root=p.root|0;
+/* v0.568 (task FT-F11): the project key. One key per song (S.prKey, set in the piano roll, Settings or the Push). FT_HOOKS.projectKey() reads it;
+   the MIDI Toolkit's Scale list gets "Project key (follows the song)"; setProjectKey changes it from other code (generators, chords). */
+{const NMS={none:'off','harmonic minor':'harmonic','minor pentatonic':'pentmin','major pentatonic':'pentmaj'};
+ FT_HOOKS.projectKey=()=>({root:((PR.root|0)%12+12)%12,scale:PR.scale});
+ FT_HOOKS.setProjectKey=k=>{if(!k)return false;let ch=false;if(Number.isInteger(k.root)&&k.root>=0&&k.root<12&&PR.root!==k.root){PR.root=k.root;ch=true}
+  if(typeof k.scale==='string'&&Object.prototype.hasOwnProperty.call(SCALES,k.scale)&&PR.scale!==k.scale){PR.scale=k.scale;ch=true}
+  if(ch){try{STS2.prSync()}catch(e){}try{changed(false)}catch(e){}dirty=true}return ch};
+ FT_HOOKS.keyName=()=>{const k=FT_HOOKS.projectKey();return NN[k.root]+(k.scale==='none'?'':' '+k.scale)};
+ window.ftKeyTk=function(p){const sc=p.scale||'off';if(sc!=='project')return{sc,root:p.root|0};const k=FT_HOOKS.projectKey();return{sc:NMS[k.scale]||k.scale,root:k.root}};}
+
+MFXRUN.mutil=(f,notes)=>{const p=f.p,R=seedR(7+notes.length),bs=S.bpm/60/1000,out=[];const{sc,root}=ftKeyTk(p);
  for(const n of notes){if(n.m){out.push(n);continue}if(p.chance<100&&R()*100>=p.chance)continue;let pi=n.p+(p.trans|0);if(sc!=='off')pi=quant(pi,root,sc);const ps=[pi];if(p.h1)ps.push(sc!=='off'?quant(pi+p.h1,root,sc):pi+p.h1);if(p.h2)ps.push(sc!=='off'?quant(pi+p.h2,root,sc):pi+p.h2);
   for(let q of ps){const lo=p.lo|0,hi=p.hi|0;if(q<lo||q>hi){if(p.rmode==='drop')continue;if(p.rmode==='fold'){let g=0;while(q<lo&&g++<10)q+=12;g=0;while(q>hi&&g++<10)q-=12;if(q<lo||q>hi)continue}else q=clamp(q,lo,hi)}
    let v=n.v==null?.8:n.v;if(p.vfix>0)v=p.vfix/127;else{const fac=1-p.vcomp/100;v=.6+(v-.6)*fac}v+=(p.voff||0)/127+(p.vrnd?(R()*2-1)*p.vrnd/127:0);v=clamp(v,.02,1);
@@ -40483,7 +40493,7 @@ ND('mutil',{name:'MIDI Toolkit',vw:560,midi:1,grp:['MIDI','#b583ff'],desc:'Scale
   PRS('Feel',[['hum1','Humanize light',mup({hum:8,humlen:6,vrnd:8})],['hum2','Humanize loose',mup({hum:22,humlen:15,vrnd:18})],['strum','Strum chords',mup({strum:35})],['slowstrum','Slow harp strum',mup({strum:90})],['prob','Probability 70%',mup({chance:70})],['sparse','Sparse 40%',mup({chance:40})],['vfix','Fixed velocity 100',mup({vfix:100})],['comp','Velocity compress',mup({vcomp:60})],['exp','Velocity expand',mup({vcomp:-60})]]),
   PRS('Echo',[['e8','Echo 1/8 x3',mup({echo:3,edel:'1/8',efb:60})],['e8d','Dotted echo x4',mup({echo:4,edel:'1/8 dotted',efb:65})],['e16','Tight echo 1/16',mup({echo:3,edel:'1/16',efb:70})],['eup','Rising echo (+12)',mup({echo:3,edel:'1/8',efb:70,etr:12})],['e5','Echo up fifths',mup({echo:4,edel:'1/8',efb:65,etr:7})],['edn','Falling echo',mup({echo:5,edel:'1/8 dotted',efb:75,etr:-12})]])),
  node:c=>{const i=c.createGain(),o=c.createGain();i.connect(o);return{in:i,out:o,set(){}}},
- draw:(g,w,h,f)=>{const p=f.p;vbg(g,w,h);const t=curT();let beat=0;if(play.on)beat=curDisp();const held=t?activeNotes(t,beat,false):[],outn=t?activeNotes(t,beat,true):[],L=8,R=w-8,W=R-L,lo=24,hi=96,nk=hi-lo,kw=W/nk,kb=30,kh=64,sc=p.scale||'off',root=p.root|0;
+ draw:(g,w,h,f)=>{const p=f.p;vbg(g,w,h);const t=curT();let beat=0;if(play.on)beat=curDisp();const held=t?activeNotes(t,beat,false):[],outn=t?activeNotes(t,beat,true):[],L=8,R=w-8,W=R-L,lo=24,hi=96,nk=hi-lo,kw=W/nk,kb=30,kh=64,{sc,root}=ftKeyTk(p);
   txt(g,'KEYBOARD  ·  blue = in scale  ·  purple = incoming  ·  yellow = outgoing',L,12,'rgba(255,255,255,.4)',8);
   for(let n=lo;n<hi;n++){const bl=[1,3,6,8,10].includes(n%12),x=L+(n-lo)*kw;if(bl)continue;const inn=inScale(n,root,sc),isIn=held.some(q=>q.p===n),isOut=outn.some(q=>q.p===n),oor=n<p.lo||n>p.hi;g.fillStyle=isOut?'#f5c84c':isIn?'#b583ff':oor?'rgba(255,255,255,.04)':inn?(sc==='off'?'rgba(255,255,255,.14)':'rgba(76,201,240,.4)'):'rgba(255,255,255,.07)';g.fillRect(x+.5,kb,kw-1,kh)}
   for(let n=lo;n<hi;n++){const bl=[1,3,6,8,10].includes(n%12),x=L+(n-lo)*kw;if(!bl)continue;const inn=inScale(n,root,sc),isIn=held.some(q=>q.p===n),isOut=outn.some(q=>q.p===n),oor=n<p.lo||n>p.hi;g.fillStyle=isOut?'#f5c84c':isIn?'#b583ff':oor?'#0c0d11':inn?(sc==='off'?'#2a2d36':'#1d6f88'):'#14161b';g.fillRect(x+kw*.1,kb,kw*.8,kh*.6)}
