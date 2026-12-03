@@ -2,7 +2,7 @@
 Owns native/instruments/ for the new instruments (NB keeps native/dsp, the bridge, the build). Goal: every built-in instrument plays
 natively by the end of the week (the user, 2 Dec 20:45). Not effects (NB). Prefix ni. Old lane D "NI-31" commits are another task.
 
-## The list: 32 instruments (Object.keys(PRESETS) minus vst3); native now 24 of 32
+## The list: 32 instruments (Object.keys(PRESETS) minus vst3); native now 26 of 32
 - Native (NB2/NB): saw square sub bass reese pad strings pluck keys (Analog), drums, kick, acid, psyb. NI run 1: plant, sfx, zsnare, zclap, zhat, ztom. NI run 2: sbass (sbass.cpp), perc (perc.cpp). NI run 3: sampler (sampler.cpp: Classic, One-shot, Grains). NI run 4: venom (venom.cpp: all of it, SND-9/10a/11). NI run 5: wtab (wtab.cpp, 48 presets within 0.4 dB rms
   of the web), user tables for wtab AND venom (page niWtuInst sends S.wtu records as _wtu / _wtua / _wtub).
 - A missing one: scene_load (lenient) skips it, names it "instrument <preset> (track id)" in 'skipped': the track is SILENT natively.
@@ -12,8 +12,10 @@ natively by the end of the week (the user, 2 Dec 20:45). Not effects (NB). Prefi
      (v0.530) sends it as bufs + inst.sfile, desktop/native-engine.js maps the file, scene_load's 'task NI' block -> setSample()
   5. done (run 2)   6-7. done (run 4): venom, built-in tables (all 72 presets within 0.1 dB of the web worklet's level)
   8-9. done (run 5): wtab; user tables (wtab '_wtu'; venom '_wtua'/'_wtub', changed('aw'/'bw') live drops them)
-  10. NEXT: growl   11. done (run 2)   12. crk (Fractal)
-  13. orb (Orbit)   14. vfm (Vector FM)   15. bball (Bounce)   16. grid (modular, big: part 1 the common modules)   17. emit   18. vgrain
+  10. done (run 6): growl (growl.cpp, real-time voices of grwRender, 36 presets within 1 dB rms of the web)   11. done (run 2)
+  12. done (run 6): crk (fractal.cpp, CrkIn on NB's dev_crk.h core; latency 78 frames; the song clock: Instrument::songPos,
+      called in bus_graph.h renderNode, 'task NI run 6' line)
+  13. NEXT: orb (Orbit)   14. vfm (Vector FM, shares the particle engine with Orbit: maybe one run for both)   15. bball (Bounce)   16. grid (modular, big: part 1 the common modules)   17. emit   18. vgrain
 - Each: native/instruments/<name>.cpp on native/dsp (not inst_dsp.h, that is NB2's), REGISTER_AL_INSTRUMENT("<preset>"), add to
   CMakeLists (al_instruments) and inst_check's default list, glide cases, json case, presets in tests/presets_ni.h.
 

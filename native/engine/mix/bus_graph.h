@@ -243,7 +243,8 @@ struct BusGraph {
                 if (e.on == 2) nd.inst->control(e.ctl, e.pitch, e.vel); else if (e.on) nd.inst->noteOn(off, e.pitch, e.vel, e.len); else nd.inst->noteOff(off, e.pitch);
             }
             if (nd.instByp) { for (int i = 0; i < Q; i++) L[i] = R[i] = 0.f; } else
-            nd.inst->process(L, R, Q);
+            { nd.inst->songPos((long)pos, ctx.beat0);   // task NI run 6: the song's clock (the Fractal's pattern sits on the song's grid)
+            nd.inst->process(L, R, Q); }
             mono = false;
         } else if (liveOnly && (nd.hasSrc || !nd.aclips.empty())) {   // task NB, live notes: sources stand still
             for (int i = 0; i < Q; i++) L[i] = R[i] = 0.f;

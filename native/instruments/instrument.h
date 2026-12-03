@@ -50,6 +50,9 @@ public:
     virtual void setText(const std::string& key, const std::string& v) { (void)key; (void)v; }
     // task NI: a sample file the project names (the Sampler's own sample: scene_load reads the file the shell wrote
     // for "sfile", at the engine's rate, and hands both channels here; off the audio thread, before the song plays)
+    // task NI run 6: the song's clock, called by the engine before every process(): the song frame of the block's first
+    // frame and the song's beat 0 (instruments whose patterns sit on the song's grid, the Fractal, read it)
+    virtual void songPos(long frame, double beat0) { (void)frame; (void)beat0; }
     virtual void setSample(std::shared_ptr<const std::vector<float>> L, std::shared_ptr<const std::vector<float>> R) { (void)L; (void)R; }
     // the instrument's object from the project: numbers, booleans and texts by key (instruments with nested
     // settings, the Drum kit's pads, read those themselves)

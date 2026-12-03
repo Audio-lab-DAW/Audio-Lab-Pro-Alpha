@@ -130,7 +130,7 @@ int main(int argc, char** argv) {
         else only.push_back(argv[i]);
     }
     // this week's five (the other names registered are the same instruments under the app's preset keys)
-    if (only.empty()) for (const char* k : {"kick", "drums", "psyb", "acid", "analog", "plant", "sfx", "zsnare", "zclap", "zhat", "ztom", "sbass", "perc", "sampler", "venom", "wtab"}) if (makeInstrument(k)) only.push_back(k);
+    if (only.empty()) for (const char* k : {"kick", "drums", "psyb", "acid", "analog", "plant", "sfx", "zsnare", "zclap", "zhat", "ztom", "sbass", "perc", "sampler", "venom", "wtab", "growl", "crk"}) if (makeInstrument(k)) only.push_back(k);
     int fails = 0;
     for (const std::string& name : only) {
         if (!makeInstrument(name)) { std::printf("%-8s FAIL not registered\n", name.c_str()); fails++; continue; }
@@ -194,6 +194,8 @@ int main(int argc, char** argv) {
             {"sampler", "{\"preset\":\"sampler\",\"buf\":\"@glass\",\"mode\":\"grain\",\"pos\":0.4,\"size\":0.4,\"dens\":20,\"spray\":25,\"scan\":2,\"prand\":3,\"a\":0.05,\"r\":0.5,\"cut\":9000,\"ftype\":\"lowpass\",\"rev\":false,\"loop\":null,\"gain\":0.6}"},
             {"venom", "{\"preset\":\"venom\",\"aw\":2,\"ap\":0.3,\"aun\":3,\"aud\":0.18,\"bw\":9,\"bl\":0.45,\"sl\":0.55,\"ft\":0,\"fc\":650,\"fr\":0.5,\"l1y\":1,\"l1i\":3,\"mono\":1,\"dt\":1,\"mb\":150,\"ms\":[1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],\"mt\":[1,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0],\"ma\":[0.55,0.35,0,0,0,0,0,0,0,0,0,0,0,0,0,0],\"vol\":0.5}"},
             {"wtab", "{\"preset\":\"wtab\",\"wt\":\"growl\",\"pos\":0.3,\"lamt\":70,\"lfoRate\":2.2,\"cut\":1500,\"res\":4,\"fenv\":30,\"sub\":30,\"d\":0.25,\"s\":0.7,\"r\":0.1,\"gain\":0.5,\"ftype\":\"lowpass\"}"},
+            {"growl", "{\"preset\":\"growl\",\"fm\":35,\"ratio\":1,\"shape\":70,\"det\":26,\"va\":20,\"vb\":65,\"q\":9,\"mfm\":35,\"drive\":70,\"squash\":80,\"sub\":50,\"tone\":8000,\"rate\":\"1/4\",\"lsh\":\"tri\",\"wide\":55,\"gain\":0.6}"},
+            {"crk", "{\"preset\":\"crk\",\"ns\":3,\"l1\":60,\"l2\":100,\"l3\":30,\"spd\":62,\"len\":30,\"shp\":0,\"sm\":0,\"wv\":\"sub\",\"tone\":900,\"sub\":80,\"kf\":\"c\",\"rtg\":false,\"oc\":0,\"md\":\"p\"}"},
             {"zhat", "{\"preset\":\"zhat\",\"pitch\":11,\"tone\":11500,\"hp\":8000,\"noise\":25,\"dec\":0.6,\"drive\":25,\"gain\":0.7,\"vt\":0,\"rr\":0,\"ipk\":\"bopen\"}"},
             {"drums", "{\"preset\":\"drums\",\"gain\":0.5,\"pads\":[{\"type\":\"kd\",\"k\":{\"tune\":28,\"len\":0.6},\"tune\":0,\"dec\":1,\"tone\":0.5,\"lvl\":0.8,\"pan\":0},{\"type\":\"clap\",\"tune\":3,\"lvl\":1,\"pan\":-0.5,\"mute\":false}]}"}};
         for (auto& c : cases) {
@@ -299,7 +301,18 @@ int main(int argc, char** argv) {
             {"wtab", "", "pos", .9}, {"wtab", "lamt=60", "lfoRate", 8}, {"wtab", "pos=0", "lamt", 30}, {"wtab", "pd=4", "penv", -80},
             {"wtab", "", "uni", 5}, {"wtab", "uni=3", "det", 50}, {"wtab", "uni=3", "width", 0}, {"wtab", "", "cut", 500},
             {"wtab", "cut=1500", "res", 12}, {"wtab", "d=4", "fenv", 80}, {"wtab", "", "sub", 80}, {"wtab", "", "noise", 50},
-            {"wtab", "", "s", .2}, {"wtab", "", "gain", .1}, {"wtab", "", "og", -12}};
+            {"wtab", "", "s", .2}, {"wtab", "", "gain", .1}, {"wtab", "", "og", -12},
+            // task NI run 6: the Growl (every knob on a held note; Scrape and Squeal with their own turned up)
+            {"growl", "", "fm", 90}, {"growl", "", "ratio", 3}, {"growl", "", "shape", 90}, {"growl", "", "det", 30}, {"growl", "det=20", "det", 0},
+            {"growl", "", "sub", 100}, {"growl", "", "va", 90}, {"growl", "", "vb", 10}, {"growl", "", "q", 20}, {"growl", "", "mouth", 20},
+            {"growl", "", "depth", 20}, {"growl", "", "mfm", -80}, {"growl", "", "scr", 80}, {"growl", "scr=60", "scrR", 120}, {"growl", "", "sq", 80},
+            {"growl", "sq=60", "sq1", 2500}, {"growl", "", "drive", 100}, {"growl", "", "fold", 60}, {"growl", "", "crush", 40},
+            {"growl", "", "squash", 0}, {"growl", "", "tone", 1200}, {"growl", "", "wide", 100}, {"growl", "", "gain", .1},
+            // task NI run 6: the Fractal (Mix, Phaser, Tone, Output glide; the pattern's knobs enter as one band-limited
+            // jump, checked with the pulses at audio rate so the change shows at once)
+            {"crk", "", "mix", 0}, {"crk", "spd=80", "pha", 80}, {"crk", "spd=80;tone=4000", "tone", 800}, {"crk", "spd=80", "og", -12},
+            {"crk", "spd=80", "l1", 100}, {"crk", "spd=80", "len", 90}, {"crk", "spd=80;sm=0", "shp", 80}, {"crk", "spd=80", "spd", 90},
+            {"crk", "spd=80", "spr", 100}, {"crk", "spd=80", "ns", 6}};
         // (the Kick's Click sounds only at the hit's start: it reaches the next hit; a drum pad's own knobs too)
         int gOk = 0, gN = 0;
         for (const G& c : cases) {
@@ -358,7 +371,7 @@ int main(int argc, char** argv) {
             return SR / (bl + d);
         };
         int bOk = 0, bN = 0;
-        const char* insts[] = {"analog", "acid", "psyb", "plant", "sbass", "venom", "wtab"};
+        const char* insts[] = {"analog", "acid", "psyb", "plant", "sbass", "venom", "wtab", "growl", "crk"};
         for (const char* in : insts) {
             if (!makeInstrument(in)) continue;
             const long blk = 128, t0 = (long)(.5 * SR) / blk * blk, total = (long)(1.4 * SR);
@@ -366,6 +379,8 @@ int main(int argc, char** argv) {
                 auto I = fresh(in);
                 if (std::string(in) == "acid") { I->set("res", 0); I->set("env", 0); I->set("cut", 3000); }
                 if (std::string(in) == "psyb") { I->set("as", .9); I->set("fe", 0); I->set("cut", 2500); I->set("sub", 0); }
+                if (std::string(in) == "crk") { I->set("mix", 0); I->setJson(al::JValue()); }
+                if (std::string(in) == "growl") { for (auto kv : {std::make_pair("fm", 0.0), {"shape", 0.0}, {"mouth", 0.0}, {"sub", 0.0}, {"squash", 0.0}, {"drive", 0.0}, {"wide", 0.0}}) I->set(kv.first, kv.second); I->setJson(al::JValue()); }
                 if (std::string(in) == "plant") { for (auto kv : {std::make_pair("uni", 1.0), {"fenv", 0.0}, {"lamt", 0.0}, {"space", 0.0}, {"sub", 0.0}, {"cut", 3000.0}, {"a", .005}}) I->set(kv.first, kv.second); I->setJson(al::JValue()); }
                 Render r; r.L.assign(total, 0); r.R.assign(total, 0);
                 for (long pos = 0; pos < total; pos += blk) {
@@ -392,6 +407,34 @@ int main(int argc, char** argv) {
         }
         if (bOk != bN) fails++;
         std::printf("bend     %d of %d bend and mod wheel checks pass\n", bOk, bN);
+    }
+    // task NI run 6: the Fractal's pattern sits on the song's clock (songPos, called by the engine before every block):
+    // at 120 BPM a 1/16 step is 6000 frames, the 3-step pattern repeats every 18000. A note at song frame 18000 sounds
+    // as a note at frame 0 (same bits after the note); at song frame 6000 (one step on) it is chopped differently; a jump
+    // of the song (a loop back) restarts the pattern cleanly (no NaN, no step above the chopped sound's own)
+    if (makeInstrument("crk")) {
+        auto run = [](long start, long jumpAt, long jumpTo) {
+            auto I = makeInstrument("crk"); I->prepare(SR); I->setTempo(120); I->setJson(al::JValue());
+            const long blk = 128, total = (long)(1.2 * SR); Render r; r.L.assign(total, 0); r.R.assign(total, 0);
+            long song = start;
+            for (long pos = 0; pos < total; pos += blk) {
+                if (jumpAt >= 0 && pos == jumpAt) song = jumpTo;
+                I->songPos(song, 0);
+                if (pos == 0) I->noteOn(0, 45, .8);
+                I->process(&r.L[pos], &r.R[pos], (int)std::min(blk, total - pos));
+                song += blk;
+            }
+            return r;
+        };
+        const Render a = run(0, -1, 0), b = run(18000, -1, 0), c = run(6000, -1, 0), d = run(0, 38400, 0);
+        const bool okSame = same(a, b), okDiff = diffRms(a, c) > .05 * rms(a);
+        double st = 0, ref = 0;
+        for (long i = 38401; i < 38400 + 2400; i++) st = std::max(st, (double)std::fabs(d.L[i] - d.L[i - 1]));
+        for (long i = 20001; i < 38000; i++) ref = std::max(ref, (double)std::fabs(a.L[i] - a.L[i - 1]));
+        const bool okJump = finite(d) && st <= 1.6 * ref + 1e-4;
+        std::printf("fractal  %s pattern on the song's clock      a note 3 steps later: %s, 1 step later differs by %.0f %% rms\n", okSame && okDiff ? "ok  " : "FAIL", okSame ? "same bits" : "DIFFERS", 100 * diffRms(a, c) / std::max(1e-9, rms(a)));
+        std::printf("fractal  %s a loop back restarts cleanly    step %.3f (chopped sound's own %.3f)\n", okJump ? "ok  " : "FAIL", st, ref);
+        if (!(okSame && okDiff && okJump)) fails++;
     }
     // task NI run 5: the user's own tables (SND-10b, the project's S.wtu record, sent by the page as "_wtu" for the
     // Wavetable and "_wtua"/"_wtub" for Venom): a record of one saw frame plays as the built-in saw, a sine record as the
