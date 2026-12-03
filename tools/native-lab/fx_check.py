@@ -459,6 +459,17 @@ for kind, pres in (("sat", SAT_PRE), ("drive", DRV_PRE)):
         good = all(math.isfinite(v) for v in L + R) and rms(L) > 1e-3 and -24 < lv < 16 and pk < 3.0 and info["timesRealTime"] > AL_RT and wet > 0.01
         check("%s_preset_%s_works (level dB vs dry)" % (kind, nm), good, lv)
 
+# task NB FX run 44: the Convolution reverb (dev_conv.h; its own checks: build/alconvcheck) through the bus graph, True stereo off and on
+def CVP(t, dec, pd, sz, dmp, lc, w, mix, ts): return dict(type=t, decay=dec, pdel=pd, size=sz, damp=dmp, lowcut=lc, width=w, mix=mix, out=0, src='gen', irName='', ts=ts)
+CONV_PRE = {"small": ("room", .5, 2, 25, 9000, 200, 90, 22), "hall": ("hall", 2.4, 18, 60, 8000, 120, 100, 28), "spring": ("spring", 1.6, 0, 40, 6500, 260, 90, 24), "wash": ("ambient", 14, 80, 100, 4000, 180, 100, 55)}
+for nm, a in CONV_PRE.items():
+    for ts in (False, True):
+        L, R, info = render([track("a", "mix.wav", [{"type": "conv", "p": CVP(*a, ts)}])], 2 * SR)
+        rt_floor = AL_RT / (8 if a[1] > 10 else 4 if ts else 2)   # a 15 s impulse (and True stereo's four of them) costs more; the 2 s render also pays its build
+        lv = db(rms(L)) - mix_db; pk = max(abs(v) for v in L + R); wet = max(abs(x - y) for x, y in zip(L, mixL))
+        good = all(math.isfinite(v) for v in L + R) and rms(R) > 1e-3 and -12 < lv < 12 and pk < 3.0 and clicks(L, mixL) < 4 and info["timesRealTime"] > rt_floor and wet > 0.01
+        check("conv_preset_%s%s_works (level dB vs dry)" % (nm, "_true_stereo" if ts else ""), good, lv)
+
 ok = all(c["ok"] for c in checks)
 print(json.dumps({"tool": "fx_check", "ok": ok, "passed": sum(c["ok"] for c in checks), "of": len(checks), "checks": checks}, indent=1))
 sys.exit(0 if ok else 1)

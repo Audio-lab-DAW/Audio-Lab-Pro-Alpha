@@ -27,3 +27,4 @@ v0.531: task NB FX run 40: the Hall reverb and Echo Diffusion and Duck in the na
 v0.534: task NB FX run 41: the Timeless delay's and Space reverb's new knobs and Fractal in the native engine (alengine 0.37), with task NI run 4 (Venom); task NB 3 Dec run 41
 v0.538: task NB FX run 42: the Bounce Delay and the Vector Delay in the native engine (alengine 0.38), with task NI run 6 (Growl, Fractal); task NB 3 Dec run 42
 v0.539: task NB FX run 43: Saturate and the new Drive in the native engine (alengine 0.39), with task NI run 7 (Orbit, Vector FM); task NB 3 Dec run 43
+v0.542: task NB FX run 44: the Convolution reverb with True stereo in the native engine (alengine 0.40, shown as 421Brain 0.40) and the 421Brain name (v0.541), with task NI run 8 (Bounce); task NB 3 Dec run 44

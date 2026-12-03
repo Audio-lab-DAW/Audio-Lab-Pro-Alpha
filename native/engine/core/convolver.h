@@ -293,7 +293,9 @@ public:
     }
     static constexpr unsigned kMaxFftSize = 8192;   // convolver_handler.cc
     // ConvolverHandler::SetBuffer: Reverb::TryCreate(bus, RenderQuantumFrames(), kMaxFftSize, normalize)
-    Reverb(const std::vector<std::vector<float>>& ir, float sampleRate, unsigned slice, bool normalize = true, size_t alignOffset = 0)
+    // maxFft: Chromium's 8192 (the Space reverb keeps it); the Convolution reverb (task NB FX run 44) passes 32768 for its long
+    // tails: about a third of the work, the stages' FFTs still spread over the quanta by their render phases
+    Reverb(const std::vector<std::vector<float>>& ir, float sampleRate, unsigned slice, bool normalize = true, size_t alignOffset = 0, unsigned maxFft = kMaxFftSize)
         : nresp_((unsigned)ir.size()), slice_(slice) {
         const float scale = normalize ? normalizationScale(ir, sampleRate, alignOffset) : 1.f;
         scale_ = scale;
@@ -301,7 +303,7 @@ public:
         size_t phase = 0;
         for (unsigned i = 0; i < nconv; ++i) {
             const std::vector<float>& c = ir[std::min(i, nresp_ - 1)];
-            conv_.emplace_back(new ReverbConvolver(c.data(), c.size(), slice, kMaxFftSize, phase, scale));
+            conv_.emplace_back(new ReverbConvolver(c.data(), c.size(), slice, maxFft, phase, scale));
             phase += slice;
         }
     }
@@ -311,6 +313,15 @@ public:
         else if (nresp_ == 2) { conv_[0]->process(inL, outL, n); conv_[1]->process(inL, outR, n); }
         else { conv_[0]->process(inL, outL, n); std::copy(outL, outL + n, outR); }   // case 1 then up-mixed (1 response, mono in)
     }
+    // task NB FX run 44: four responses with a stereo input (reverb.cc's true stereo case 4 -> 2): [0] L->L, [1] L->R,
+    // [2] R->L, [3] R->R; a mono input uses the left virtual source only. tL, tR: n frames of scratch
+    void process4(const float* inL, const float* inR, bool monoIn, float* outL, float* outR, float* tL, float* tR, size_t n) {
+        conv_[0]->process(inL, outL, n); conv_[1]->process(inL, outR, n);
+        if (monoIn) return;
+        conv_[2]->process(inR, tL, n); conv_[3]->process(inR, tR, n);
+        for (size_t i = 0; i < n; i++) { outL[i] += tL[i]; outR[i] += tR[i]; }
+    }
+    unsigned responses() const { return nresp_; }
     float scale() const { return scale_; }
     size_t stages() const { return conv_.empty() ? 0 : conv_[0]->stages(); }
 

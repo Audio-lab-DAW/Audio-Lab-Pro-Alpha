@@ -130,6 +130,10 @@ target_link_libraries(alcrkcheck PRIVATE al_jsmath al_fdlibm)
 # task NB FX run 43: Saturate and the Drive (dev_sat.h)
 add_executable(alsatcheck tests/sat_check.cpp)
 target_link_libraries(alsatcheck PRIVATE al_jsmath al_fdlibm)
+# task NB FX run 44: the Convolution reverb (dev_conv.h)
+add_executable(alconvcheck tests/conv_check.cpp)
+target_link_libraries(alconvcheck PRIVATE al_jsmath al_fdlibm al_rustfft)
+add_dependencies(alconvcheck al_rustfft_build)
 target_link_libraries(aletapecheck PRIVATE al_jsmath al_fdlibm)
 
 # the project document and its edit protocol (task NB-R7): the state the engine will own

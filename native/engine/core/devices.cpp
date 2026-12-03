@@ -18,6 +18,7 @@
 #include "dev_crk.h"
 #include "dev_dly2.h"
 #include "dev_sat.h"
+#include "dev_conv.h"   // task NB FX run 44
 
 namespace al {
 template <class T> static ProcessorFactory mk() { return [](RenderContext& c) { return std::unique_ptr<Processor>(new T(c)); }; }
@@ -83,5 +84,6 @@ void registerCoreDevices() {
     deviceRegistry()["vdelay"] = mk<dly2::VectorDelay>();
     // task NB FX run 43: Saturate (lane L SND-16a)
     deviceRegistry()["sat"] = mk<sat::Saturate>();
+    deviceRegistry()["conv"] = mk<cvr::ConvReverb>();   // task NB FX run 44: Convolution reverb with True stereo
 }
 }  // namespace al

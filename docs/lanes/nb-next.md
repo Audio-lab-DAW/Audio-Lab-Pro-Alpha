@@ -11,23 +11,23 @@ ci_local.sh breaks. index.html: only marked NB blocks (source native/bridge/page
 - Run 41 (0.37): Timeless delay SND-14 (diff, duck, tape, Hi-Fi ADAA drive), Space reverb SND-15 (duck, psync, Hi-Fi tail), Fractal 'crk'
   (dev_crk.h, build/alcrkcheck); the page sends each device's Hi-Fi as p._sq (nbFxP). NOT nb_page_insert.py (lane O's block sits inside):
   patch index.html's NB lines directly.
-- Run 42 (0.38): Bounce Delay + Vector Delay (dev_dly2.h; particles simulated per 64 frames from the seed, two-head lines); fx_check 243/243.
-- Run 43 (0.39): Saturate + Drive on one core (dev_sat.h: 3 LR4 bands, 10 ADAA models, IIR 2x Hi-Fi, model switch crossfades 10 ms;
-  build/alsatcheck 45/45); old shape::Drive stays in dev_shape.h unused (run_bus 'clipbus' ref is the old browser Drive). fx_check 252/252.
+- Runs 42-43 (0.38-0.39): Bounce + Vector Delay (dev_dly2.h); Saturate + Drive on one core (dev_sat.h, build/alsatcheck).
+- Run 44 (0.40): Convolution reverb + True stereo (dev_conv.h on convolver.h's Reverb, new process4 and maxFft 32768; impulse rebuilt 120 ms
+  after the last knob change, 20 ms crossfade; build/alconvcheck 61/61); engine's VISIBLE name 421Brain (step 2 = list only, native-mac-build.md).
 
-## The effects list (3 Dec run 43): FXDEF minus vst3 ftvs ftrot = 46 (lane L: SND-13 hall, SND-16a sat)
-Native (33 of 46): sat bdelay vdelay crk hall chorus clip comp crush deess delay drive duck eq etape filter fshift gate imager limit reverb side tdelay trans tstop vocoder
+## The effects list (3 Dec run 44): FXDEF minus vst3 ftvs ftrot = 46 (lane L: SND-13 hall, SND-16a sat)
+Native (34 of 46): conv sat bdelay vdelay crk hall chorus clip comp crush deess delay drive duck eq etape filter fshift gate imager limit reverb side tdelay trans tstop vocoder
 ott mband phaser blur filter2 afilt ftvs (lane O's Volume Shaper). (util is native too, but it is the track's own trim, not an FXDEF effect.)
 Missing, IN THIS ORDER (two or three per run, one if big):
 1-2. (done runs 38-43: phaser blur filter2 afilt tdelay reverb crk bdelay vdelay sat drive v2; SND-16b is Grid-only: nothing for NB)
-3. NEXT: conv (Convolution reverb, with SND-15 True stereo), reson (Resonance suppressor), pshift, pcorr, voice (big: one per run)
+3. NEXT: reson (Resonance suppressor), pshift, pcorr, voice (big: one per run). conv done run 44 (a loaded IR file plays the generated space)
 4. analysis, audio passes through: loud, measure, spec, tuner (their displays need the engine's meters)
 5. MIDI devices (notes before the instrument): chord, arp, mutil, bnotes
 6. lane O's four are done (MD native run 3: 'MD devices native 4 of 4').
 When all 46 (and lane O's) are native: log 'native effects complete'.
 
 ## Next
-0. Each run: git ls-remote --tags origin 'native-app-*' (newest native-app-51); no new tag and the last request > 60 min old: ci_local.sh --app,
+0. Each run: git ls-remote --tags origin 'native-app-*' (newest native-app-52); no new tag and the last request > 60 min old: ci_local.sh --app,
    then the retry rules (three retries per version, then one line for the scheduling chat).
 1. Before a build request: bash tools/native-lab/ci_local.sh --app (engine 9/9 + packaged app 3/3); write its result line in the log.
 2. Fix what the user reports from native-app-44 or later (RL1 first, Mac list items 1-35).
@@ -36,5 +36,5 @@ When all 46 (and lane O's) are native: log 'native effects complete'.
 - Devices: engine/core/devices.cpp (registry), core/device.h (Processor: set, process, keyL/keyR, maxAddedLatency); the page's fxLat/pdcMap
   already sends a device's own look-ahead as the track's delay (so a port with the web's latency adds none). Keys: mix/scene_load.h keyNames.
 - Checks: tools/native-lab/fx_check.py build/albus (AL_RT=1 with a sanitizer build: cmake -B build-asan -DCMAKE_CXX_FLAGS=-fsanitize=address,undefined).
-- Push: origin https://github.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha. gh api to the repo is refused in these runs (git ls-remote / fetch tags work).
+- Push: Audio-Lab-Pro-Alpha is refused by the run's proxy: push to https://github.com/Audio-lab-DAW/audio-lab-beta. gh api to the repo is refused in these runs (git ls-remote / fetch tags work).
 - Lint: npm i --prefix tools/release-gate/.deps acorn@8.14.0 (only when index.html changes).
