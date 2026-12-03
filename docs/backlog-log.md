@@ -9838,3 +9838,12 @@ Summary line: v0.540 FT-S4 released: draw fades, swells, dips and holds over a t
 2. The View menu item reads "Play Through 421Brain (the native engine, test, on/off)"; turn it on: Settings > Audio's line under Live buffer starts with "421Brain:".
 3. A VST3 panel says "Plays in 421Brain."; Check for updates: a full update reads "FULL UPDATE: new 421Brain engine …".
 - Summary line: task NB 421Brain step 1 done (v0.541: every visible engine name says 421Brain); step 2 (file, folder, manifest field, bridge and code names) only listed in docs/native-mac-build.md "Renaming the engine" with what it would break and a safe two-build order: the user decides.
+
+## 3 December 2026, task RG: release gate on GitHub, v0.539 nightly full suite failed (a warning, nothing blocked)
+- Snapshot 10e00f6861 (v0.539) against v0.528; run https://github.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha/actions/runs/47032853762 (logs in its artifacts).
+- Failed: e Fractals levels and exports [core]: changed: Fractals Kick -18.46250 dB  fa17e9cde879  (master -10 dB) | Fractals Bass -36.73441 dB  b9e5ac9bb21a  (master -10 dB) (reference: Fractals Kick -18.46250 dB  fa17e9cde879  (master -10 dB) | Fractals Bass -36.73441 dB  b9e5ac9bb21a  (master -10 dB))
+- Failed: b UI tests 10/10 (24 run, 2 skipped) [ui-10]: regressions: taskXT_DL2.py
+- Failed: b UI tests 2/10 (23 run, 3 skipped) [ui-2]: regressions: taskSC_C2.py
+- Likely: taskSC_C2.py: the test was last changed by: d0dcf3e v0.426: task SC-C2 (lane G): W1 tempo orbit pin (switch, locked to song position), lint clean, taskSC_
+- Likely: taskXT_DL2.py: the test was last changed by: fcf2392 tools (task XT, lane H): the tests' '# for:' lines (DL1, DL2, DL3, DL4, DL12)
+- Installed apps keep v0.528. The scheduling chat refires the lane named above; the gate runs again by itself at the next slot.
