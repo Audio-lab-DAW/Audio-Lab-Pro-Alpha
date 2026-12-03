@@ -21,6 +21,7 @@ Each line: what changes, then why. Where a line below disagrees with a later sec
 13. **Browser version: agreed.** Firefox and Safari keep the download path; the journal lives in IndexedDB everywhere.
 14. **Part order changed slightly:** P0 = `pfZip` reader and writer, `Source` (browser and desktop IPC), limits, repair scan **and the new desktop open path** (item 6). P6 then only does dialogs, recent documents and associations. P7 (Quick Look and the Windows thumbnail DLL) stays last and nothing depends on it (open question 1 default).
 15. **Engine (task NB):** the native engine reads no song file today; nothing for NB to change now. When it needs audio from a `.421`, it reads parts by offset (FLAC with libFLAC; `f32z` is 30 lines of C with zlib).
+16. **P2 as built (v0.550):** no WavPack (no small BSD build to ship today): 32-bit float stays `f32z` (open question 3 fallback), part names `audio/<id>.flac` and `.f32z`, `required:['flac']` when a FLAC part is in the file. Songs open with every recording decoded in parallel in the worker pool and the stored waveforms used as they are; the lazy loader (song visible while audio decodes) waits until the audio readers use `pfBuf(id)` (lanes K and A): placing silent buffers in `BUFS` early would let caches and the export read silence.
 
 ## 0. The user's picks and where each lives in this spec
 

@@ -64,7 +64,7 @@ with sync_playwright() as p:
     print(f"     Fractals: .audiolab {r['old']} bytes, .421 {r['size']} bytes; save {r['tp']} ms, open {r['tu']} ms (cloud)")
     raw = base64.b64decode(r['b64'])
     z = zipfile.ZipFile(io.BytesIO(raw)); ok(z.testzip() is None, 'Python zipfile: every checksum in the .421 is right')
-    nm = z.namelist(); ok(nm[0] == 'mimetype' and nm[1] == 'info.json' and nm[-1] == 'manifest.json' and any(n.startswith('obj/') for n in nm) and any(n.endswith('.f32z') for n in nm), 'layout: mimetype, info.json, pieces, audio, manifest last', nm[:3] + nm[-2:])
+    nm = z.namelist(); ok(nm[0] == 'mimetype' and nm[1] == 'info.json' and nm[-1] == 'manifest.json' and any(n.startswith('obj/') for n in nm) and any(n.endswith(('.f32z','.flac')) for n in nm), 'layout: mimetype, info.json, pieces, audio, manifest last', nm[:3] + nm[-2:])
     ok(len(nm) == len(set(nm)), 'every part is stored once')
     M = json.loads(z.read('manifest.json')); ok(M['format'] == 'fortuan-song' and M['minReader'] == 2 and M['songSchema'] == 1 and len(M['root']['t']) == len(M['root']['tn']), 'the manifest names the format, versions, song pieces and track names')
     tf = tempfile.NamedTemporaryFile(suffix='.421', delete=False); tf.write(raw); tf.close()
@@ -83,9 +83,9 @@ with sync_playwright() as p:
     def opens(bts, name='d.421'):
         return A("""const u=PFT.ub(%s);for(const id of [...BUFS.keys()])if(/^b/.test(id)||1)0;const ids=window.__fr.M.audio.map(r=>r.id);for(const id of ids)BUFS.delete(id);
           try{const K=await unpackProject(new File([u],%s));return{ok:1,miss:K.pfMissing,lost:K.pfLost,scan:K.pfScanned,tr:K.project.tracks.length}}catch(e){return{ok:0,e:(e.pf||'js')+': '+(e.pfMsg||e.message),msg:e.pfMsg||''}}""" % (json.dumps(base64.b64encode(bts).decode()), json.dumps(name)))
-    au = [n for n in nm if n.endswith('.f32z')][0]; zi = z.getinfo(au); off = zi.header_offset + 30 + len(au.encode()) + 40
+    au = [n for n in nm if n.endswith(('.f32z','.flac'))][0]; zi = z.getinfo(au); off = zi.header_offset + 30 + len(au.encode()) + 40
     d1 = bytearray(raw); d1[off] ^= 0x5a; r = opens(bytes(d1))
-    ok(r['ok'] and r['miss'] == [au[6:-5]] and r['tr'] == len(M['root']['t']), 'a flipped byte in one recording: the song opens, only that recording is missing', r)
+    ok(r['ok'] and r['miss'] == [au[6:].rsplit('.', 1)[0]] and r['tr'] == len(M['root']['t']), 'a flipped byte in one recording: the song opens, only that recording is missing', r)
     tp = 'obj/' + M['root']['t'][0]; zi = z.getinfo(tp); off = zi.header_offset + 30 + len(tp.encode()) + 5
     d2 = bytearray(raw); d2[off] ^= 0x5a; r = opens(bytes(d2))
     ok(r['ok'] and len(r['lost']) == 1 and r['tr'] == len(M['root']['t']) - 1, 'a flipped byte in one track: the rest opens, the track is named', r)

@@ -8033,7 +8033,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.549',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.550',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -10143,7 +10143,7 @@ async function pfOpenPath(p,name){const F=window.audiolabDesktop&&window.audiola
    pfPack writes: mimetype, info.json, obj/<hash> pieces (the song split as the Time Machine splits it, plus the view), audio/<id>.f32z,
    manifest.json last. pfUnpack reads it back into the same shape unpackProject gives for an old .audiolab file ({project, view, audio}).
    Audio already in the file on disk under the same id and checksum is copied raw (never encoded twice: audio is immutable by id). */
-const PF_FMT=2,PF_SONG_SCHEMA=1,PF_KNOWN=[],PF_MIME='application/x-fortuan-song',PF_EXT=/\.(421|audiolab)$/i;
+const PF_FMT=2,PF_SONG_SCHEMA=1,PF_KNOWN=['flac'],PF_MIME='application/x-fortuan-song',PF_EXT=/\.(421|audiolab)$/i;
 const pfIsDesk=()=>{const F=window.audiolabDesktop&&window.audiolabDesktop.files;return F&&F.saveBegin?F:null};
 const pfTe=new TextEncoder();
 function pfUuid(){try{return crypto.randomUUID()}catch(e){return 'f'+Date.now().toString(16)+Math.random().toString(16).slice(2,14)}}
@@ -10183,14 +10183,20 @@ async function pfPack(p,o){o=o||{};const{S:PS,view}=projOf(p),now=new Date(),old
  const root={m:await put(pc.meta),t:[],k:keys,tn:(PS.tracks||[]).map(t=>String(t&&t.name||'').slice(0,80))};for(const s of pc.tr)root.t.push(await put(s));
  const vw=view?await put(JSON.stringify(view)):null;
  const rows=[],oldRows=new Map(((old&&old.M&&old.M.audio)||[]).map(r=>[r.id,r]));
- for(const id of pfAudioIds(PS)){const b=BUFS.get(id).buf,row={id,sr:b.sampleRate,ch:b.numberOfChannels,len:b.length,enc:'f32z',part:'audio/'+id+'.f32z',src:'embed'};
-  if(!pfNameOk(row.part))continue;const r0=oldRows.get(id);let done=false;
-  if(r0&&r0.enc==='f32z'&&r0.sr===row.sr&&r0.ch===row.ch&&r0.len===row.len&&r0.part===row.part){try{const e=old.Z.E.get(r0.part);
-   if(e&&e.method===0&&(e.crc>>>0)===(parseInt(r0.crc32,16)>>>0)){const L=await pfZipLoc(old.Z,r0.part),d=await pfRange(old.Z.src,L.start,L.csize);
-    W.raw(row.part,d,{method:0,crc:L.crc,usize:L.csize});row.bytes=L.csize;row.crc32=(L.crc>>>0).toString(16).padStart(8,'0');done=true;st.copied++}}catch(e){done=false}}
-  if(!done){const u=await pfF32zEnc(b),e=await W.add(row.part,u);row.bytes=u.length;row.crc32=(e.crc>>>0).toString(16).padStart(8,'0');st.encoded++}
-  if(BUFS.get(id).name)row.name=String(BUFS.get(id).name).slice(0,120);rows.push(row)}
- const M={format:'fortuan-song',formatVersion:PF_FMT,minReader:PF_FMT,songSchema:PF_SONG_SCHEMA,required:[],
+ /* audio (P2): a recording already in the file on disk (same id, size and checksum) is copied raw, the rest goes through the ladder in the workers */
+ const jobs=[];for(const id of pfAudioIds(PS)){const E=BUFS.get(id),b=E.buf,row={id,sr:b.sampleRate,ch:b.numberOfChannels,len:b.length,src:'embed'};const r0=oldRows.get(id);let raw=null;
+  if(r0&&['f32z','flac16','flac24'].includes(r0.enc)&&r0.sr===row.sr&&r0.ch===row.ch&&r0.len===row.len&&typeof r0.part==='string'&&pfNameOk(r0.part)){const e=old.Z.E.get(r0.part);
+   if(e&&e.method===0&&(e.crc>>>0)===(parseInt(r0.crc32,16)>>>0))raw=r0}
+  jobs.push({id,b,E,row,raw,p:null})}
+ const AH=pfPoolSize()*2,go=j=>{if(j&&!j.raw&&!j.p)j.p=pfEncBuf(j.b).catch(e=>({err:e}))};for(let i=0;i<AH;i++)go(jobs[i]);/* encode a few ahead, never the whole song at once */
+ for(let ji=0;ji<jobs.length;ji++){const j=jobs[ji],{id,b,E,row}=j;go(jobs[ji+AH]);let done=false;
+  if(j.raw){try{const L=await pfZipLoc(old.Z,j.raw.part),d=await pfRange(old.Z.src,L.start,L.csize);row.enc=j.raw.enc;row.part=j.raw.part;
+    W.raw(row.part,d,{method:0,crc:L.crc,usize:L.csize});row.bytes=L.csize;row.crc32=(L.crc>>>0).toString(16).padStart(8,'0');done=true;st.copied++}catch(e){done=false}}
+  if(!done){go(j);const r=await j.p;if(r.err)throw r.err;row.enc=r.enc;row.part=pfAudioPart(id,r.enc);if(!pfNameOk(row.part))continue;const e=await W.add(row.part,r.bytes);row.bytes=r.bytes.length;row.crc32=(e.crc>>>0).toString(16).padStart(8,'0');st.encoded++;st[r.enc]=(st[r.enc]||0)+1}
+  const pk='peaks/'+id+'.pk';let pd=false;if(j.raw&&j.raw.peaks===pk&&old.Z.E.has(pk)){try{const L=await pfZipLoc(old.Z,pk);W.raw(pk,await pfRange(old.Z.src,L.start,L.csize),{method:L.method,crc:L.crc,usize:L.usize});pd=true}catch(e){}}
+  if(!pd){try{await W.add(pk,pfPeaksEnc(E.peaks&&E.peaks.length?E.peaks:peaks(b),b.length),{deflate:true});pd=true}catch(e){}}if(pd)row.peaks=pk;
+  if(E.name)row.name=String(E.name).slice(0,120);rows.push(row)}
+ const M={format:'fortuan-song',formatVersion:PF_FMT,minReader:PF_FMT,songSchema:PF_SONG_SCHEMA,required:rows.some(r=>/^flac/.test(r.enc))?['flac']:[],
   writer:{app:'Fortuan 4:2:1',version:String(VERSION),platform:pfIsDesk()?(/Mac/.test(navigator.platform)?'mac':/Win/.test(navigator.platform)?'win':'linux'):'web'},
   fileId:o.newId||!p.fileId?pfUuid():p.fileId,saveSeq:(o.newId?0:(p.saveSeq||0))+1,created:(!o.newId&&p.created)||now.toISOString(),saved:now.toISOString(),name:p.name,
   root,view:vw,head:null,audio:rows,counts:{tracks:nTr,audio:rows.length},stats:{audioBytes:rows.reduce((a,r)=>a+r.bytes,0)},rest:(old&&old.M&&old.M.rest)||{}};
@@ -10207,10 +10213,13 @@ async function pfUnpack(src,f){const Z=await pfZipRead(src);let mt='';try{mt=new
  const S0={},ks=Array.isArray(R.k)&&R.k.includes('tracks')?R.k:[...Object.keys(meta),'tracks'];for(const k of ks){if(k==='tracks')S0.tracks=tracks;else if(k in meta)S0[k]=meta[k]}for(const k in meta)if(!(k in S0))S0[k]=meta[k];
  let view=null;if(typeof M.view==='string'){try{view=await piece(M.view)}catch(e){}}
  const rows=Array.isArray(M.audio)?M.audio:[];if(rows.length>20000)throw pfErr('size','has too many recordings','manifest.json');const missing=[];let dec=0;ensureCtx();
- for(const r of rows){const ok=r&&typeof r.id==='string'&&r.ch>=1&&r.ch<=64&&r.sr>=3000&&r.sr<=768000&&r.len>=1&&r.len*r.ch*4<=2**31&&typeof r.part==='string';
-  if(!ok){missing.push(String(r&&r.id));continue}if(BUFS.has(r.id)&&BUFS.get(r.id).buf)continue;dec+=r.len*r.ch*4;if(dec>16*2**30){missing.push(r.id);continue}
-  try{if(r.enc!=='f32z')throw pfErr('damaged','needs an audio decoder this app does not have',r.part);
-   const u=await pfZipGet(Z,r.part,r.len*r.ch*4*1.1+(1<<20)),b=await pfF32zDec(u,r,r.part);BUFS.set(r.id,{buf:b,peaks:peaks(b)});bufStore(r.id,b)}catch(e){missing.push(r.id)}}
+ const todo=[];for(const r of rows){const ok=r&&typeof r.id==='string'&&r.ch>=1&&r.ch<=64&&r.sr>=3000&&r.sr<=768000&&r.len>=1&&r.len*r.ch*4<=2**31&&typeof r.part==='string'&&pfNameOk(r.part);
+  if(!ok){missing.push(String(r&&r.id));continue}if(BUFS.has(r.id)&&BUFS.get(r.id).buf)continue;dec+=r.len*r.ch*4;if(dec>16*2**30){missing.push(r.id);continue}todo.push(r)}
+ /* P2: every recording decodes in the worker pool, in parallel; the stored waveform is used as it is (no second pass over the samples) */
+ let nd=0;const one=async r=>{try{const{F}=await pfDecPart(Z,r),b=ctx.createBuffer(r.ch,r.len,r.sr);for(let c=0;c<r.ch;c++)b.copyToChannel(F[c],c);
+   let P=null;if(typeof r.peaks==='string'&&pfNameOk(r.peaks)){try{P=pfPeaksDec(await pfZipGet(Z,r.peaks,8<<20),r)}catch(e){P=null}}
+   BUFS.set(r.id,{buf:b,peaks:P||peaks(b)});bufStore(r.id,b)}catch(e){missing.push(r.id)}nd++;if(todo.length>2)try{ovProg('open',nd/todo.length,`Opening audio ${nd} of ${todo.length}`)}catch(e){}};
+ await Promise.all(todo.map(one));
  if(lost.length||missing.length||Z.scanned)setTimeout(()=>{try{toast((lost.length?`${lost.length} track${lost.length>1?'s':''} could not be read and ${lost.length>1?'were':'was'} left out (${lost.slice(0,3).join(', ')}). `:'')+(missing.length?`${missing.length} recording${missing.length>1?'s are':' is'} damaged and will play silent. `:'')+(Z.scanned?'The end of the file was damaged; the rest was recovered. ':'')+'Save to keep a repaired copy.')}catch(e){}},1600);
  return{format:'fortuan-song',formatVersion:M.formatVersion,app:M.writer&&M.writer.app,saved:M.saved,name:M.name,project:S0,view,audio:rows,manifest:M,
   pf:{fileId:M.fileId,saveSeq:M.saveSeq|0,created:M.created},pfMissing:missing,pfLost:lost,pfScanned:!!Z.scanned}}
@@ -10242,6 +10251,138 @@ async function pfWriteProject(p,asNew){if(!p)return false;const F=pfIsDesk(),bas
 async function pfOpenDialog(){const F=pfIsDesk();if(F&&F.openDialog){const path=await F.openDialog();if(path)await pfOpenPath(path);return true}return false}
 function pfOpenFail(f,e){if(e&&e.pfMsg){try{askChoice('Cannot open '+f.name,e.pfMsg,[{label:'OK',v:1,cls:'pri'}]);return}catch(_){}toast(e.pfMsg);return}toast(`${f.name} is not a Fortuan 4:2:1 song, or it is damaged.`)}
 /* pf-p1 end */
+/* pf-p2 begin */
+/* task PF (H37) P2: the audio codecs, written by us (no WASM, no licence question). One function so the same code runs on the page and in
+   the worker pool (the worker gets pfCodecLib.toString()). FLAC: fixed predictors 0 to 4, partitioned Rice coding, stereo decorrelation,
+   CRC-8 and CRC-16 per frame; the decoder also reads LPC subframes and wasted bits (any FLAC file). f32z: as in P1 (delta on the 32-bit
+   patterns, 4 byte planes, deflate-raw). The ladder: exact 16-bit -> flac16, exact 24-bit -> flac24, else f32z (bit for bit, NaN and -0 too).
+   WavPack for 32-bit float was left out: no small BSD build we could ship today; float stays f32z (spec, open question 3, the fallback). */
+function pfCodecLib(){
+ const C8=new Uint8Array(256),C16=new Uint16Array(256);
+ for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&128?((c<<1)^7)&255:(c<<1)&255;C8[i]=c;let d=i<<8;for(let k=0;k<8;k++)d=d&32768?((d<<1)^0x8005)&65535:(d<<1)&65535;C16[i]=d}
+ const crc8=(u,a,b)=>{let c=0;for(let i=a;i<b;i++)c=C8[c^u[i]];return c},crc16=(u,a,b)=>{let c=0;for(let i=a;i<b;i++)c=((c<<8)&65535)^C16[(c>>8)^u[i]];return c};
+ function BW(cap){let u=new Uint8Array(cap),p=0,acc=0,n=0;
+  const w=(v,b)=>{if(b>24){const h=Math.floor(v/16777216);w(h,b-24);v-=h*16777216;b=24}acc=(acc<<b)|v;n+=b;
+   while(n>=8){n-=8;if(p>=u.length){const x=new Uint8Array(u.length*2);x.set(u);u=x}u[p++]=(acc>>>n)&255}acc&=(1<<n)-1};
+  return{w,ws:(v,b)=>w(v<0?v+2**b:v,b),pad:()=>{if(n)w(0,8-n)},pos:()=>p,get u(){return u},bytes:()=>u.slice(0,p)}}
+ function BR(u,p){let bp=0;const end=u.length;
+  const r=n=>{let v=0;while(n>0){if(p>=end)throw new Error('flac: cut off');const av=8-bp,t=av<n?av:n;v=v*(1<<t)+((u[p]>>(av-t))&((1<<t)-1));bp+=t;n-=t;if(bp===8){bp=0;p++}}return v};
+  return{r,rs:n=>{const v=r(n);return v>=2**(n-1)?v-2**n:v},
+   un:()=>{let q=0;for(;;){if(p>=end)throw new Error('flac: cut off');if(bp===0&&u[p]===0){q+=8;p++;continue}const av=8-bp,b=(u[p]>>(av-1))&1;bp++;if(bp===8){bp=0;p++}if(b)return q;q++}},
+   align:()=>{if(bp){bp=0;p++}},get p(){return p},set p(x){p=x;bp=0}}}
+ /* one subframe: constant, fixed order 0..4 or verbatim, whichever is smallest */
+ function sub(W,x,a,bs,sbps){let same=true;for(let i=1;i<bs;i++)if(x[a+i]!==x[a]){same=false;break}
+  if(same){W.w(0,8);W.ws(x[a],sbps);return}
+  const d=[new Int32Array(bs)];for(let i=0;i<bs;i++)d[0][i]=x[a+i];
+  for(let k=1;k<=4;k++){const p=d[k-1],q=new Int32Array(bs);for(let i=k;i<bs;i++)q[i]=p[i]-p[i-1];d.push(q)}
+  let bo=0,bc=Infinity;for(let k=0;k<=Math.min(4,bs-1);k++){let s=0;const q=d[k];for(let i=4<bs?4:k;i<bs;i++)s+=q[i]<0?-q[i]:q[i];if(s<bc){bc=s;bo=k}}
+  const res=d[bo],n=bs-bo,uu=new Float64Array(n);for(let i=0;i<n;i++){const v=res[bo+i];uu[i]=v>=0?2*v:-2*v-1}
+  let po=0;while(po<8&&bs%(1<<(po+1))===0&&(bs>>(po+1))>bo)po++;
+  let best=null;for(let o=po;o>=0;o--){const np=1<<o,ps=bs>>o,ks=[];let bits=0,big=false;
+   for(let j=0;j<np;j++){const s0=j?j*ps-bo:0,s1=(j+1)*ps-bo;let s=0;for(let i=s0;i<s1;i++)s+=uu[i];const m=s1-s0,mean=s/(m||1);
+    let k=mean>1?Math.min(30,Math.floor(Math.log2(mean))):0,c=Infinity,bk=0;for(let t=Math.max(0,k-1);t<=Math.min(30,k+1);t++){const cc=m*(t+1)+Math.floor(s/2**t);if(cc<c){c=cc;bk=t}}
+    ks.push(bk);bits+=c;if(bk>14)big=true}bits+=np*(big?5:4);if(!best||bits<best.bits)best={o,ks,bits,big}}
+  if(best.bits+bo*sbps>=bs*sbps){W.w(2,8);for(let i=0;i<bs;i++)W.ws(x[a+i],sbps);return}
+  W.w((8+bo)<<1,8);for(let i=0;i<bo;i++)W.ws(x[a+i],sbps);
+  const pb=best.big?5:4;W.w(best.big?1:0,2);W.w(best.o,4);const np=1<<best.o,ps=bs>>best.o;
+  for(let j=0;j<np;j++){const k=best.ks[j],s0=j?j*ps-bo:0,s1=(j+1)*ps-bo,mk=2**k;W.w(k,pb);
+   for(let i=s0;i<s1;i++){const v=uu[i],q=Math.floor(v/mk),lo=v-q*mk;if(q+1+k<=24)W.w(mk+lo,q+1+k);else{let z=q;while(z>=24){W.w(0,24);z-=24}W.w(1,z+1);if(k)W.w(lo,k)}}}}
+ function cost(x,a,bs){const s=[0,0,0,0,0],q=[0,0,0,0];for(let i=0;i<bs;i++){let v=x[a+i];if(i>=4)s[0]+=v<0?-v:v;for(let k=0;k<4;k++){const t=v-q[k];q[k]=v;v=t;if(i>=4)s[k+1]+=v<0?-v:v}}return Math.min(s[0],s[1],s[2],s[3],s[4])}
+ function utf8(W,v){if(v<128){W.w(v,8);return}let n=v<0x800?2:v<0x10000?3:v<0x200000?4:v<0x4000000?5:6;const by=[];for(let i=1;i<n;i++){by.unshift(128|(v&63));v=Math.floor(v/64)}
+  by.unshift(((0xff00>>n)&255)|v);for(const b of by)W.w(b,8)}
+ /* FLAC encode: C = Int32Array per channel (1 to 8), bps 16 or 24 */
+ function flacEnc(C,sr,bps){const ch=C.length,len=C[0].length,BS=4096,W=BW(Math.max(1024,len*ch*(bps>>3)+4096));
+  W.w(0x664c6143,32);W.w(128,8);W.w(34,24);W.w(BS,16);W.w(BS,16);W.w(0,24);W.w(0,24);W.w(sr,20);W.w(ch-1,3);W.w(bps-1,5);W.w(len,36);for(let i=0;i<16;i++)W.w(0,8);
+  let S=null,M=null;if(ch===2){S=new Int32Array(len);M=new Int32Array(len);const L=C[0],R=C[1];for(let i=0;i<len;i++){S[i]=L[i]-R[i];M[i]=(L[i]+R[i])>>1}}
+  for(let a=0,f=0;a<len;a+=BS,f++){const bs=Math.min(BS,len-a),st=W.pos();let as=ch-1;
+   if(ch===2&&bs>8){const cL=cost(C[0],a,bs),cR=cost(C[1],a,bs),cS=cost(S,a,bs),cM=cost(M,a,bs),o=[[cL+cR,1],[cL+cS,8],[cR+cS,9],[cM+cS,10]];o.sort((x,y)=>x[0]-y[0]);as=o[0][1]}
+   W.w(0x3ffe,14);W.w(0,2);W.w(7,4);W.w(0,4);W.w(as,4);W.w(bps===16?4:6,3);W.w(0,1);utf8(W,f);W.w(bs-1,16);W.w(crc8(W.u,st,W.pos()),8);
+   if(as===8){sub(W,C[0],a,bs,bps);sub(W,S,a,bs,bps+1)}else if(as===9){sub(W,S,a,bs,bps+1);sub(W,C[1],a,bs,bps)}else if(as===10){sub(W,M,a,bs,bps);sub(W,S,a,bs,bps+1)}
+   else for(let c=0;c<ch;c++)sub(W,C[c],a,bs,bps);
+   W.pad();W.w(crc16(W.u,st,W.pos()),16)}
+  return W.bytes()}
+ /* FLAC decode (any FLAC stream): returns {sr, ch, bps, len, C: Int32Array per channel} */
+ function flacDec(u,maxLen){if(u.length<42||u[0]!==0x66||u[1]!==0x4c||u[2]!==0x61||u[3]!==0x43)throw new Error('flac: no header');
+  let p=4,info=null;for(;;){if(p+4>u.length)throw new Error('flac: cut off');const last=u[p]>>7,ty=u[p]&127,n=u[p+1]<<16|u[p+2]<<8|u[p+3];p+=4;
+   if(ty===0){const B=BR(u,p);B.r(16);B.r(16);B.r(24);B.r(24);info={sr:B.r(20),ch:B.r(3)+1,bps:B.r(5)+1,len:B.r(36)}}p+=n;if(last)break}
+  if(!info)throw new Error('flac: no stream info');const{ch,bps}=info;let len=info.len;if(!len||len>maxLen)throw new Error('flac: size');
+  const C=[];for(let c=0;c<ch;c++)C.push(new Int32Array(len));const B=BR(u,p);let at=0;
+  const resid=(x,a,bs,ord)=>{const m=B.r(2);if(m>1)throw new Error('flac: residual');const pb=m?5:4,esc=m?31:15,po=B.r(4),np=1<<po,ps=bs>>po;let i=a+ord;
+   for(let j=0;j<np;j++){const n=j?ps:ps-ord;if(n<0)throw new Error('flac: partition');const k=B.r(pb);
+    if(k===esc){const nb=B.r(5);for(let t=0;t<n;t++)x[i++]=nb?B.rs(nb):0}else for(let t=0;t<n;t++){const q=B.un(),v=q*2**k+(k?B.r(k):0);x[i++]=v%2?-(v+1)/2:v/2}}};
+  while(at<len){const st=B.p;if(B.r(14)!==0x3ffe)throw new Error('flac: frame sync');B.r(1);B.r(1);const bc=B.r(4),sc=B.r(4),as=B.r(4),zc=B.r(3);B.r(1);
+   let b0=B.r(8);if(b0>=128){let n=0;while(b0&(128>>n))n++;for(let i=1;i<n;i++)B.r(8)}
+   let bs=bc===1?192:bc>=2&&bc<=5?576<<(bc-2):bc===6?B.r(8)+1:bc===7?B.r(16)+1:bc>=8?256<<(bc-8):0;if(!bs)throw new Error('flac: block size');
+   if(sc===12)B.r(8);else if(sc===13||sc===14)B.r(16);const fb=[bps,8,12,0,16,20,24,32][zc];const hc=B.p;if(crc8(u,st,hc)!==B.r(8))throw new Error('flac: header checksum');
+   if(at+bs>len)throw new Error('flac: too long');
+   const T=[];for(let c=0;c<ch;c++){const side=(as===8&&c===1)||(as===9&&c===0)||(as===10&&c===1);let sb=fb+(side?1:0);const x=new Float64Array(bs);
+    B.r(1);const ty=B.r(6);let wa=0;if(B.r(1)){wa=B.un()+1;sb-=wa}
+    if(ty===0){const v=B.rs(sb);x.fill(v)}else if(ty===1){for(let i=0;i<bs;i++)x[i]=B.rs(sb)}
+    else if(ty>=8&&ty<=12){const o=ty-8;for(let i=0;i<o;i++)x[i]=B.rs(sb);resid(x,0,bs,o);
+     for(let i=o;i<bs;i++)x[i]+=o===1?x[i-1]:o===2?2*x[i-1]-x[i-2]:o===3?3*x[i-1]-3*x[i-2]+x[i-3]:o===4?4*x[i-1]-6*x[i-2]+4*x[i-3]-x[i-4]:0}
+    else if(ty>=32){const o=ty-31;for(let i=0;i<o;i++)x[i]=B.rs(sb);const pr=B.r(4)+1;if(pr===16)throw new Error('flac: lpc');const sh=B.rs(5),cf=[];for(let i=0;i<o;i++)cf.push(B.rs(pr));resid(x,0,bs,o);
+     const dv=2**sh;for(let i=o;i<bs;i++){let s=0;for(let j=0;j<o;j++)s+=cf[j]*x[i-1-j];x[i]+=Math.floor(s/dv)}}
+    else throw new Error('flac: subframe');if(wa)for(let i=0;i<bs;i++)x[i]*=2**wa;T.push(x)}
+   B.align();const fe=B.p;if(crc16(u,st,fe)!==B.r(16))throw new Error('flac: frame checksum');
+   if(as===8)for(let i=0;i<bs;i++)T[1][i]=T[0][i]-T[1][i];else if(as===9)for(let i=0;i<bs;i++)T[0][i]+=T[1][i];
+   else if(as===10)for(let i=0;i<bs;i++){const s=T[1][i],m=T[0][i]*2+(s&1);T[0][i]=(m+s)/2;T[1][i]=(m-s)/2}
+   for(let c=0;c<ch;c++)C[c].set(T[c],at);at+=bs}
+  return{sr:info.sr,ch,bps,len,C}}
+ async function deflate(u){return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())}
+ async function inflate(u,max){const r=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(),parts=[];let n=0;
+  for(;;){const{done,value}=await r.read();if(done)break;n+=value.length;if(n>max){try{r.cancel()}catch(e){}throw new Error('f32z: too big')}parts.push(value)}
+  const o=new Uint8Array(n);let k=0;for(const v of parts){o.set(v,k);k+=v.length}return o}
+ const put32=(u,i,v)=>{u[i]=v&255;u[i+1]=v>>>8&255;u[i+2]=v>>>16&255;u[i+3]=v>>>24&255},get32=(u,i)=>(u[i]|u[i+1]<<8|u[i+2]<<16|u[i+3]<<24)>>>0;
+ async function f32zEnc(F,sr){const ch=F.length,len=F[0].length,pl=new Uint8Array(ch*len*4);
+  for(let c=0;c<ch;c++){const w=new Uint32Array(F[c].buffer,F[c].byteOffset,len),o=c*len*4,o1=o+len,o2=o1+len,o3=o2+len;let pv=0;
+   for(let i=0;i<len;i++){const x=w[i],v=(x-pv)>>>0;pv=x;pl[o+i]=v&255;pl[o1+i]=v>>>8&255;pl[o2+i]=v>>>16&255;pl[o3+i]=v>>>24}}
+  const body=await deflate(pl),u=new Uint8Array(16+body.length);u.set([70,90,48,49]);put32(u,4,sr);put32(u,8,ch);put32(u,12,len);u.set(body,16);return u}
+ async function f32zDec(u,row){if(u.length<16||u[0]!==70||u[1]!==90||u[2]!==48||u[3]!==49)throw new Error('audio header damaged');
+  const sr=get32(u,4),ch=get32(u,8),len=get32(u,12);if(sr!==row.sr||ch!==row.ch||len!==row.len)throw new Error('audio header does not match the table');
+  const pl=await inflate(u.subarray(16),ch*len*4);if(pl.length!==ch*len*4)throw new Error('audio is cut off');const F=[];
+  for(let c=0;c<ch;c++){const f=new Float32Array(len),w=new Uint32Array(f.buffer),o=c*len*4,o1=o+len,o2=o1+len,o3=o2+len;let pv=0;
+   for(let i=0;i<len;i++){pv=(pv+(pl[o+i]|pl[o1+i]<<8|pl[o2+i]<<16|pl[o3+i]<<24))>>>0;w[i]=pv}F.push(f)}return F}
+ /* exact integers? returns 16, 24 or 0 (then the audio is float and goes to f32z) */
+ function intBits(F){let b=16;for(const f of F){for(let i=0;i<f.length;i++){const v=f[i];if(b===16){const k=v*32768;if(k===Math.floor(k)&&k>=-32768&&k<=32767&&!(v===0&&1/v<0))continue;b=24}
+    const k=v*8388608;if(!(k===Math.floor(k)&&k>=-8388608&&k<=8388607&&!(v===0&&1/v<0)))return 0}}return b}
+ /* the ladder: F = Float32Array per channel; returns {enc, bytes} */
+ async function enc(F,sr,o){o=o||{};const len=F[0].length;
+  if(o.flac!==false&&F.length<=8&&sr<=655350&&len>=(o.minLen||0)){const b=intBits(F);if(b){const m=b===16?32768:8388608,C=F.map(f=>{const x=new Int32Array(len);for(let i=0;i<len;i++)x[i]=f[i]*m;return x});
+    const bytes=flacEnc(C,sr,b);let same=true;try{const D=flacDec(bytes,len);for(let c=0;c<C.length&&same;c++){const a=C[c],q=D.C[c];for(let i=0;i<len;i++)if(a[i]!==q[i]){same=false;break}}}catch(e){same=false}
+    if(same&&bytes.length<len*F.length*4)return{enc:'flac'+b,bytes}}}
+  return{enc:'f32z',bytes:await f32zEnc(F,sr)}}
+ async function dec(enc,u,row){if(enc==='f32z')return f32zDec(u,row);if(enc!=='flac16'&&enc!=='flac24')throw new Error('needs an audio decoder this app does not have');
+  const D=flacDec(u,row.len);if(D.sr!==row.sr||D.ch!==row.ch||D.len!==row.len||D.bps!==(enc==='flac16'?16:24))throw new Error('audio header does not match the table');
+  const m=1/(enc==='flac16'?32768:8388608);return D.C.map(x=>{const f=new Float32Array(D.len);for(let i=0;i<D.len;i++)f[i]=x[i]*m;return f})}
+ return{flacEnc,flacDec,f32zEnc,f32zDec,intBits,enc,dec,crc16}}
+/* task PF (H37) P2: the audio ladder on the page. Spec sections 5.1 and 5.2 (with the Opus review, item 9).
+   pfCodecLib (FLAC and f32z, the same code in the page and in the workers), a worker pool (min(4, cores-1)), stored waveforms
+   (peaks/<id>.pk), pfBuf (the accessor for later lazy loading). Songs open with every recording decoded in parallel in the workers. */
+const PF_OPT={flac:true};
+const PF_POOL={w:[],q:[],ok:null,n:0};let PF_LIB=null;const pfLib=()=>PF_LIB||(PF_LIB=pfCodecLib());
+function pfPoolSize(){return Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2)-1))}
+function pfPoolInit(){if(PF_POOL.ok!==null)return PF_POOL.ok;try{const src='const L=('+pfCodecLib.toString()+')();onmessage=async e=>{const m=e.data;try{if(m.op==="enc"){const r=await L.enc(m.F,m.sr,m.o);postMessage({id:m.id,ok:1,enc:r.enc,bytes:r.bytes},[r.bytes.buffer])}else{const F=await L.dec(m.enc,m.bytes,m.row);postMessage({id:m.id,ok:1,F},F.map(f=>f.buffer))}}catch(x){postMessage({id:m.id,ok:0,err:String(x&&x.message||x)})}}';
+  const u=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));for(let i=0;i<pfPoolSize();i++){const w=new Worker(u);w.job=null;
+   w.onmessage=e=>{const j=w.job;w.job=null;if(j){if(e.data.ok)j.res(e.data);else j.rej(pfErr('damaged',e.data.err))}pfPoolPump()};
+   w.onerror=e=>{try{e.preventDefault()}catch(_){}const j=w.job;w.job=null;if(j)j.rej(pfErr('damaged','the audio worker stopped'));pfPoolPump()};PF_POOL.w.push(w)}PF_POOL.ok=true}catch(e){PF_POOL.ok=false}return PF_POOL.ok}
+function pfPoolPump(){for(const w of PF_POOL.w){if(w.job||!PF_POOL.q.length)continue;const j=PF_POOL.q.shift();w.job=j;
+  Promise.resolve().then(j.make).then(({msg,tr})=>{msg.id=++PF_POOL.n;w.postMessage(msg,tr||[])}).catch(e=>{if(w.job===j)w.job=null;j.rej(e);pfPoolPump()})}}
+/* run one codec job: make() gives {msg, tr}; it is called only when a worker is free, so at most pfPoolSize() copies of audio are in flight */
+function pfPoolRun(make){if(!pfPoolInit())return Promise.resolve().then(make).then(async({msg})=>msg.op==='enc'?pfLib().enc(msg.F,msg.sr,msg.o):{F:await pfLib().dec(msg.enc,msg.bytes,msg.row)});
+ return new Promise((res,rej)=>{PF_POOL.q.push({make,res,rej});pfPoolPump()})}
+function pfEncBuf(b){return pfPoolRun(()=>{const F=[];for(let c=0;c<b.numberOfChannels;c++)F.push(b.getChannelData(c).slice());return{msg:{op:'enc',F,sr:b.sampleRate,o:{flac:PF_OPT.flac}},tr:F.map(f=>f.buffer)}})}
+function pfDecPart(Z,r){return pfPoolRun(async()=>{let u=await pfZipGet(Z,r.part,r.len*r.ch*4*1.1+(1<<20));if(u.byteOffset||u.byteLength!==u.buffer.byteLength)u=u.slice();
+  return{msg:{op:'dec',enc:r.enc,bytes:u,row:{sr:r.sr,ch:r.ch,len:r.len}},tr:[u.buffer]}})}
+const pfAudioPart=(id,enc)=>'audio/'+id+(enc==='f32z'?'.f32z':'.flac');
+/* stored waveform: PKS1, u16 version, u8 channels, u32 N, u32 frames, then Int16 min/max pairs: the mix, then each channel (the arrays peaks() builds) */
+function pfPeaksEnc(P,len){const N=P.length>>1,C=P.ch||[],u=new Uint8Array(15+4*N*(1+C.length)),dv=new DataView(u.buffer);u.set([80,75,83,49]);dv.setUint16(4,1,true);u[6]=C.length;dv.setUint32(7,N,true);dv.setUint32(11,len,true);
+ let o=15;for(const a of [P,...C])for(let i=0;i<2*N;i++){dv.setInt16(o,Math.max(-32767,Math.min(32767,Math.round(a[i]*32767)))||0,true);o+=2}return u}
+function pfPeaksDec(u,row){if(u.length<15||u[0]!==80||u[1]!==75||u[2]!==83||u[3]!==49)return null;const dv=new DataView(u.buffer,u.byteOffset,u.byteLength),nc=u[6],N=dv.getUint32(7,true);
+ if(dv.getUint16(4,true)!==1||nc>2||N<1||N>100000||dv.getUint32(11,true)!==row.len||u.length!==15+4*N*(1+nc))return null;let o=15;
+ const rd=()=>{const a=new Float32Array(2*N);for(let i=0;i<2*N;i++){a[i]=dv.getInt16(o,true)/32767;o+=2}return a};const P=rd();P.ch=[];for(let c=0;c<nc;c++)P.ch.push(rd());return P}
+/* the accessor of spec 5.3: the decoded buffer, or null while it is loading or missing (the engine plays null as silence) */
+function pfBuf(id){const e=typeof BUFS!=='undefined'&&BUFS.get(id);return e&&e.buf&&e.state!=='pending'?e.buf:null}
+/* pf-p2 end */
 const fileSafe=n=>(n||'Untitled').replace(/[\\/:*?"<>|]+/g,'-').trim().slice(0,80)||'Untitled';
 function projOf(p){return p.id===PJ.cur?{S,view:{...V}}:{S:p.S,view:p.view}}
 async function packProject(p){const{S:PS,view}=projOf(p),ids=new Set();(function walk(o){if(!o||typeof o!=='object')return;if(Array.isArray(o)){for(const x of o)walk(x);return}for(const k in o){const v=o[k];if(k==='buf'&&typeof v==='string'&&BUFS.has(v))ids.add(v);else if(v&&typeof v==='object')walk(v)}})(PS);

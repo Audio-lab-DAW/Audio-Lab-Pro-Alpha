@@ -2,7 +2,7 @@
    pfPack writes: mimetype, info.json, obj/<hash> pieces (the song split as the Time Machine splits it, plus the view), audio/<id>.f32z,
    manifest.json last. pfUnpack reads it back into the same shape unpackProject gives for an old .audiolab file ({project, view, audio}).
    Audio already in the file on disk under the same id and checksum is copied raw (never encoded twice: audio is immutable by id). */
-const PF_FMT=2,PF_SONG_SCHEMA=1,PF_KNOWN=[],PF_MIME='application/x-fortuan-song',PF_EXT=/\.(421|audiolab)$/i;
+const PF_FMT=2,PF_SONG_SCHEMA=1,PF_KNOWN=['flac'],PF_MIME='application/x-fortuan-song',PF_EXT=/\.(421|audiolab)$/i;
 const pfIsDesk=()=>{const F=window.audiolabDesktop&&window.audiolabDesktop.files;return F&&F.saveBegin?F:null};
 const pfTe=new TextEncoder();
 function pfUuid(){try{return crypto.randomUUID()}catch(e){return 'f'+Date.now().toString(16)+Math.random().toString(16).slice(2,14)}}
@@ -42,14 +42,20 @@ async function pfPack(p,o){o=o||{};const{S:PS,view}=projOf(p),now=new Date(),old
  const root={m:await put(pc.meta),t:[],k:keys,tn:(PS.tracks||[]).map(t=>String(t&&t.name||'').slice(0,80))};for(const s of pc.tr)root.t.push(await put(s));
  const vw=view?await put(JSON.stringify(view)):null;
  const rows=[],oldRows=new Map(((old&&old.M&&old.M.audio)||[]).map(r=>[r.id,r]));
- for(const id of pfAudioIds(PS)){const b=BUFS.get(id).buf,row={id,sr:b.sampleRate,ch:b.numberOfChannels,len:b.length,enc:'f32z',part:'audio/'+id+'.f32z',src:'embed'};
-  if(!pfNameOk(row.part))continue;const r0=oldRows.get(id);let done=false;
-  if(r0&&r0.enc==='f32z'&&r0.sr===row.sr&&r0.ch===row.ch&&r0.len===row.len&&r0.part===row.part){try{const e=old.Z.E.get(r0.part);
-   if(e&&e.method===0&&(e.crc>>>0)===(parseInt(r0.crc32,16)>>>0)){const L=await pfZipLoc(old.Z,r0.part),d=await pfRange(old.Z.src,L.start,L.csize);
-    W.raw(row.part,d,{method:0,crc:L.crc,usize:L.csize});row.bytes=L.csize;row.crc32=(L.crc>>>0).toString(16).padStart(8,'0');done=true;st.copied++}}catch(e){done=false}}
-  if(!done){const u=await pfF32zEnc(b),e=await W.add(row.part,u);row.bytes=u.length;row.crc32=(e.crc>>>0).toString(16).padStart(8,'0');st.encoded++}
-  if(BUFS.get(id).name)row.name=String(BUFS.get(id).name).slice(0,120);rows.push(row)}
- const M={format:'fortuan-song',formatVersion:PF_FMT,minReader:PF_FMT,songSchema:PF_SONG_SCHEMA,required:[],
+ /* audio (P2): a recording already in the file on disk (same id, size and checksum) is copied raw, the rest goes through the ladder in the workers */
+ const jobs=[];for(const id of pfAudioIds(PS)){const E=BUFS.get(id),b=E.buf,row={id,sr:b.sampleRate,ch:b.numberOfChannels,len:b.length,src:'embed'};const r0=oldRows.get(id);let raw=null;
+  if(r0&&['f32z','flac16','flac24'].includes(r0.enc)&&r0.sr===row.sr&&r0.ch===row.ch&&r0.len===row.len&&typeof r0.part==='string'&&pfNameOk(r0.part)){const e=old.Z.E.get(r0.part);
+   if(e&&e.method===0&&(e.crc>>>0)===(parseInt(r0.crc32,16)>>>0))raw=r0}
+  jobs.push({id,b,E,row,raw,p:null})}
+ const AH=pfPoolSize()*2,go=j=>{if(j&&!j.raw&&!j.p)j.p=pfEncBuf(j.b).catch(e=>({err:e}))};for(let i=0;i<AH;i++)go(jobs[i]);/* encode a few ahead, never the whole song at once */
+ for(let ji=0;ji<jobs.length;ji++){const j=jobs[ji],{id,b,E,row}=j;go(jobs[ji+AH]);let done=false;
+  if(j.raw){try{const L=await pfZipLoc(old.Z,j.raw.part),d=await pfRange(old.Z.src,L.start,L.csize);row.enc=j.raw.enc;row.part=j.raw.part;
+    W.raw(row.part,d,{method:0,crc:L.crc,usize:L.csize});row.bytes=L.csize;row.crc32=(L.crc>>>0).toString(16).padStart(8,'0');done=true;st.copied++}catch(e){done=false}}
+  if(!done){go(j);const r=await j.p;if(r.err)throw r.err;row.enc=r.enc;row.part=pfAudioPart(id,r.enc);if(!pfNameOk(row.part))continue;const e=await W.add(row.part,r.bytes);row.bytes=r.bytes.length;row.crc32=(e.crc>>>0).toString(16).padStart(8,'0');st.encoded++;st[r.enc]=(st[r.enc]||0)+1}
+  const pk='peaks/'+id+'.pk';let pd=false;if(j.raw&&j.raw.peaks===pk&&old.Z.E.has(pk)){try{const L=await pfZipLoc(old.Z,pk);W.raw(pk,await pfRange(old.Z.src,L.start,L.csize),{method:L.method,crc:L.crc,usize:L.usize});pd=true}catch(e){}}
+  if(!pd){try{await W.add(pk,pfPeaksEnc(E.peaks&&E.peaks.length?E.peaks:peaks(b),b.length),{deflate:true});pd=true}catch(e){}}if(pd)row.peaks=pk;
+  if(E.name)row.name=String(E.name).slice(0,120);rows.push(row)}
+ const M={format:'fortuan-song',formatVersion:PF_FMT,minReader:PF_FMT,songSchema:PF_SONG_SCHEMA,required:rows.some(r=>/^flac/.test(r.enc))?['flac']:[],
   writer:{app:'Fortuan 4:2:1',version:String(VERSION),platform:pfIsDesk()?(/Mac/.test(navigator.platform)?'mac':/Win/.test(navigator.platform)?'win':'linux'):'web'},
   fileId:o.newId||!p.fileId?pfUuid():p.fileId,saveSeq:(o.newId?0:(p.saveSeq||0))+1,created:(!o.newId&&p.created)||now.toISOString(),saved:now.toISOString(),name:p.name,
   root,view:vw,head:null,audio:rows,counts:{tracks:nTr,audio:rows.length},stats:{audioBytes:rows.reduce((a,r)=>a+r.bytes,0)},rest:(old&&old.M&&old.M.rest)||{}};
@@ -66,10 +72,13 @@ async function pfUnpack(src,f){const Z=await pfZipRead(src);let mt='';try{mt=new
  const S0={},ks=Array.isArray(R.k)&&R.k.includes('tracks')?R.k:[...Object.keys(meta),'tracks'];for(const k of ks){if(k==='tracks')S0.tracks=tracks;else if(k in meta)S0[k]=meta[k]}for(const k in meta)if(!(k in S0))S0[k]=meta[k];
  let view=null;if(typeof M.view==='string'){try{view=await piece(M.view)}catch(e){}}
  const rows=Array.isArray(M.audio)?M.audio:[];if(rows.length>20000)throw pfErr('size','has too many recordings','manifest.json');const missing=[];let dec=0;ensureCtx();
- for(const r of rows){const ok=r&&typeof r.id==='string'&&r.ch>=1&&r.ch<=64&&r.sr>=3000&&r.sr<=768000&&r.len>=1&&r.len*r.ch*4<=2**31&&typeof r.part==='string';
-  if(!ok){missing.push(String(r&&r.id));continue}if(BUFS.has(r.id)&&BUFS.get(r.id).buf)continue;dec+=r.len*r.ch*4;if(dec>16*2**30){missing.push(r.id);continue}
-  try{if(r.enc!=='f32z')throw pfErr('damaged','needs an audio decoder this app does not have',r.part);
-   const u=await pfZipGet(Z,r.part,r.len*r.ch*4*1.1+(1<<20)),b=await pfF32zDec(u,r,r.part);BUFS.set(r.id,{buf:b,peaks:peaks(b)});bufStore(r.id,b)}catch(e){missing.push(r.id)}}
+ const todo=[];for(const r of rows){const ok=r&&typeof r.id==='string'&&r.ch>=1&&r.ch<=64&&r.sr>=3000&&r.sr<=768000&&r.len>=1&&r.len*r.ch*4<=2**31&&typeof r.part==='string'&&pfNameOk(r.part);
+  if(!ok){missing.push(String(r&&r.id));continue}if(BUFS.has(r.id)&&BUFS.get(r.id).buf)continue;dec+=r.len*r.ch*4;if(dec>16*2**30){missing.push(r.id);continue}todo.push(r)}
+ /* P2: every recording decodes in the worker pool, in parallel; the stored waveform is used as it is (no second pass over the samples) */
+ let nd=0;const one=async r=>{try{const{F}=await pfDecPart(Z,r),b=ctx.createBuffer(r.ch,r.len,r.sr);for(let c=0;c<r.ch;c++)b.copyToChannel(F[c],c);
+   let P=null;if(typeof r.peaks==='string'&&pfNameOk(r.peaks)){try{P=pfPeaksDec(await pfZipGet(Z,r.peaks,8<<20),r)}catch(e){P=null}}
+   BUFS.set(r.id,{buf:b,peaks:P||peaks(b)});bufStore(r.id,b)}catch(e){missing.push(r.id)}nd++;if(todo.length>2)try{ovProg('open',nd/todo.length,`Opening audio ${nd} of ${todo.length}`)}catch(e){}};
+ await Promise.all(todo.map(one));
  if(lost.length||missing.length||Z.scanned)setTimeout(()=>{try{toast((lost.length?`${lost.length} track${lost.length>1?'s':''} could not be read and ${lost.length>1?'were':'was'} left out (${lost.slice(0,3).join(', ')}). `:'')+(missing.length?`${missing.length} recording${missing.length>1?'s are':' is'} damaged and will play silent. `:'')+(Z.scanned?'The end of the file was damaged; the rest was recovered. ':'')+'Save to keep a repaired copy.')}catch(e){}},1600);
  return{format:'fortuan-song',formatVersion:M.formatVersion,app:M.writer&&M.writer.app,saved:M.saved,name:M.name,project:S0,view,audio:rows,manifest:M,
   pf:{fileId:M.fileId,saveSeq:M.saveSeq|0,created:M.created},pfMissing:missing,pfLost:lost,pfScanned:!!Z.scanned}}

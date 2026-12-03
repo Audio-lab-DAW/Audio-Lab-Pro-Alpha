@@ -1,9 +1,9 @@
 # Lane O, task PF (H37, project file v2 `.421`): cheat sheet
 
 Spec: docs/project-file-v2-spec.md (the "Opus review" section at its top wins). Research: docs/research-project-file.md.
-Edit scripts: tools/engine-lab/pf/ (re-runnable, asserted anchors; run p0_edit.py then p1_edit.py). Tests: tools/ui-tests/taskPF_*.py, tools/engine-lab/pf/p1_*.js, `# for: task H37`.
+Edit scripts: tools/engine-lab/pf/ (re-runnable, asserted anchors; run p0_edit.py, p1_edit.py, p2_edit.py in order). Tests: tools/ui-tests/taskPF_*.py, tools/engine-lab/pf/p1_*.js, `# for: task H37`.
 Prefix `pf` / `PF_`. Lane O's UV and MD work is finished: do not touch it.
-Smoke here: `cd desktop && node scripts/sync-app.js` first (else the app shows nothing), Electron 45.4.1 + playwright via npm in a scratch folder, ELECTRON and NODE_PATH set.
+Smoke here: `cd desktop && node scripts/sync-app.js` first, Electron 45.4.1 + playwright via npm in a scratch folder (binary: ELECTRON_GET_USE_PROXY=1 node node_modules/electron/install.js), ELECTRON and NODE_PATH set; lint needs `npm i --prefix tools/release-gate/.deps acorn@8.14.0`.
 
 ## Defaults until the user answers spec section 19 (keep easy to switch)
 1 pictures inside the file + app fallback first, Quick Look / Windows DLL last (P7); 2 autosave = journal only, "also save the file every 10 min" off;
@@ -19,10 +19,13 @@ Smoke here: `cd desktop && node scripts/sync-app.js` first (else the app shows n
   pf-files.js: al:save-dialog/open-dialog/save-begin/write/commit/abort/sibling/add-recent, verifyZip, backups, sweep, PF_FAIL_AT, pf-granted.json.
   package.json: .421 associations (UTI com.fortuan.song).
 
+- P2 v0.550: block `/* pf-p2 begin/end */` = p2_lib.js (pfCodecLib: own FLAC enc/dec + f32z, runs in page and workers) + p2_page.js (pool, pfEncBuf, pfDecPart,
+  pfPeaksEnc/Dec, pfBuf). pfPack encodes a few ahead in the pool, copies old parts raw; pfUnpack decodes all in parallel. Tests: taskPF_P2.py 14/14, p2_codec_node.js 21/21.
+  Not done: WavPack (float stays f32z); lazy open (needs lanes K/A to read through pfBuf first; ask them in the log when P3 lands).
+
 ## Next
-- P2: FLAC (own JS encoder/decoder, exact 16/24-bit only), WavPack float only if it fits (else f32z), peaks/<id>.pk, lazy loader + chip, pfBuf, workers
-  (encoding is on the main thread now: 7 s for 219 MB). Then P3 journal + recovery + "Open a backup" + Save a copy (newId option exists in pfPack),
-  P4 history, P5 info/picture/samples/repair, P6 dialogs polish + recent list + start screen, P7 thumbnails, P8 hooks for lane I.
+- P3 journal autosave + recovery sheet + "Open a backup..." + Save/Save As/Save a copy (newId option exists in pfPack) + settings. Then P4 history,
+  P5 info/picture/samples/repair, P6 dialogs polish + recent list + start screen, P7 thumbnails, P8 hooks for lane I.
 - Still on the old packer: window hand-offs, browser autosave list (IDB 'auto'), native-migrate (fine; P3 replaces autosave).
 
 ## Anchors
