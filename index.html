@@ -8033,7 +8033,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.548',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.549',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -8597,6 +8597,7 @@ function arrHit(x,y){
     if(zone==='move'&&G.bh>=18){const fi=G.x+(c.fi||0)*V.ppb,fo=G.x+G.w-(c.fo||0)*V.ppb,gy=gainY(G,c.gain||0);
       const bt2=G.y+G.h,H2=bt2-G.by,fiW=(c.fi||0)*V.ppb,foW=(c.fo||0)*V.ppb;if(fiW>14&&Math.hypot(x-(G.x+fiW*.5),y-(bt2-Math.pow(.5,fadeK(c.fic))*H2))<7)zone='fic';else if(foW>14&&Math.hypot(x-(G.x+G.w-foW*.5),y-(bt2-Math.pow(.5,fadeK(c.foc))*H2))<7)zone='foc';else if(Math.abs(x-fi)<7&&Math.abs(y-G.by-4)<7)zone='fi';else if(Math.abs(x-fo)<7&&Math.abs(y-G.by-4)<7)zone='fo';else if(!c.notes&&G.bh>=24&&Math.abs(x-G.x-G.w/2)<7&&Math.abs(y-gy)<7)zone='gain'}
     if(zone==='move'&&c.warp&&c.warp.on&&!c.notes&&G.bh>=24&&y>=G.by+G.bh-14){const q=warpMarkerAt(c,G,x);zone=q>=0?'wm':'wstrip';pt=q>=0?q:null}
+    if(zone==='move'&&G.w>=30&&G.h>=16&&G.x+G.w-x<10&&y-G.y<10&&(G.x+G.w-x)+(y-G.y)<10)zone='loopn'/* task FT-S2: the corner notch */;
     if(zone==='move'){if(x-G.x<6&&G.w>18)zone='resl';else if(G.x+G.w-x<7&&G.w>14)zone='res'}
     return{t,i,c,G,b,zone,pt}}
   return{t,b,i};
@@ -8662,6 +8663,7 @@ arr.addEventListener('pointermove',e=>{
     if(ad.lr){const bb=snapA(b,e.altKey),a0=snapA(ad.beat,e.altKey),lo=Math.min(a0,bb),hi=Math.max(a0,bb);if(!ad.pushed){pushUndo();ad.pushed=true}if(hi-Math.max(0,lo)>=LMIN-1e-9)loopSet({a:Math.max(0,lo),b:hi},true);else if(LPV){LPV=null;dirty=true}return}
     if(ad.y0<AY&&(ad.zoom||Math.abs(y-ad.y0)>5)){ad.zoom=true;pos=ad.p0;V.ppb=ad.ppb*Math.exp((y-ad.y0)*.012);clampV();V.x=ad.beat-(ad.x0-X0)/V.ppb-(x-ad.x0)/V.ppb;clampV();dirty=true;return}
     if(ad.still)return;pos=Math.max(0,snapA(b,e.altKey));dirty=true;return}
+  if(ad.k==='loopn'){ftS2Move(ad,b,e,x);return}
   if(!ad.pushed){pushUndo();ad.pushed=true}
   const d=b-ad.b0,c=ad.c,G=ad.G;
   if(ad.k==='move'){c.start=Math.max(0,snapA(ad.s0+d,e.altKey));
@@ -8681,6 +8683,7 @@ arr.addEventListener('pointermove',e=>{
 });
 arr.addEventListener('pointerup',e=>{
   if(RS){const r=RS;RS=null;if(r.moved){RSEND=performance.now();return}SELR=null;if(r.ctx){const ev=new MouseEvent('contextmenu',{clientX:r.ctx.clientX,clientY:r.ctx.clientY,bubbles:true,cancelable:true});RS={fake:1};arr.dispatchEvent(ev);RS=null}return}
+  if(ad&&ad.k==='loopn'){const a=ad;ad=null;if(a.pushed){if(a.made&&a.made.length){changed(false);toast('Looped '+a.made.length+' time'+(a.made.length>1?'s':'')+' as linked copies: edit one, all change.')}else{UNDO.pop();dirty=true}}return}
   if(ad&&ad.k==='ajsh'){const a=ad;ad=null;ajToggle(a.c);return}
   if(ad&&ad.k==='move'&&ad.c&&ad.c.notes&&ad.t.kind==='audio'&&ad.t0&&ad.t0!==ad.t){const a=ad;ad=null;akCommit([{c:a.c,t:a.t,ti:S.tracks.indexOf(a.t0)}]);changed(true);return}
   if(ad&&ad.k==='move'&&ad.c&&!ad.c.notes&&ad.t.kind==='inst'&&ad.t0&&ad.t0!==ad.t){const a=ad;ad=null;a2dCommit([{c:a.c,t:a.t,ti:S.tracks.indexOf(a.t0)}]);changed(true);return}
@@ -39106,6 +39109,31 @@ function fhApPaint(){const w=FHW.w;if(!w)return;const el=w.querySelector('.fhab'
 function fhActClick(e){const g=e.target.closest('[data-fha]');if(g){e.stopPropagation();const k=g.dataset.fha;if(k==='undo')fhApUndo();else fhApListen(k);return}
   const b=e.target.closest('[data-apply]');if(!b)return;e.stopPropagation();const W=FHW,m=W.res&&W.res.moments[W.sel];if(!m)return;const S2=fhSuggest(m),s=S2[+b.dataset.apply];if(s)fhApply(s,m)}
 Object.assign(FH_HOOKS,{apply:fhApply,ab:()=>FHAP.ab,listen:fhApListen,undoLast:fhApUndo});
+/* v0.549 (task FT-S2): loop a clip by dragging its corner notch. The small notch in the top right corner of a selected or hovered clip
+   (zone 'loopn' in arrHit) is dragged to the right: the clip's content is repeated as linked copies (F1: edit one, all change) up to
+   the dragged end, the last copy cut short. One undo step. Copies get no fade-in; only the last one keeps the fade-out. Moving the
+   pointer back removes the copies again. Automation lanes repeat through F4's ftf4Repeat (range menu). */
+const FTS2={max:256,min:.25};
+FT_HOOKS.clipLoop=true;
+function ftS2Build(ad,end){const c=ad.c,t=ad.t,L=ad.l0;
+  if(ad.made)t.clips=t.clips.filter(q=>!ad.made.includes(q));ad.made=[];
+  const total=end-ad.s0-L;if(total<FTS2.min-1e-9||L<FTS2.min){return 0}
+  const lk=c.link||lkId();let at=ad.s0+L,n=0;
+  while(at<end-1e-9&&n<FTS2.max){const left=end-at,len=Math.min(L,left);if(len<FTS2.min-1e-9)break;
+    const k=JSON.parse(JSON.stringify(c));k.id=rid();k.start=at;k.len=len;k.link=lk;k.fi=0;
+    k.fo=(at+len>=end-1e-9)?Math.min(ad.fo0||0,len):0;
+    t.clips.push(k);ad.made.push(k);at+=len;n++}
+  if(ad.made.length)c.link=lk;
+  for(const k of ad.made)LK.base.set(k.id,lkSnap(k));LK.base.set(c.id,lkSnap(c));
+  return n}
+function ftS2Move(ad,b,e,x){if(!ad.pushed){if(Math.abs(x-ad.x0)<4)return;if(LK.S!==S)lkBaseAll();pushUndo();ad.pushed=true;ad.fo0=ad.c.fo||0}
+  const end=Math.max(ad.s0+ad.l0,snapA(ad.s0+ad.l0+(b-ad.b0),e.altKey));ad.end=end;ad.n=ftS2Build(ad,end);dirty=true}
+function ftS2Mark(g,c,G){if(G.w<30||G.h<16)return;if(!(c.id===selC||SELCS.has(c.id)||c.id===hovC))return;
+  const s=10,x=G.x+G.w-s,y=G.y;g.save();g.globalAlpha=1;g.beginPath();g.moveTo(x,y);g.lineTo(x+s,y);g.lineTo(x+s,y+s);g.closePath();
+  g.fillStyle='rgba(8,9,12,.62)';g.fill();g.strokeStyle='rgba(255,255,255,.92)';g.lineWidth=1.2;g.lineCap='round';
+  g.beginPath();g.moveTo(x+s-6,y+2.2);g.lineTo(x+s-2.2,y+2.2);g.lineTo(x+s-2.2,y+6);g.stroke();g.restore()}
+{const _d=drawClip;drawClip=function(g,t,c,G){const r=_d.apply(this,arguments);try{ftS2Mark(g,c,G)}catch(e){}return r}}
+try{CUR.loopn='e-resize'}catch(e){}
 /* v0.346 (task FT-F18b): Kick and bass lab, part 2 (starred card F18, with AE3's X15 kick and bass lock).
    - A new effect, Phase Rotate (Stereo & utility): one native all-pass filter (BiquadFilterNode 'allpass', Q 0.5) placed so the sound is
      delayed in phase by Shift degrees at the Reference frequency (the kick's note), level unchanged at every frequency. Field p = {deg, hz}.

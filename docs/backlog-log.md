@@ -9977,3 +9977,14 @@ Summary line: v0.540 FT-S4 released: draw fades, swells, dips and holds over a t
 5. Grid, 808 kick and Snare: play C3: a falling-pitch kick and a short noisy snare.
 6. Grid, open the Grid window on any preset and turn a module's knob while a note sounds: it changes smoothly, no click and no restart.
 - Summary line: NI run 11: the Grid is native (all 30 modules, 66 presets, every module knob glides live); 32 of 33 instruments (FM6, new today, is next and last).
+
+## 3 December 2026, v0.549: loop a clip by its corner notch (task FT-S2, starred card S2, lane I/FX)
+- Built: every selected or hovered clip shows a small notch in its top right corner. Drag it to the right: the clip's content repeats as linked copies (F1) up to where you let go, the last copy cut short. Copies have no fade-in and only the last keeps the fade-out. Dragging back removes copies again. One undo step. Works for MIDI and audio clips. Automation lanes already repeat through F4's range menu, so nothing new there. Playback code is untouched (the copies are ordinary clips).
+- Check: lint clean; the start-up smoke of the gate did not finish in this cloud box (too slow), the new test loads the app and reports no page errors.
+### Test: task FT-S2
+1. Click a clip so it is selected: a small dark notch with an arrow appears in its top right corner.
+2. Drag the notch to the right across two clip lengths: copies fill the space; the last one is cut at your pointer (it snaps to the grid, Alt turns snapping off).
+3. Edit the notes of one copy: all copies follow (they are linked). Right-click > Make unique still works.
+4. Undo (Mod+Z): the copies are gone in one step. Dragging the lower part of the right edge still resizes the clip as before.
+- Summary line: task FT-S2: v0.549, loop a clip by dragging its corner notch (linked copies, one undo step); next F21.
+
