@@ -11,3 +11,4 @@ Grab and fling (v0.344): drag the arrangement or the overview with the middle mo
 v0.531: task SND-15: Space reverb: Duck, tempo-synced pre-delay and a Hi-Fi tail with early reflections; Convolution Reverb: True stereo
 v0.532: task MD native: the Volume Shaper also works in the native engine (bar lines, note and sound triggers, bands; for the next native build)
 v0.535: task SND-16a: new Saturate (3 bands, 10 curves, bias, tone); Drive now has Model, Tone and Bias and works at 2x with anti-alias
+v0.539: task SND-16b: the Grid's Fold and Drive keep shaping past full scale and run at 4x with Hi-Fi on

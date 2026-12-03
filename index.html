@@ -7890,6 +7890,7 @@ Object.assign(GM,{
 for(const[k,c] of Object.entries({note:'io',out:'io',osc:'osc',noise:'osc',filt:'filt',vca:'math',adsr:'mod',lfo:'mod',mix:'math',delay:'fx'}))GM[k].cat=c;
 for(const d of Object.values(GM)){d.col=GCAT[d.cat][1]}
 GM.filt.p.type=['lowpass',['lowpass','highpass','bandpass','notch','peaking']];
+/* ==SND16b== task SND-16b: the audio curve of the Grid's Fold and Drive: input range +-SND_SHR (it no longer stops at full scale), 2049 points per unit */const SND_SHR=4,SHC2=new Map();function sndShCurve(kind,a){const key=kind+a;if(SHC2.has(key))return SHC2.get(key);const n=8*1024*2+1,cv=new Float32Array(n),g=kind==='fold'?1+a*6:1+a*20,th=Math.tanh(g);for(let i=0;i<n;i++){const x=(i/(n-1)*2-1)*SND_SHR;cv[i]=kind==='fold'?Math.sin(x*g*Math.PI/2):Math.tanh(x*g)/th}SHC2.set(key,cv);return cv}
 const SHC=new Map();function shCurve(kind,a){const key=kind+a;if(SHC.has(key))return SHC.get(key);const n=1024,cv=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;let y;if(kind==='fold'){const g=1+a*6;y=Math.sin(x*g*Math.PI/2)}else if(kind==='drive'){const g=1+a*20;y=Math.tanh(x*g)/Math.tanh(g)}else{const st=Math.pow(2,a);y=Math.round(x*st)/st}cv[i]=y}SHC.set(key,cv);return cv}
 const VOW={a:[800,1150,2900],e:[400,1600,2700],i:[350,2300,3000],o:[450,800,2830],u:[325,700,2530]};
 function gridPlay2(c,I,dest,p,w,dur,v,N,m,f,end){const P=m.p,osc=(type,fr)=>{const o=c.createOscillator();o.type=type;o.frequency.value=fr;o.start(w);o.stop(end);reg(c,o);return o},cs=()=>{const s=c.createConstantSource();s.start(w);s.stop(end);reg(c,s);return s};
@@ -7903,7 +7904,8 @@ function gridPlay2(c,I,dest,p,w,dur,v,N,m,f,end){const P=m.p,osc=(type,fr)=>{con
   case'ladder':{const a=c.createBiquadFilter(),b=c.createBiquadFilter();a.type=b.type='lowpass';a.frequency.value=b.frequency.value=P.cut;a.Q.value=.6;b.Q.value=P.res;a.connect(b);const sp=c.createGain();sp.gain.value=P.cut*P.mod/100*6;sp.connect(a.frequency);sp.connect(b.frequency);return{out:[b],in:[{node:a},{node:sp}]}}
   case'comb':{const i=c.createGain(),d=c.createDelay(1),fb=c.createGain(),lp=c.createBiquadFilter(),o=c.createGain();d.delayTime.value=1/(f*P.ratio);fb.gain.value=Math.min(.985,P.fb/100);lp.frequency.value=P.damp;lp.Q.value=-6;i.connect(d);d.connect(lp);lp.connect(fb);fb.connect(d);d.connect(o);i.connect(o);o.gain.value=.5;return{out:[o],in:[{node:i}]}}
   case'fmt':{const i=c.createGain(),o=c.createGain();for(const fr of VOW[P.vowel]){const b=c.createBiquadFilter();b.type='bandpass';b.frequency.value=fr;b.Q.value=P.res;i.connect(b);b.connect(o)}o.gain.value=2.2;return{out:[o],in:[{node:i}]}}
-  case'fold':case'drive':case'crush':{const ws=c.createWaveShaper();ws.curve=shCurve(m.type,m.type==='crush'?P.bits:(m.type==='fold'?P.amt:P.drive)/100);if(m.type!=='crush')ws.oversample='2x';return{out:[ws],in:[{node:ws}]}}
+  case'fold':case'drive':{const pre=c.createGain(),ws=c.createWaveShaper();pre.gain.value=1/SND_SHR;ws.curve=sndShCurve(m.type,(m.type==='fold'?P.amt:P.drive)/100);ws.oversample=sqHq(I)?'4x':'2x';pre.connect(ws);return{out:[ws],in:[{node:pre}]}}/* task SND-16b */
+  case'crush':{const ws=c.createWaveShaper();ws.curve=shCurve(m.type,P.bits);return{out:[ws],in:[{node:ws}]}}
   case'ring':{const g=c.createGain();g.gain.value=0;const o=osc('sine',f*P.ratio);o.connect(g.gain);return{out:[g],in:[{node:g}]}}
   case'ad':{const s=c.createConstantSource();s.offset.setValueAtTime(0,w);s.offset.linearRampToValueAtTime(1,w+P.a);s.offset.setTargetAtTime(0,w+P.a,P.d/3+.001);s.start(w);s.stop(end);reg(c,s);return{out:[s],in:[]}}
   case'sh':{const s=c.createConstantSource();const st=1/P.rate;let seed=p*7.13;for(let t=0;t<dur+1;t+=st){seed=(seed*9301+49297)%233280;s.offset.setValueAtTime(seed/233280*2-1,w+t)}s.start(w);s.stop(end);reg(c,s);return{out:[s],in:[]}}
@@ -8031,7 +8033,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.538',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.539',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}

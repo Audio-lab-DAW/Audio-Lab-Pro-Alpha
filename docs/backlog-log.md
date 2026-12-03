@@ -9759,3 +9759,13 @@ Summary line: SC-J released v0.505: ruler scale bar and held-key grid coordinate
 - task NB: ci_local: PASS 9/9 checks + the packaged app 3/3 runs on 2 cores (on main with task NI run 6). fx_check on the rebased build: 242/243 once, the Hi-Fi Space reverb's real-time margin 24x against a 20x floor on this 2-core box (passed on the first run; a CPU margin, not a sound fault, not part of ci_local).
 - task NB: native build requested 03:03 UTC (v0.538, alengine 0.38, with task NI run 6: Growl, Fractal), the 60-minute rule kept (last request 01:18 UTC).
 - Summary line: task NB FX run 42: Bounce Delay and Vector Delay native (alengine 0.38); effects native 32 of 46 (lane L added Saturate; next Saturate and Drive's Model/Tone/Bias); native build requested with task NI run 6; ci_local PASS 9/9 + app 3/3. The push to Audio-Lab-Pro-Alpha was refused by this run's access (the old name audio-lab-beta worked).
+
+## 3 December 2026, v0.539: task SND-16b (lane L, B28 Q5): the Grid's Fold and Drive
+- **Built:** the Grid instrument's Fold and Drive modules no longer stop at full scale: the curve covers input up to 4 times full scale (2049 points per unit, was 512) and runs at 4x oversampling with Hi-Fi on, 2x with it off (was 2x always). The Bitcrusher module and device stay as they are (a quantiser should alias). The rest of the shapers were already done: Drive and Saturate (16a), Kick, Acid, Echo and Timeless feedback (SND-14), Growl is SND-18, the Clipper is lane O's (it has its own oversampling).
+- Level: the same inside full scale; a loud Grid Drive now saturates a little more past full scale instead of being cut. Gate pins: Fractals does not use these modules, so no pin moves (0 dB).
+### Test: task SND-16b
+1. Grid instrument (any preset with a Wavefolder: Wavefolder lead, Growl bass grid or Buchla bongo). Play a high note C6 with the Fold amount at 70 %: metallic but cleaner, with less harsh whistling than before.
+2. Turn Hi-Fi off on that instrument: slightly more fizz; on again: cleaner.
+3. Add a Drive module after an oscillator, drive 80 %, play loud notes: a thick, even saturation, no sudden cut.
+- **NB needs:** nothing new (the Grid is not in the native engine yet); the curves are fold y = sin(x g pi/2), g = 1 + 6 amt, and drive y = tanh(g x) / tanh(g), g = 1 + 20 drive.
+- **Summary for the scheduling chat:** v0.539 SND-16b released: Grid Fold and Drive past full scale at 4x (Hi-Fi); SND-16 complete; next SND-17 (FM6, Vector FM and Orbit index).
