@@ -10115,3 +10115,8 @@ Summary line: v0.540 FT-S4 released: draw fades, swells, dips and holds over a t
 - task NB: ci_local: PASS 11/11 checks + the packaged app 3/3 runs on 2 cores.
 - task NB: native build requested (v0.559, alengine 0.45 shown as 421Brain 0.45), the 60-minute rule kept (last request 10:34 UTC).
 - Summary line: task NB run 49: send automation and FX throws play in 421Brain (alengine 0.45, gliding, no reload); native-app-57 out; new build requested; ci_local PASS 11/11 + app 3/3.
+
+## 3 December 2026, v0.560: task FT-F5 (snap and grid menu)
+- Right-click the ruler (or command Snap menu, `snap.menu`; `snap.next` steps through) to pick the arrangement snap: automatic, bar, beat, 1/2, 1/4, 1/8 beat, triplet beat, triplet half beat, off. Same value as lane B's Settings, Editing, Snap row (`UI.arSnap`; the row gained the three new steps). Automation points now follow it too (one line in `uvSnapB`, lane O's). The menu also switches the sixteenth lines. Alt still places freely. No playback change. Hook `FT_HOOKS.snapMenu`.
+- Test: 1. Right-click the ruler: the menu opens with the current snap ticked. 2. Pick "Triplet beat", drag a clip: it lands on thirds of a beat. 3. Draw an automation point: it snaps to the same step. 4. Open Settings, Editing: the Snap row shows your choice. 5. Pick Off: clips move freely.
+- Summary line: task FT-F5 v0.560: snap and grid menu on the ruler with triplet steps, shared with Settings and automation; lint clean.

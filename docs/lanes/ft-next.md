@@ -18,11 +18,12 @@ Plan: docs/features-build.md (table in section 4, log entries 'task FT' in docs/
 - S4 Range automation (v0.540): `fts4*`, `FTS4`, `FT_HOOKS.rangeDraw`, command auto.range; block before F3's
 - F4 Automation pieces (v0.544): `ftf4*`, `FTF4`, `FT_HOOKS.autoPiece`, command auto.piece; menu items added to S4's range menu (`fts4Menu` calls `ftf4Items`); writes plain S.pauto points via `uvAGrab`/`uvAPut`. S2 (corner-notch looping) can reuse `ftf4Repeat`.
 - S2 Loop by corner notch (v0.549): `FTS2`, `ftS2*`, zone 'loopn' in arrHit, `FT_HOOKS.clipLoop`; makes linked copies (F1), no playback change; test taskFT_S2.py
+- F5 Snap menu (v0.560): `FTSN`, `ftSn*`, right-click ruler, commands snap.menu, snap.next, `FT_HOOKS.snapMenu`; stSnapA gained eighth, third, sixth; uvSnapB follows UI.arSnap
 - F21 FX throws (v0.554): `FTT`, `ftT*`, `FT_HOOKS.throwFx`; send lanes `t:<track>:sd-<return>` (paEnum wrapper); small edits in renderMix and mxPaPlan; test taskFT_F21.py
 ## Next (in this order)
 - (F25b done) Reference A/B part 2 (spectra overlaid, listening modes mono/side/sub/small speaker on one monitor stage for mix and reference, X21 difference line, X22 target curve; build on `FTR` and `FT_HOOKS.reference`; reference audio goes MON.out -> mixG -> destination, reference path bypasses MON today)
 - F36 is gated on the native track.
-- Then the rest in table order: F5, F6; F11, F10, F13, F15, F12, F14; F17, F19, F23, F24, F22; X20, X8, F26, X10, F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
+- Then the rest in table order: F6; F11, F10, F13, F15, F12, F14; F17, F19, F23, F24, F22; X20, X8, F26, X10, F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
 - A card that needs the user's pick first: publish its pick page, write the link and the line to paste in the log, go on.
 
 ## Rules of the lane
