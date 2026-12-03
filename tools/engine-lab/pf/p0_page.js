@@ -17,7 +17,7 @@ async function pfInflate(u,max,part){const r=new Blob([u]).stream().pipeThrough(
 function pfJSON(u,max,part){if(u.length>(max||PF_LIM.json))throw pfErr('size','too big',part);let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(u)}catch(e){throw pfErr('damaged','is not text',part)}
  let d=0,m=0,s=false;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);if(s){if(c===92)i++;else if(c===34)s=false}else if(c===34)s=true;else if(c===123||c===91){if(++d>m)m=d}else if(c===125||c===93)d--}
  if(m>PF_LIM.depth)throw pfErr('size','is nested too deeply',part);try{return JSON.parse(t,(k,v)=>k==='__proto__'||k==='constructor'||k==='prototype'?undefined:v)}catch(e){throw pfErr('damaged','is not valid JSON',part)}}
-function pfSrcBlob(b){return{size:b.size,name:b.name||'',read:async(o,n)=>new Uint8Array(await b.slice(o,o+n).arrayBuffer())}}
+function pfSrcBlob(b){return{size:b.size,name:b.name||'',blob:b,read:async(o,n)=>new Uint8Array(await b.slice(o,o+n).arrayBuffer())}}
 function pfSrcHost(path,size){const F=window.audiolabDesktop&&window.audiolabDesktop.files;return{size,path,read:async(o,n)=>{const out=new Uint8Array(n);let k=0;
  while(k<n){const m=Math.min(16<<20,n-k),u=await F.read(path,o+k,m);if(!u||!u.length)break;out.set(u instanceof Uint8Array?u:new Uint8Array(u),k);k+=u.length}return k<n?out.subarray(0,k):out}}}
 const pfU16=(u,i)=>u[i]|u[i+1]<<8,pfU32=(u,i)=>(u[i]|u[i+1]<<8|u[i+2]<<16|u[i+3]<<24)>>>0,pfU64=(u,i)=>pfU32(u,i)+pfU32(u,i+4)*4294967296;
@@ -90,4 +90,6 @@ async function pfZipScan(src){const N=src.size,E=new Map(),td=new TextDecoder();
 async function pfZipRead(src){try{return await pfZipOpen(src)}catch(e){if(e.pf==='size'||e.pf==='name')throw e;const Z=await pfZipScan(src);if(!Z.E.size)throw e;Z.why=e.message;return Z}}
 /* the desktop opens a double-clicked or dropped file by its path (no base64 through executeJavaScript, Opus review 6) */
 async function pfOpenPath(p,name){const F=window.audiolabDesktop&&window.audiolabDesktop.files;if(!F||!F.stat)return false;const st=await F.stat(p),src=pfSrcHost(p,st.size),parts=[];
- for(let o=0;o<st.size;o+=16<<20)parts.push(await src.read(o,Math.min(16<<20,st.size-o)));await openProjectBlob(new File(parts,name||String(p).split(/[\\/]/).pop(),{lastModified:st.mtime||Date.now()}));return true}
+ name=name||String(p).split(/[\\/]/).pop();const h4=await src.read(0,4);/* task PF P1: a .421 is read in ranges, never whole */
+ if(h4.length===4&&pfU32(h4,0)===0x04034b50){await openProjectBlob({name,size:st.size,lastModified:st.mtime||Date.now(),pfSrc:src,pfPath:p,slice:()=>new Blob([]),arrayBuffer:async()=>new ArrayBuffer(0)});return true}
+ for(let o=0;o<st.size;o+=16<<20)parts.push(await src.read(o,Math.min(16<<20,st.size-o)));const fl=new File(parts,name,{lastModified:st.mtime||Date.now()});fl.pfPath=p;await openProjectBlob(fl);return true}

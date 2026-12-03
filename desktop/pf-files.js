@@ -25,10 +25,119 @@ async function read(p, off, len) {
   const { bytesRead } = await (await handle(p)).read(buf, 0, len, off);
   return new Uint8Array(buf.buffer, buf.byteOffset, bytesRead);
 }
+/* ---------- task PF P1: saving (spec 7.1 with the Opus review 2 to 5) ----------
+   The page streams the new file in 4 MB chunks. Main writes it to a temp file in the same folder (.~<name>.<8 hex>.nosync: Dropbox skips
+   names that start with .~ and iCloud Drive never uploads names that end in .nosync), flushes it, reads it back and checks every part's
+   CRC, copies the previous save into "<song> backups" (last 3; or the app's folder), then renames the temp over the song (atomic on one
+   volume; Windows retries for 3 s while antivirus or a sync client holds the file). A failure at any step leaves the old file as it was.
+   PF_FAIL_AT=<begin|write|sync|verify|backup|rename> ends the process at that step (the crash tests). */
+const crypto = require('crypto'), zlib = require('zlib');
+let paths = { userData: '' }, grantsFile = '';
+const saves = new Map();   // token -> {target, tmp, fh, n}
+const failAt = (step) => { if (process.env.PF_FAIL_AT === step) { try { process.stderr.write('PF_FAIL_AT ' + step + '\n'); } catch (e) {} process.exit(70); } };
+const isTmp = (n) => /^\.~.+\.[0-9a-f]{8}\.nosync$/.test(n) || /^\..+\.421\.[0-9a-f]{8}\.tmp$/.test(n);
+function saveGrants() { if (!grantsFile) return; try { fs.writeFileSync(grantsFile, JSON.stringify([...granted].slice(-300))); } catch (e) {} }
+function loadGrants() { if (!grantsFile) return; try { for (const p of JSON.parse(fs.readFileSync(grantsFile, 'utf8'))) if (typeof p === 'string' && isSong(p)) granted.add(norm(p)); } catch (e) {} }
+function grantKeep(p) { grant(p); saveGrants(); return norm(p); }
+async function sweep(dir, ageMs) {   // stray temp files this app made, older than a day (or ageMs)
+  let n = 0; try { for (const f of await fs.promises.readdir(dir)) { if (!isTmp(f)) continue; const p = path.join(dir, f), s = await fs.promises.stat(p); if (Date.now() - s.mtimeMs >= (ageMs == null ? 86400000 : ageMs)) { await fs.promises.unlink(p); n++; } } } catch (e) {} return n;
+}
+async function saveBegin(target) {
+  target = norm(target); if (!granted.has(target) || !/\.421$/i.test(target)) throw new Error('This file was not chosen by the user.');
+  const dir = path.dirname(target); sweep(dir);
+  const tmp = path.join(dir, '.~' + path.basename(target) + '.' + crypto.randomBytes(4).toString('hex') + '.nosync');
+  const fh = await fs.promises.open(tmp, 'wx'); const t = crypto.randomBytes(8).toString('hex'); saves.set(t, { target, tmp, fh, n: 0 }); failAt('begin'); return t;
+}
+async function saveWrite(t, u) { const s = saves.get(t); if (!s) throw new Error('No save in progress.'); const b = Buffer.from(u.buffer || u, u.byteOffset || 0, u.byteLength); await s.fh.write(b, 0, b.length, s.n); s.n += b.length; if (s.n > 4 * 1024 * 1024) failAt('write'); return s.n; }
+async function saveAbort(t) { const s = saves.get(t); if (!s) return; saves.delete(t); try { await s.fh.close(); } catch (e) {} try { await fs.promises.unlink(s.tmp); } catch (e) {} }
+/* the check of a written file: end record, table, every part's local header and CRC (stored parts in 4 MB pieces, deflated ones inflated with a cap) */
+async function verifyZip(p) {
+  const fh = await fs.promises.open(p, 'r');
+  try {
+    const size = (await fh.stat()).size, rd = async (o, n) => { const b = Buffer.alloc(n); const { bytesRead } = await fh.read(b, 0, n, o); if (bytesRead < n) throw new Error('cut off'); return b; };
+    const tl = Math.min(size, 65557 + 20), t = await rd(size - tl, tl); let at = -1;
+    for (let i = t.length - 22; i >= 0; i--) if (t.readUInt32LE(i) === 0x06054b50) { at = i; break; }
+    if (at < 0) throw new Error('no end record');
+    let n = t.readUInt16LE(at + 10), cs = t.readUInt32LE(at + 12), co = t.readUInt32LE(at + 16);
+    if (at >= 20 && t.readUInt32LE(at - 20) === 0x07064b50) { const zo = Number(t.readBigUInt64LE(at - 12)), r = await rd(zo, 56); n = Number(r.readBigUInt64LE(32)); cs = Number(r.readBigUInt64LE(40)); co = Number(r.readBigUInt64LE(48)); }
+    const c = await rd(co, cs); let q = 0, names = [];
+    for (let k = 0; k < n; k++) {
+      if (c.readUInt32LE(q) !== 0x02014b50) throw new Error('table damaged');
+      const method = c.readUInt16LE(q + 10), crc = c.readUInt32LE(q + 16), nl = c.readUInt16LE(q + 28), xl = c.readUInt16LE(q + 30), cl = c.readUInt16LE(q + 32);
+      let csz = c.readUInt32LE(q + 20), usz = c.readUInt32LE(q + 24), off = c.readUInt32LE(q + 42); const name = c.toString('utf8', q + 46, q + 46 + nl);
+      if (xl) { const x = c.subarray(q + 46 + nl, q + 46 + nl + xl); for (let i = 0; i + 4 <= x.length;) { const id = x.readUInt16LE(i), m = x.readUInt16LE(i + 2); if (id === 1) { let j = i + 4; if (usz === 0xFFFFFFFF) { usz = Number(x.readBigUInt64LE(j)); j += 8; } if (csz === 0xFFFFFFFF) { csz = Number(x.readBigUInt64LE(j)); j += 8; } if (off === 0xFFFFFFFF) { off = Number(x.readBigUInt64LE(j)); } } i += 4 + m; } }
+      q += 46 + nl + xl + cl;
+      const h = await rd(off, 30); if (h.readUInt32LE(0) !== 0x04034b50) throw new Error('part header damaged: ' + name);
+      const ds = off + 30 + h.readUInt16LE(26) + h.readUInt16LE(28);
+      let got = 0;
+      if (method === 0) { for (let o = 0; o < csz; o += 4 << 20) got = zlib.crc32(await rd(ds + o, Math.min(4 << 20, csz - o)), got); }
+      else if (method === 8) { got = zlib.crc32(zlib.inflateRawSync(await rd(ds, csz), { maxOutputLength: Math.max(1, usz) })); }
+      else throw new Error('unknown compression: ' + name);
+      if ((got >>> 0) !== (crc >>> 0)) throw new Error('checksum does not match: ' + name);
+      names.push(name);
+    }
+    if (names[0] !== 'mimetype' || !names.includes('manifest.json')) throw new Error('not a song file');
+    return { size, parts: n };
+  } finally { await fh.close(); }
+}
+const stamp = (d) => d.toISOString().slice(0, 19).replace('T', ' ').replace(/:/g, '-');
+async function backupOld(target, inApp, fileId) {
+  try { await fs.promises.access(target); } catch (e) { return null; }
+  const base = path.basename(target).replace(/\.421$/i, ''), dir = inApp && paths.userData ? path.join(paths.userData, 'backups', String(fileId || base).replace(/[^\w.-]/g, '_')) : path.join(path.dirname(target), base + ' backups');
+  await fs.promises.mkdir(dir, { recursive: true });
+  const st = await fs.promises.stat(target), out = path.join(dir, base + ' ' + stamp(new Date(st.mtimeMs)) + '.421');
+  await fs.promises.copyFile(target, out, fs.constants.COPYFILE_FICLONE);
+  const L = (await fs.promises.readdir(dir)).filter((f) => f.startsWith(base + ' ') && /\.421$/i.test(f)).sort();
+  for (const f of L.slice(0, Math.max(0, L.length - 3))) { try { await fs.promises.unlink(path.join(dir, f)); } catch (e) {} }
+  return out;
+}
+async function renameRetry(a, b) {
+  const t0 = Date.now();
+  for (;;) { try { await fs.promises.rename(a, b); return; } catch (e) { if (!/EPERM|EBUSY|EACCES/.test(e.code || '') || Date.now() - t0 > 3000) throw e; await new Promise((r) => setTimeout(r, 100)); } }
+}
+async function saveCommit(t, o) {
+  const s = saves.get(t); if (!s) throw new Error('No save in progress.'); saves.delete(t); o = o || {};
+  try {
+    failAt('sync'); await s.fh.sync(); await s.fh.close(); s.fh = null;
+    failAt('verify'); const v = await verifyZip(s.tmp);
+    let fileId = ''; try { fileId = String(o.fileId || ''); } catch (e) {}
+    failAt('backup'); const backup = await backupOld(s.target, !!o.backupsInApp, fileId);
+    failAt('rename'); forget(s.target); await renameRetry(s.tmp, s.target);
+    try { const d = await fs.promises.open(path.dirname(s.target), 'r'); try { await d.sync(); } catch (e) {} await d.close(); } catch (e) { /* Windows cannot open a folder */ }
+    return { ok: true, size: v.size, parts: v.parts, backup };
+  } catch (e) {
+    if (s.fh) { try { await s.fh.close(); } catch (_) {} }
+    try { await fs.promises.unlink(s.tmp); } catch (_) {}
+    throw new Error(/ENOSPC/.test(e.code || '') ? 'The disk is full.' : /EPERM|EBUSY|EACCES/.test(e.code || '') ? 'The file is locked or read-only.' : 'Could not save (' + (e.message || e) + ').');
+  }
+}
+/* an old .audiolab opened by path: its first Save goes to Name.421 next to it, asking nothing, unless that name is taken */
+async function sibling(p) {
+  p = norm(p); if (!granted.has(p) || !/\.audiolab$/i.test(p)) return null;
+  const q = p.replace(/\.audiolab$/i, '.421'); try { await fs.promises.access(q); return null; } catch (e) { return grantKeep(q); }
+}
 function forget(p) { const h = fhs.get(norm(p)); if (h) { fhs.delete(norm(p)); h.fh.close().catch(() => {}); } }
-function setup({ ipcMain }) {
+function setup({ ipcMain, app, dialog, BrowserWindow }) {
   ipcMain.handle('al:file-stat', (e, p) => stat(p));
   ipcMain.handle('al:file-read', (e, p, off, len) => read(p, off, len));
+  try { if (app) { paths.userData = app.getPath('userData'); grantsFile = path.join(paths.userData, 'pf-granted.json'); loadGrants(); } } catch (e) {}
+  const winOf = (e) => (BrowserWindow && BrowserWindow.fromWebContents(e.sender)) || undefined;
+  ipcMain.handle('al:save-dialog', async (e, name, near) => {
+    const def = near && granted.has(norm(near)) ? path.join(path.dirname(norm(near)), String(name || 'Untitled.421')) : String(name || 'Untitled.421');
+    const r = await dialog.showSaveDialog(winOf(e), { title: 'Save song', defaultPath: def, filters: [{ name: 'Fortuan 4:2:1 song', extensions: ['421'] }] });
+    if (r.canceled || !r.filePath) return null; let p = r.filePath; if (!/\.421$/i.test(p)) p += '.421'; return grantKeep(p);
+  });
+  ipcMain.handle('al:open-dialog', async (e) => {
+    const r = await dialog.showOpenDialog(winOf(e), { title: 'Open song', properties: ['openFile'], filters: [{ name: 'Fortuan 4:2:1 songs', extensions: ['421', 'audiolab'] }] });
+    if (r.canceled || !r.filePaths || !r.filePaths[0]) return null; const p = grantKeep(r.filePaths[0]); try { app.addRecentDocument(p); } catch (_) {} return p;
+  });
+  ipcMain.handle('al:save-begin', (e, p) => saveBegin(p));
+  ipcMain.handle('al:save-write', (e, t, u) => saveWrite(t, u));
+  ipcMain.handle('al:save-commit', (e, t, o) => saveCommit(t, o));
+  ipcMain.handle('al:save-abort', (e, t) => saveAbort(t));
+  ipcMain.handle('al:save-sibling', (e, p) => sibling(p));
+  ipcMain.handle('al:add-recent', (e, p) => { try { if (granted.has(norm(p))) app.addRecentDocument(norm(p)); } catch (_) {} return true; });
 }
 const isSong = (a) => /\.(421|audiolab)$/i.test(String(a || ''));
-module.exports = { setup, grant, isGranted, stat, read, forget, isSong };
+function grantSaved(p) { grantKeep(p); }
+module.exports = { setup, grant, grantSaved, isGranted, stat, read, forget, isSong, saveBegin, saveWrite, saveCommit, saveAbort, verifyZip, sweep, sibling, _paths: paths };

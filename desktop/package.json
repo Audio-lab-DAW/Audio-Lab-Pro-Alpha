@@ -1,7 +1,7 @@
 {
   "name": "audiolab-studio",
   "productName": "AudioLab Pro",
-  "version": "0.546.0",
+  "version": "0.547.0",
   "description": "AudioLab Pro - a Digital Audio Workstation",
   "author": "Audio-lab-DAW",
   "license": "UNLICENSED",
@@ -73,6 +73,18 @@
         "NSMicrophoneUsageDescription": "AudioLab Pro needs audio input access to record and to list your audio output devices.",
         "CFBundleDocumentTypes": [
           {
+            "CFBundleTypeName": "Fortuan 4:2:1 song",
+            "CFBundleTypeRole": "Editor",
+            "LSHandlerRank": "Owner",
+            "LSItemContentTypes": [
+              "com.fortuan.song"
+            ],
+            "CFBundleTypeExtensions": [
+              "421"
+            ],
+            "CFBundleTypeIconFile": "doc.icns"
+          },
+          {
             "CFBundleTypeName": "AudioLab Pro project",
             "CFBundleTypeRole": "Editor",
             "LSHandlerRank": "Owner",
@@ -86,6 +98,23 @@
           }
         ],
         "UTExportedTypeDeclarations": [
+          {
+            "UTTypeIdentifier": "com.fortuan.song",
+            "UTTypeDescription": "Fortuan 4:2:1 song",
+            "UTTypeConformsTo": [
+              "public.data",
+              "public.content"
+            ],
+            "UTTypeIconFile": "doc.icns",
+            "UTTypeTagSpecification": {
+              "public.filename-extension": [
+                "421"
+              ],
+              "public.mime-type": [
+                "application/x-fortuan-song"
+              ]
+            }
+          },
           {
             "UTTypeIdentifier": "com.audiolab.project",
             "UTTypeDescription": "AudioLab Pro project",
@@ -138,6 +167,13 @@
       ],
       "icon": "build/icon.ico",
       "fileAssociations": [
+        {
+          "ext": "421",
+          "name": "Fortuan 4:2:1 song",
+          "description": "Fortuan 4:2:1 song",
+          "role": "Editor",
+          "icon": "build/doc"
+        },
         {
           "ext": "audiolab",
           "name": "AudioLab Pro project",
