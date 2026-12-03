@@ -32,11 +32,11 @@ async function pfOldOf(p){try{let src=null;const F=pfIsDesk();
   if(!src)return null;const Z=await pfZipOpen(src),M=pfJSON(await pfZipGet(Z,'manifest.json',PF_LIM.manifest),PF_LIM.manifest,'manifest.json');return M.fileId&&M.fileId===p.fileId?{Z,M}:null}catch(e){return null}}
 /* pack one project into a .421 Blob. o.old = {Z, M} of the file on disk. Returns {blob, M, st:{copied, encoded}} */
 async function pfPack(p,o){o=o||{};const{S:PS,view}=projOf(p),now=new Date(),old=o.old||null,st={copied:0,encoded:0,pieces:0};
- const pc=tmPieces(PS),keys=Object.keys(PS),W=pfZipW({date:now}),seen=new Set();
+ const pc=tmPieces(PS),keys=Object.keys(PS),W=pfZipW({date:now}),seen=new Set(),pcs=new Map();
  await W.add('mimetype',pfTe.encode(PF_MIME));
  const nTr=(PS.tracks||[]).length,info={name:p.name,bpm:PS.bpm,sig:PS.sig||PS.ts||null,tracks:nTr,saved:now.toISOString(),app:'Fortuan 4:2:1 '+VERSION};
  await W.add('info.json',pfTe.encode(JSON.stringify(info)));
- const put=async str=>{const h=await tmHash(str),n='obj/'+h;if(!seen.has(h)){seen.add(h);let done=false;
+ const put=async str=>{const h=await tmHash(str),n='obj/'+h;pcs.set(h,str);if(!seen.has(h)){seen.add(h);let done=false;
   if(old&&old.Z.E.has(n)){try{const L=await pfZipLoc(old.Z,n);W.raw(n,await pfRange(old.Z.src,L.start,L.csize),{method:L.method,crc:L.crc,usize:L.usize});done=true;st.reused=(st.reused||0)+1}catch(e){}}
   if(!done){await W.add(n,pfTe.encode(str),{deflate:true});st.pieces++}}return h};/* a piece already in the file (same hash) is copied as it is */
  const root={m:await put(pc.meta),t:[],k:keys,tn:(PS.tracks||[]).map(t=>String(t&&t.name||'').slice(0,80))};for(const s of pc.tr)root.t.push(await put(s));
@@ -56,10 +56,12 @@ async function pfPack(p,o){o=o||{};const{S:PS,view}=projOf(p),now=new Date(),old
   const pk='peaks/'+id+'.pk';let pd=false;if(j.raw&&j.raw.peaks===pk&&old.Z.E.has(pk)){try{const L=await pfZipLoc(old.Z,pk);W.raw(pk,await pfRange(old.Z.src,L.start,L.csize),{method:L.method,crc:L.crc,usize:L.usize});pd=true}catch(e){}}
   if(!pd){try{await W.add(pk,pfPeaksEnc(E.peaks&&E.peaks.length?E.peaks:peaks(b),b.length),{deflate:true});pd=true}catch(e){}}if(pd)row.peaks=pk;
   if(E.name)row.name=String(E.name).slice(0,120);rows.push(row)}
+ /* P4: the undo history and the Time Machine's versions (history/index.json, their pieces and history-only recordings) */
+ const H=typeof pfHistPack==='function'&&!o.noHist?await pfHistPack(p,PS,root,{W,seen,old,rows,pcs}):null;if(H)st.hist=H;
  const M={format:'fortuan-song',formatVersion:PF_FMT,minReader:PF_FMT,songSchema:PF_SONG_SCHEMA,required:rows.some(r=>/^flac/.test(r.enc))?['flac']:[],
   writer:{app:'Fortuan 4:2:1',version:String(VERSION),platform:pfIsDesk()?(/Mac/.test(navigator.platform)?'mac':/Win/.test(navigator.platform)?'win':'linux'):'web'},
   fileId:o.newId||!p.fileId?pfUuid():p.fileId,saveSeq:(o.newId?0:(p.saveSeq||0))+1,created:(!o.newId&&p.created)||now.toISOString(),saved:now.toISOString(),name:p.name,
-  root,view:vw,head:null,audio:rows,counts:{tracks:nTr,audio:rows.length},stats:{audioBytes:rows.reduce((a,r)=>a+r.bytes,0)},rest:(old&&old.M&&old.M.rest)||{}};
+  root,view:vw,head:H?H.head:null,audio:rows,counts:{tracks:nTr,audio:rows.length},stats:{audioBytes:rows.reduce((a,r)=>a+r.bytes,0)},rest:(old&&old.M&&old.M.rest)||{}};
  await W.add('manifest.json',pfTe.encode(JSON.stringify(M)),{deflate:true});return{blob:W.finish(),M,st}}
 /* read a .421: refuses a newer file with the sentence of spec section 1; a damaged audio part or track piece leaves only that part out */
 async function pfUnpack(src,f){const Z=await pfZipRead(src);let mt='';try{mt=new TextDecoder().decode(await pfZipGet(Z,'mimetype',256))}catch(e){}
@@ -74,7 +76,7 @@ async function pfUnpack(src,f){const Z=await pfZipRead(src);let mt='';try{mt=new
  let view=null;if(typeof M.view==='string'){try{view=await piece(M.view)}catch(e){}}
  const rows=Array.isArray(M.audio)?M.audio:[];if(rows.length>20000)throw pfErr('size','has too many recordings','manifest.json');const missing=[];let dec=0;ensureCtx();
  const todo=[];for(const r of rows){const ok=r&&typeof r.id==='string'&&r.ch>=1&&r.ch<=64&&r.sr>=3000&&r.sr<=768000&&r.len>=1&&r.len*r.ch*4<=2**31&&typeof r.part==='string'&&pfNameOk(r.part);
-  if(!ok){missing.push(String(r&&r.id));continue}if(BUFS.has(r.id)&&BUFS.get(r.id).buf)continue;dec+=r.len*r.ch*4;if(dec>16*2**30){missing.push(r.id);continue}todo.push(r)}
+  if(!ok){missing.push(String(r&&r.id));continue}if(r.h)continue;/* P4: a recording only the history uses is decoded when a version needs it */if(BUFS.has(r.id)&&BUFS.get(r.id).buf)continue;dec+=r.len*r.ch*4;if(dec>16*2**30){missing.push(r.id);continue}todo.push(r)}
  /* P2: every recording decodes in the worker pool, in parallel; the stored waveform is used as it is (no second pass over the samples) */
  let nd=0;const one=async r=>{try{const{F}=await pfDecPart(Z,r),b=ctx.createBuffer(r.ch,r.len,r.sr);for(let c=0;c<r.ch;c++)b.copyToChannel(F[c],c);
    let P=null;if(typeof r.peaks==='string'&&pfNameOk(r.peaks)){try{P=pfPeaksDec(await pfZipGet(Z,r.peaks,8<<20),r)}catch(e){P=null}}
@@ -82,7 +84,7 @@ async function pfUnpack(src,f){const Z=await pfZipRead(src);let mt='';try{mt=new
  await Promise.all(todo.map(one));
  if(lost.length||missing.length||Z.scanned)setTimeout(()=>{try{toast((lost.length?`${lost.length} track${lost.length>1?'s':''} could not be read and ${lost.length>1?'were':'was'} left out (${lost.slice(0,3).join(', ')}). `:'')+(missing.length?`${missing.length} recording${missing.length>1?'s are':' is'} damaged and will play silent. `:'')+(Z.scanned?'The end of the file was damaged; the rest was recovered. ':'')+'Save to keep a repaired copy.')}catch(e){}},1600);
  return{format:'fortuan-song',formatVersion:M.formatVersion,app:M.writer&&M.writer.app,saved:M.saved,name:M.name,project:S0,view,audio:rows,manifest:M,
-  pf:{fileId:M.fileId,saveSeq:M.saveSeq|0,created:M.created},pfMissing:missing,pfLost:lost,pfScanned:!!Z.scanned}}
+  pf:{fileId:M.fileId,saveSeq:M.saveSeq|0,created:M.created},pfZ:Z,pfMissing:missing,pfLost:lost,pfScanned:!!Z.scanned}}
 async function pfIsV2(f){try{const src=f&&f.pfSrc||pfSrcBlob(f),u=await src.read(0,4);return u.length===4&&pfU32(u,0)===0x04034b50}catch(e){return false}}
 /* the browser keeps the last 2 saves of a song in its private storage (OPFS) before a save replaces the file */
 async function pfBrowserBackup(h,fileId){try{if(!navigator.storage||!navigator.storage.getDirectory||!fileId)return;const f=await h.getFile();if(!f.size)return;

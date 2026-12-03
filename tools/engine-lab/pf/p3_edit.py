@@ -12,7 +12,7 @@ else:
     s = s.replace(a, a + B0 + blk + B1, 1)
 def rep(a, b, n=1):
     global s
-    if b in s and a not in s: return
+    if b in s: return
     assert s.count(a) == n, ('anchor', a[:90], s.count(a))
     s = s.replace(a, b)
 # autosave door: the journal instead of a packed copy of the whole song

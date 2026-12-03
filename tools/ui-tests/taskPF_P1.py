@@ -72,7 +72,7 @@ with sync_playwright() as p:
     # 3. the second save copies the audio raw from the file on disk (nothing encoded twice); an unchanged song makes the same parts
     r = A("""const{blob,p}=window.__fr;const Z=await pfZipOpen(pfSrcBlob(blob)),M=pfJSON(await pfZipGet(Z,'manifest.json'));p.fileId=M.fileId;p.saveSeq=M.saveSeq;p.created=M.created;
       const t=performance.now(),o=await pfPack(p,{old:{Z,M}});const Z2=await pfZipOpen(pfSrcBlob(o.blob));
-      return{st:o.st,seq:o.M.saveSeq,id:o.M.fileId===M.fileId,ms:Math.round(performance.now()-t),names:[...Z.E.keys()].filter(n=>n!=='manifest.json'&&n!=='info.json').every(n=>Z2.E.has(n)&&Z2.E.get(n).crc===Z.E.get(n).crc)}""")
+      return{st:o.st,seq:o.M.saveSeq,id:o.M.fileId===M.fileId,ms:Math.round(performance.now()-t),names:[...Z.E.keys()].filter(n=>n!=='manifest.json'&&n!=='info.json'&&n!=='history/index.json').every(n=>Z2.E.has(n)&&Z2.E.get(n).crc===Z.E.get(n).crc)}""")
     ok(r['st']['encoded'] == 0 and r['st']['copied'] > 0, 'second save: every recording copied raw, none encoded again', r['st'])
     ok(r['seq'] == 2 and r['id'] and r['names'], 'second save: same file id, save number 2, the same parts', (r['seq'], r['ms'], 'ms'))
     # 4. it opens in the app as a song tab (openProjectBlob), and the name has no extension

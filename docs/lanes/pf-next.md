@@ -1,9 +1,9 @@
 # Lane O, task PF (H37, project file v2 `.421`): cheat sheet
 
 Spec: docs/project-file-v2-spec.md (the "Opus review" section at its top wins). Research: docs/research-project-file.md.
-Edit scripts: tools/engine-lab/pf/ (re-runnable, asserted anchors; run p0_edit.py, p1_edit.py, p2_edit.py in order). Tests: tools/ui-tests/taskPF_*.py, tools/engine-lab/pf/p1_*.js, `# for: task H37`.
+Edit scripts: tools/engine-lab/pf/ (re-runnable, asserted anchors; run p0_edit.py to p4_edit.py in order). Tests: tools/ui-tests/taskPF_*.py, tools/engine-lab/pf/p1_*.js, `# for: task H37`.
 Prefix `pf` / `PF_`. Lane O's UV and MD work is finished: do not touch it.
-Smoke here: `cd desktop && node scripts/sync-app.js` first, Electron 45.4.1 + playwright via npm in a scratch folder (binary: ELECTRON_GET_USE_PROXY=1 node node_modules/electron/install.js), ELECTRON and NODE_PATH set; lint needs `npm i --prefix tools/release-gate/.deps acorn@8.14.0`.
+Smoke here: `cd desktop && node scripts/sync-app.js` first, Electron 45.4.1 + playwright via npm in a scratch folder (binary: if install.js fails, curl the github release zip electron-v45.4.1-linux-x64.zip into node_modules/electron/dist and write path.txt = electron), ELECTRON and NODE_PATH set; lint needs `npm i --prefix tools/release-gate/.deps acorn@8.14.0`.
 
 ## Defaults until the user answers spec section 19 (keep easy to switch)
 1 pictures inside the file + app fallback first, Quick Look / Windows DLL last (P7); 2 autosave = journal only, "also save the file every 10 min" off;
@@ -26,12 +26,14 @@ Smoke here: `cd desktop && node scripts/sync-app.js` first, Electron 45.4.1 + pl
 - P3 v0.553: block `/* pf-p3 begin/end */` (p3_page.js, p3_edit.py): journal in IndexedDB 'fortuan-journal' (jobj, jaudio, jstate; 20 nodes), pfJournalSave/Load/Check,
   pfAutosave (door in autosaveOne), recovery sheet via pfJournalOpened (door in openProjectBlob), PF_J.ask = test hook for askChoice, pfSaveCopy, pfBackupsOpen,
   UI.pfAsFile (off) and UI.pfBakApp; pfPack takes jaudio bytes (st.journal); a Save drops the journal. pf-files.js: al:backups-list. Test taskPF_P3.py 22/22.
-  P3 also applied p2_lib.js's faster Rice coder to index.html (it had been committed in P2 but not run through p2_edit.py).
+
+- P4 v0.556: block `/* pf-p4 begin/end */` (p4_page.js, p4_edit.py; doors in p1_page.js: pfPack calls pfHistPack, pfUnpack skips h:1 rows and returns pfZ;
+  openProjectBlob calls pfHistOpened). PF_HOOKS.forkOnPush (pushUndo wrapper), objFromFile (tmLoad wrapper), restore wrapper (pfHNeed), pfHPrune, pfHIdx.
+  Test taskPF_P4.py 20/20 (P1 test now ignores history/index.json when comparing parts of two saves).
 
 ## Next
-- P4 history in the file (spec 6 + review 8): nodes, undo path, fork capture PF_HOOKS.forkOnPush, pruning; then P5 info/picture/samples/repair,
+- P5 info/picture/samples/repair (song info sheet, cover, pfDrawIcon, embed/link/smart, Collect All, missing files, Check file...),
   P6 dialogs polish (Project file page still says ".audiolab" in its texts) + recent list + start screen, P7 thumbnails, P8 hooks for lane I.
-- Still on the old packer: window hand-offs, native-migrate (fine).
 
 ## Anchors
 packProject, unpackProject, writeProject, openProjectFile, openProjectBlob, autosaveOne (index.html ~10040-10330); audiolabHost (~10990);
