@@ -8036,7 +8036,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.556',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.557',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -13572,7 +13572,9 @@ const GWVW=[[310,780,2300],[460,820,2700],[780,1180,2800],[490,1350,1700],[560,1
 function grwVow(p,o){const x=clamp(p,0,1)*(GWVW.length-1),i=Math.min(GWVW.length-2,x|0),f=x-i,a=GWVW[i],b=GWVW[i+1];o[0]=a[0]+(b[0]-a[0])*f;o[1]=a[1]+(b[1]-a[1])*f;o[2]=a[2]+(b[2]-a[2])*f;return o}
 function grwLfo(sh,x,rs){switch(sh){case'tri':return x<.5?x*2:2-x*2;case'down':return 1-x;case'up':return x;case'sq':return x<.5?1:0;case'yoi':return x<.08?x/.08:Math.exp(-(x-.08)*4.2);case'rnd':return rs;default:return .5-.5*Math.cos(x*2*Math.PI)}}
 function grwPar(I){const P={};for(const k in GWP)P[k]=+(I[k]??GWP[k][2]);P.rate=I.rate||'1/8';P.lsh=I.lsh||'sine';return P}
-function grwRender(P,f0,dur,sr,bpm){dur=clamp(dur,.02,10);const rel=P.r,N=Math.min(Math.ceil((dur+rel*3+.03)*sr),Math.floor(sr*12)),nch=P.wide>0?2:1,out=[new Float32Array(N)];if(nch===2)out.push(new Float32Array(N));
+/* ==SND18b== task SND-18b (B19): log cosh and the kit, for the first-order ADAA of the drive and the fold */
+let GWK=null;function grwLc(u){const a=u<0?-u:u;return a+Math.log1p(Math.exp(-2*a))-.6931471805599453}
+function grwRender(P,f0,dur,sr0,bpm,hq){const os=hq?4:1,sr=sr0*os;dur=clamp(dur,.02,10);const rel=P.r,N0=Math.min(Math.ceil((dur+rel*3+.03)*sr0),Math.floor(sr0*12)),N=N0*os,nch=P.wide>0?2:1,out=[new Float32Array(N)];if(nch===2)out.push(new Float32Array(N));
   let seed=(Math.round(f0*100)^0x9e3779b9)|0||1;const rnd=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)/4294967296};
   const TAU=Math.PI*2,mult=(GWRT.find(r=>r[0]===P.rate)||GWRT[4])[1],lfoHz=bpm/60*mult,ratio=Math.round(P.ratio*2)/2,fmA=P.fm/100*6,beta=P.shape/100*1.35,mfm=P.mfm/100,depth=P.depth/100,va=P.va/100,vb=P.vb/100,
    detR=Math.pow(2,P.det/1200),hasDet=P.det>0,scr=P.scr/100,sq=P.sq/100,pre=1+P.drive/100*9,fold=P.fold/100,mouth=P.mouth/100,sqsh=P.squash/100,sub=P.sub/100,wide=P.wide/100,
@@ -13580,12 +13582,12 @@ function grwRender(P,f0,dur,sr,bpm){dur=clamp(dur,.02,10);const rel=P.r,N=Math.m
    att=Math.max(.0005,P.a),fsubDiv=f0>135?2:1,qk=1/P.q,qS=1/Math.max(8,P.q*2.2),bpG=.55+Math.sqrt(P.q)*.5;
   /* filter state: per channel 3 mouth bands + 1 squeal band, each [ic1,ic2]; coefficients a1,a2,a3 are set at control rate */
   const st=new Float64Array(nch*4*2),co=new Float64Array(nch*4*3),F=[0,0,0],
-   pc=new Float64Array(nch*8)/* per channel: lp1,lp2,hp1,hp2,env,hold,holdN,unused */;
+   pc=new Float64Array(nch*8)/* per channel: lp1,lp2,hp1,hp2,env,hold,holdN,unused */,fu=[0,0],fF=[-1,-1];let gu0=0,gF0=0;
   for(let c=0;c<nch;c++)pc[c*8+4]=.3;
   let ph1=rnd(),ph2=rnd(),phm=0,fb1=0,fb2=0,phs=0,sph=0,sj=1,drift=0,rs=rnd(),lastL=-1,phq=0,idx=fmA,f=f0,env=0,l=0,sqf=P.sq1,nz=0;
   const setBand=(c,b,fr,k)=>{const g=Math.tan(Math.PI*Math.min(fr,sr*.45)/sr),a1=1/(1+g*(g+k)),o=(c*4+b)*3;co[o]=a1;co[o+1]=g*a1;co[o+2]=g*g*a1};
   for(let i=0;i<N;i++){const t=i/sr;
-    if(!(i&15)){/* control rate: movement, pitch slide, envelope, filter settings */
+    if(!(i&(16*os-1))){/* control rate: movement, pitch slide, envelope, filter settings */
       const cyc=t*lfoHz,x=cyc-Math.floor(cyc);if(P.lsh==='rnd'&&Math.floor(cyc)!==lastL){lastL=Math.floor(cyc);rs=rnd()}
       l=P.lsh==='rise'?Math.min(1,t/dur):grwLfo(P.lsh,x,rs);grwVow(va+(vb-va)*l*depth,F);
       idx=Math.max(0,fmA*(1+mfm*(l*2-1)));f=f0*Math.pow(2,P.gl/12*Math.exp(-t/P.gt));
@@ -13600,25 +13602,26 @@ function grwRender(P,f0,dur,sr,bpm){dur=clamp(dur,.02,10);const rel=P.r,N=Math.m
     let sqm=1,pam=1;if(scr>0){sph+=P.scrR*sj/sr;if(sph>=1){sph-=1;sj=.7+rnd()*.6}const burst=Math.exp(-sph*3.6);x*=1-scr*.4+scr*.4*(.12+1.75*burst);pam=1-scr*.8+scr*.8*(.08+1.7*burst);sqm=.35+.65*burst*1.6}
     /* the squeak itself: a whistle at the squeal frequency that jumps a little with every slip */
     let whis=0;if(sq>0){phq+=sqf*(1+scr*.035*(sqm-1))/sr;if(phq>=1)phq-=1;whis=Math.sin(TAU*phq)*(scr>0?sqm:1)}
-    x=Math.tanh(x*pre);nz=rnd()*2-1;
+    if(hq&&pre>1){const u=x*pre,F=grwLc(u),du=u-gu0;x=Math.abs(du)>1e-4?(F-gF0)/du:Math.tanh((u+gu0)*.5);gu0=u;gF0=F}else if(hq&&pre>1){const u=x*pre,F=grwLc(u),du=u-gu0;x=Math.abs(du)>1e-4?(F-gF0)/du:Math.tanh((u+gu0)*.5);gu0=u;gF0=F}else x=Math.tanh(x*pre);nz=rnd()*2-1;
     for(let c=0;c<nch;c++){const so=c*8,bo=c*4;let y=0,sqv=0;
       for(let b=0;b<4;b++){const o=(bo+b)*3,s2=(bo+b)*2,inp=b<3?x:x*.5+whis*.9+nz*.2*(scr+.15),v3=inp-st[s2+1],v1=co[o]*st[s2]+co[o+1]*v3,v2=st[s2+1]+co[o+1]*st[s2]+co[o+2]*v3;st[s2]=2*v1-st[s2];st[s2+1]=2*v2-st[s2+1];
         if(b<3)y+=v1*qk*(b===0?1:b===1?.85:.5);else sqv=v1*qS}
       y=x*(1-mouth)+y*mouth*bpG;
-      if(fold>0)y=Math.sin(y*(1+fold*4.5)*1.15);
+      if(fold>0){const u=y*(1+fold*4.5)*1.15;if(hq){const F=-Math.cos(u),du=u-fu[c];y=Math.abs(du)>1e-4?(F-fF[c])/du:Math.sin((u+fu[c])*.5);fu[c]=u;fF[c]=F}else y=Math.sin(u)}
       if(crN>1){if(pc[so+6]<=0){pc[so+5]=y;pc[so+6]=crN}pc[so+6]--;y=pc[so+5]}
       /* levelling: follow the level and pull everything towards the same loudness */
-      const ay=y<0?-y:y;pc[so+4]+=(ay>pc[so+4]?.02:.0006)*(ay-pc[so+4]);if(sqsh>0)y*=Math.pow(pc[so+4]+.04,-sqsh*.8)*(1-sqsh*.45);
+      const ay=y<0?-y:y;pc[so+4]+=(ay>pc[so+4]?.02/os:.0006/os)*(ay-pc[so+4]);if(sqsh>0)y*=Math.pow(pc[so+4]+.04,-sqsh*.8)*(1-sqsh*.45);
       y=y*pam*(1-sq*.3)+sqv*sq*2.4;
       pc[so+2]+=hpc*(y-pc[so+2]);y-=pc[so+2];pc[so+3]+=hpc*(y-pc[so+3]);y-=pc[so+3];
       pc[so]+=lpc*(y-pc[so]);pc[so+1]+=lpc*(pc[so]-pc[so+1]);y=Math.tanh(pc[so+1]*1.3)*.72;
       out[c][i]=y}
     phs+=df/fsubDiv;if(phs>=1)phs-=1;const s=Math.sin(TAU*phs)*sub*.85;
     for(let c=0;c<nch;c++)out[c][i]=(out[c][i]*(1-sub*.25)+s)*env}
-  const fd=Math.min(N,Math.floor(sr*.004));for(let c=0;c<nch;c++)for(let i=0;i<fd;i++)out[c][N-1-i]*=i/fd;return out}
+  let res=out;if(os>1){const K=GWK||(GWK=sndKitCore()),o4=new Float64Array(4);res=[];for(let c=0;c<nch;c++){const q=new K.Os4(),y=new Float32Array(N0),x=out[c];for(let j=0;j<N0;j++){o4[0]=x[4*j];o4[1]=x[4*j+1];o4[2]=x[4*j+2];o4[3]=x[4*j+3];y[j]=q.down(o4)}res.push(y)}}
+  const fd=Math.min(N0,Math.floor(sr0*.004));for(let c=0;c<nch;c++)for(let i=0;i<fd;i++)res[c][N0-1-i]*=i/fd;return res}
 const GWC=new Map(),GWAB=new WeakMap();
-function grwKey(I,p,dur,sr){return Object.keys(GWP).map(k=>I[k]??GWP[k][2]).join(',')+'|'+(I.rate||'1/8')+'|'+(I.lsh||'sine')+'|'+p+'|'+Math.round(dur*200)+'|'+sr+'|'+S.bpm}
-function grwBuf(I,p,dur,sr){const key=grwKey(I,p,dur,sr);let d=GWC.get(key);if(d){GWC.delete(key);GWC.set(key,d);return{key,d}}const P=grwPar(I);delete P.gain;d=grwRender(P,hz(p),dur,sr,S.bpm);
+function grwKey(I,p,dur,sr){return Object.keys(GWP).map(k=>I[k]??GWP[k][2]).join(',')+'|'+(I.rate||'1/8')+'|'+(I.lsh||'sine')+'|'+p+'|'+Math.round(dur*200)+'|'+sr+'|'+S.bpm+'|'+sqHq(I)}
+function grwBuf(I,p,dur,sr){const key=grwKey(I,p,dur,sr);let d=GWC.get(key);if(d){GWC.delete(key);GWC.set(key,d);return{key,d}}const P=grwPar(I);delete P.gain;d=grwRender(P,hz(p),dur,sr,S.bpm,sqHq(I));
   GWC.set(key,d);let tot=0;for(const v of GWC.values())tot+=v[0].length*v.length;while(tot>14e6&&GWC.size>1){const k0=GWC.keys().next().value;tot-=GWC.get(k0)[0].length*GWC.get(k0).length;GWC.delete(k0)}return{key,d}}
 function grwPlay(c,I,dest,p,w,dur,v){const sr=c.sampleRate,{key,d}=grwBuf(I,p,dur,sr);let ab=GWAB.get(c);if(!ab){ab=new Map();GWAB.set(c,ab)}let b=ab.get(key);
   if(!b){b=new AudioBuffer({length:d[0].length,sampleRate:sr,numberOfChannels:2});b.copyToChannel(d[0],0);b.copyToChannel(d[1]||d[0],1);if(ab.size>48)ab.delete(ab.keys().next().value);ab.set(key,b)}

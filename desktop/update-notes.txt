@@ -25,3 +25,4 @@ v0.552: task SND-18a: new Comb and Resonator device: tuned delay lines that ring
 v0.553: task PF P3: autosave keeps a recovery journal and no longer writes the song file; after a crash, reopening the song offers to recover; Save a copy and Open a backup
 v0.555: task NB: every built-in effect now plays in 421Brain: Chord, Arpeggiator, MIDI Toolkit, Bouncy Notes, Comb and Resonator, LFO Shaper and Phase Rotate
 v0.556: task PF P4: the song file keeps your undo history and the Time Machine's versions (also undone steps you branched away from); after reopening a song, Undo and Redo work as before you closed it
+v0.557: task SND-18b: Growl with Hi-Fi on renders at 4x with ADAA drive and fold: far fewer aliases on high notes, level the same

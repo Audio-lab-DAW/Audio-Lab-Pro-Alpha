@@ -10025,6 +10025,15 @@ Summary line: v0.540 FT-S4 released: draw fades, swells, dips and holds over a t
 - **Left for 18b:** Growl live voice in a worklet (B18) and ADAA fold at 4x (B19, Q3), then SND-19 Clouds, then SND-5.
 - **Summary for the scheduling chat:** v0.552 SND-18a released: new Comb and Resonator device (chords, notch type, damping, spread, motion, drive); next SND-18b (Growl).
 
+## 3 December 2026, v0.557: Growl 4x ADAA (task SND-18b, part 1, lane L, B19)
+- **Built:** with Hi-Fi on, a Growl note renders at 4 times the rate (`grwRender(...,hq)`, halfband down with the kit's Os4) and the drive tanh and the fold sine use first-order ADAA (log cosh and cosine). Hi-Fi off is the old render. The cache key carries the Hi-Fi flag. Level moved 0.3 dB (test), alias energy down about 56 dB on a C7 fold test. No gate pin uses Growl.
+### Test: task SND-18b
+1. Add Growl, preset Screech, play C6 to C7 with Hi-Fi on, then off (the switch on the device): off has a gritty, whistling alias haze on top; on is clean and the same loudness.
+2. Turn Fold and Drive up on the Init preset at C5: clean, bright, no extra whistles. Turn Crush up: still gritty.
+- **NB needs:** nothing, the Growl is not in the native list; if ported, oversample the drive and the fold 4x.
+- **Left for 18b part 2:** the live voice (B18). Then SND-19 Clouds, then SND-5.
+- **Summary for the scheduling chat:** v0.557 SND-18b-1 released: Growl 4x with ADAA drive and fold (B19); next the live Growl voice (B18).
+
 ## 3 December 2026: task NI run 12 (lane J's second task, native instruments): FM6, and native instruments complete
 - Built (native/instruments/fm6.cpp): **FM6** ('fm6', task SND-17b's six-operator FM), written fresh from lane L's notes: six sine operators per voice with Ratio, Level and Fine each, the eight arrangements (Stack, Pairs, Two towers, Fan out, Fan in, Organ, Bell, Twin fans), Feedback on operator 6, Env > Mod, Vel > Mod, Width, ADSR, Pitch, Fine, Gain and Output; 16 voices (a 17th note takes the oldest after a 4 ms fade); all 17 presets.
 - Better than the web version (N6): it always runs at twice the rate (the app's Hi-Fi) with one halfband per side for the whole sum (16 frames late, reported to delay compensation); every knob glides on sounding notes (5 ms), the envelope is computed every sample, and switching the Algorithm crossfades over 10 ms on the same phases, so it never clicks.
