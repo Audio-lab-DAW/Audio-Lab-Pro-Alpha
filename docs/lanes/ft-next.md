@@ -6,32 +6,23 @@ Plan: docs/features-build.md (table in section 4, log entries 'task FT' in docs/
 - Controllers C1a to C3c; F1 linked clips, F2 arranger moves, F9a/b step clips, F16a/b Volume Shaper, F18a/b kick and bass lab
 - F25a Reference A/B part 1 (v0.510): block "v0.510 (task FT-F25a)", `FTR`, `ftr*`, command `ref.flip` (Shift+X), `ref.panel`; old REF functions call it; references not saved in the project
 - F20 Build designer (v0.503): `FT_HOOKS.buildDesigner`, command `arr.build`, block "v0.503 (task FT-F20)" before the F18b block
-
 - F25b Reference A/B part 2 (v0.514): `ftr2*` functions, `FTR.stage` monitor stage, command `ref.mode`; X21 needle and loop later
-
 - F31a Sample browser part 1 (v0.518): `FTSB`, `ftsb*`, `FT_HOOKS.sampleBrowser`, command `smp.panel`; entries {k,d,p,n,x}; F31b adds `a` (tempo, key, kind) and preview
-
 - F31b Sample browser part 2 (v0.524): `FTA`, `FTP`, `ftsbAn*`, `ftsbPv*`; entry.a = {v,d,b,bs,k,t}; preview by speed (tempo match for loops, key match for non-loops)
-
 - S1 Time verbs (v0.526): `ftTv*`, `FT_HOOKS.timeVerbs`, commands time.loop (L), time.duplicate (Mod+Shift+D), time.insert, time.delete; range = SELR, else selected clips, else loop
-
 - F3 Curve shapes (v0.538): `ftc*`, `FT_SHAPES`, `FT_HOOKS.curveShapes`; shape = point.c (crvF); right-click a segment; S4 reuses `ftcApply`
-
 - PART 2 H36 Fit to headroom (task FH): part 1 v0.529 done (scan, window, moments, causes; `FHW`, `fh*`, `FH_HOOKS`, tools/feature-lab/ft/fhH36a*). Group S done (F36 gated), Clipper H34 + guard H35 done.
   part 3 v0.535 done (apply, Hear before/after, undo: `fhAp*`, tools/feature-lab/ft/fhH36c*). PART 2 COMPLETE.
   part 2 v0.533 done (`fhSuggest`, `fhSugHtml`, `fhRole`, tools/feature-lab/ft/fhH36b*). 
   Old plan: part 2 = suggestions per cause by fixed rules (lower track N dB from moment.causes amp/share; kick+bass both low>.6 and within 6 dB = duck bass with Volume Shaper ftvs, see Kick and bass lab Lock; crest>12 dB on one track = Clipper H34; 3+ tracks in one group within 6 dB = compressor on group; else lower master). Part 3 = apply (one undo step each) + before/after listen. Then Part 3 extensions (xt-next.md), F3 etc. after.
-
 - S4 Range automation (v0.540): `fts4*`, `FTS4`, `FT_HOOKS.rangeDraw`, command auto.range; block before F3's
-
 - F4 Automation pieces (v0.544): `ftf4*`, `FTF4`, `FT_HOOKS.autoPiece`, command auto.piece; menu items added to S4's range menu (`fts4Menu` calls `ftf4Items`); writes plain S.pauto points via `uvAGrab`/`uvAPut`. S2 (corner-notch looping) can reuse `ftf4Repeat`.
-
 - S2 Loop by corner notch (v0.549): `FTS2`, `ftS2*`, zone 'loopn' in arrHit, `FT_HOOKS.clipLoop`; makes linked copies (F1), no playback change; test taskFT_S2.py
-
+- F21 FX throws (v0.554): `FTT`, `ftT*`, `FT_HOOKS.throwFx`; send lanes `t:<track>:sd-<return>` (paEnum wrapper); small edits in renderMix and mxPaPlan; test taskFT_F21.py
 ## Next (in this order)
 - (F25b done) Reference A/B part 2 (spectra overlaid, listening modes mono/side/sub/small speaker on one monitor stage for mix and reference, X21 difference line, X22 target curve; build on `FTR` and `FT_HOOKS.reference`; reference audio goes MON.out -> mixG -> destination, reference path bypasses MON today)
 - F36 is gated on the native track.
-- Then the rest in table order: F21, F5, F6; F11, F10, F13, F15, F12, F14; F17, F19, F23, F24, F22; X20, X8, F26, X10, F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
+- Then the rest in table order: F5, F6; F11, F10, F13, F15, F12, F14; F17, F19, F23, F24, F22; X20, X8, F26, X10, F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
 - A card that needs the user's pick first: publish its pick page, write the link and the line to paste in the log, go on.
 
 ## Rules of the lane
@@ -39,3 +30,4 @@ Plan: docs/features-build.md (table in section 4, log entries 'task FT' in docs/
 - Lint needs `npm install --prefix tools/release-gate/.deps acorn@8.14.0`; gate smoke: `python3 tools/release-gate/gate.py --here --quick --skip-ui --ref <installed version>`
 - Automation: `S.pauto[id]` = points `{b,v,c?}` (v normalised through the control's spec), ids `f:<track>:<fx>:<param>`, `t:<track>:vol`; `t.lanes` holds `p:<id>` to show a lane; `mkFx(type)` makes a device; `specD(FXDEF[type].p[k])` normalises
 - Bar lines: `barStart(i)` (0-based bar index), `barPos(beat)`; clips `mkClip({start,len,name,notes:[{p,s,l,v}]})`; drum pad note = 36 + pad
+
