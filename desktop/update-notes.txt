@@ -13,3 +13,4 @@ v0.532: task MD native: the Volume Shaper also works in the native engine (bar l
 v0.535: task SND-16a: new Saturate (3 bands, 10 curves, bias, tone); Drive now has Model, Tone and Bias and works at 2x with anti-alias
 v0.539: task SND-16b: the Grid's Fold and Drive keep shaping past full scale and run at 4x with Hi-Fi on
 v0.541: task NB: the engine's name in the app is now 421Brain (About, update window, View menu, Settings, panels, messages)
+v0.542: task SND-17a: Vector FM and Orbit have a Feedback knob, and Hi-Fi runs the pair at twice the rate (cleaner high Index)

@@ -9847,3 +9847,13 @@ Summary line: v0.540 FT-S4 released: draw fades, swells, dips and holds over a t
 - Likely: taskSC_C2.py: the test was last changed by: d0dcf3e v0.426: task SC-C2 (lane G): W1 tempo orbit pin (switch, locked to song position), lint clean, taskSC_
 - Likely: taskXT_DL2.py: the test was last changed by: fcf2392 tools (task XT, lane H): the tests' '# for:' lines (DL1, DL2, DL3, DL4, DL12)
 - Installed apps keep v0.528. The scheduling chat refires the lane named above; the gate runs again by itself at the next slot.
+
+## 3 December 2026, v0.542: task SND-17a (lane L, B17): Vector FM and Orbit get Feedback and a cleaner Hi-Fi
+- **Built:** a new Feedback knob (Output tab) on Vector FM and Orbit: the modulator bends itself, using the average of its last two outputs so it stays stable (0 = off, 100 % = 0.4 cycle). With Hi-Fi on, the modulator and carrier pair runs at twice the rate and comes down through the kit's halfband (`SNDK.Half(HB2)`), so high Index aliases much less. The index already followed per sample (a ramp across each 64-sample control block), so that part of B17 was there. Only the usual pair mode (Operators 1 or One per key) changed; chains of 2 to 4 operators stay as they were. Feedback 0 with Hi-Fi off is the same sound as before. Edit script: tools/engine-lab/snd/snd17a_edit.py, test taskSND_17a.py.
+- Level: unchanged at Hi-Fi off. Gate pins: Fractals uses neither device, 0 dB moved.
+### Test: task SND-17a
+1. Orbit or Vector FM, a high note (C7), Index 10, Operators 1. Hi-Fi on: a clean, glassy tone. Hi-Fi off: extra thin whistling on top.
+2. Output tab: turn Feedback from 0 up to 60 %: the tone gets brighter and buzzier, never blows up or goes silent. Back to 0: the old sound.
+3. Play a chord with Feedback at 100 %: still stable, no clicks when you change the knob while holding.
+- **NB needs:** in particle_fm.cpp pair mode add `fb` (fq = fb * 0.4 cycles, modulator phase + fq * (m1 + m2) / 2, history kept per pair across blocks) and, with Hi-Fi, two sub-steps per sample (increments and the index ramp halved) decimated with the HB2 halfband (down(a, b), a = the earlier sample).
+- **Summary for the scheduling chat:** v0.542 SND-17a released: Vector FM and Orbit Feedback knob and Hi-Fi 2x pair (B17); next SND-17b (FM6 six-operator FM).

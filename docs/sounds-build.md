@@ -29,7 +29,7 @@ One step per run, in the order of section 7 of the research. A step that does no
 | SND-14 | B34, B35, B36 | delay diffusion, ducking, tape mode with oversampled drive | done v0.528 |
 | SND-15 | B31, B32, B33 | Space reverb ducking and synced pre-delay, early reflections; Convolution Reverb IR import, true stereo | done v0.531 |
 | SND-16 | N2, B28, B29, Q4, Q5 | Saturate (multiband, 10 models, ADAA + 2x); ADAA and oversampling on the remaining shapers (Clean); Drive ADAA, the curve beyond +-1, tone, bias, modes | 16a done v0.535 (Saturate, Drive), 16b done v0.539 (Grid Fold and Drive) |
-| SND-17 | N3, B17 | FM6 six-operator FM; Vector FM and Orbit per-sample index, averaged feedback | |
+| SND-17 | N3, B17 | FM6 six-operator FM; Vector FM and Orbit per-sample index, averaged feedback | 17a done v0.542 (B17); 17b FM6 left |
 | SND-18 | N4, B18, B19, Q3 (Growl) | Comb and Resonator; Growl live voice and ADAA fold at 4x | |
 | SND-19 | N6 | Clouds granular effect. (B30, the Limiter's true peak, is built by lane N with Q13 in SQ4, as the AE1 picks say; lane L logs it there when released.) | |
 
