@@ -2660,6 +2660,10 @@ body.lite .sciv{display:none}
 #set .st10k .st10n{font-variant-numeric:tabular-nums;color:#f5c84c;font-weight:var(--fw6,600)}
 #set .st10k button{flex:none;white-space:nowrap}
 #set .st10k[data-mode=done]{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.14);color:#c4c7d2}
+/* task AK: the change line is quiet (no countdown); Undo is a link; a device that did not open is amber with the device before as a button */
+#set .st10k[data-mode=ask]{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.12);color:#c4c7d2;padding:5px 8px 5px 12px}
+#set .st10k button.akUndo{background:none;border:0;padding:0 4px;color:#8fe3ff;text-decoration:underline;cursor:pointer;font:inherit}
+#set .st10k[data-mode=fail]{background:rgba(245,200,76,.10);border-color:rgba(245,200,76,.38)}
 #set .st10c .cprow b{font-variant-numeric:tabular-nums;text-align:right;color:#ececf1}
 #set .st10c .cprow b:empty::before{content:"–"}
 #set .st10ro .cpin{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:8px;min-width:0;flex:0 1 auto}
@@ -8047,7 +8051,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.583',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.584',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -29477,7 +29481,7 @@ function lfBufUi(){const $=id=>document.getElementById(id),bs=$('bufSel'),pb=$('
     const d=document.createElement('div');d.className='cprow lfdual';d.innerHTML='<span>Dual buffer</span><label class="tgl"><input type="checkbox" id="lfDualChk" aria-label="Dual buffer"><i></i></label><small class="lfbn">A second, small buffer for notes you play</small>';
     row.after(d);d.after(pr);name(pr,'Live buffer');pr.classList.add('lfsub');opt(pb,'-1','Auto (recommended)');opt(pb,'128','128 samples');opt(pb,'256','256 samples');const off=pb.querySelector('option[value="0"]');if(off){off.hidden=true;off.textContent='Off'}note(pr,'For notes you play');{const m=$('ltPbMs');if(m){const x=pr.querySelector('.lfbn');m.style.cssText='white-space:nowrap';x.textContent=' · for notes you play';x.prepend(m)}}
     if(hq){const l=hq.closest('label'),t=[...l.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());if(t)t.textContent=' Bigger browser buffer: steadier, but live notes sound later';l.classList.add('lfhq');pr.after(l)}
-    for(const p of card.querySelectorAll(':scope>p.hint'))p.textContent='Changes restart the audio engine. A new buffer or sample rate asks “Keep?” and goes back after '+ST10.SEC+' s.';
+    for(const p of card.querySelectorAll(':scope>p.hint'))p.textContent='Changes restart the audio engine and stay until you change them; Undo, shown for a few seconds, goes back.';
     const dh=$('devHint');if(dh)dh.textContent='All inputs and outputs, with their details and tests.';
     const c=d.querySelector('input');c.onchange=()=>{pb.value=c.checked?String(LFBUF.size):'0';if(pb.onchange)pb.onchange();lfBufUi()};
     bs.addEventListener('change',()=>setTimeout(lfBufUi,0));pb.addEventListener('change',()=>setTimeout(lfBufUi,0));
@@ -31169,7 +31173,7 @@ const STS10={v:'0.298'};
   if(t){const add=(r.l+' '+(r.w||'')+' '+(r.b||'')).toLowerCase().replace(/[()]/g,' ');t.w=((t.w||'')+' '+add).replace(/\s+/g,' ').trim()}
   STT.splice(i,1);STX.delete(id)}})();
 function ST10HELP(){const p=ST10.os();return p==='mac'?'Choose the output in the Sound menu in the menu bar or in System Settings, Sound; Fortuan 4:2:1 then follows the system output.':p==='win'?'Choose the output with the speaker icon on the taskbar or in Settings, System, Sound; Fortuan 4:2:1 then follows the system output.':'Choose the output in the system\'s sound settings; Fortuan 4:2:1 then follows the system output.'}
-const ST10={done:false,pend:null,tmr:0,quiet:false,SEC:15,
+const ST10={done:false,pend:null,tmr:0,quiet:false,SEC:8,/* task AK: SEC is how long the quiet Undo line stays; nothing goes back by itself */
  os(){const s=((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||navigator.userAgent||'').toLowerCase();return/mac|iphone|ipad/.test(s)?'mac':/win/.test(s)?'win':'other'},
  $:id=>document.getElementById(id),
  hold(){let h=ST10.$('st10Old');if(!h){h=document.createElement('div');h.id='st10Old';h.hidden=true;h.setAttribute('aria-hidden','true');h.inert=true;document.body.appendChild(h)}return h},
@@ -31187,7 +31191,7 @@ const ST10={done:false,pend:null,tmr:0,quiet:false,SEC:15,
    put(ST10.row('ltPbSel'));/* lane J's playing buffer (LT-1) stays next to the buffer */
    put(ST10.row('srSel'));
    const hint=[...cp.querySelectorAll('p.hint')].find(p=>/restarts the audio engine/.test(p.textContent));
-   if(hint){hint.textContent='Changes apply at once and restart the audio engine. A new sample rate or buffer, and a device used for the first time, ask "Keep?" and go back by themselves after '+ST10.SEC+' s. The browser rounds the buffer to what it supports, so the read-outs show the real one.';put(hint)}
+   if(hint){hint.textContent='Changes apply at once, restart the audio engine and stay until you change them; Undo, shown for a few seconds, goes back to the choice before. The browser rounds the buffer to what it supports, so the read-outs show the real one.';put(hint)}
    if(d){const o=$('outSel'),r=document.createElement('div');r.className='cprow st10out';r.innerHTML='<span>Output device</span>';d.before(r);r.appendChild(o);{const oc=ST10.row('ltOcChk');if(oc)r.after(oc)}/* lane J's output check (LT-1) under the device */H.appendChild(d)}}
   /* Running now: what the engine really does, refreshed with the strip while the page is open */
   const os=ST10.os(),ex=os==='win'?'Exclusive use of the device (WASAPI exclusive mode) and ASIO drivers need the desktop helper, which is not built yet.':os==='mac'?'Exclusive use of the device (hog mode) needs the desktop helper, which is not built yet.':'Exclusive use of the device needs the desktop helper, which is not built yet.';
@@ -31218,11 +31222,11 @@ const ST10={done:false,pend:null,tmr:0,quiet:false,SEC:15,
   set('steady',{l:'Larger playback buffer',pg:'audio',b:'Audio driver',w:((STX.get('steady')||{}).w||'')+' steadier playback lossless listening high-quality playback larger buffer'});
   for(const id of['renderBlocks','headroom','recOffset','keepAwake'])set(id,{pg:'audio',b:'Advanced'});
   for(const id of['buffer','renderBlocks','rate','headroom','recOffset','keepAwake']){const r=STX.get(id);if(r&&!/control panel/.test(r.w||''))r.w=((r.w||'')+' control panel audio system').trim()}
-  for(const id of['outDev','buffer','rate','steady']){const r=STX.get(id);if(r&&r.h&&!/Keep\?/.test(r.h))r.h=r.h.replace(/\|.*$/,'')+(id==='outDev'?' A device used for the first time asks "Keep?" and goes back by itself after '+ST10.SEC+' s; a device used before switches at once.':' A change asks "Keep?" and goes back by itself after '+ST10.SEC+' s.')}
-  {const r=STX.get('outDev');if(r&&!r.h)r.h='The device Fortuan 4:2:1 plays through. A device used for the first time asks "Keep?" and goes back by itself after '+ST10.SEC+' s; a device used before switches at once.'}
+  for(const id of['outDev','buffer','rate','steady']){const r=STX.get(id);if(r&&r.h&&!/Undo/.test(r.h))r.h=r.h.replace(/\|.*$/,'')+' A change is kept at once and stays; Undo, shown for a few seconds, goes back to the choice before.'}
+  {const r=STX.get('outDev');if(r&&!r.h)r.h='The device Fortuan 4:2:1 plays through. A change is kept at once and stays; Undo, shown for a few seconds, goes back to the device before.'}
   /* the keep bar sits above the window's foot */
-  {const f=document.querySelector('#set .setsf');if(f&&!$('st10Keep')){const k=document.createElement('div');k.id='st10Keep';k.className='st10k';k.hidden=true;k.setAttribute('role','alertdialog');k.setAttribute('aria-live','polite');k.setAttribute('aria-label','Keep the new audio settings?');
-    k.innerHTML='<span class="st10kt"></span><button type="button" class="pri" data-st10k="keep" title="Keeps the new setting">Keep</button><button type="button" data-st10k="back" title="Goes back to the setting before, at once">Go back</button>';f.before(k)}}
+  {const f=document.querySelector('#set .setsf');if(f&&!$('st10Keep')){const k=document.createElement('div');k.id='st10Keep';k.className='st10k';k.hidden=true;k.setAttribute('role','status');k.setAttribute('aria-live','polite');k.setAttribute('aria-label','Audio setting changed');
+    k.innerHTML='<span class="st10kt"></span><button type="button" data-st10k="keep" hidden title="Hides this line; the setting stays">OK</button><button type="button" class="akUndo" data-st10k="back" title="Goes back to the choice before. Nothing goes back unless you click this.">Undo</button>';f.before(k)}}
   /* handlers: the selects keep their own; these only watch and can undo */
   ST10.wrapSel('bufSel','buf');ST10.wrapSel('srSel','rate');ST10.wrapSel('hqChk','hq');
   if(typeof adUseOut==='function'&&!adUseOut.__st10){const f=adUseOut;adUseOut=async function(id){const prev=UI.sink||'';const r=await f.apply(this,arguments);if((UI.sink||'')!==prev)ST10.outChanged(prev,UI.sink||'');return r};adUseOut.__st10=f}
@@ -31233,23 +31237,25 @@ const ST10={done:false,pend:null,tmr:0,quiet:false,SEC:15,
  val(kind){return kind==='buf'?(UI.buf||0):kind==='rate'?(UI.sr||0):kind==='hq'?!!UI.hq:(UI.sink||'')},
  wrapSel(id,kind){const e=ST10.$(id),f=e&&e.onchange;if(!f||f.__st10)return;const g=function(ev){const prev=ST10.val(kind),r=f.call(this,ev);if(ST10.val(kind)!==prev)ST10.ask(kind,prev);ST10.sync();return r};g.__st10=f;e.onchange=g},
  seen(id,add){if(!id||id==='default')return true;const L=Array.isArray(UI.st10Seen)?UI.st10Seen:[];if(L.includes(id))return true;if(add){UI.st10Seen=[id].concat(L).slice(0,40);try{saveUI()}catch(e){}}return false},
- outChanged(prev,now){/* ST_HOOKS.outChanged: called by the output select after a switch that worked */ST10.sync();if(ST10.quiet||prev===now)return;if(ST10.seen(now))return;ST10.ask('dev',prev)},
+ outChanged(prev,now){/* ST_HOOKS.outChanged: called by the output select after a switch that worked. Task AK: every change shows the quiet Undo line; 421Brain gets the device too */ST10.sync();try{if(typeof akNbOut==='function')akNbOut()}catch(e){}if(ST10.quiet||prev===now)return;ST10.ask('dev',prev);ST10.seen(now,true)},
  open(){const s=ST10.$('set');return !!s&&!s.hidden},
- ask(kind,prev){if(ST10.quiet||!ST10.open())return;const P=ST10.pend||(ST10.pend={k:{}});if(!(kind in P.k))P.k[kind]=prev;else if(P.k[kind]===ST10.val(kind))delete P.k[kind];
-  if(!Object.keys(P.k).length){ST10.clear();return}P.t=ST10.SEC;ST10.bar();clearInterval(ST10.tmr);ST10.tmr=setInterval(()=>{if(!ST10.pend){clearInterval(ST10.tmr);return}if(!ST10.open()){ST10.keep();return}if(--ST10.pend.t<=0)ST10.back(true);else ST10.bar()},1000)},
- what(kind){const t=id=>{const e=ST10.$(id),o=e&&e.selectedOptions&&e.selectedOptions[0];return o?o.textContent.split(':')[0].replace(/\s*\(recommended\)/,'').trim():''};
-  return kind==='buf'?'buffer '+t('bufSel'):kind==='rate'?'sample rate '+t('srSel'):kind==='hq'?'larger playback buffer '+(UI.hq?'on':'off'):'output '+(t('outSel')||'System default')},
- bar(){const k=ST10.$('st10Keep'),P=ST10.pend;if(!k)return;if(!P){k.hidden=true;return}const ks=Object.keys(P.k),w=ks.map(ST10.what);let s=w.join(', ');s=s.charAt(0).toUpperCase()+s.slice(1);
-  k.dataset.mode='ask';k.querySelector('.st10kt').innerHTML='<b>'+esc(s)+'.</b> Keep '+(ks.length>1?'these':'it')+'? Going back in <span class="st10n">'+P.t+'</span> s.';for(const b of k.querySelectorAll('button'))b.hidden=false;k.hidden=false},
- clear(){clearInterval(ST10.tmr);ST10.tmr=0;ST10.pend=null;const k=ST10.$('st10Keep');if(k&&k.dataset.mode!=='done')k.hidden=true},
+ ask(kind,prev){/* task AK: the change is kept at once; a quiet line offers Undo for ST10.SEC s and then hides. Never goes back by itself. */
+  if(ST10.quiet||!ST10.open())return;const P=ST10.pend||(ST10.pend={k:{}});P.k[kind]=prev;if(prev===ST10.val(kind))delete P.k[kind];/* Undo goes back one step: to the choice right before the last change */
+  if(!Object.keys(P.k).length){ST10.clear();return}P.at=Date.now();ST10.bar();clearTimeout(ST10.tmr);clearInterval(ST10.tmr);ST10.tmr=setTimeout(()=>ST10.keep(),ST10.SEC*1000)},
+ what(kind){const t=id=>{const e=ST10.$(id),o=e&&e.selectedOptions&&e.selectedOptions[0];return o?(id==='outSel'?o.textContent.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)/i,''):o.textContent.split(':')[0]).replace(/\s*\(recommended\)/,'').trim():''};
+  return kind==='buf'?'Buffer: '+t('bufSel'):kind==='rate'?'Sample rate: '+t('srSel'):kind==='hq'?'Larger playback buffer: '+(UI.hq?'on':'off'):'Output: '+(t('outSel')||'System default')},
+ bar(){const k=ST10.$('st10Keep'),P=ST10.pend;if(!k)return;if(!P){k.hidden=true;return}const ks=Object.keys(P.k),s=ks.map(ST10.what).join(' · ');
+  k.dataset.mode='ask';k.setAttribute('role','status');k.querySelector('.st10kt').innerHTML=esc(s)+'.';for(const b of k.querySelectorAll('button'))b.hidden=b.dataset.st10k!=='back';
+  const u=k.querySelector('[data-st10k="back"]');if(u){u.textContent='Undo';u.title='Goes back to the choice before. Nothing goes back unless you click this.';u.classList.add('akUndo')}k.hidden=false},
+ clear(){clearTimeout(ST10.tmr);clearInterval(ST10.tmr);ST10.tmr=0;ST10.pend=null;const k=ST10.$('st10Keep');if(k&&k.dataset.mode!=='done'&&k.dataset.mode!=='fail')k.hidden=true},
  keep(){const P=ST10.pend;if(P&&'dev' in P.k)ST10.seen(UI.sink||'',true);ST10.clear()},
- async back(auto){const P=ST10.pend;if(!P)return;ST10.clear();ST10.quiet=true;const ks=Object.keys(P.k);
+ async back(auto){/* task AK: only a click on Undo goes back; back(true) (the old countdown's end) only keeps */if(auto){ST10.keep();return}const P=ST10.pend;if(!P)return;ST10.clear();ST10.quiet=true;const ks=Object.keys(P.k);
   try{for(const kind of ks){const prev=P.k[kind];
     if(kind==='dev'){try{ensureCtx();let to=prev;if(ctx.setSinkId&&(typeof ctx.sinkId!=='string'||ctx.sinkId!==prev)){try{await ctx.setSinkId(prev)}catch(e){to='';await ctx.setSinkId('')}}UI.sink=to;saveUI();const o=ST10.$('outSel');if(o){try{await listOuts()}catch(e){}o.value=to}}catch(e){}}
     else{const id=kind==='buf'?'bufSel':kind==='rate'?'srSel':'hqChk',e=ST10.$(id),f=e&&e.onchange&&(e.onchange.__st10||e.onchange);if(!e||!f)continue;
      if(kind==='hq')e.checked=!!prev;else e.value=String(prev);f.call(e,{target:e})}}}finally{ST10.quiet=false}
   try{ifdSync()}catch(e){}ST10.sync();
-  const k=ST10.$('st10Keep');if(k){k.dataset.mode='done';k.querySelector('.st10kt').innerHTML='<b>'+(auto?'No answer, so Fortuan 4:2:1 went back':'Went back')+'</b> to the settings before.';for(const b of k.querySelectorAll('button'))b.hidden=true;k.hidden=false;
+  const k=ST10.$('st10Keep');if(k){k.dataset.mode='done';k.querySelector('.st10kt').innerHTML='<b>Undone:</b> back to the choice before.';for(const b of k.querySelectorAll('button'))b.hidden=true;k.hidden=false;
    setTimeout(()=>{if(k.dataset.mode==='done'){k.hidden=true;k.dataset.mode=''}},4000)}},
  outName(){let n='';const nm=ST10.$('ifdName');if(nm&&nm.textContent.trim()&&nm.textContent.trim()!=='–'&&!/^No output/.test(nm.textContent.trim()))n=nm.textContent.trim();
   if(!n){const o=ST10.$('outSel');if(o&&o.selectedOptions&&o.selectedOptions[0]&&o.value)n=o.selectedOptions[0].textContent.trim()}return n||'System default'},
@@ -34877,7 +34883,7 @@ const ST11={done:false,busy:0,q:Promise.resolve(),nt:0,tk:0,
    +'<div class="st11act"><button type="button" class="mini" id="st11Auto" title="Forgets the devices you chose by hand for the Recording setup and fills it automatically again">Fill Recording automatically again</button><button type="button" class="mini" id="st11Names" hidden title="Device names stay hidden until you allow audio input once. Nothing is recorded.">Show device names</button></div>';
   const drv=orow.closest('.sbox');sec.insertBefore(c,drv&&drv.parentNode===sec?drv:sec.firstChild);
   /* the one output select and the one input select move into their role cards (same elements, ids and handlers) */
-  c.querySelector('#st11L .st11rb').appendChild(orow);if(!o.title)o.title='The device you listen through in the setup in use. A device used before switches at once; a new one asks Keep?';{const oc=ST10.row('ltOcChk');if(oc)c.querySelector('#st11L .st11rb').appendChild(oc)}
+  c.querySelector('#st11L .st11rb').appendChild(orow);if(!o.title)o.title='The device you listen through in the setup in use. A change is kept at once and stays.';{const oc=ST10.row('ltOcChk');if(oc)c.querySelector('#st11L .st11rb').appendChild(oc)}
   {const d=document.createElement('div');d.className='cprow st10ro';d.innerHTML='<span>Record from</span><div class="cpin"><b id="st11DIn">–</b><button type="button" class="mini" data-st10go="#ifdIn" title="The input is chosen once, on Audio, in its Record from card. Opens it.">Change on Audio</button></div>';irow.before(d)}
   irow.classList.add('st11in');c.querySelector('#st11R .st11rb').appendChild(irow);
   {const sp=irow.querySelector('span');if(sp)sp.textContent='Input device'}inp.title='The device armed audio tracks record from, in the setup in use. Armed tracks switch to it at once.';
@@ -42610,7 +42616,7 @@ async function nbSet(want){const A=nbApi();if(NBE.busy)return;
   if(want&&!A){toast('421Brain is in the Mac desktop app only.',{settings:'audio'});return}
   NBE.busy=true;try{
   if(want&&!NBE.on){NBE.failed=false;ensureCtx();const r=await A.start();if(!r||!r.ok){NBE.failed=true;toast('421Brain did not start: '+((r&&r.error)||'no answer'),{settings:'audio'});return}
-    const o=await A.cmd('open',{rate:ctx.sampleRate});if(!o||!o.ok){toast('421Brain could not open the output: '+((o&&o.error)||'no answer'),{settings:'audio'});NBE.failed=true;await A.stop();return}
+    const o=await A.cmd('open',Object.assign({rate:ctx.sampleRate},typeof akNbDev==='function'?await akNbDev(A):{}));/* task AK hook: the chosen output, not the system default */if(!o||!o.ok){toast('421Brain could not open the output: '+((o&&o.error)||'no answer'),{settings:'audio'});NBE.failed=true;await A.stop();return}
     if(!NBE.off)NBE.off=A.on(e=>{if(!e)return;if(e.ev==='gave-up'){toast('421Brain stopped; the web engine plays again.',{settings:'audio'});nbSet(false)}else if(e.ev==='restarted'||e.ev==='rate'){NBE.sent='';NBA.pre=NBA.sent='';NBE.last={on:false,pass:-1}}});
     NBE.on=NBE.ready=true;NBE.sent='';NBE.info=null;NBE.loop='\u0000';NBE.last={on:false,pass:NBE.starts};await nbSend(true);
     NBE.timer=setInterval(nbTick,30);NBE.knobT=setInterval(nbKnobs,25);NBE.idle=setInterval(()=>{if(NBE.on&&NBE.ready){nbRun(()=>nbSend(false));nbAutoSync(false)}},1000);UI.nbNative=true;try{saveUI()}catch(e){}}
@@ -43408,6 +43414,40 @@ function nbKeyIn(e){if(!e||!e.code)return;const m=+e.mods||0,t=document.body;if(
 try{const A=nbApi();if(A&&A.on)A.on(e=>{if(e&&e.ev==='key')nbKeyIn(e)})}catch(e){}
 /* end task NB N1 part 1 */
 /* ===== end of task NB's block ===== */
+/* ===== task AK (the user, 3 Dec 23:32): the chosen output goes to 421Brain every time =====
+   Before: 421Brain was opened with {cmd:'open',rate} and no device, so it played through the system default (the Mac's speakers)
+   while the Zoom AMS-24 was chosen, and an output change in Settings never reached it. Now the page matches its output's name to
+   the engine's device list ({cmd:'devices'}: name, uid, outChannels) and sends {cmd:'open',uid,rate} when 421Brain starts (hook in
+   nbSet) and after every change (ST10.outChanged, plus a 1 s watch for changes made elsewhere). System default sends no uid.
+   If the engine cannot open the device: one sentence and the device before as a button; it never switches by itself. */
+const AK={sent:null,busy:false,again:false,n:0,last:null,msgs:[],failSink:null};
+function akNorm(t){return String(t||'').toLowerCase().replace(/^default\s*-\s*/,'').replace(/\([0-9a-f]{4}:[0-9a-f]{4}\)/g,' ').replace(/[^a-z0-9]+/g,' ').trim()}
+function akSinkName(id){if(!id)return '';try{const o=[...document.getElementById('outSel').options].find(x=>x.value===id);if(o)return o.textContent.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)/i,'').trim()}catch(e){}return ''}
+function akMatch(name,L){const n=akNorm(name);if(!n)return null;const G=new Set(['audio','usb','output','device','driver','the','out','2','in']);
+ let hit=L.find(d=>akNorm(d.name)===n);if(hit)return hit;hit=L.find(d=>{const m=akNorm(d.name);return m&&(m.includes(n)||n.includes(m))});if(hit)return hit;
+ const tk=new Set(n.split(' ').filter(w=>!G.has(w)&&w.length>1));let best=null,bs=0;
+ for(const d of L){const sc=akNorm(d.name).split(' ').filter(w=>tk.has(w)).reduce((a,w)=>a+w.length,0);if(sc>bs){bs=sc;best=d}}return bs>=3?best:null}
+async function akNbDev(A){/* {uid} of the chosen output in 421Brain's list, or {} for the system default (or when no name matches) */
+ const sink=UI.sink||'',name=akSinkName(sink);AK.last={sink,name,uid:null,match:''};if(!sink)return{};
+ let d=null;try{d=await A.cmd('devices')}catch(e){}const L=((d&&d.devices)||[]).filter(x=>x&&x.uid&&(x.outChannels|0)>0);const hit=akMatch(name,L);
+ if(hit){AK.last.uid=hit.uid;AK.last.match=hit.name;return{uid:hit.uid}}AK.last.miss=true;console.warn('421Brain: no device named like "'+name+'"; it plays through the system output');return{}}
+function akNbOut(){/* after an output change: the same device to 421Brain */
+ if(!(typeof NBE==='object'&&NBE.on&&NBE.ready)||typeof nbApi!=='function')return;const A=nbApi();if(!A||!A.cmd)return;if(AK.busy){AK.again=true;return}
+ AK.busy=true;const want=UI.sink||'',before=AK.sent;
+ nbRun(async()=>{const a=await akNbDev(A),msg=Object.assign({rate:ctx?ctx.sampleRate:undefined},a);const o=await A.cmd('open',msg);AK.n++;AK.msgs.push(Object.assign({cmd:'open'},msg));if(AK.msgs.length>20)AK.msgs.shift();
+   if(o&&o.ok!==false){AK.sent=want;AK.failSink=null;if(AK.last&&AK.last.miss)akSay('421Brain did not find '+(AK.last.name||'this device')+' in its list, so it plays through the system output.',null)}
+   else{AK.failSink=want;akSay('421Brain could not open '+(akSinkName(want)||'this output')+(o&&o.error?' ('+o.error+')':'')+'.',before)}})
+ .finally(()=>{AK.busy=false;if(AK.again){AK.again=false;akNbOut()}})}
+function akSay(text,prev){/* one sentence in the Settings line (a notice when Settings is closed), and the device before as a button */
+ const k=document.getElementById('st10Keep'),pn=prev===null||prev===undefined?null:(akSinkName(prev)||'System default');
+ if(!k||typeof ST10!=='object'||!ST10.open()){try{toast(text+(pn?' Settings, Audio offers '+pn+'.':''),{settings:'audio'})}catch(e){}if(!k)return}
+ k.dataset.mode='fail';k.setAttribute('role','status');k.querySelector('.st10kt').textContent=text;for(const b of k.querySelectorAll('button'))b.hidden=true;
+ let b=k.querySelector('[data-akprev]');if(!b){b=document.createElement('button');b.type='button';b.dataset.akprev='';k.appendChild(b);
+  b.addEventListener('click',()=>{const v=b.dataset.akprev;k.hidden=true;k.dataset.mode='';b.hidden=true;const o=document.getElementById('outSel');if(o){o.value=v;o.dispatchEvent(new Event('change'))}})}
+ if(pn!==null){b.dataset.akprev=prev;b.textContent='Play through '+pn;b.title='Goes back to the device before, only when you click';b.hidden=false}else b.hidden=true;k.hidden=false}
+setInterval(()=>{try{if(!(typeof NBE==='object'&&NBE.on&&NBE.ready)){AK.sent=null;return}if(NBE.busy||AK.busy)return;
+ if(AK.sent===null){AK.sent=AK.last?AK.last.sink:(UI.sink||'');return}const w=UI.sink||'';if(w!==AK.sent&&w!==AK.failSink)akNbOut()}catch(e){}},1000);
+/* ===== end of task AK's block ===== */
 
 /* ===== v0.581 (task UF1, lane U, the user 3 Dec 22:51): the Performance screen. A click on the CPU or the latency read-out (the right end of
    the top bar) opens it again (ST16's quick route had sent the latency click to Settings; right-click still opens Settings > Performance).

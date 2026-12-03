@@ -1,7 +1,6 @@
 """Task ST-S10 (settings rebuild, step S10): the Audio page. One copy of output device, buffer, sample rate, processing block, headroom,
 recording offset and keep awake, all on Audio (the Control Panel pop-up folded in); a Running now card; the copies on DAC and audio interface
-replaced by read-outs that open Audio; "Keep?" (D1b) for a new sample rate, buffer or larger playback buffer and for a device used for the
-first time, going back by itself, Keep, Go back, closing Settings keeps; a device used before switches with no question; search finds the moved
+replaced by read-outs that open Audio (the "Keep?" countdown was removed by task AK; taskAK.py checks the Undo line); search finds the moved
 settings by their old names; an older profile loads; dark and Light level; no console errors.
   python3 tools/ui-tests/taskST_S10.py [repo dir] [out dir]"""
 import sys,os,mimetypes,json
@@ -68,53 +67,11 @@ with sync_playwright() as p:
         # strip
         R(pg,"ST5.show('general')");pg.wait_for_timeout(200);pg.click('#st5Strip [data-st5r="out"]');pg.wait_for_timeout(300)
         ck(f'{L}: the strip\'s output opens Audio',R(pg,"ST5.cur")=='audio')
-        # Keep? for the sample rate: Go back
-        R(pg,"ST10.SEC=15");pg.select_option('#srSel','48000');pg.wait_for_timeout(1200)
-        k=BAR(pg);ck(f'{L}: a new sample rate asks Keep? with a countdown',k and k['on'] and 'Sample rate 48 kHz' in k['t'] and 'Going back in' in k['t'],k)
-        ck(f'{L}: the new rate applies at once',J(pg,"[UI.sr,ctx.sampleRate]")==[48000,48000],J(pg,"[UI.sr,ctx.sampleRate]"))
-        pg.locator('#set .setw').screenshot(path=f'{OUT}/s10_keep_{L}.png')
-        pg.click('#st10Keep [data-st10k="back"]');pg.wait_for_timeout(1500)
-        ck(f'{L}: Go back restores the rate before',J(pg,"[UI.sr,document.getElementById('srSel').value]")==[0,'0'],J(pg,"[UI.sr,document.getElementById('srSel').value]"))
-        k=BAR(pg);ck(f'{L}: the bar says it went back',k and k['mode']=='done' and 'Went back' in k['t'],k)
-        # buffer: no answer goes back by itself
-        pg.wait_for_timeout(4200);R(pg,"ST10.SEC=2");pg.select_option('#bufSel','512');pg.wait_for_timeout(600)
-        ck(f'{L}: a new buffer applies at once and asks',R(pg,"UI.buf")==512 and BAR(pg)['on'])
-        pg.wait_for_timeout(3200)
-        ck(f'{L}: with no answer the buffer goes back by itself',J(pg,"[UI.buf,document.getElementById('bufSel').value]")==[-1,'-1'],J(pg,"[UI.buf,document.getElementById('bufSel').value]"))
-        ck(f'{L}: the bar says nobody answered',BAR(pg)['mode']=='done' and 'No answer' in BAR(pg)['t'],BAR(pg))
-        # two changes at once, Keep keeps both
-        pg.wait_for_timeout(4200);R(pg,"ST10.SEC=15");pg.select_option('#bufSel','1024');pg.wait_for_timeout(500);pg.click('#hqChk');pg.wait_for_timeout(800)
-        k=BAR(pg);ck(f'{L}: two changes are listed in one question',k['on'] and 'buffer 1024' in k['t'].lower() and 'larger playback buffer on' in k['t'],k)
-        pg.click('#st10Keep [data-st10k="keep"]');pg.wait_for_timeout(300)
-        ck(f'{L}: Keep keeps both and closes the bar',J(pg,"[UI.buf,!!UI.hq]")==[1024,True] and not BAR(pg)['on'],[J(pg,"[UI.buf,!!UI.hq]"),BAR(pg)])
-        # changing back by hand needs no question
-        pg.select_option('#bufSel','-1');pg.wait_for_timeout(500);pg.click('#st10Keep [data-st10k="keep"]') if BAR(pg)['on'] else None;pg.click('#hqChk');pg.wait_for_timeout(500)
-        if BAR(pg)['on']:pg.click('#st10Keep [data-st10k="keep"]')
-        ck(f'{L}: buffer and larger buffer back as they were',J(pg,"[UI.buf,!!UI.hq]")==[-1,False],J(pg,"[UI.buf,!!UI.hq]"))
-        # devices: first time asks, used before switches at once
-        R(pg,"UI.st10Seen=[];UI.sink='';0")
-        R(pg,"UI.sink='devNew';ST_HOOKS.outChanged('','devNew');0");pg.wait_for_timeout(200)
-        k=BAR(pg);ck(f'{L}: a device used for the first time asks Keep?',k['on'] and 'Output' in k['t'],k)
-        pg.click('#st10Keep [data-st10k="keep"]');pg.wait_for_timeout(200)
-        ck(f'{L}: Keep remembers the device',J(pg,"UI.st10Seen.includes('devNew')"))
-        R(pg,"UI.sink='';ST_HOOKS.outChanged('devNew','');0");pg.wait_for_timeout(200)
-        ck(f'{L}: going to the system default asks nothing',not BAR(pg)['on'])
-        R(pg,"UI.sink='devNew';ST_HOOKS.outChanged('','devNew');0");pg.wait_for_timeout(200)
-        ck(f'{L}: a device used before switches at once with no question',not BAR(pg)['on'])
-        R(pg,"UI.sink='devOther';ST_HOOKS.outChanged('','devOther');0");pg.wait_for_timeout(200)
-        ck(f'{L}: another new device asks',BAR(pg)['on'])
-        pg.click('#st10Keep [data-st10k="back"]');pg.wait_for_timeout(800)
-        ck(f'{L}: Go back returns to the device before',R(pg,"UI.sink")=='' and not J(pg,"(UI.st10Seen||[]).includes('devOther')"),J(pg,"[UI.sink,UI.st10Seen]"))
-        R(pg,"UI.sink='';UI.st10Seen=[];saveUI();0")
-        # closing Settings keeps
-        pg.wait_for_timeout(4200);R(pg,"ST10.SEC=15");pg.select_option('#srSel','48000');pg.wait_for_timeout(1200)
-        R(pg,"closeSet();0");pg.wait_for_timeout(300)
-        ck(f'{L}: closing Settings keeps the change and stops the countdown',R(pg,"UI.sr")==48000 and R(pg,"ST10.pend")is None and R(pg,"ST10.tmr")==0)
-        R(pg,"openSettings('audio')");pg.wait_for_timeout(500);ck(f'{L}: no question waits when Settings opens again',not BAR(pg)['on'])
+        # task AK (the user, 3 Dec): the Keep? countdown and going back by itself are gone; tools/ui-tests/taskAK.py checks the Undo line
         R(pg,"ST10.quiet=true");pg.select_option('#srSel','0');R(pg,"ST10.quiet=false");pg.wait_for_timeout(1200)
         # help line, search
         pg.hover('#srSel');h=pg.evaluate("()=>document.getElementById('st9Help').textContent")
-        ck(f'{L}: the help line says the rate asks Keep?',"Keep?" in h,h)
+        ck(f'{L}: the help line says a change stays and Undo goes back',"Undo" in h,h)
         for q,want in (('lock to dac rate','Sample rate'),('steadier playback','Larger playback buffer'),('control panel','Buffer size'),('play through','Output device'),('speed and delay recording latency','Recording latency offset')):
             r=search(pg,q);ck(f'{L}: search "{q}" finds {want}',any(want in x for x in r),r)
         ck(f'{L}: search shows no DAC-page copies any more',not any('(DAC page' in x for x in search(pg,'buffer')+search(pg,'sample rate')))
