@@ -109,7 +109,7 @@ with sync_playwright() as p:
     u0 = J(R, "UNDO.length"); menu_click(R, 'Make normal MIDI clip'); pg.wait_for_timeout(120)
     c = J(R, "(()=>{const c=findClip(%s).c;return{steps:!!c.steps,nch:c.nch,same:JSON.stringify(c.notes)===%s,ed:FTSQ.id}})()" % (json.dumps(CA), json.dumps(before)))
     ok(not c['steps'] and c['same'] and c['nch'] == 1 and c['ed'] is None and J(R, "UNDO.length") - u0 == 1, 'normal MIDI clip: the steps go, the notes stay the same, chance is kept, the editor closes, one undo step', c)
-    k = J(R, "(()=>{const c=findClip(%s).c;let n=0;for(let i=0;i<400;i++){FTSQ.memo.clear();n+=ccSus(c,c.notes).length}return n/400})()" % json.dumps(CA))
+    k = J(R, "(()=>{const c=findClip(%s).c;let n=0;for(let i=0;i<400;i++){FTN.fix=i;n+=ccSus(c,c.notes).length}FTN.fix=null;return n/400})()" % json.dumps(CA))
     ok(4.3 < k < 4.7, 'a converted clip still rolls its notes’ chance', k)
     R("(()=>{const f=findClip(%s);clipMenu(500,300,f.t,f.c)})()" % json.dumps(CA)); pg.wait_for_timeout(120); L = menu_labels(R)
     ok(any(l.startswith('Make step sequencer clip') for l in L) and not any(l.startswith('Edit steps') for l in L), 'clip menu of a MIDI clip: Make step sequencer clip')

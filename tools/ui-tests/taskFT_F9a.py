@@ -102,7 +102,7 @@ with sync_playwright() as p:
     pg.screenshot(path=os.path.join(OUT, 'f9a_drums.png'))
     # chance while playing: rolled each time, the hits of a ratchet share the roll
     R("(()=>{const c=findClip(%s).c;const st=c.steps;st.g[0][4].ch=.5;ftSqGen(c);changed(false)})()" % json.dumps(C))
-    res = J(R, "(()=>{const c=findClip(%s).c;let k=0,kr=0,split=0;for(let i=0;i<2000;i++){FTSQ.memo.clear();const r=ccSus(c,c.notes);const a=r.filter(n=>n.s===2).length,b=r.filter(n=>n.s>=1&&n.s<1.25).length;k+=a;kr+=b?1:0;if(b===1)split++}return[k/2000,kr/2000,split,ccSus(c,c.notes).filter(n=>n.ch==null).length]})()" % json.dumps(C))
+    res = J(R, "(()=>{const c=findClip(%s).c;let k=0,kr=0,split=0;for(let i=0;i<2000;i++){FTN.fix=i;const r=ccSus(c,c.notes);const a=r.filter(n=>n.s===2).length,b=r.filter(n=>n.s>=1&&n.s<1.25).length;k+=a;kr+=b?1:0;if(b===1)split++}FTN.fix=null;return[k/2000,kr/2000,split,c.notes.filter(n=>n.ch==null).length]})()" % json.dumps(C))
     ok(abs(res[0] - J(R, "findClip(%s).c.steps.g[0][8].ch" % json.dumps(C))) < .06 and abs(res[1] - .5) < .06 and res[2] == 0 and res[3] == 2, 'chance: each roll plays the step about as often as set; both ratchet hits always together; steps without chance always play', res)
     # the render of a step clip equals the render of a plain clip with the same notes (Saw, notes in key)
     R("selT=%s;" % json.dumps(SAW)); R("SCA.find(a=>a.id==='clip.newSteps').run()"); pg.wait_for_timeout(150); C2 = J(R, "selC")

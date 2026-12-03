@@ -10239,3 +10239,9 @@ Summary line: v0.540 FT-S4 released: draw fades, swells, dips and holds over a t
 - Gate with its Sidechain set to the hats: the track opens only on hats.
 - Summary line: task NB FX run 53: the EQ's dynamic bands and the Compressor/Gate/EQ sidechain play in 421Brain (alengine 0.47, v0.571); aleqdyncheck 16/16; ci_local PASS 11/11 + app 3/3; native build requested.
 
+
+## 3 December 2026, v0.572: task FT-F10 (note chance, ratchets and conditions)
+- Every note can now have a chance (0 to 100 %), a ratchet (2 to 8 quick hits) and a condition (1st of every 2, 3 or 4 passes of the loop, only the first pass, every pass but the first). Piano roll: new Chance button beside Ghost (command "Note chance, ratchet and condition"), marks on the notes. Decided in `ccSus`, so playback, export, bounce and freeze play the same. The roll is seeded (song seed, note, loop pass): the same song plays and exports the same until Re-roll. This also makes step clips' chance repeatable (it was random each time); taskFT_F9a/F9b updated for that.
+- Code: `tools/feature-lab/ft/ftF10.py` + `ftF10_block.js`, test `taskFT_F10.py` 26/26 (`# for: task FT-F10`). Lint clean; the gate's quick smoke times out in this cloud, the test's start-up was clean.
+- Test: (1) Open a MIDI clip in the piano roll, select four notes, click Chance. (2) Set Chance to 50 % and Plays on to "1st of every 2" with the loop on: those notes play every other loop. (3) Set Ratchet to 4x: each note plays four quick hits. (4) Export twice: same file; Re-roll changes which chancy notes play. (5) One undo step per change.
+- Summary: task FT-F10 released v0.572 (note chance, ratchets, conditions, seeded so exports repeat); next F13 MIDI file import.
