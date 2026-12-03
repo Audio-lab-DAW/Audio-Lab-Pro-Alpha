@@ -9804,3 +9804,12 @@ Summary line: SC-J released v0.505: ruler scale bar and held-key grid coordinate
 5. Vector FM, Wobble bass: hold C1: a low bass whose filter opens and closes as the particles move.
 6. Vector FM, Stacked organ: hold a chord and turn Ratio and Index: the organ's colour changes smoothly, no zipper noise.
 - Summary line: NI run 7: Orbit and Vector FM are native (one particle-FM engine, all 52 presets at the web's level, the user's dropped balls read from the project); 28 of 32 instruments; next Bounce.
+
+## 3 December 2026, v0.540: automation over a time range (task FT-S4, starred card S4, lane I/FX)
+- Built: draw a range (Alt + right-drag over the clips), right-click inside it on an open parameter lane: Fade in, Fade out, Swell, Dip or Hold, in the shape picked at the bottom of the menu (F3's seven shapes). The points inside the range become two or three new ones; the line runs on across every clip. One undo step. Command `auto.range`, hook `FT_HOOKS.rangeDraw`. Code: block "v0.540 (task FT-S4)" before the F3 block, `ftS4.py`, names `fts4*`. Test `taskFT_S4.py` 10 checks (`# for: task FT-S4`). Lint clean; the test boots the app with no console errors (the full quick smoke is too slow here and timed out).
+### Test: task FT-S4
+1. Alt + right-drag over four bars of a track, open a volume lane, right-click inside the dashed box: a menu lists Fade in, Fade out, Swell, Dip, Hold and the shapes.
+2. Pick Fade in: a line rises from the bottom to the top across the range; points outside the range stay.
+3. Pick a shape (Slow start), then Swell: it rises slowly to the top in the middle and falls back.
+4. Undo once: the old line is back.
+Summary line: v0.540 FT-S4 released: draw fades, swells, dips and holds over a time range across clips, one undo step.

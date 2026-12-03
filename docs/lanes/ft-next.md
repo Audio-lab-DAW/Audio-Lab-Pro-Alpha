@@ -22,10 +22,12 @@ Plan: docs/features-build.md (table in section 4, log entries 'task FT' in docs/
   part 2 v0.533 done (`fhSuggest`, `fhSugHtml`, `fhRole`, tools/feature-lab/ft/fhH36b*). 
   Old plan: part 2 = suggestions per cause by fixed rules (lower track N dB from moment.causes amp/share; kick+bass both low>.6 and within 6 dB = duck bass with Volume Shaper ftvs, see Kick and bass lab Lock; crest>12 dB on one track = Clipper H34; 3+ tracks in one group within 6 dB = compressor on group; else lower master). Part 3 = apply (one undo step each) + before/after listen. Then Part 3 extensions (xt-next.md), F3 etc. after.
 
+- S4 Range automation (v0.540): `fts4*`, `FTS4`, `FT_HOOKS.rangeDraw`, command auto.range; block before F3's
+
 ## Next (in this order)
 - (F25b done) Reference A/B part 2 (spectra overlaid, listening modes mono/side/sub/small speaker on one monitor stage for mix and reference, X21 difference line, X22 target curve; build on `FTR` and `FT_HOOKS.reference`; reference audio goes MON.out -> mixG -> destination, reference path bypasses MON today)
 - F36 is gated on the native track.
-- Then the rest in table order: S4, F4, S2, F21, F5, F6; F11, F10, F13, F15, F12, F14; F17, F19, F23, F24, F22; X20, X8, F26, X10, F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
+- Then the rest in table order: F4, S2, F21, F5, F6; F11, F10, F13, F15, F12, F14; F17, F19, F23, F24, F22; X20, X8, F26, X10, F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
 - A card that needs the user's pick first: publish its pick page, write the link and the line to paste in the log, go on.
 
 ## Rules of the lane
