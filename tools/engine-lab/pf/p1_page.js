@@ -34,8 +34,11 @@ async function pfOldOf(p){try{let src=null;const F=pfIsDesk();
 async function pfPack(p,o){o=o||{};const{S:PS,view}=projOf(p),now=new Date(),old=o.old||null,st={copied:0,encoded:0,pieces:0};
  const pc=tmPieces(PS),keys=Object.keys(PS),W=pfZipW({date:now}),seen=new Set(),pcs=new Map();
  await W.add('mimetype',pfTe.encode(PF_MIME));
- const nTr=(PS.tracks||[]).length,info={name:p.name,bpm:PS.bpm,sig:PS.sig||PS.ts||null,tracks:nTr,saved:now.toISOString(),app:'Fortuan 4:2:1 '+VERSION};
+ /* P5: the pictures for Finder and Explorer right after mimetype, then info.json, then the cover (spec 2, front group, all stored) */
+ if(typeof pfPreviewPack==='function'&&!o.noPreview)st.preview=await pfPreviewPack(W,p,PS);
+ const nTr=(PS.tracks||[]).length,info=typeof pfInfoJson==='function'?pfInfoJson(p,PS,now):{name:p.name,bpm:PS.bpm,sig:PS.sig||PS.ts||null,tracks:nTr,saved:now.toISOString(),app:'Fortuan 4:2:1 '+VERSION};
  await W.add('info.json',pfTe.encode(JSON.stringify(info)));
+ if(typeof pfCoverPack==='function')st.cover=await pfCoverPack(W,PS,old);
  const put=async str=>{const h=await tmHash(str),n='obj/'+h;pcs.set(h,str);if(!seen.has(h)){seen.add(h);let done=false;
   if(old&&old.Z.E.has(n)){try{const L=await pfZipLoc(old.Z,n);W.raw(n,await pfRange(old.Z.src,L.start,L.csize),{method:L.method,crc:L.crc,usize:L.usize});done=true;st.reused=(st.reused||0)+1}catch(e){}}
   if(!done){await W.add(n,pfTe.encode(str),{deflate:true});st.pieces++}}return h};/* a piece already in the file (same hash) is copied as it is */
@@ -43,7 +46,7 @@ async function pfPack(p,o){o=o||{};const{S:PS,view}=projOf(p),now=new Date(),old
  const vw=view?await put(JSON.stringify(view)):null;
  const rows=[],oldRows=new Map(((old&&old.M&&old.M.audio)||[]).map(r=>[r.id,r]));
  /* audio (P2): a recording already in the file on disk (same id, size and checksum) is copied raw, the rest goes through the ladder in the workers */
- const jobs=[];for(const id of pfAudioIds(PS)){const E=BUFS.get(id),b=E.buf,row={id,sr:b.sampleRate,ch:b.numberOfChannels,len:b.length,src:'embed'};const r0=oldRows.get(id);let raw=null;
+ const jobs=[];for(const id of pfAudioIds(PS)){const E=BUFS.get(id),b=E.buf,row={id,sr:b.sampleRate,ch:b.numberOfChannels,len:b.length,src:'embed'};const r0=E.pfNoRaw?null:oldRows.get(id);let raw=null;/* P5: a repaired recording is never copied raw from the damaged file */
   if(r0&&['f32z','flac16','flac24'].includes(r0.enc)&&r0.sr===row.sr&&r0.ch===row.ch&&r0.len===row.len&&typeof r0.part==='string'&&pfNameOk(r0.part)){const e=old.Z.E.get(r0.part);
    if(e&&e.method===0&&(e.crc>>>0)===(parseInt(r0.crc32,16)>>>0))raw=r0}
   jobs.push({id,b,E,row,raw,p:null})}
@@ -81,10 +84,10 @@ async function pfUnpack(src,f){const Z=await pfZipRead(src);let mt='';try{mt=new
  let nd=0;const one=async r=>{try{const{F}=await pfDecPart(Z,r),b=ctx.createBuffer(r.ch,r.len,r.sr);for(let c=0;c<r.ch;c++)b.copyToChannel(F[c],c);
    let P=null;if(typeof r.peaks==='string'&&pfNameOk(r.peaks)){try{P=pfPeaksDec(await pfZipGet(Z,r.peaks,8<<20),r)}catch(e){P=null}}
    BUFS.set(r.id,{buf:b,peaks:P||peaks(b)});bufStore(r.id,b)}catch(e){missing.push(r.id)}nd++;if(todo.length>2)try{ovProg('open',nd/todo.length,`Opening audio ${nd} of ${todo.length}`)}catch(e){}};
- await Promise.all(todo.map(one));
- if(lost.length||missing.length||Z.scanned)setTimeout(()=>{try{toast((lost.length?`${lost.length} track${lost.length>1?'s':''} could not be read and ${lost.length>1?'were':'was'} left out (${lost.slice(0,3).join(', ')}). `:'')+(missing.length?`${missing.length} recording${missing.length>1?'s are':' is'} damaged and will play silent. `:'')+(Z.scanned?'The end of the file was damaged; the rest was recovered. ':'')+'Save to keep a repaired copy.')}catch(e){}},1600);
- return{format:'fortuan-song',formatVersion:M.formatVersion,app:M.writer&&M.writer.app,saved:M.saved,name:M.name,project:S0,view,audio:rows,manifest:M,
-  pf:{fileId:M.fileId,saveSeq:M.saveSeq|0,created:M.created},pfZ:Z,pfMissing:missing,pfLost:lost,pfScanned:!!Z.scanned}}
+ await Promise.all(todo.map(one));if(typeof pfCoverUnpack==='function')await pfCoverUnpack(Z,S0);
+ const J={};if(lost.length||missing.length||Z.scanned)setTimeout(()=>{if(J.pfRep)return;/* P5: the repair sheet took over */try{toast((lost.length?`${lost.length} track${lost.length>1?'s':''} could not be read and ${lost.length>1?'were':'was'} left out (${lost.slice(0,3).join(', ')}). `:'')+(missing.length?`${missing.length} recording${missing.length>1?'s are':' is'} damaged and will play silent. `:'')+(Z.scanned?'The end of the file was damaged; the rest was recovered. ':'')+'Save to keep a repaired copy.')}catch(e){}},1600);
+ return Object.assign(J,{format:'fortuan-song',formatVersion:M.formatVersion,app:M.writer&&M.writer.app,saved:M.saved,name:M.name,project:S0,view,audio:rows,manifest:M,
+  pf:{fileId:M.fileId,saveSeq:M.saveSeq|0,created:M.created},pfZ:Z,pfMissing:missing,pfLost:lost,pfScanned:!!Z.scanned})}
 async function pfIsV2(f){try{const src=f&&f.pfSrc||pfSrcBlob(f),u=await src.read(0,4);return u.length===4&&pfU32(u,0)===0x04034b50}catch(e){return false}}
 /* the browser keeps the last 2 saves of a song in its private storage (OPFS) before a save replaces the file */
 async function pfBrowserBackup(h,fileId){try{if(!navigator.storage||!navigator.storage.getDirectory||!fileId)return;const f=await h.getFile();if(!f.size)return;

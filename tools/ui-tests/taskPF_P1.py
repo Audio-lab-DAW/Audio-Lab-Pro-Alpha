@@ -64,7 +64,7 @@ with sync_playwright() as p:
     print(f"     Fractals: .audiolab {r['old']} bytes, .421 {r['size']} bytes; save {r['tp']} ms, open {r['tu']} ms (cloud)")
     raw = base64.b64decode(r['b64'])
     z = zipfile.ZipFile(io.BytesIO(raw)); ok(z.testzip() is None, 'Python zipfile: every checksum in the .421 is right')
-    nm = z.namelist(); ok(nm[0] == 'mimetype' and nm[1] == 'info.json' and nm[-1] == 'manifest.json' and any(n.startswith('obj/') for n in nm) and any(n.endswith(('.f32z','.flac')) for n in nm), 'layout: mimetype, info.json, pieces, audio, manifest last', nm[:3] + nm[-2:])
+    nm = z.namelist(); ok(nm[0] == 'mimetype' and [n for n in nm[1:4] if not n.startswith('preview/')][0] == 'info.json' and nm[-1] == 'manifest.json' and any(n.startswith('obj/') for n in nm) and any(n.endswith(('.f32z','.flac')) for n in nm), 'layout: mimetype, (pictures, P5), info.json, pieces, audio, manifest last', nm[:3] + nm[-2:])
     ok(len(nm) == len(set(nm)), 'every part is stored once')
     M = json.loads(z.read('manifest.json')); ok(M['format'] == 'fortuan-song' and M['minReader'] == 2 and M['songSchema'] == 1 and len(M['root']['t']) == len(M['root']['tn']), 'the manifest names the format, versions, song pieces and track names')
     tf = tempfile.NamedTemporaryFile(suffix='.421', delete=False); tf.write(raw); tf.close()
