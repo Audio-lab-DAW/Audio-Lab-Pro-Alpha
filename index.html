@@ -8032,7 +8032,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.532',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.533',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -38346,13 +38346,14 @@ const fhWhere=m=>{const p=NI_bb(m.beat);return 'bar '+p.bar+', beat '+p.beat};
 function fhGo(m){const b=Math.max(0,barPos(m.beat).start),was=play.on;if(was)stop();pos=b;if(was)start();else{try{syncTransportUI()}catch(e){}dirty=true}}
 function fhShow(){const W=FHW,w=W.w;if(!w)return;const R=W.res,body=w.querySelector('.fhl'),sm=w.querySelector('.fhsum');
   if(!R||R.empty){body.innerHTML=`<div class="fhe" title="Add some clips first">${R&&R.empty?'The song is empty: there is nothing to scan.':'Not scanned yet.'}</div>`;sm.textContent='';fhDraw();return}
-  const hot=R.peak>FH_HOT;sm.innerHTML=`<span title="The highest sample of the whole song after the master's effects, without the safety limiter">Master peaks at <b class="${hot?'bad':''}">${esc(fhDb(R.peak))}</b> (bar ${NI_bb(beatOf(R.peakT)).bar})</span><span title="The highest momentary loudness (400 ms, K-weighted) of the song">loudest moment ${esc(fhLu(R.loudMax))}</span>`;
+  const hot=R.peak>FH_HOT;sm.innerHTML=`<span title="The highest sample of the whole song after the master's effects, without the safety limiter">Master peaks at <b class="${hot?'bad':''}">${esc(fhDb(R.peak))}</b> (bar ${NI_bb(beatOf(R.peakT)).bar})</span><span title="The highest momentary loudness (400 ms, K-weighted) of the song">loudest moment ${esc(fhLu(R.loudMax))}</span>${fhSongLine(R)}`;
   let h='';R.moments.forEach((m,i)=>{const sel=i===W.sel,bad=m.peak>FH_HOT;
     h+=`<div class="fhm${sel?' sel':''}${bad?' bad':''}" data-m="${i}" title="Moment ${i+1}: click to see which tracks make it"><b>${i+1}</b><span class="fhw1">${esc(fhWhere(m))}<small> ${fhTime(m.t)}</small></span><span class="fhp">${esc(fhDb(m.peak))}</span><span class="fhq">${esc(fhLu(m.loud))}</span><button type="button" data-go="${i}" title="Move the playhead to the start of this bar">Go</button></div>`;
     if(sel){h+='<div class="fhc">';if(!m.causes.length)h+='<div class="fhe">No track makes this moment on its own: it comes from a return or a group.</div>';
       m.causes.slice(0,6).forEach(q=>{const bd=q.low>.6?'low':q.low<.15?'highs':'mids';
         h+=`<div class="fhr" data-t="${esc(q.id)}" title="${esc(q.name)}: peaks at ${esc(fhDb(q.peak))} here (left ${esc(fhDb(q.pl))}, right ${esc(fhDb(q.pr))}), ${Math.round(q.share*100)}% of the moment's peak level. Mostly ${bd==='low'?'low frequencies (under 150 Hz)':bd==='highs'?'mids and highs':'mid frequencies'}. Click to select the track.">`+
           `<span class="fhn"><i style="--c:${esc(q.color)}"></i>${esc(q.name)}</span><span class="fhb"><u style="width:${Math.max(3,Math.round(q.share*100))}%"></u></span><span class="fhx">${Math.round(q.share*100)}%</span><span class="fhy">${q.side==='centre'?'centre':q.side}</span><span class="fhy">${bd}</span><span class="fhp">${esc(fhDb(q.peak))}</span></div>`});
+      h+=fhSugHtml(m);
       h+=`<div class="fhf">The master peaks on the ${m.ch==='L'?'left':'right'} channel here. Shares are each track's peak next to the others, measured alone after its fader and pan.</div></div>`}});
   body.innerHTML=h;fhDraw()}
 /* the timeline: loudness as a filled area, peaks as a line, the −1 dBFS line, a numbered marker per moment; drawn when a result, the size or the selection changes, never while idle */
@@ -38392,7 +38393,12 @@ function fhOpen(){const W=FHW,z=ZOOM,vw=innerWidth/z,vh=innerHeight/z;
 .fhf,.fhe,.fhnote{padding:4px 2px;color:var(--tm-mut,#8d93a0);font:var(--fw4,400) var(--fs1,10px)/1.4 var(--ffu,Inter,system-ui,sans-serif)}
 .fhrow{display:flex;flex:none;height:14px;margin:1px 0 4px}.fhrow button{flex:1;min-width:0;height:14px;min-height:0;padding:0 4px;border:0;border-radius:3px;background:rgba(255,255,255,.07);color:#aab0bd;font:var(--fw6,600) var(--fs1,10px)/14px var(--ffu);cursor:pointer;white-space:nowrap;overflow:hidden}
 .fhrow button:hover{background:rgba(255,255,255,.17);color:#fff}
-:root[data-theme="light"] .fhcv,:root[data-theme="light"] .fhm:hover,:root[data-theme="light"] .fhr:hover{background:rgba(0,0,0,.05)}:root[data-theme="light"] .fhm.sel{background:rgba(0,0,0,.09)}:root[data-theme="light"] .fhr .fhb{background:rgba(0,0,0,.09)}`;document.head.appendChild(st)}
+:root[data-theme="light"] .fhcv,:root[data-theme="light"] .fhm:hover,:root[data-theme="light"] .fhr:hover{background:rgba(0,0,0,.05)}:root[data-theme="light"] .fhm.sel{background:rgba(0,0,0,.09)}.fhs{margin:6px 0 2px;padding:6px 4px 2px;border-top:1px solid var(--tm-line,rgba(255,255,255,.12))}.fhsh{padding:0 2px 4px;color:var(--tm-mut,#8d93a0);font:var(--fw6,600) var(--fs1,10px)/1.2 var(--ffu,Inter,system-ui,sans-serif);letter-spacing:.06em;text-transform:uppercase}
+.fhg{display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:start;padding:4px 4px;border-radius:6px;color:var(--tm-ink,#ececf1);font:var(--fw5,500) var(--fs2,11px)/1.35 var(--ffu,Inter,system-ui,sans-serif)}.fhg:hover{background:rgba(255,255,255,.05)}
+.fhg .fhk{display:block;text-align:center;padding:1px 0;border-radius:5px;background:color-mix(in srgb,var(--tm-accent,#7aa2ff) 22%,transparent);color:var(--tm-accent,#7aa2ff);font:var(--fw6,600) var(--fs1,10px)/16px var(--ffu,Inter,system-ui,sans-serif)}
+.fhg.k-duck .fhk{background:rgba(181,131,255,.2);color:#b583ff}.fhg.k-clip .fhk{background:rgba(255,154,60,.2);color:#ff9a3c}.fhg.k-master .fhk{background:rgba(255,255,255,.1);color:var(--tm-mut,#8d93a0)}
+.fhgt{display:flex;flex-direction:column;gap:1px;min-width:0}.fhgt small{color:var(--tm-mut,#8d93a0);font:var(--fw4,400) var(--fs1,10px)/1.4 var(--ffu,Inter,system-ui,sans-serif)}
+:root[data-theme="light"] .fhg:hover{background:rgba(0,0,0,.05)}:root[data-theme="light"] .fhr .fhb{background:rgba(0,0,0,.09)}`;document.head.appendChild(st)}
   const w=fwin('fhWin','Fit to headroom',{x:Math.round(vw*.18),y:Math.round(vh*.12),w:Math.round(Math.min(620,vw*.5)),h:Math.round(Math.min(520,vh*.72))},()=>fhClose(true));
   if(!W.w||W.w!==w){W.w=w;w.querySelector('.fwt').title='Where the song is loudest, and which tracks make it';{const c=w.querySelector('.fwc');if(c)c.title='Close Fit to headroom'}
     w.querySelector('.fwb').innerHTML=`<div class="fhx"><div class="fht"><span class="fhst" aria-live="polite"></span><button data-fh="again" title="Scan the whole song again">Scan again</button></div><canvas class="fhcv" title="Loudness (filled) and peaks (line) over the whole song. The dashed red line is −1 dBFS. Click a number to see that moment"></canvas><div class="fhsum"></div><div class="fhl"></div>
@@ -38416,6 +38422,46 @@ function fhMount(){const w=document.getElementById('mixWin');if(!w||w.hidden)ret
 {const _rm=renderMixer;renderMixer=function(){const x=_rm.apply(this,arguments);try{fhMount()}catch(e){console.error('Fortuan 4:2:1 fit to headroom',e)}return x}}
 try{SCA.push({id:'mix.mfit',g:'view',l:'Fit to headroom (the song\'s loudest moments and the tracks that make them)',d:'',ic:'M3 15l3-4 3 2 4-7 4 3M3 17h14',run:()=>fhOpen()});SCM.set('mix.mfit',SCA[SCA.length-1])}catch(e){}
 const FH_HOOKS={open:fhOpen,close:()=>fhClose(false),scan:fhScan,res:()=>FHW.res,moments:()=>FHW.res?FHW.res.moments:[]};
+/* v0.533 (task FH H36 part 2): Fit to headroom, the suggestions. For a moment over -1 dBFS, one suggestion per cause from fixed rules (no guessing), each with its reason:
+   1. Kick and bass both mostly low (under 150 Hz) and within 6 dB of each other: duck the bass under the kick (Volume Shaper, as the Kick and bass lab's Lock does).
+   2. One track with a sharp peak (crest over 12 dB), at least 30% of the moment, and a cut of 6 dB or less: a Clipper on it (H34).
+   3. Three or more tracks of one group within 6 dB of each other: a Compressor on the group (one suggestion per group).
+   4. Otherwise: lower that track by N dB (N from its own peak, in steps of 0.5 dB, at most 9 dB; more than that goes to the master).
+   And always the plain way: lower the master by N dB. Nothing is applied here (part 3). Pure rules: FH_HOOKS.suggest(moment). Names: fhSug*, fhRole. */
+const FH_TARGET=FH_HOT-.5;
+/* a peak at the ceiling counts as over: the master's own ceiling holds it at -1.0 */
+const fhOver=v=>v>FH_HOT-.05;
+const fhRound5=v=>Math.ceil(v*2-1e-9)/2;
+function fhRole(t){if(!t)return null;const n=String(t.name||''),pr=t.inst&&t.inst.preset||'';if(pr==='kick'||/\b(kick|bd|bassdrum)\b/i.test(n)||/kick/i.test(n)&&!/bass/i.test(n))return'kick';if(pr==='sbass'||/bass|sub\b|808/i.test(n)||/bass/i.test(pr))return'bass';return null}
+const fhDbf=v=>(v<0?'−':'+')+(Math.round(Math.abs(v)*10)/10).toFixed(1);
+function fhCut(m){return m.peak-FH_TARGET}
+function fhTrim(m,q){const cut=Math.pow(10,m.peak/20)-Math.pow(10,FH_TARGET/20);if(!(cut>0))return null;if(cut>=q.amp*.9)return null;const g=1-cut/q.amp;const d=fhRound5(-20*Math.log10(g));return d>9?null:d}
+function fhSuggest(m){const out=[];if(!m||!fhOver(m.peak))return out;const C=(m.causes||[]).filter(q=>q.amp>0),T=q=>trkById(q.id);
+  let top=C.filter(q=>q.share>=.15).slice(0,3);if(!top.length)top=C.slice(0,1);const done=new Set(),cover=new Set();
+  /* rule 1: kick and bass */
+  const low=C.filter(q=>q.low>.6);let kick=null,bass=null;
+  for(const a of low)for(const b of low){if(a===b||Math.abs(a.peak-b.peak)>6)continue;const ra=fhRole(T(a)),rb=fhRole(T(b));if(ra==='kick'&&rb==='bass'){kick=a;bass=b;break}}
+  if(!kick&&low.length>=2&&Math.abs(low[0].peak-low[1].peak)<=6){const a=low[0],b=low[1];if(fhRole(T(a))!=='bass'||fhRole(T(b))!=='bass'){const ka=a.crest>=b.crest?a:b;kick=ka;bass=ka===a?b:a}}
+  if(kick&&bass){out.push({kind:'duck',id:bass.id,src:kick.id,track:bass.name,from:kick.name,title:`Duck ${bass.name} under ${kick.name}`,
+    why:`${kick.name} and ${bass.name} are both mostly under 150 Hz and within 6 dB of each other here (${fhDbf(kick.peak)} and ${fhDbf(bass.peak)} dBFS), so they add up at the same moment. Letting the bass step aside for each kick makes room instead of just lowering both. This is the Volume Shaper that the Kick and bass lab's Lock adds.`});done.add(bass.id);done.add(kick.id)}
+  for(const q of top){if(done.has(q.id))continue;const t=T(q);if(!t)continue;const gr=grpOf(t);
+    /* rule 3 first when it holds for this track's group */
+    if(gr){const mates=C.filter(c=>{const u=T(c);return u&&u.grp===gr.id});const mx=Math.max(...mates.map(c=>c.peak));const close=mates.filter(c=>c.peak>=mx-6);
+      if(close.length>=3){if(!cover.has(gr.id)){cover.add(gr.id);const sum=close.reduce((s,c)=>s+c.amp,0),gp=fhDbOf(sum),thr=Math.round(gp-6);
+        out.push({kind:'comp',id:gr.id,track:gr.name,title:`Compress the group ${gr.name}`,thr,ratio:3,tracks:close.map(c=>c.id),why:`${close.length} tracks of the group ${gr.name} (${close.map(c=>c.name).join(', ')}) peak within 6 dB of each other at this moment. A compressor on the group (about ${thr} dBFS threshold, ratio 3:1) evens them out together instead of lowering each one.`});close.forEach(c=>done.add(c.id))}continue}}
+    const cut=fhCut(m),trim=fhTrim(m,q);
+    if(q.crest>12&&q.share>=.3&&cut<=6){out.push({kind:'clip',id:q.id,track:q.name,title:`Clip the peaks of ${q.name}`,cutDb:Math.round(cut*10)/10,
+      why:`${q.name} has a sharp peak (${Math.round(q.crest)} dB between its peak and its average) and makes ${Math.round(q.share*100)}% of this moment. Cutting about ${Math.round(cut*10)/10} dB off its top with a Clipper takes the spike away and keeps its body at the same level.`});done.add(q.id);continue}
+    if(trim!=null){out.push({kind:'trim',id:q.id,track:q.name,db:-trim,title:`Lower ${q.name} by ${trim} dB`,
+      why:`${q.name} peaks at ${fhDbf(q.peak)} dBFS here and makes ${Math.round(q.share*100)}% of the moment. Lowering it ${trim} dB brings the master to about ${fhDbf(FH_TARGET)} dBFS (the song's own level for this moment; the exact figure depends on how the sounds add up).`});done.add(q.id)}
+    else{if(!out.some(x=>x.kind==='master'))out.push({kind:'master',id:null,db:-fhRound5(fhCut(m)),title:`Lower the master by ${fhRound5(fhCut(m))} dB`,why:`${q.name} alone would need more than 9 dB of cut, which is too much for one track. The master is the simple way.`});done.add(q.id)}}
+  if(!out.some(s=>s.kind==='master'))out.push({kind:'master',id:null,db:-fhRound5(fhCut(m)),title:`Or lower the master by ${fhRound5(fhCut(m))} dB`,why:`The plain way: every track stays as it is relative to the others and this moment lands at about ${fhDbf(FH_TARGET)} dBFS.`});
+  return out}
+function fhSongLine(R){if(!R||R.empty||!fhOver(R.peak))return'';const d=fhRound5(R.peak-FH_TARGET);return `<span title="Every moment of the song would then be under −1 dBFS. Open a moment to see finer options.">lowering the master by <b>${d} dB</b> brings the whole song under −1 dBFS</span>`}
+const FH_KIND={duck:'Duck',clip:'Clip',comp:'Compress',trim:'Lower',master:'Master'};
+function fhSugHtml(m){if(!m)return'';if(!fhOver(m.peak))return `<div class="fhs"><div class="fhe">This moment is under −1 dBFS: nothing to fit.</div></div>`;const S2=fhSuggest(m);
+  return `<div class="fhs"><div class="fhsh" title="Fixed rules, not guesses: each line says why. Nothing is changed by looking.">Suggestions</div>`+S2.map((s,i)=>`<div class="fhg k-${s.kind}" data-s="${i}" title="${esc(s.why)}"><span class="fhk">${FH_KIND[s.kind]}</span><span class="fhgt"><b>${esc(s.title)}</b><small>${esc(s.why)}</small></span></div>`).join('')+`</div>`}
+Object.assign(FH_HOOKS,{suggest:fhSuggest,role:fhRole});
 /* v0.346 (task FT-F18b): Kick and bass lab, part 2 (starred card F18, with AE3's X15 kick and bass lock).
    - A new effect, Phase Rotate (Stereo & utility): one native all-pass filter (BiquadFilterNode 'allpass', Q 0.5) placed so the sound is
      delayed in phase by Shift degrees at the Reference frequency (the kick's note), level unchanged at every frequency. Field p = {deg, hz}.

@@ -9652,3 +9652,14 @@ Summary line: SC-J released v0.505: ruler scale bar and held-key grid coordinate
 - Transient shaper, Clipper and the headroom guard: as in runs 1 and 2 (presets sound, knobs glide, export as playback).
 - Open choices: (1) Start the curve on notes played live on the trigger track in the native engine too? (2) Send the folded signal from the engine for the display? (3) Follow tempo changes in the song once the native engine has a tempo map?
 - Summary: task MD native run 3: the Volume Shaper native (bar lines, note and sound triggers, bands), md_check 278/278, ci_local PASS 9/9 + app 3/3, v0.532; MD devices native 4 of 4, mixing devices complete; for the next build.
+
+## 3 December 2026, v0.533: task FH H36 part 2: Fit to headroom, the suggestions
+- Built: for a moment at the -1 dBFS ceiling or over, the window lists one suggestion per cause from fixed rules, each with its reason in plain words: duck the bass under the kick (both mostly under 150 Hz, within 6 dB: Volume Shaper like the Kick and bass lab's Lock); a Clipper on one spiky track (crest over 12 dB, 30% or more, cut of 6 dB or less); a Compressor on a group (3 or more tracks within 6 dB); otherwise lower that track by N dB (half-dB steps, at most 9 dB); and always the plain "lower the master by N dB". The summary line says how much the master alone must drop to bring the whole song under -1 dBFS. Nothing is applied yet (part 3: apply, one undo step each, before/after listen). Rules in FH_HOOKS.suggest. Edit script tools/feature-lab/ft/fhH36b.py; test taskFH_H36b.py (19 checks, for: task FH H36 part 2). Lint clean.
+- Known: in the Light theme the window's text is faint (the glass stays dark, part 1 too); lane F or S could pick it up.
+- Test:
+  1. Open the mixer, press Fit to headroom on the master, wait for the scan.
+  2. Click a loudest moment at -1.0 dBFS: a Suggestions list appears under its tracks.
+  3. Hover a suggestion: the full reason is in its tooltip too.
+  4. Read the line under the timeline: "lowering the master by N dB brings the whole song under -1 dBFS".
+  5. Nothing in the song changed (no undo step).
+- Summary line: v0.533 Fit to headroom part 2: one rule-based suggestion per loud cause (duck, clip, compress, lower, master), not applied yet.
