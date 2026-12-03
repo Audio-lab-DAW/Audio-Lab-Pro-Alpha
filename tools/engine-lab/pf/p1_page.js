@@ -47,11 +47,12 @@ async function pfPack(p,o){o=o||{};const{S:PS,view}=projOf(p),now=new Date(),old
   if(r0&&['f32z','flac16','flac24'].includes(r0.enc)&&r0.sr===row.sr&&r0.ch===row.ch&&r0.len===row.len&&typeof r0.part==='string'&&pfNameOk(r0.part)){const e=old.Z.E.get(r0.part);
    if(e&&e.method===0&&(e.crc>>>0)===(parseInt(r0.crc32,16)>>>0))raw=r0}
   jobs.push({id,b,E,row,raw,p:null})}
- const AH=pfPoolSize()*2,go=j=>{if(j&&!j.raw&&!j.p)j.p=pfEncBuf(j.b).catch(e=>({err:e}))};for(let i=0;i<AH;i++)go(jobs[i]);/* encode a few ahead, never the whole song at once */
+ const JA=new Set(typeof pfJKeys==='function'&&!o.noJournal?await pfJKeys('jaudio'):[]);/* P3: recordings autosave already encoded are taken from the journal */
+ const AH=pfPoolSize()*2,go=j=>{if(j&&!j.raw&&!j.p)j.p=(JA.has(j.id)?pfJAudioFor(j.id,j.b):Promise.resolve(null)).then(r=>r||pfEncBuf(j.b)).catch(e=>({err:e}))};for(let i=0;i<AH;i++)go(jobs[i]);/* encode a few ahead, never the whole song at once */
  for(let ji=0;ji<jobs.length;ji++){const j=jobs[ji],{id,b,E,row}=j;go(jobs[ji+AH]);let done=false;
   if(j.raw){try{const L=await pfZipLoc(old.Z,j.raw.part),d=await pfRange(old.Z.src,L.start,L.csize);row.enc=j.raw.enc;row.part=j.raw.part;
     W.raw(row.part,d,{method:0,crc:L.crc,usize:L.csize});row.bytes=L.csize;row.crc32=(L.crc>>>0).toString(16).padStart(8,'0');done=true;st.copied++}catch(e){done=false}}
-  if(!done){go(j);const r=await j.p;if(r.err)throw r.err;row.enc=r.enc;row.part=pfAudioPart(id,r.enc);if(!pfNameOk(row.part))continue;const e=await W.add(row.part,r.bytes);row.bytes=r.bytes.length;row.crc32=(e.crc>>>0).toString(16).padStart(8,'0');st.encoded++;st[r.enc]=(st[r.enc]||0)+1}
+  if(!done){go(j);const r=await j.p;if(r.err)throw r.err;row.enc=r.enc;row.part=pfAudioPart(id,r.enc);if(!pfNameOk(row.part))continue;const e=await W.add(row.part,r.bytes);row.bytes=r.bytes.length;row.crc32=(e.crc>>>0).toString(16).padStart(8,'0');if(r.journal)st.journal=(st.journal||0)+1;else st.encoded++;st[r.enc]=(st[r.enc]||0)+1}
   const pk='peaks/'+id+'.pk';let pd=false;if(j.raw&&j.raw.peaks===pk&&old.Z.E.has(pk)){try{const L=await pfZipLoc(old.Z,pk);W.raw(pk,await pfRange(old.Z.src,L.start,L.csize),{method:L.method,crc:L.crc,usize:L.usize});pd=true}catch(e){}}
   if(!pd){try{await W.add(pk,pfPeaksEnc(E.peaks&&E.peaks.length?E.peaks:peaks(b),b.length),{deflate:true});pd=true}catch(e){}}if(pd)row.peaks=pk;
   if(E.name)row.name=String(E.name).slice(0,120);rows.push(row)}
@@ -92,17 +93,18 @@ async function pfBrowserBackup(h,fileId){try{if(!navigator.storage||!navigator.s
 async function pfDeskWrite(F,path,blob,fileId){const t=await F.saveBegin(path);try{for(let o=0;o<blob.size;o+=4<<20)await F.saveWrite(t,new Uint8Array(await blob.slice(o,o+(4<<20)).arrayBuffer()));
   return await F.saveCommit(t,{fileId:fileId||'',backupsInApp:!!(typeof UI!=='undefined'&&UI.pfBakApp)})}catch(e){try{await F.saveAbort(t)}catch(_){}throw e}}
 /* Save and Save as. The first Save of an old .audiolab project writes Name.421 next to it and leaves the old file as it was. */
-async function pfWriteProject(p,asNew){if(!p)return false;const F=pfIsDesk(),base=fileSafe(String(p.name||'').replace(PF_EXT,''));let conv=false;
- const done=(fn,path,M,dl)=>{p.file=fn;if(path)p.path=path;p.fileId=M.fileId;p.saveSeq=M.saveSeq;p.created=M.created;p.dirty=false;p.savedAt=Date.now();p.name=fn.replace(PF_EXT,'');
-  renderTabs();saveProjects();toast(dl?`Saved ${fn} to your Downloads folder.`:conv?`Saved as ${fn}. The old file was not changed.`:`Saved ${fn}.`);return true};
- const fail=e=>{try{askChoice('Could not save',`${e&&e.message?e.message+' ':''}Your song was not changed.`,[{label:'OK',v:1,cls:'pri'}])}catch(_){toast('Could not save. Your song was not changed.')}return false};
+async function pfWriteProject(p,asNew,o){if(!p)return false;o=o||{};const F=pfIsDesk(),base=fileSafe(String(p.name||'').replace(PF_EXT,'')),c0=p.chg||0,q=!!o.quiet;let conv=false;
+ const done=(fn,path,M,dl)=>{const k0=typeof pfJKey==='function'?pfJKey(p):null;p.file=fn;if(path)p.path=path;p.fileId=M.fileId;p.saveSeq=M.saveSeq;p.created=M.created;p.dirty=(p.chg||0)!==c0;p.savedAt=Date.now();p.name=fn.replace(PF_EXT,'');
+  if(k0&&!p.dirty)pfJournalAfterSave(p,[k0,pfJKey(p)]);renderTabs();saveProjects();if(!q)toast(dl?`Saved ${fn} to your Downloads folder.`:conv?`Saved as ${fn}. The old file was not changed.`:`Saved ${fn}.`);return true};
+ const fail=e=>{if(q)return false;try{askChoice('Could not save',`${e&&e.message?e.message+' ':''}Your song was not changed.`,[{label:'OK',v:1,cls:'pri'}])}catch(_){toast('Could not save. Your song was not changed.')}return false};
  if(F){let path=!asNew&&p.path&&/\.421$/i.test(p.path)?p.path:null;
   if(!path&&!asNew&&p.path&&/\.audiolab$/i.test(p.path)){try{path=await F.sibling(p.path);conv=!!path}catch(e){}}
-  if(!path){path=await F.saveDialog(base+'.421',p.path||'');if(!path)return false}
+  if(!path){if(q)return false;path=await F.saveDialog(base+'.421',p.path||'');if(!path)return false}
   try{const old=await pfOldOf(p),{blob,M}=await pfPack(p,{old});await pfDeskWrite(F,path,blob,M.fileId);try{F.addRecent&&F.addRecent(path)}catch(e){}return done(String(path).split(/[\\/]/).pop(),path,M)}catch(e){return fail(e)}}
  let h=asNew?null:FH.get(p.id);if(h&&!/\.421$/i.test(h.name||'')){h=null;conv=!asNew}
- if(h){try{let ok=true;if(h.queryPermission&&(await h.queryPermission({mode:'readwrite'}))!=='granted')ok=(await h.requestPermission({mode:'readwrite'}))==='granted';
-   if(ok){const old=await pfOldOf(p),{blob,M}=await pfPack(p,{old});await pfBrowserBackup(h,p.fileId);const w=await h.createWritable();await w.write(blob);await w.close();return done(h.name,null,M)}}catch(e){if(e&&e.pf)return fail(e)}h=null}
+ if(q&&!h)return false;
+ if(h){try{let ok=true;if(h.queryPermission&&(await h.queryPermission({mode:'readwrite'}))!=='granted')ok=!q&&(await h.requestPermission({mode:'readwrite'}))==='granted';
+   if(ok){const old=await pfOldOf(p),{blob,M}=await pfPack(p,{old});await pfBrowserBackup(h,p.fileId);const w=await h.createWritable();await w.write(blob);await w.close();return done(h.name,null,M)}}catch(e){if(e&&e.pf)return fail(e)}if(q)return false;h=null}
  if(window.showSaveFilePicker){try{const o={suggestedName:base+'.421',id:'fortuan-song',types:[{description:'Fortuan 4:2:1 song',accept:{[PF_MIME]:['.421']}}]};const h0=FH.get(p.id);if(h0)o.startIn=h0;
    const old=await pfOldOf(p);h=await showSaveFilePicker(o);const{blob,M}=await pfPack(p,{old});const w=await h.createWritable();await w.write(blob);await w.close();FH.set(p.id,h);idbPut('h',p.id,h);return done(h.name,null,M)}catch(e){if(e&&e.name==='AbortError')return false;if(e&&e.pf)return fail(e)}}
  const nm=await askText('Save as (goes to your Downloads folder)',base);if(nm==null||!nm.trim())return false;const fn=fileSafe(nm.replace(PF_EXT,''))+'.421',{blob,M}=await pfPack(p,{}),a=document.createElement('a');

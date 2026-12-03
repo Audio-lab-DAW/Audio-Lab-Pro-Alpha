@@ -4407,12 +4407,13 @@ var SPLBG=(function(){var W=window,D=document,PI=Math.PI,TAU=PI*2,S=null,
       <section data-page="files" hidden>
         <h4>Current project</h4>
         <div class="pfcard"><div class="pfic"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h11l6 6v20H8z"/><path d="M19 3v6h6"/><path d="M12 21v-4M14.5 23v-8M17 21v-4M19.5 20v-2"/></svg></div><div class="pftx"><b id="pfName">–</b><small id="pfFile">–</small></div><span id="pfState" class="pfst">–</span></div>
-        <div class="pfbtns"><button id="pfSave" class="pri">Save <kbd>⌘S</kbd></button><button id="pfSaveAs">Save as… <kbd>⇧⌘S</kbd></button><button id="pfOpen">Open… <kbd>⌘O</kbd></button><button id="pfTpl" title="Keep this setup to start new projects from">Save as template…</button></div>
+        <div class="pfbtns"><button id="pfSave" class="pri">Save <kbd>⌘S</kbd></button><button id="pfSaveAs">Save as… <kbd>⇧⌘S</kbd></button><button id="pfOpen">Open… <kbd>⌘O</kbd></button><button id="pfTpl" title="Keep this setup to start new projects from">Save as template…</button><button id="pfCopy" title="Write a separate .421; you keep working on this song">Save a copy…</button><button id="pfBaks" title="One of the last 3 saves of this song, opened as a new tab">Open a backup…</button></div>
         <div class="pftime" id="pfTime"></div>
         <h4>Autosave</h4>
         <div class="ascard"><label class="bpsw"><input type="checkbox" id="asOn"><i></i></label><div class="astx"><b>Autosave</b><span id="asStat">–</span></div>
           <label class="asint">Every <select id="asMin"><option value="1">1 minute</option><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option></select></label></div>
-        <label class="chk"><input type="checkbox" id="asFile"> Also write to the project's .audiolab file when it has one (otherwise only a backup copy in this browser)</label>
+        <label class="chk"><input type="checkbox" id="asFile"> Also save the song file itself every 10 minutes (off: autosave keeps your changes in a recovery journal, and the song file changes only when you save)</label>
+        <label class="chk"><input type="checkbox" id="pfBakApp"> Keep the backups of earlier saves in the app's folder (off: in a “song backups” folder next to the song)</label>
         <div class="asl" id="asList"></div>
         <h4>Inside a .audiolab file</h4>
         <ul class="pfl"><li>Every track, clip, note, section and automation line</li><li>All instruments and effects with their settings, plus the mixer</li><li>The audio files and samples you imported, so the project opens complete on any Mac</li></ul>
@@ -8033,7 +8034,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.552',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.553',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -9563,7 +9564,7 @@ $('#bLogo').addEventListener('contextmenu',e=>{e.preventDefault();const p=curP()
   const I=(d,c)=>`<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="${c||'currentColor'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
   openMenu(r.left,r.top,[{head:'Quick actions'},
    {label:'Save',key:'⌘S',crow:'save',crowL:'Save',ic:I('M4 3h10l3 3v11H4zM7 3v5h6V3M7 17v-5h7v5','#4c8dff'),act:()=>writeProject(p,false)},
-   {label:'Save as…',key:'⇧⌘S',ic:I('M4 3h10l3 3v11H4zM7 3v5h6V3M10 11v5M7.5 13.5L10 16l2.5-2.5','#4c8dff'),act:()=>writeProject(p,true)},
+   {label:'Save as…',key:'⇧⌘S',ic:I('M4 3h10l3 3v11H4zM7 3v5h6V3M10 11v5M7.5 13.5L10 16l2.5-2.5','#4c8dff'),act:()=>writeProject(p,true)},{label:'Save a copy as…',sub:'you keep working on this one',act:()=>pfSaveCopy(p)},{label:'Open a backup…',act:()=>pfBackupsOpen(p)},
    {label:'Open project…',key:'⌘O',crow:'open',crowL:'Open',ic:I('M2 6h6l2 2h8v9H2zM2 6V4h6','#4c8dff'),act:()=>openProjectFile()},'-',
    {label:'Quick export: mixdown',sub:'uses the format set in Export',ic:I('M10 3v9M6 8l4 4 4-4M3 14v3h14v-3','#ff9a3c'),act:()=>{qx();doExport(false)}},
    {label:'Quick export: stems',sub:'one file per track',ic:I('M3 5h14M3 10h14M3 15h14M15 3v14','#ff9a3c'),act:()=>{qx();doExport(true)}},
@@ -10188,11 +10189,12 @@ async function pfPack(p,o){o=o||{};const{S:PS,view}=projOf(p),now=new Date(),old
   if(r0&&['f32z','flac16','flac24'].includes(r0.enc)&&r0.sr===row.sr&&r0.ch===row.ch&&r0.len===row.len&&typeof r0.part==='string'&&pfNameOk(r0.part)){const e=old.Z.E.get(r0.part);
    if(e&&e.method===0&&(e.crc>>>0)===(parseInt(r0.crc32,16)>>>0))raw=r0}
   jobs.push({id,b,E,row,raw,p:null})}
- const AH=pfPoolSize()*2,go=j=>{if(j&&!j.raw&&!j.p)j.p=pfEncBuf(j.b).catch(e=>({err:e}))};for(let i=0;i<AH;i++)go(jobs[i]);/* encode a few ahead, never the whole song at once */
+ const JA=new Set(typeof pfJKeys==='function'&&!o.noJournal?await pfJKeys('jaudio'):[]);/* P3: recordings autosave already encoded are taken from the journal */
+ const AH=pfPoolSize()*2,go=j=>{if(j&&!j.raw&&!j.p)j.p=(JA.has(j.id)?pfJAudioFor(j.id,j.b):Promise.resolve(null)).then(r=>r||pfEncBuf(j.b)).catch(e=>({err:e}))};for(let i=0;i<AH;i++)go(jobs[i]);/* encode a few ahead, never the whole song at once */
  for(let ji=0;ji<jobs.length;ji++){const j=jobs[ji],{id,b,E,row}=j;go(jobs[ji+AH]);let done=false;
   if(j.raw){try{const L=await pfZipLoc(old.Z,j.raw.part),d=await pfRange(old.Z.src,L.start,L.csize);row.enc=j.raw.enc;row.part=j.raw.part;
     W.raw(row.part,d,{method:0,crc:L.crc,usize:L.csize});row.bytes=L.csize;row.crc32=(L.crc>>>0).toString(16).padStart(8,'0');done=true;st.copied++}catch(e){done=false}}
-  if(!done){go(j);const r=await j.p;if(r.err)throw r.err;row.enc=r.enc;row.part=pfAudioPart(id,r.enc);if(!pfNameOk(row.part))continue;const e=await W.add(row.part,r.bytes);row.bytes=r.bytes.length;row.crc32=(e.crc>>>0).toString(16).padStart(8,'0');st.encoded++;st[r.enc]=(st[r.enc]||0)+1}
+  if(!done){go(j);const r=await j.p;if(r.err)throw r.err;row.enc=r.enc;row.part=pfAudioPart(id,r.enc);if(!pfNameOk(row.part))continue;const e=await W.add(row.part,r.bytes);row.bytes=r.bytes.length;row.crc32=(e.crc>>>0).toString(16).padStart(8,'0');if(r.journal)st.journal=(st.journal||0)+1;else st.encoded++;st[r.enc]=(st[r.enc]||0)+1}
   const pk='peaks/'+id+'.pk';let pd=false;if(j.raw&&j.raw.peaks===pk&&old.Z.E.has(pk)){try{const L=await pfZipLoc(old.Z,pk);W.raw(pk,await pfRange(old.Z.src,L.start,L.csize),{method:L.method,crc:L.crc,usize:L.usize});pd=true}catch(e){}}
   if(!pd){try{await W.add(pk,pfPeaksEnc(E.peaks&&E.peaks.length?E.peaks:peaks(b),b.length),{deflate:true});pd=true}catch(e){}}if(pd)row.peaks=pk;
   if(E.name)row.name=String(E.name).slice(0,120);rows.push(row)}
@@ -10233,17 +10235,18 @@ async function pfBrowserBackup(h,fileId){try{if(!navigator.storage||!navigator.s
 async function pfDeskWrite(F,path,blob,fileId){const t=await F.saveBegin(path);try{for(let o=0;o<blob.size;o+=4<<20)await F.saveWrite(t,new Uint8Array(await blob.slice(o,o+(4<<20)).arrayBuffer()));
   return await F.saveCommit(t,{fileId:fileId||'',backupsInApp:!!(typeof UI!=='undefined'&&UI.pfBakApp)})}catch(e){try{await F.saveAbort(t)}catch(_){}throw e}}
 /* Save and Save as. The first Save of an old .audiolab project writes Name.421 next to it and leaves the old file as it was. */
-async function pfWriteProject(p,asNew){if(!p)return false;const F=pfIsDesk(),base=fileSafe(String(p.name||'').replace(PF_EXT,''));let conv=false;
- const done=(fn,path,M,dl)=>{p.file=fn;if(path)p.path=path;p.fileId=M.fileId;p.saveSeq=M.saveSeq;p.created=M.created;p.dirty=false;p.savedAt=Date.now();p.name=fn.replace(PF_EXT,'');
-  renderTabs();saveProjects();toast(dl?`Saved ${fn} to your Downloads folder.`:conv?`Saved as ${fn}. The old file was not changed.`:`Saved ${fn}.`);return true};
- const fail=e=>{try{askChoice('Could not save',`${e&&e.message?e.message+' ':''}Your song was not changed.`,[{label:'OK',v:1,cls:'pri'}])}catch(_){toast('Could not save. Your song was not changed.')}return false};
+async function pfWriteProject(p,asNew,o){if(!p)return false;o=o||{};const F=pfIsDesk(),base=fileSafe(String(p.name||'').replace(PF_EXT,'')),c0=p.chg||0,q=!!o.quiet;let conv=false;
+ const done=(fn,path,M,dl)=>{const k0=typeof pfJKey==='function'?pfJKey(p):null;p.file=fn;if(path)p.path=path;p.fileId=M.fileId;p.saveSeq=M.saveSeq;p.created=M.created;p.dirty=(p.chg||0)!==c0;p.savedAt=Date.now();p.name=fn.replace(PF_EXT,'');
+  if(k0&&!p.dirty)pfJournalAfterSave(p,[k0,pfJKey(p)]);renderTabs();saveProjects();if(!q)toast(dl?`Saved ${fn} to your Downloads folder.`:conv?`Saved as ${fn}. The old file was not changed.`:`Saved ${fn}.`);return true};
+ const fail=e=>{if(q)return false;try{askChoice('Could not save',`${e&&e.message?e.message+' ':''}Your song was not changed.`,[{label:'OK',v:1,cls:'pri'}])}catch(_){toast('Could not save. Your song was not changed.')}return false};
  if(F){let path=!asNew&&p.path&&/\.421$/i.test(p.path)?p.path:null;
   if(!path&&!asNew&&p.path&&/\.audiolab$/i.test(p.path)){try{path=await F.sibling(p.path);conv=!!path}catch(e){}}
-  if(!path){path=await F.saveDialog(base+'.421',p.path||'');if(!path)return false}
+  if(!path){if(q)return false;path=await F.saveDialog(base+'.421',p.path||'');if(!path)return false}
   try{const old=await pfOldOf(p),{blob,M}=await pfPack(p,{old});await pfDeskWrite(F,path,blob,M.fileId);try{F.addRecent&&F.addRecent(path)}catch(e){}return done(String(path).split(/[\\/]/).pop(),path,M)}catch(e){return fail(e)}}
  let h=asNew?null:FH.get(p.id);if(h&&!/\.421$/i.test(h.name||'')){h=null;conv=!asNew}
- if(h){try{let ok=true;if(h.queryPermission&&(await h.queryPermission({mode:'readwrite'}))!=='granted')ok=(await h.requestPermission({mode:'readwrite'}))==='granted';
-   if(ok){const old=await pfOldOf(p),{blob,M}=await pfPack(p,{old});await pfBrowserBackup(h,p.fileId);const w=await h.createWritable();await w.write(blob);await w.close();return done(h.name,null,M)}}catch(e){if(e&&e.pf)return fail(e)}h=null}
+ if(q&&!h)return false;
+ if(h){try{let ok=true;if(h.queryPermission&&(await h.queryPermission({mode:'readwrite'}))!=='granted')ok=!q&&(await h.requestPermission({mode:'readwrite'}))==='granted';
+   if(ok){const old=await pfOldOf(p),{blob,M}=await pfPack(p,{old});await pfBrowserBackup(h,p.fileId);const w=await h.createWritable();await w.write(blob);await w.close();return done(h.name,null,M)}}catch(e){if(e&&e.pf)return fail(e)}if(q)return false;h=null}
  if(window.showSaveFilePicker){try{const o={suggestedName:base+'.421',id:'fortuan-song',types:[{description:'Fortuan 4:2:1 song',accept:{[PF_MIME]:['.421']}}]};const h0=FH.get(p.id);if(h0)o.startIn=h0;
    const old=await pfOldOf(p);h=await showSaveFilePicker(o);const{blob,M}=await pfPack(p,{old});const w=await h.createWritable();await w.write(blob);await w.close();FH.set(p.id,h);idbPut('h',p.id,h);return done(h.name,null,M)}catch(e){if(e&&e.name==='AbortError')return false;if(e&&e.pf)return fail(e)}}
  const nm=await askText('Save as (goes to your Downloads folder)',base);if(nm==null||!nm.trim())return false;const fn=fileSafe(nm.replace(PF_EXT,''))+'.421',{blob,M}=await pfPack(p,{}),a=document.createElement('a');
@@ -10264,29 +10267,36 @@ function pfCodecLib(){
  function BW(cap){let u=new Uint8Array(cap),p=0,acc=0,n=0;
   const w=(v,b)=>{if(b>24){const h=Math.floor(v/16777216);w(h,b-24);v-=h*16777216;b=24}acc=(acc<<b)|v;n+=b;
    while(n>=8){n-=8;if(p>=u.length){const x=new Uint8Array(u.length*2);x.set(u);u=x}u[p++]=(acc>>>n)&255}acc&=(1<<n)-1};
-  return{w,ws:(v,b)=>w(v<0?v+2**b:v,b),pad:()=>{if(n)w(0,8-n)},pos:()=>p,get u(){return u},bytes:()=>u.slice(0,p)}}
+  const rice=(uu,s0,s1,k)=>{const mk=2**k;for(let i=s0;i<s1;i++){const v=uu[i],q=Math.floor(v/mk),b=q+1+k;
+    if(b<=24){acc=(acc<<b)|(mk+v-q*mk);n+=b;while(n>=8){n-=8;if(p>=u.length){const x=new Uint8Array(u.length*2);x.set(u);u=x}u[p++]=(acc>>>n)&255}acc&=(1<<n)-1}
+    else{let z=q;while(z>=24){w(0,24);z-=24}w(1,z+1);if(k)w(v-q*mk,k)}}};
+  return{w,rice,ws:(v,b)=>w(v<0?v+2**b:v,b),pad:()=>{if(n)w(0,8-n)},pos:()=>p,get u(){return u},bytes:()=>u.slice(0,p)}}
  function BR(u,p){let bp=0;const end=u.length;
   const r=n=>{let v=0;while(n>0){if(p>=end)throw new Error('flac: cut off');const av=8-bp,t=av<n?av:n;v=v*(1<<t)+((u[p]>>(av-t))&((1<<t)-1));bp+=t;n-=t;if(bp===8){bp=0;p++}}return v};
   return{r,rs:n=>{const v=r(n);return v>=2**(n-1)?v-2**n:v},
    un:()=>{let q=0;for(;;){if(p>=end)throw new Error('flac: cut off');if(bp===0&&u[p]===0){q+=8;p++;continue}const av=8-bp,b=(u[p]>>(av-1))&1;bp++;if(bp===8){bp=0;p++}if(b)return q;q++}},
+   rice:(x,i,n,k)=>{const mk=2**k;for(let t=0;t<n;t++){let q=0;for(;;){if(p>=end)throw new Error('flac: cut off');const by=(u[p]<<bp)&255;if(by===0){q+=8-bp;bp=0;p++;continue}
+     const z=Math.clz32(by)-24;q+=z;bp+=z+1;if(bp===8){bp=0;p++}break}let v=q*mk;if(k){let m=k,lo=0;while(m>0){if(p>=end)throw new Error('flac: cut off');const av=8-bp,tk=av<m?av:m;lo=lo*(1<<tk)+((u[p]>>(av-tk))&((1<<tk)-1));bp+=tk;m-=tk;if(bp===8){bp=0;p++}}v+=lo}
+     x[i++]=v%2?-(v+1)/2:v/2}return i},
    align:()=>{if(bp){bp=0;p++}},get p(){return p},set p(x){p=x;bp=0}}}
  /* one subframe: constant, fixed order 0..4 or verbatim, whichever is smallest */
+ let SD=null,SU=null;const P2=new Float64Array(32);for(let i=0;i<32;i++)P2[i]=2**i;
  function sub(W,x,a,bs,sbps){let same=true;for(let i=1;i<bs;i++)if(x[a+i]!==x[a]){same=false;break}
   if(same){W.w(0,8);W.ws(x[a],sbps);return}
-  const d=[new Int32Array(bs)];for(let i=0;i<bs;i++)d[0][i]=x[a+i];
-  for(let k=1;k<=4;k++){const p=d[k-1],q=new Int32Array(bs);for(let i=k;i<bs;i++)q[i]=p[i]-p[i-1];d.push(q)}
+  if(!SD||SD[0].length<bs)SD=[0,1,2,3,4].map(()=>new Int32Array(Math.max(bs,4096)));const d=SD;for(let i=0;i<bs;i++)d[0][i]=x[a+i];
+  for(let k=1;k<=4;k++){const p=d[k-1],q=d[k];for(let i=k;i<bs;i++)q[i]=p[i]-p[i-1]}
   let bo=0,bc=Infinity;for(let k=0;k<=Math.min(4,bs-1);k++){let s=0;const q=d[k];for(let i=4<bs?4:k;i<bs;i++)s+=q[i]<0?-q[i]:q[i];if(s<bc){bc=s;bo=k}}
-  const res=d[bo],n=bs-bo,uu=new Float64Array(n);for(let i=0;i<n;i++){const v=res[bo+i];uu[i]=v>=0?2*v:-2*v-1}
-  let po=0;while(po<8&&bs%(1<<(po+1))===0&&(bs>>(po+1))>bo)po++;
-  let best=null;for(let o=po;o>=0;o--){const np=1<<o,ps=bs>>o,ks=[];let bits=0,big=false;
-   for(let j=0;j<np;j++){const s0=j?j*ps-bo:0,s1=(j+1)*ps-bo;let s=0;for(let i=s0;i<s1;i++)s+=uu[i];const m=s1-s0,mean=s/(m||1);
-    let k=mean>1?Math.min(30,Math.floor(Math.log2(mean))):0,c=Infinity,bk=0;for(let t=Math.max(0,k-1);t<=Math.min(30,k+1);t++){const cc=m*(t+1)+Math.floor(s/2**t);if(cc<c){c=cc;bk=t}}
+  const res=d[bo],n=bs-bo;if(!SU||SU.length<n)SU=new Float64Array(Math.max(n,4096));const uu=SU;for(let i=0;i<n;i++){const v=res[bo+i];uu[i]=v>=0?2*v:-2*v-1}
+  let po=0;while(po<6&&bs%(1<<(po+1))===0&&(bs>>(po+1))>bo)po++;
+  let sm=new Float64Array(1<<po);{const ps=bs>>po;for(let j=0;j<(1<<po);j++){const s0=j?j*ps-bo:0,s1=(j+1)*ps-bo;let t=0;for(let i=s0;i<s1;i++)t+=uu[i];sm[j]=t}}
+  let best=null;for(let o=po;o>=0;o--){if(o<po){const h=new Float64Array(1<<o);for(let j=0;j<h.length;j++)h[j]=sm[2*j]+sm[2*j+1];sm=h}const np=1<<o,ps=bs>>o,ks=[];let bits=0,big=false;
+   for(let j=0;j<np;j++){const s=sm[j],m=j?ps:ps-bo,mean=s/(m||1);
+    let k=0;while(k<30&&P2[k+1]<=mean)k++;let c=Infinity,bk=0;for(let t=k>0?k-1:0;t<=k+1&&t<=30;t++){const cc=m*(t+1)+s/P2[t];if(cc<c){c=cc;bk=t}}
     ks.push(bk);bits+=c;if(bk>14)big=true}bits+=np*(big?5:4);if(!best||bits<best.bits)best={o,ks,bits,big}}
   if(best.bits+bo*sbps>=bs*sbps){W.w(2,8);for(let i=0;i<bs;i++)W.ws(x[a+i],sbps);return}
   W.w((8+bo)<<1,8);for(let i=0;i<bo;i++)W.ws(x[a+i],sbps);
   const pb=best.big?5:4;W.w(best.big?1:0,2);W.w(best.o,4);const np=1<<best.o,ps=bs>>best.o;
-  for(let j=0;j<np;j++){const k=best.ks[j],s0=j?j*ps-bo:0,s1=(j+1)*ps-bo,mk=2**k;W.w(k,pb);
-   for(let i=s0;i<s1;i++){const v=uu[i],q=Math.floor(v/mk),lo=v-q*mk;if(q+1+k<=24)W.w(mk+lo,q+1+k);else{let z=q;while(z>=24){W.w(0,24);z-=24}W.w(1,z+1);if(k)W.w(lo,k)}}}}
+  for(let j=0;j<np;j++){const k=best.ks[j];W.w(k,pb);W.rice(uu,j?j*ps-bo:0,(j+1)*ps-bo,k)}}
  function cost(x,a,bs){const s=[0,0,0,0,0],q=[0,0,0,0];for(let i=0;i<bs;i++){let v=x[a+i];if(i>=4)s[0]+=v<0?-v:v;for(let k=0;k<4;k++){const t=v-q[k];q[k]=v;v=t;if(i>=4)s[k+1]+=v<0?-v:v}}return Math.min(s[0],s[1],s[2],s[3],s[4])}
  function utf8(W,v){if(v<128){W.w(v,8);return}let n=v<0x800?2:v<0x10000?3:v<0x200000?4:v<0x4000000?5:6;const by=[];for(let i=1;i<n;i++){by.unshift(128|(v&63));v=Math.floor(v/64)}
   by.unshift(((0xff00>>n)&255)|v);for(const b of by)W.w(b,8)}
@@ -10309,7 +10319,7 @@ function pfCodecLib(){
   const C=[];for(let c=0;c<ch;c++)C.push(new Int32Array(len));const B=BR(u,p);let at=0;
   const resid=(x,a,bs,ord)=>{const m=B.r(2);if(m>1)throw new Error('flac: residual');const pb=m?5:4,esc=m?31:15,po=B.r(4),np=1<<po,ps=bs>>po;let i=a+ord;
    for(let j=0;j<np;j++){const n=j?ps:ps-ord;if(n<0)throw new Error('flac: partition');const k=B.r(pb);
-    if(k===esc){const nb=B.r(5);for(let t=0;t<n;t++)x[i++]=nb?B.rs(nb):0}else for(let t=0;t<n;t++){const q=B.un(),v=q*2**k+(k?B.r(k):0);x[i++]=v%2?-(v+1)/2:v/2}}};
+    if(k===esc){const nb=B.r(5);for(let t=0;t<n;t++)x[i++]=nb?B.rs(nb):0}else i=B.rice(x,i,n,k)}};
   while(at<len){const st=B.p;if(B.r(14)!==0x3ffe)throw new Error('flac: frame sync');B.r(1);B.r(1);const bc=B.r(4),sc=B.r(4),as=B.r(4),zc=B.r(3);B.r(1);
    let b0=B.r(8);if(b0>=128){let n=0;while(b0&(128>>n))n++;for(let i=1;i<n;i++)B.r(8)}
    let bs=bc===1?192:bc>=2&&bc<=5?576<<(bc-2):bc===6?B.r(8)+1:bc===7?B.r(16)+1:bc>=8?256<<(bc-8):0;if(!bs)throw new Error('flac: block size');
@@ -10383,6 +10393,122 @@ function pfPeaksDec(u,row){if(u.length<15||u[0]!==80||u[1]!==75||u[2]!==83||u[3]
 /* the accessor of spec 5.3: the decoded buffer, or null while it is loading or missing (the engine plays null as silence) */
 function pfBuf(id){const e=typeof BUFS!=='undefined'&&BUFS.get(id);return e&&e.buf&&e.state!=='pending'?e.buf:null}
 /* pf-p2 end */
+/* pf-p3 begin */
+/* task PF (H37) P3: autosave writes a recovery journal, never the song file (spec 7.3, open question 2 default), the recovery sheet on open,
+   "Open a backup...", "Save a copy as...", the settings "also save the song file every 10 minutes" (off) and "keep backups in the app's folder".
+   The journal lives in IndexedDB ('fortuan-journal': jobj = song pieces by hash, jaudio = encoded new recordings by id, jstate = per song).
+   On the desktop this IndexedDB sits in the app's own data folder, so one journal code serves the page and the app (Opus review 17).
+   Encoded audio in the journal is what the next Save copies (pfPack asks pfJAudioFor first): a Save after autosave encodes nothing again. */
+const PF_J={dbp:null,max:20,fileIds:new Map(),ask:null,last:null,err:null};
+const pfJDB=()=>PF_J.dbp||(PF_J.dbp=new Promise((res,rej)=>{const r=indexedDB.open('fortuan-journal',1);r.onupgradeneeded=()=>{const d=r.result;for(const n of ['jobj','jaudio','jstate'])if(!d.objectStoreNames.contains(n))d.createObjectStore(n)};
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))}));
+const pfJKey=p=>p&&p.fileId?'f:'+p.fileId:'p:'+(p&&p.id);
+async function pfJGet(store,k){const db=await pfJDB();return idbReq(db.transaction(store).objectStore(store).get(k))}
+async function pfJKeys(store){try{const db=await pfJDB();return await idbReq(db.transaction(store).objectStore(store).getAllKeys())}catch(e){return[]}}
+async function pfJAll(){try{const db=await pfJDB();return await idbReq(db.transaction('jstate').objectStore('jstate').getAll())}catch(e){return[]}}
+const pfJSameArr=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>x===b[i]);
+const pfWhen=t=>{const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?hhmm(t):d.toLocaleDateString([],{day:'numeric',month:'short'})+' '+hhmm(t)};
+const pfMB=n=>n>=1<<20?(n/1048576).toFixed(n>=100<<20?0:1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+function pfJBufIds(PS){const ids=new Set();(function walk(o){if(!o||typeof o!=='object')return;if(Array.isArray(o)){for(const x of o)walk(x);return}for(const k in o){const v=o[k];if(k==='buf'&&typeof v==='string')ids.add(v);else if(v&&typeof v==='object')walk(v)}})(PS);return ids}
+/* the song split as pfPack splits it: settings piece, one piece per track, the view; all hashed (SHA-256, the Time Machine's tmHash) */
+async function pfJRoot(PS,view){const pc=tmPieces(PS),strs=[pc.meta,...pc.tr];if(view)strs.push(JSON.stringify(view));const hs=await Promise.all(strs.map(tmHash));
+ return{strs,hs,root:{m:hs[0],t:hs.slice(1,1+pc.tr.length),k:Object.keys(PS),tn:(PS.tracks||[]).map(t=>String(t&&t.name||'').slice(0,80))},view:view?hs[hs.length-1]:null}}
+/* recordings stored in the song's own .421 (they never go into the journal) */
+async function pfFileAudio(p){if(!p.fileId)return new Set();const k=p.fileId+'|'+(p.saveSeq|0);if(PF_J.fileIds.has(k))return PF_J.fileIds.get(k);
+ const o=await pfOldOf(p);const s=new Set(o?(o.M.audio||[]).map(r=>r.id):[]);if(o)PF_J.fileIds.set(k,s);return s}
+/* one autosave: new pieces, new recordings (encoded once in the worker pool) and one node. Nothing changed since the last node: nothing written. */
+async function pfJournalSave(p){PF_J.busy=(PF_J.busy|0)+1;try{return await pfJSaveRun(p)}finally{PF_J.busy--}}
+async function pfJSaveRun(p){const t0=performance.now(),{S:PS,view}=projOf(p);if(!PS||!Array.isArray(PS.tracks))return null;
+ const R=await pfJRoot(PS,view),key=pfJKey(p),db=await pfJDB(),now=Date.now();let st=await pfJGet('jstate',key);
+ if(st&&p.fileId&&(st.baseSaveSeq|0)!==(p.saveSeq|0))st=null;/* the journal of an older save of this file: start a fresh one */
+ const last=st&&st.nodes&&st.nodes[st.nodes.length-1];if(last&&last.root.m===R.root.m&&pfJSameArr(last.root.t,R.root.t)&&last.view===R.view)return{same:true,pieces:0,audio:0,nodes:st.nodes.length,ms:performance.now()-t0};
+ const uniq=new Map();R.hs.forEach((h,i)=>{if(!uniq.has(h))uniq.set(h,R.strs[i])});const ks=[...uniq.keys()],os=db.transaction('jobj').objectStore('jobj'),have=await Promise.all(ks.map(h=>idbReq(os.count(h))));
+ const zs=[];for(let i=0;i<ks.length;i++)if(!have[i])zs.push([ks[i],await tmZip(uniq.get(ks[i]))]);
+ const fa=await pfFileAudio(p),jk=new Set(await pfJKeys('jaudio')),ids=[...pfAudioIds(PS)];let na=0;
+ await Promise.all(ids.filter(id=>!fa.has(id)&&!jk.has(id)).map(async id=>{const b=BUFS.get(id).buf;let r;try{r=await pfEncBuf(b)}catch(e){return}
+  const tx=db.transaction('jaudio','readwrite');tx.objectStore('jaudio').put({enc:r.enc,bytes:r.bytes,sr:b.sampleRate,ch:b.numberOfChannels,len:b.length,t:now},id);await tmDone(tx);na++}));
+ const node={n:(st?st.seq|0:0)+1,t:now,root:R.root,view:R.view,chg:p.chg|0,tracks:PS.tracks.length,a:ids};
+ st=st||{key,pid:p.id,fileId:p.fileId||null,baseSaveSeq:p.saveSeq|0,nodes:[],seq:0};st.name=p.name;st.file=p.file||'';st.path=p.path||'';st.seq=node.n;st.at=now;
+ st.nodes.push(node);const cut=st.nodes.length>PF_J.max;if(cut)st.nodes=st.nodes.slice(-PF_J.max);
+ const tx=db.transaction(['jobj','jstate'],'readwrite');for(const[h,z] of zs)tx.objectStore('jobj').put(z,h);tx.objectStore('jstate').put(st,key);await tmDone(tx);/* the node and its pieces land together or not at all */
+ if(cut&&node.n%10===0)setTimeout(pfJGc,0);return{pieces:zs.length,audio:na,nodes:st.nodes.length,ms:performance.now()-t0}}
+/* the encoded journal copy of a recording, if it matches the buffer (pfPack uses it instead of encoding again) */
+async function pfJAudioFor(id,b){try{const r=await pfJGet('jaudio',id);if(r&&r.bytes&&r.sr===b.sampleRate&&r.ch===b.numberOfChannels&&r.len===b.length)return{enc:r.enc,bytes:r.bytes,journal:true}}catch(e){}return null}
+/* pieces and recordings no journal node refers to any more */
+async function pfJGc(){if(PF_J.busy)return;try{const A=await pfJAll(),used=new Set(),ua=new Set();for(const st of A)for(const n of st.nodes||[]){used.add(n.root.m);for(const h of n.root.t)used.add(h);if(n.view)used.add(n.view);for(const a of n.a||[])ua.add(a)}
+ const db=await pfJDB(),ko=await pfJKeys('jobj'),ka=await pfJKeys('jaudio'),tx=db.transaction(['jobj','jaudio'],'readwrite');for(const k of ko)if(!used.has(k))tx.objectStore('jobj').delete(k);for(const k of ka)if(!ua.has(k))tx.objectStore('jaudio').delete(k);await tmDone(tx)}catch(e){}}
+async function pfJDrop(keys){try{const db=await pfJDB(),tx=db.transaction('jstate','readwrite');for(const k of [].concat(keys))if(k)tx.objectStore('jstate').delete(k);await tmDone(tx)}catch(e){}await pfJGc()}
+/* a Save makes the file equal to the song: its journal is no longer needed */
+function pfJournalAfterSave(p,keys){if(p.fileId)PF_J.fileIds.clear();return pfJDrop(keys)}
+/* read one node back into a song; its new recordings are decoded from the journal into BUFS */
+async function pfJLoad(node){const db=await pfJDB(),os=db.transaction('jobj').objectStore('jobj'),R=node.root,hs=[...new Set([R.m,...R.t,...(node.view?[node.view]:[])])];
+ const raws=await Promise.all(hs.map(h=>idbReq(os.get(h)))),txt={};for(let i=0;i<hs.length;i++){if(!raws[i])throw new Error('A piece of this version is missing');const s=await tmUnzip(raws[i]);if(await tmHash(s)!==hs[i])throw new Error('A piece of this version failed its check');txt[hs[i]]=s}
+ const meta=JSON.parse(txt[R.m]),tracks=R.t.map(h=>JSON.parse(txt[h])),S0={},ks=Array.isArray(R.k)&&R.k.includes('tracks')?R.k:[...Object.keys(meta),'tracks'];
+ for(const k of ks){if(k==='tracks')S0.tracks=tracks;else if(k in meta)S0[k]=meta[k]}for(const k in meta)if(!(k in S0))S0[k]=meta[k];
+ ensureCtx();await Promise.all([...pfJBufIds(S0)].filter(id=>!(BUFS.has(id)&&BUFS.get(id).buf)).map(async id=>{const r=await pfJGet('jaudio',id).catch(()=>null);if(!r)return;
+  try{const{F}=await pfPoolRun(()=>{const u=r.bytes.slice();return{msg:{op:'dec',enc:r.enc,bytes:u,row:{sr:r.sr,ch:r.ch,len:r.len}},tr:[u.buffer]}}),b=ctx.createBuffer(r.ch,r.len,r.sr);
+   for(let c=0;c<r.ch;c++)b.copyToChannel(F[c],c);BUFS.set(id,{buf:b,peaks:peaks(b)});bufStore(id,b)}catch(e){}}));
+ return{S:S0,view:node.view?JSON.parse(txt[node.view]):null}}
+async function pfJApply(p,node){const{S:NS}=await pfJLoad(node);if(PJ.cur!==p.id)switchProject(p.id);pushUndo();restore(JSON.stringify(NS));p.dirty=true;try{renderTabs();saveProjects()}catch(e){}return true}
+/* the versions offered by "Look at versions": newest, about 10 and 30 minutes before it, the oldest kept */
+function pfJPicks(nodes){const L=(nodes||[]).slice().sort((a,b)=>b.t-a.t);if(!L.length)return[];const top=L[0].t,out=[],seen=new Set();
+ const add=(n,lab)=>{if(n&&!seen.has(n.n)){seen.add(n.n);out.push({n,label:lab+' ('+pfWhen(n.t)+')'})}},near=ms=>L.find(n=>n.t<=top-ms+60000)||null;
+ add(L[0],'Newest');add(near(6e5),'About 10 minutes earlier');add(near(18e5),'About 30 minutes earlier');add(L[L.length-1],'Oldest kept');return out}
+/* after a .421 opens: its journal (same file id and save number, or newer than the file) differs from the file -> the recovery sheet */
+function pfJournalOpened(id,J){try{const M=J&&J.manifest;if(M&&M.fileId)PF_J.fileIds.set(M.fileId+'|'+(M.saveSeq|0),new Set((M.audio||[]).map(r=>r.id)))}catch(e){}
+ return new Promise(res=>setTimeout(()=>pfJournalCheck(id,J).then(res,()=>res(null)),PF_J.ask?0:900))}
+async function pfJournalCheck(id,J){const p=PJ.list.find(q=>q.id===id);if(!p||!p.fileId)return null;const st=await pfJGet('jstate','f:'+p.fileId);if(!st||!st.nodes||!st.nodes.length)return null;
+ const M=(J&&J.manifest)||{},last=st.nodes[st.nodes.length-1],saved=Date.parse(M.saved||'')||0;
+ if((st.baseSaveSeq|0)!==(p.saveSeq|0)&&!(last.t>saved))return null;if(M.root&&last.root.m===M.root.m&&pfJSameArr(last.root.t,M.root.t))return null;
+ const ask=PF_J.ask||askChoice,ic=typeof ICSAVE!=='undefined'?ICSAVE:'';
+ const v=await ask('Unsaved changes found',`Fortuan found changes to “${p.name}” from ${pfWhen(last.t)} that were not saved into this file (the app may not have closed normally). Recover them?`,[{label:'Keep the saved song',v:'keep'},{label:'Look at versions',v:'vers'},{label:'Recover them',v:'rec',cls:'pri'}],ic);
+ if(v==='rec'){await pfJApply(p,last);toast('Recovered the unsaved changes. Save to keep them in the file.');return'rec'}
+ if(v==='keep'){await pfJDrop('f:'+p.fileId);return'keep'}
+ if(v==='vers'){const P=pfJPicks(st.nodes),w=await ask('Pick a version','It replaces the song in this tab. The saved file is not changed, and ⌘Z goes back.',[{label:'Go back',v:null},...P.map((x,i)=>({label:x.label,v:'n'+i,cls:i?'':'pri'}))],ic);
+  if(w){await pfJApply(p,P[+w.slice(1)].n);toast('Brought back that version. Save to keep it in the file.');return'v:'+P[+w.slice(1)].n.n}}return null}
+/* the autosave door (autosaveOne): the journal, and the song file only when "also save the song file every 10 minutes" is on */
+async function pfAutosave(p){const chg=p.chg||0,t=Date.now();let r=null;try{r=await pfJournalSave(p);PF_J.err=null}catch(e){PF_J.err=String(e&&e.message||e)}
+ p.asChg=chg;p.asAt=t;AS_LAST=t;p.asFile=false;PF_J.last=r;
+ if(UI.pfAsFile===true&&t-(p.pfFileAt||p.savedAt||0)>=(UI.pfAsFileMin||10)*60000){let ok=false;try{ok=await pfWriteProject(p,false,{quiet:true})}catch(e){}if(ok){p.pfFileAt=Date.now();p.asFile=true}}return r}
+/* Save a copy as: a separate .421 with its own file id; the tab keeps working on the song it had */
+function pfDownload(blob,fn){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000)}
+async function pfSaveCopy(p){p=p||curP();if(!p)return false;const F=pfIsDesk(),base=fileSafe(String(p.name||'').replace(PF_EXT,''))+' copy',nm=s=>String(s).split(/[\\/]/).pop();
+ const said=fn=>{toast(`Saved a copy as ${fn}. You are still working on ${p.name}.`);return true};
+ try{const old=await pfOldOf(p);
+  if(F){const path=await F.saveDialog(base+'.421',p.path||'');if(!path)return false;if(p.path&&path===p.path){toast('That is this song’s own file: use Save for it, or pick another name.');return false}
+   const{blob,M}=await pfPack(p,{old,newId:true});await pfDeskWrite(F,path,blob,M.fileId);try{F.addRecent&&F.addRecent(path)}catch(e){}return said(nm(path))}
+  if(window.showSaveFilePicker){let h;try{h=await showSaveFilePicker({suggestedName:base+'.421',id:'fortuan-song',types:[{description:'Fortuan 4:2:1 song',accept:{[PF_MIME]:['.421']}}]})}catch(e){return false}
+   const{blob}=await pfPack(p,{old,newId:true});const w=await h.createWritable();await w.write(blob);await w.close();return said(h.name)}
+  const n=await askText('Save a copy as (goes to your Downloads folder)',base);if(n==null||!n.trim())return false;const fn=fileSafe(n.replace(PF_EXT,''))+'.421',{blob}=await pfPack(p,{old,newId:true});pfDownload(blob,fn);return said(fn+' in your Downloads folder')}
+ catch(e){try{askChoice('Could not save the copy',`${e&&e.message?e.message+' ':''}Your song was not changed.`,[{label:'OK',v:1,cls:'pri'}])}catch(_){}return false}}
+/* Open a backup: the last saves kept by Save (desktop: "<song> backups" next to the song or the app's folder; browser: its private storage) */
+async function pfBackupList(p){const F=pfIsDesk(),out=[];
+ if(F&&F.backups&&p.path&&/\.421$/i.test(p.path)){try{for(const b of await F.backups(p.path,p.fileId||''))out.push({name:b.name,t:b.t||b.mtime,size:b.size,path:b.path})}catch(e){}}
+ if(navigator.storage&&navigator.storage.getDirectory&&p.fileId){try{const r=await navigator.storage.getDirectory(),bk=await r.getDirectoryHandle('backups'),d=await bk.getDirectoryHandle(p.fileId.replace(/[^\w-]/g,''));
+  for await(const[k,h] of d.entries()){if(h.kind!=='file')continue;const f=await h.getFile();out.push({name:k,t:parseInt(k,10)||f.lastModified,size:f.size,file:f})}}catch(e){}}
+ return out.sort((a,b)=>b.t-a.t)}
+async function pfOpenCopy(src,name){if(pFull())return null;let J;try{J=await pfUnpack(src,{name})}catch(e){toast(e&&e.pfMsg||'That backup could not be read.');return null}
+ const id='p'+rid();PJ.list.push({id,name,S:J.project,view:J.view,dirty:true,openedAt:Date.now()});saveProjects();withSplash(()=>{switchProject(id);toast('Opened it as a new tab. Save it to keep it; the song file was not changed.')});return id}
+async function pfBackupsOpen(p){p=p||curP();if(!p)return null;const L=await pfBackupList(p),ask=PF_J.ask||askChoice;
+ if(!L.length){await ask('No backups yet',`A backup of “${p.name}” is kept each time you save over it (the last 3 saves). There is none yet.`,[{label:'OK',v:1,cls:'pri'}]);return null}
+ const v=await ask('Open a backup',`Each one is “${p.name}” as it was before a later Save replaced it. It opens as a new tab; the song file is not changed.`,[{label:'Go back',v:null},...L.slice(0,4).map((b,i)=>({label:pfWhen(b.t)+' · '+pfMB(b.size),v:'b'+i,cls:i?'':'pri'}))]);
+ if(!v)return null;const b=L[+v.slice(1)];return pfOpenCopy(b.file?pfSrcBlob(b.file):pfSrcHost(b.path,b.size),`${p.name} (backup ${pfWhen(b.t)})`)}
+/* the Project file page: unsaved versions in the journal, then any older autosave copies (the old store, kept 14 days, then removed) */
+async function pfAsList(){let html='';const A=await pfJAll(),R=[];for(const st of A)for(const n of st.nodes||[])R.push({st,n});R.sort((a,b)=>b.n.t-a.n.t);
+ if(R.length)html+='<small class="ash">Unsaved versions in the recovery journal (newest first)</small>'+R.slice(0,12).map(({st,n})=>`<div class="asi"><span><b>${esc(st.name||'Song')}</b><small>${new Date(n.t).toLocaleString()} · ${n.tracks|0} tracks</small></span><button data-pfjopen="${esc(st.key+'|'+n.n)}">Open copy</button></div>`).join('');
+ try{const L=(await autoList()).slice(0,6);if(L.length)html+='<small class="ash">Older autosave copies</small>'+L.map(r=>`<div class="asi"><span><b>${esc(r.name)}</b><small>${new Date(r.t).toLocaleString()} · ${Math.max(1,Math.round(r.size/1024))} KB</small></span><button data-asopen="${esc(r.k)}">Open copy</button><button class="svx" data-asdel="${esc(r.k)}" aria-label="Delete this autosave">✕</button></div>`).join('')}catch(e){}
+ return html}
+async function pfJOpenCopy(spec){const i=spec.lastIndexOf('|'),key=spec.slice(0,i),n=+spec.slice(i+1),st=await pfJGet('jstate',key),node=st&&st.nodes.find(x=>x.n===n);if(!node){toast('That version is no longer kept.');return null}
+ if(pFull())return null;let r;try{r=await pfJLoad(node)}catch(e){toast(String(e&&e.message||'That version could not be read.'));return null}
+ const id='p'+rid();PJ.list.push({id,name:`${st.name||'Song'} (unsaved ${hhmm(node.t)})`,S:r.S,view:r.view,dirty:true,openedAt:Date.now()});saveProjects();try{closeSet&&closeSet()}catch(e){}switchProject(id);toast('Opened that version in a new tab. Save it to keep it.');return id}
+document.addEventListener('click',e=>{const o=e.target.closest&&e.target.closest('[data-pfjopen]');if(o)pfJOpenCopy(o.dataset.pfjopen)});
+/* settings of this part (Project file page) and the start-up tidy: old autosave copies after 14 days, journals untouched for 30 days */
+function pfP3UI(){const d=pfIsDesk(),b=$('#pfBakApp');if(b){b.checked=UI.pfBakApp===true;const l=b.closest('label');if(l)l.hidden=!d;b.onchange=e=>{UI.pfBakApp=e.target.checked;saveUI()}}
+ const c=$('#pfCopy');if(c)c.onclick=()=>pfSaveCopy(curP());const k=$('#pfBaks');if(k)k.onclick=()=>pfBackupsOpen(curP())}
+setTimeout(()=>{try{pfP3UI()}catch(e){}},400);
+setTimeout(async()=>{if(typeof CHILD!=='undefined'&&CHILD)return;try{const L=await autoList();for(const r of L)if(Date.now()-r.t>14*864e5)await autoDel(r.k)}catch(e){}
+ try{const A=await pfJAll(),old=A.filter(st=>Date.now()-(st.at||0)>30*864e5).map(st=>st.key);if(old.length)await pfJDrop(old);else await pfJGc()}catch(e){}},20000);
+/* pf-p3 end */
 const fileSafe=n=>(n||'Untitled').replace(/[\\/:*?"<>|]+/g,'-').trim().slice(0,80)||'Untitled';
 function projOf(p){return p.id===PJ.cur?{S,view:{...V}}:{S:p.S,view:p.view}}
 async function packProject(p){const{S:PS,view}=projOf(p),ids=new Set();(function walk(o){if(!o||typeof o!=='object')return;if(Array.isArray(o)){for(const x of o)walk(x);return}for(const k in o){const v=o[k];if(k==='buf'&&typeof v==='string'&&BUFS.has(v))ids.add(v);else if(v&&typeof v==='object')walk(v)}})(PS);
@@ -10401,14 +10527,14 @@ async function openProjectFile(){if(await pfOpenDialog())return;if(window.showOp
   const inp=document.createElement('input');inp.type='file';inp.accept='.421,.audiolab';inp.onchange=()=>{if(inp.files[0])openProjectBlob(inp.files[0])};inp.click()}
 async function openProjectBlob(f,h){try{ovProg('open',null,'Opening '+f.name)}catch(e){}const _ex=PJ.list.find(p=>p.file===f.name&&!p.dirty);if(!_ex&&pFull())return;let J;try{J=await unpackProject(f)}catch(e){pfOpenFail(f,e);return}
   const ex=PJ.list.find(p=>p.file===f.name&&!p.dirty);if(ex){switchProject(ex.id);toast(`${f.name} is already open.`);return}
-  const id='p'+rid();PJ.list.push({openedAt:Date.now(),id,name:f.name.replace(PF_EXT,''),S:J.project,view:J.view,file:f.name,savedAt:f.lastModified,dirty:false,...(J.pf||{}),...(f.pfPath?{path:f.pfPath}:{})});if(h){FH.set(id,h);idbPut('h',id,h)}saveProjects();withSplash(()=>{switchProject(id);ovProg('open','end');toast(`Opened ${f.name}.`)})}
+  const id='p'+rid();PJ.list.push({openedAt:Date.now(),id,name:f.name.replace(PF_EXT,''),S:J.project,view:J.view,file:f.name,savedAt:f.lastModified,dirty:false,...(J.pf||{}),...(f.pfPath?{path:f.pfPath}:{})});if(h){FH.set(id,h);idbPut('h',id,h)}saveProjects();withSplash(()=>{switchProject(id);ovProg('open','end');toast(`Opened ${f.name}.`)});if(typeof pfJournalOpened==='function')pfJournalOpened(id,J)}
 function curP(){return PJ&&PJ.list.find(p=>p.id===PJ.cur)}
 function fileUI(){const p=curP();if(!p||!$('#pfName'))return;asUI();$('#pfName').textContent=p.name;$('#pfFile').textContent=p.file?p.file+(p.savedAt?' · saved '+new Date(p.savedAt).toLocaleString():''):'Not saved to a file yet';const st=$('#pfState');st.textContent=p.dirty||!p.file?'Unsaved changes':'All saved';st.classList.toggle('un',!!(p.dirty||!p.file))}
 /* autosave: browser backups (last 5 per project) + the real file when allowed */
 let AS_BUSY=false,AS_LAST=0;
 async function autoList(){return(await idbAll('auto')).map(([k,v])=>({k,...v})).sort((a,b)=>b.t-a.t)}
 async function autoDel(k){try{const db=await idbOpen();db.transaction('auto','readwrite').objectStore('auto').delete(k)}catch(e){}}
-async function autosaveOne(p){const chg=p.chg||0;const blob=await packProject(p),t=Date.now();await idbPut('auto',p.id+'|'+t,{pid:p.id,name:p.name,t,blob,size:blob.size});p.asChg=chg;p.asAt=t;AS_LAST=t;
+async function autosaveOne(p){if(typeof pfAutosave==='function')return pfAutosave(p);const chg=p.chg||0;const blob=await packProject(p),t=Date.now();await idbPut('auto',p.id+'|'+t,{pid:p.id,name:p.name,t,blob,size:blob.size});p.asChg=chg;p.asAt=t;AS_LAST=t;
   const mine=(await autoList()).filter(r=>r.pid===p.id);for(const r of mine.slice(5))autoDel(r.k);
   const h=FH.get(p.id);if(UI.asFile!==false&&h&&p.file&&!/\.421$/i.test(p.file)){try{if(!h.queryPermission||(await h.queryPermission({mode:'readwrite'}))==='granted'){const w=await h.createWritable();await w.write(blob);await w.close();if((p.chg||0)===chg){p.dirty=false;p.savedAt=t;renderTabs();saveProjects()}p.asFile=true}else p.asFile=false}catch(e){p.asFile=false}}}
 async function autosaveTick(force){if(UI.autosave===false||AS_BUSY||!PJ)return;const iv=(UI.asMin||2)*60000,now=Date.now();AS_BUSY=true;
@@ -10416,10 +10542,10 @@ async function autosaveTick(force){if(UI.autosave===false||AS_BUSY||!PJ)return;c
 setInterval(()=>autosaveTick(false),15000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')autosaveTick(true)});
 const hhmm=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-async function asUI(){if(!$('#asOn'))return;const on=UI.autosave!==false;$('#asOn').checked=on;$('#asMin').value=String(UI.asMin||2);$('#asFile').checked=UI.asFile!==false;$('#asMin').disabled=$('#asFile').disabled=!on;
-  const p=curP();$('#asStat').textContent=!on?'Off: only manual saves.':p&&p.asAt?`Last autosave ${hhmm(p.asAt)}${p.asFile?' · written to '+p.file:' · backup in this browser'}`:`On: saves every ${UI.asMin||2} min while you work.`;
-  const L=await autoList();$('#asList').innerHTML=L.length?'<small class="ash">Autosaved versions (newest first)</small>'+L.slice(0,12).map(r=>`<div class="asi"><span><b>${esc(r.name)}</b><small>${new Date(r.t).toLocaleString()} · ${Math.max(1,Math.round(r.size/1024))} KB</small></span><button data-asopen="${esc(r.k)}">Open copy</button><button class="svx" data-asdel="${esc(r.k)}" aria-label="Delete this autosave">✕</button></div>`).join(''):''}
-$('#asOn').onchange=e=>{UI.autosave=e.target.checked;saveUI();asUI();toast(UI.autosave?'Autosave on.':'Autosave off.');try{dsT2Stat()}catch(e){}};$('#asMin').onchange=e=>{UI.asMin=+e.target.value;saveUI();asUI()};$('#asFile').onchange=e=>{UI.asFile=e.target.checked;saveUI()};
+async function asUI(){if(!$('#asOn'))return;const on=UI.autosave!==false;$('#asOn').checked=on;$('#asMin').value=String(UI.asMin||2);$('#asFile').checked=UI.pfAsFile===true;$('#asMin').disabled=$('#asFile').disabled=!on;
+  const p=curP();$('#asStat').textContent=!on?'Off: only manual saves.':p&&p.asAt?`Last autosave ${hhmm(p.asAt)}${p.asFile?' · the song file was saved too':' · in the recovery journal'}`:`On: saves every ${UI.asMin||2} min while you work.`;
+  if(typeof pfAsList==='function'){$('#asList').innerHTML=await pfAsList();return}const L=await autoList();$('#asList').innerHTML=L.length?'<small class="ash">Autosaved versions (newest first)</small>'+L.slice(0,12).map(r=>`<div class="asi"><span><b>${esc(r.name)}</b><small>${new Date(r.t).toLocaleString()} · ${Math.max(1,Math.round(r.size/1024))} KB</small></span><button data-asopen="${esc(r.k)}">Open copy</button><button class="svx" data-asdel="${esc(r.k)}" aria-label="Delete this autosave">✕</button></div>`).join(''):''}
+$('#asOn').onchange=e=>{UI.autosave=e.target.checked;saveUI();asUI();toast(UI.autosave?'Autosave on.':'Autosave off.');try{dsT2Stat()}catch(e){}};$('#asMin').onchange=e=>{UI.asMin=+e.target.value;saveUI();asUI()};$('#asFile').onchange=e=>{UI.pfAsFile=e.target.checked;saveUI()};
 document.addEventListener('click',async e=>{const o=e.target.closest&&e.target.closest('[data-asopen]');if(o){const r=(await autoList()).find(x=>x.k===o.dataset.asopen);if(!r)return;let J;try{J=await unpackProject(r.blob)}catch(er){toast('That autosave could not be read.');return}
     const id='p'+rid();PJ.list.push({id,name:`${r.name} (autosave ${hhmm(r.t)})`,S:J.project,view:J.view,dirty:true});saveProjects();closeSet&&closeSet();switchProject(id);toast('Opened the autosaved copy in a new tab. Save it to keep it.');return}
   const d=e.target.closest&&e.target.closest('[data-asdel]');if(d){const ok=await askChoice('Delete this autosave?','This backup copy will be removed. Your project and its file are not affected.',[{label:'Go back',v:null},{label:'Delete',v:1,cls:'dng pri'}],ICDEL);if(!ok)return;await autoDel(d.dataset.asdel);asUI()}});
@@ -24290,7 +24416,7 @@ const STT=[
 {"id":"bars4","l":"Stronger lines every 4 bars","pg":"colors","b":"Arrangement grid lines","sc":"app","k":"UI.bars4","c":"#setBars","t":"check","d":true,"w":"bar lines grid 4 bars"},
 {"id":"autosave","l":"Autosave","pg":"files","b":"Autosave","sc":"app","k":"UI.autosave","c":"#asOn","t":"check","d":true,"h":"On by default. Every few minutes, projects with changes are saved: a backup copy in this browser (the last 5 per project), and straight into the project's .audiolab file when you have saved it to a file before.","w":"autosave backup save automatically"},
 {"id":"asMin","l":"Autosave every","pg":"files","b":"Autosave","sc":"app","k":"UI.asMin","c":"#asMin","t":"select","d":"2","w":"autosave interval minutes"},
-{"id":"asFile","l":"Autosave into the .audiolab file","pg":"files","b":"Autosave","sc":"app","k":"UI.asFile","c":"#asFile","t":"check","d":true,"w":"autosave file audiolab"},
+{"id":"asFile","l":"Also save the song file every 10 minutes","pg":"files","b":"Autosave","sc":"app","k":"UI.pfAsFile","c":"#asFile","t":"check","d":false,"w":"autosave file song 421 journal"},
 {"id":"exName","l":"Export file name","pg":"export","b":"File name","sc":"project","k":"S.exName","c":"#exName","t":"text","d":"Fortuan Pro mix","h":"The name of the exported file. Each project keeps its own name.","w":"file name export name"},
 {"id":"exFmt","l":"Export format","pg":"export","b":"Format","sc":"app","k":"UI.exOpt.fmt","c":"#exFmt","t":"cards","d":"wav","w":"wav flac mp3 format"},
 {"id":"exSr","l":"Export sample rate","pg":"export","b":"Format","sc":"app","k":"UI.exOpt.exSr","c":"#exSr","t":"select","d":"0","w":"export sample rate"},
@@ -27504,7 +27630,7 @@ const ST9H={
  subTicks:'Draws thin lines between the beats when you are zoomed in far enough to use them.',
  bars4:'Draws a stronger line every 4 bars, so phrases are easy to count.',
  asMin:'How often autosave keeps a copy of the project while you work.',
- asFile:'Autosave also writes into the project’s own .audiolab file when it was opened from one. Off: only a backup copy in this browser.',
+ asFile:'Autosave keeps your changes in a recovery journal. On: the song file itself is also saved every 10 minutes. Off: the file changes only when you save.',
  exFmt:'WAV: lossless and opens everywhere. FLAC: lossless at about half the size. MP3: small, for sharing, not for mastering.',
  exSr:'The sample rate of the exported file. Same as the engine avoids converting; 44.1 kHz suits CDs and most streaming.',
  exBit:'16-bit for CDs and sharing, 24-bit for studio work and mastering, 32-bit float when the file goes on into another program.',
@@ -35914,7 +36040,7 @@ document.addEventListener('click',async e=>{const o=e.target.closest&&e.target.c
 new MutationObserver(()=>{if(!$('#np').hidden)renderSaved()}).observe($('#np'),{attributes:true,attributeFilter:['hidden']});
 
 function tabMenu(id,x,y){const p=PJ.list.find(q=>q.id===id);if(!p)return;const go=f=>()=>{if(id!==PJ.cur)switchProject(id);setTimeout(f,0)};
-  openMenu(x,y,[{head:p.name+(p.file?' · '+p.file:'')},{label:'Save',key:'⌘S',crow:'save',crowL:'Save',act:()=>writeProject(p,false)},{label:'Save as…',key:'⇧⌘S',sub:'choose a folder and name for a .421 song',act:()=>writeProject(p,true)},{label:'Open project…',key:'⌘O',act:()=>openProjectFile()},'-',
+  openMenu(x,y,[{head:p.name+(p.file?' · '+p.file:'')},{label:'Save',key:'⌘S',crow:'save',crowL:'Save',act:()=>writeProject(p,false)},{label:'Save as…',key:'⇧⌘S',sub:'choose a folder and name for a .421 song',act:()=>writeProject(p,true)},{label:'Save a copy as…',sub:'a separate .421; you keep working on this one',act:()=>pfSaveCopy(p)},{label:'Open a backup…',sub:'one of the last 3 saves of this song',act:()=>pfBackupsOpen(p)},{label:'Open project…',key:'⌘O',act:()=>openProjectFile()},'-',
     {label:'Rename…',crow:'ren',crowL:'Rename',act:async()=>{const n=await askText('Project name',p.name);if(n&&n.trim()){p.name=n.trim();p.dirty=true;renderTabs();saveProjects()}}},
     {label:'Duplicate',crow:'dup',crowL:'Duplicate',act:()=>{const src=id===PJ.cur?S:p.S,nid='p'+rid();PJ.list.splice(PJ.list.indexOf(p)+1,0,{id:nid,name:p.name+' copy',S:JSON.parse(JSON.stringify(src)),dirty:true});saveProjects();switchProject(nid)}},
     {label:'New project…',act:()=>npOpen()},

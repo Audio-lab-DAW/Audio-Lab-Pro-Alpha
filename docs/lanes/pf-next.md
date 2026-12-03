@@ -23,10 +23,15 @@ Smoke here: `cd desktop && node scripts/sync-app.js` first, Electron 45.4.1 + pl
   pfPeaksEnc/Dec, pfBuf). pfPack encodes a few ahead in the pool, copies old parts raw; pfUnpack decodes all in parallel. Tests: taskPF_P2.py 14/14, p2_codec_node.js 21/21.
   Not done: WavPack (float stays f32z); lazy open (needs lanes K/A to read through pfBuf first; ask them in the log when P3 lands).
 
+- P3 v0.553: block `/* pf-p3 begin/end */` (p3_page.js, p3_edit.py): journal in IndexedDB 'fortuan-journal' (jobj, jaudio, jstate; 20 nodes), pfJournalSave/Load/Check,
+  pfAutosave (door in autosaveOne), recovery sheet via pfJournalOpened (door in openProjectBlob), PF_J.ask = test hook for askChoice, pfSaveCopy, pfBackupsOpen,
+  UI.pfAsFile (off) and UI.pfBakApp; pfPack takes jaudio bytes (st.journal); a Save drops the journal. pf-files.js: al:backups-list. Test taskPF_P3.py 22/22.
+  P3 also applied p2_lib.js's faster Rice coder to index.html (it had been committed in P2 but not run through p2_edit.py).
+
 ## Next
-- P3 journal autosave + recovery sheet + "Open a backup..." + Save/Save As/Save a copy (newId option exists in pfPack) + settings. Then P4 history,
-  P5 info/picture/samples/repair, P6 dialogs polish + recent list + start screen, P7 thumbnails, P8 hooks for lane I.
-- Still on the old packer: window hand-offs, browser autosave list (IDB 'auto'), native-migrate (fine; P3 replaces autosave).
+- P4 history in the file (spec 6 + review 8): nodes, undo path, fork capture PF_HOOKS.forkOnPush, pruning; then P5 info/picture/samples/repair,
+  P6 dialogs polish (Project file page still says ".audiolab" in its texts) + recent list + start screen, P7 thumbnails, P8 hooks for lane I.
+- Still on the old packer: window hand-offs, native-migrate (fine).
 
 ## Anchors
 packProject, unpackProject, writeProject, openProjectFile, openProjectBlob, autosaveOne (index.html ~10040-10330); audiolabHost (~10990);

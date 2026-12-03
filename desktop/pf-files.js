@@ -116,6 +116,21 @@ async function sibling(p) {
   p = norm(p); if (!granted.has(p) || !/\.audiolab$/i.test(p)) return null;
   const q = p.replace(/\.audiolab$/i, '.421'); try { await fs.promises.access(q); return null; } catch (e) { return grantKeep(q); }
 }
+/* task PF P3: the backups of a song (next to it and in the app's folder), granted for reading so "Open a backup..." can open them */
+async function backupsList(target, fileId) {
+  target = norm(target); if (!granted.has(target) || !/\.421$/i.test(target)) return [];
+  const base = path.basename(target).replace(/\.421$/i, ''), dirs = [path.join(path.dirname(target), base + ' backups')], out = [];
+  if (paths.userData) dirs.push(path.join(paths.userData, 'backups', String(fileId || base).replace(/[^\w.-]/g, '_')));
+  for (const d of dirs) {
+    let L = []; try { L = await fs.promises.readdir(d); } catch (e) { continue; }
+    for (const f of L) {
+      if (!f.startsWith(base + ' ') || !/\.421$/i.test(f)) continue; const p = path.join(d, f);
+      try { const s = await fs.promises.stat(p); if (!s.isFile()) continue; const m = /(\d{4})-(\d\d)-(\d\d) (\d\d)-(\d\d)-(\d\d)\.421$/i.exec(f);
+        grant(p); out.push({ path: p, name: f, size: s.size, mtime: s.mtimeMs, t: m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : s.mtimeMs }); } catch (e) {}
+    }
+  }
+  return out.sort((a, b) => b.t - a.t).slice(0, 12);
+}
 function forget(p) { const h = fhs.get(norm(p)); if (h) { fhs.delete(norm(p)); h.fh.close().catch(() => {}); } }
 function setup({ ipcMain, app, dialog, BrowserWindow }) {
   ipcMain.handle('al:file-stat', (e, p) => stat(p));
@@ -136,8 +151,9 @@ function setup({ ipcMain, app, dialog, BrowserWindow }) {
   ipcMain.handle('al:save-commit', (e, t, o) => saveCommit(t, o));
   ipcMain.handle('al:save-abort', (e, t) => saveAbort(t));
   ipcMain.handle('al:save-sibling', (e, p) => sibling(p));
+  ipcMain.handle('al:backups-list', (e, p, id) => backupsList(p, id));
   ipcMain.handle('al:add-recent', (e, p) => { try { if (granted.has(norm(p))) app.addRecentDocument(norm(p)); } catch (_) {} return true; });
 }
 const isSong = (a) => /\.(421|audiolab)$/i.test(String(a || ''));
 function grantSaved(p) { grantKeep(p); }
-module.exports = { setup, grant, grantSaved, isGranted, stat, read, forget, isSong, saveBegin, saveWrite, saveCommit, saveAbort, verifyZip, sweep, sibling, _paths: paths };
+module.exports = { setup, grant, grantSaved, isGranted, stat, read, forget, isSong, saveBegin, saveWrite, saveCommit, saveAbort, verifyZip, sweep, sibling, backupsList, _paths: paths };
