@@ -20,17 +20,17 @@ ci_local.sh breaks. index.html: only marked NB blocks (source native/bridge/page
 - Run 48: chord arp mutil bnotes (dev_midi.h: the Chord in the engine for clips AND keys, BusNode::nOn/nOff; the other three pass the
   sound, the page sends clip notes after them = mfxNotes, block nbMfx), comb (lane L's SND-18a, dev_cmb.h), shaper (LFO Shaper, dev_lfosh.h,
   had been missed in the count) and ftrot (lane C's Phase Rotate, dev_lfosh.h). 'native effects complete' logged.
-- New effects from lane L (or any lane): port in the next run (check: FXDEF keys from the page minus devices.cpp's registry).
 - Run 49 (0.45): send lanes (lane C's FX throws, t:<track>:sd-<return>) play in the engine ('send' in params and auto, BusConn::levelNow
   glide); a send's level is a value, not structure (nbVals/nbSkel), so a throw no longer reloads the song. Check: nb_auto_check 21/21.
-- Run 51 (0.46): Clouds (SND-19, dev_cld.h, alcldcheck). Run 53 (0.47): EQ dynamic bands (SND-5a, dev_eq.h Det) + sidechain key for eq, comp, gate (aleqdyncheck).
+- Run 51 (0.46): Clouds (dev_cld.h). Run 53 (0.47): EQ dynamic bands (dev_eq.h Det) + sidechain key for eq, comp, gate (aleqdyncheck). Run 54 (0.48):
+  EQ Linear (SND-5b, dev_eq.h LinFir: 3841 taps + 128 FIFO = 2048 late = page's fxLat; aleqlincheck).
 ## Next
 0. Each run: git ls-remote --tags origin 'native-app-*' (newest native-app-61 = v0.571); no new tag and the last request > 60 min old: ci_local.sh --app,
-   then the retry rules (no request open since native-app-61). Also check lane L's changes to EXISTING devices (git log on index.html, 'task SND'). Check new effects: index.html with
+   then the retry rules (v0.574 requested in run 54). Also check lane L's changes to EXISTING devices (git log on index.html, 'task SND'). Check new effects: index.html with
    'window.__FX=FXDEF;' put before 'const IPAR={' in a temp copy, Object.keys in Playwright, minus devices.cpp (run 52: only vst3).
 1. Before a build request: bash tools/native-lab/ci_local.sh --app (engine 9/9 + packaged app 3/3); write its result line in the log.
 2. Fix what the user reports from native-app-44 or later (RL1 first, Mac list items 1-35).
-3. New effects as lanes add them (list above); then fixes from the user's Mac tests. Instruments are lane J's (task NI).
+3. New effects (and lane L's changes to ported ones) as lanes add them: port in the next run; then fixes from the user's Mac tests. Instruments are lane J's (task NI).
 4. NOT the Quick Look extensions in the Native Test app for now (run 52): their ids are com.audiolab.studio.* (the Developer Release's), and the
    self-check launch on the user's Mac would register them with Launch Services (outside the work folder). Only with per-variant ids from lane PF.
 ## Anchors

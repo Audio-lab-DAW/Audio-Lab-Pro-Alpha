@@ -10255,3 +10255,15 @@ Summary line: v0.540 FT-S4 released: draw fades, swells, dips and holds over a t
 - NB needs: port `Lin` (log-magnitude sum of the stage responses on 2049 bins, IFFT, Hann window centred at 2048, 32 partitions of 128, uniform partitioned overlap-save, 1-block crossfade between designs, `fxLat` 2048 when on).
 - Summary: task SND-5b released v0.573: the Pro EQ has a Linear phase switch (4096-tap filter, 2048 samples latency, handled by the mixer); this finishes SND-5.
 - built-in sounds complete: every step of docs/sounds-build.md is released (SND-0 to SND-19, with SND-5b the last). Lane L stops; later runs end at once.
+
+## 3 December 2026, v0.574: task NB FX run 54: the Pro EQ's linear-phase mode in 421Brain (alengine 0.48)
+- task NB: native-app-61 (v0.571) is the newest build; no request was open. New since run 53: lane L's SND-5b (v0.573) adds the Pro EQ's Linear switch (f.p.lin, 4096-tap FIR in the worklet, fxLat 2048); the native EQ had ignored it.
+- dev_eq.h: per chain (stereo, mid, side) the stages' log magnitudes (dynamic moves included, only changed stages measured again) at 2049 points become a zero-phase spectrum, a symmetric 3841-tap FIR (Hann, centre 1920) run by uniform partitioned FFT convolution (128-frame partitions) behind a 128-frame FIFO: exactly 2048 frames late at any rate and call size, as the page's fxLat already tells the mixer (addedLatency 0). Redesigned at most every 3 partitions, crossfaded over one; a mode switch fades the old path out over 128 frames; a song that starts in linear phase starts without a fade.
+- Checks: build/aleqlincheck 28/28 (also ASan+UBSan): latency exactly 2048 at 48 and 44.1 kHz, symmetric impulse response, call sizes 37/128 and 32/500 identical, levels as the normal mode within 0.25 dB from 100 Hz up (40 Hz on a 24 dB/oct cut's slope within 2 dB: the FIR's length), knob change and both switches click free, dynamic band, mid/side, hot input; fx_check 336/336 (+3: linear bell, highpass handle, ten bands from frame 128 and fast).
+- task NB: ci_local: PASS 11/11 checks + the packaged app 3/3 runs on 2 cores (v0.574, before the push; one earlier run had nb_twobuf_check FAIL 'late 24' under load, passed on the rerun, no EQ in that check). Native build requested.
+- effects native: 50 of 50 (the Pro EQ's Linear switch completed).
+### Test on your Mac: task NB FX run 54 (in the next native test build, 421Brain 0.48)
+- RL1 first: add a VST3 instrument into an open song while 421Brain plays: it sounds at once.
+- Pro EQ on a drum track, 421Brain on, a few bands moved: tick Linear while it plays: no click, the sound stays in time with the other tracks (the mixer delays them 2048 samples); untick: no click.
+- Pro EQ with Linear on and a dynamic band (preset 'Tight bass'): the band still dips on loud notes; Export: the same as playback.
+- Summary line: task NB FX run 54: the Pro EQ's Linear switch plays in 421Brain (alengine 0.48, v0.574); aleqlincheck 28/28, fx_check 336/336; ci_local PASS 11/11 + app 3/3; native build requested.

@@ -17,6 +17,12 @@
 // K's row (f.p.sc.src) names a track; mean square smoothed with 4 ms, level = 10 log10 + 3 dB; the move is
 // range * clamp((level - threshold) / 8, 0, 1), approached once per block with the old 30 ms steps (fast 0.55 / slow
 // 0.18 per 30 ms), added to the band's gain; the stage's coefficients glide over the block. Playback = bounce.
+// Linear phase (task NB FX run 54, lane L's SND-5b, f.p.lin): the magnitude of a chain's stages (dynamic moves included)
+// at 2049 points, as a zero-phase spectrum, becomes a symmetric 3841-tap FIR (Hann window, centre 1920), run by uniform
+// partitioned FFT convolution in 128-frame partitions behind a 128-frame FIFO: exactly 2048 frames late at any rate and
+// any call size, the page's fxLat sends that 2048 as the track's delay (addedLatency stays 0). A changed shape is
+// redesigned at most every 3 partitions and crossfaded over one partition; switching the mode fades the old path out
+// over 128 frames (and the FIR's input in), so the switch does not click.
 #pragma once
 #include <memory>
 #include <algorithm>
@@ -100,7 +106,8 @@ struct Matched {
         if (ramp) { std::copy(nt, nt + 5, c); ramp = false; }
     }
 };
-struct Stage { int bi, k, n; char ch; std::unique_ptr<Matched> q; int t = 0; double f = 1000, qq = 1, g = 0; bool dyn = false; };
+struct Stage { int bi, k, n; char ch; std::unique_ptr<Matched> q; int t = 0; double f = 1000, qq = 1, g = 0; bool dyn = false;
+    std::vector<double> lm; double lk[4] = {-1, 0, 0, 0}; };   // lm: log magnitude at LinFir's points (linear phase)
 // one dynamic band's detector (per chain: stereo, mid or side)
 struct Det {
     int bi = 0; char ch = 't'; double dr = -6, th = -24, f = 1000, q = 1;
@@ -134,6 +141,100 @@ struct Det {
     }
 };
 
+// radix-2 complex FFT, in place; the inverse scales by 1/N
+struct LFft {
+    int N = 0; std::vector<int> rev; std::vector<double> cs, sn;
+    void init(int n) {
+        N = n; rev.assign(n, 0); cs.resize(n / 2); sn.resize(n / 2);
+        int b = 0; while ((1 << b) < n) b++;
+        for (int i = 0; i < n; i++) { int r = 0; for (int j = 0; j < b; j++) if (i & (1 << j)) r |= 1 << (b - 1 - j); rev[i] = r; }
+        for (int i = 0; i < n / 2; i++) { cs[i] = std::cos(2 * 3.14159265358979323846 * i / n); sn[i] = -std::sin(2 * 3.14159265358979323846 * i / n); }
+    }
+    void run(double* re, double* im, bool inv) const {
+        for (int i = 0; i < N; i++) { const int j = rev[i]; if (j > i) { std::swap(re[i], re[j]); std::swap(im[i], im[j]); } }
+        for (int s = 2; s <= N; s <<= 1) {
+            const int h = s >> 1, st = N / s;
+            for (int i = 0; i < N; i += s)
+                for (int k = 0; k < h; k++) {
+                    const double c = cs[k * st], sg = inv ? -sn[k * st] : sn[k * st];
+                    const int a = i + k, d = a + h;
+                    const double tr = re[d] * c - im[d] * sg, ti = re[d] * sg + im[d] * c;
+                    re[d] = re[a] - tr; im[d] = im[a] - ti; re[a] += tr; im[a] += ti;
+                }
+        }
+        if (inv) { const double g = 1.0 / N; for (int i = 0; i < N; i++) { re[i] *= g; im[i] *= g; } }
+    }
+};
+// one chain's linear-phase FIR (up to two channels)
+struct LinFir {
+    static constexpr int B = 128, F = 2 * B, N = 4096, NB = N / 2 + 1, C = N / 2 - B, TAPS = 2 * C + 1, P = (TAPS + B - 1) / B;
+    LFft fb, fn;
+    std::vector<double> hr, hi, pr, pi, xr[2], xi[2], re, im, r2, i2, sre, sim;
+    std::vector<double> lm;     // the chain's summed log magnitude, NB points
+    double pv[2][B]; float inb[2][B], outb[2][B];
+    int pos = 0, idx = 0, since = 9, nst = -1; bool has = false, xf = false, dirty = true;
+    LinFir() {
+        fb.init(F); fn.init(N);
+        hr.assign(P * F, 0); hi = hr; pr = hr; pi = hr; for (int c = 0; c < 2; c++) { xr[c] = hr; xi[c] = hr; }
+        re.assign(F, 0); im = re; r2 = re; i2 = re; sre.assign(N, 0); sim = sre; lm.assign(NB, 0);
+        clear();
+    }
+    void clear() {
+        for (int c = 0; c < 2; c++) { std::fill(xr[c].begin(), xr[c].end(), 0.0); std::fill(xi[c].begin(), xi[c].end(), 0.0);
+            std::fill(pv[c], pv[c] + B, 0.0); std::fill(inb[c], inb[c] + B, 0.f); std::fill(outb[c], outb[c] + B, 0.f); }
+        pos = 0; idx = 0; has = false; xf = false; dirty = true; since = 9;
+    }
+    // zero-phase spectrum -> symmetric FIR around tap C -> partition spectra; the old ones kept for a crossfade
+    void design() {
+        if (has) { pr = hr; pi = hi; xf = true; }
+        for (int j = 0; j < NB; j++) { const double v = std::exp(std::min(lm[j], 230.0)); sre[j] = v; if (j > 0 && j < N / 2) sre[N - j] = v; }
+        std::fill(sim.begin(), sim.end(), 0.0);
+        fn.run(sre.data(), sim.data(), true);
+        for (int p = 0; p < P; p++) {
+            std::fill(re.begin(), re.end(), 0.0); std::fill(im.begin(), im.end(), 0.0);
+            for (int k = 0; k < B; k++) {
+                const int t = p * B + k; if (t >= TAPS) break;
+                const double w = .5 * (1 + std::cos(3.14159265358979323846 * (t - C) / (C + 1)));
+                re[k] = sre[((t - C) % N + N) % N] * w;
+            }
+            fb.run(re.data(), im.data(), false);
+            std::copy(re.begin(), re.end(), hr.begin() + p * F); std::copy(im.begin(), im.end(), hi.begin() + p * F);
+        }
+        has = true; dirty = false; since = 0;
+    }
+    void conv(int c, const float* x, float* y) {
+        for (int k = 0; k < B; k++) { re[k] = pv[c][k]; re[B + k] = x[k]; pv[c][k] = x[k]; im[k] = im[B + k] = 0; }
+        fb.run(re.data(), im.data(), false);
+        std::copy(re.begin(), re.end(), xr[c].begin() + pos * F); std::copy(im.begin(), im.end(), xi[c].begin() + pos * F);
+        auto one = [&](const std::vector<double>& HR, const std::vector<double>& HI, std::vector<double>& R, std::vector<double>& I) {
+            std::fill(R.begin(), R.end(), 0.0); std::fill(I.begin(), I.end(), 0.0);
+            const double *XR = xr[c].data(), *XI = xi[c].data();
+            for (int p = 0; p < P; p++) {
+                const int sl = ((pos - p + P) % P) * F, hb = p * F;
+                for (int k = 0; k < F; k++) { const double a = XR[sl + k], b = XI[sl + k], cr = HR[hb + k], ci = HI[hb + k]; R[k] += a * cr - b * ci; I[k] += a * ci + b * cr; }
+            }
+            fb.run(R.data(), I.data(), true);
+        };
+        // the conv spectra share re/im: the input block's spectrum is already stored in xr/xi
+        one(hr, hi, re, im);
+        if (xf) { one(pr, pi, r2, i2); for (int k = 0; k < B; k++) { const double u = (k + .5) / B; y[k] = (float)(re[B + k] * u + r2[B + k] * (1 - u)); } }
+        else for (int k = 0; k < B; k++) y[k] = (float)re[B + k];
+        for (int k = 0; k < B; k++) if (!std::isfinite(y[k])) { y[k] = 0; }
+    }
+    void partition(int chans) {
+        if (!has || (dirty && since >= 3)) design(); else since++;
+        for (int c = 0; c < chans; c++) conv(c, inb[c], outb[c]);
+        pos = (pos + 1) % P; xf = false;
+    }
+    // x in, y out (may be the same buffers), any n: the FIFO keeps the delay at C + B = 2048 frames
+    void run(float* const* x, float* const* y, int chans, int n) {
+        for (int j = 0; j < n; j++) {
+            for (int c = 0; c < chans; c++) { const float v = x[c][j]; y[c][j] = outb[c][idx]; inb[c][idx] = v; }
+            if (++idx == B) { partition(chans); idx = 0; }
+        }
+    }
+};
+
 inline double jnum(const JValue& x) { return Params::toNumber(x); }
 
 struct ProEQ : Processor {
@@ -146,6 +247,11 @@ struct ProEQ : Processor {
     std::vector<Det> dets;   // the dynamic bands' detectors (kept across rebuilds by band and chain)
     float outGain = 1.f;
     double autoDb = 0;
+    bool lin = false;                           // linear phase (f.p.lin)
+    std::unique_ptr<LinFir> lfir[3];            // per chain: 't', 'm', 's'
+    static constexpr int SW = 128;              // the mode switch's fade
+    int swK = SW;                               // frames since the last mode switch
+    bool applied = false;
     explicit ProEQ(RenderContext& ctx) : sr(ctx.sampleRate) {}
     bool worklet() const override { return false; }
 
@@ -258,6 +364,13 @@ struct ProEQ : Processor {
             au = -sum / n;
         }
         autoDb = au;
+        const bool lv = Params::truthy(p.at("lin"));
+        if (lv != lin) {
+            lin = lv; swK = applied ? 0 : SW;   // the first settings: no fade (a song that starts in linear phase)
+            if (lin) { for (auto& f : lfir) { if (!f) f.reset(new LinFir()); else f->clear(); } }
+            else for (Stage& st : stages) { Matched& q = *st.q; std::copy(q.nt, q.nt + 5, q.c); q.ramp = false; for (auto& r : q.z) r[0] = r[1] = 0; }
+        }
+        applied = true;
         const JValue& o = p.at("out");
         outGain = (float)js::pow(10, ((Params::truthy(o) ? Params::toNumber(o) : 0) + au) / 20);   // (p.out||0)
     }
@@ -277,9 +390,43 @@ struct ProEQ : Processor {
     void ensure() { if (!built) { built = true; apply(); } }
     void set(const JValue& np) override { Processor::set(np); built = true; apply(); }
 
-    void runChain(char ch, const float* const* in, float* const* out, int chans, int n) {
+    void runIir(char ch, const float* const* in, float* const* out, int chans, int n) {
         for (int c = 0; c < chans; c++) if (out[c] != in[c]) std::copy(in[c], in[c] + n, out[c]);
         for (Stage& st : stages) if (st.ch == ch) st.q->run(out, chans, n);
+    }
+    // the chain's summed log magnitude from its stages' targets; only changed stages are measured again
+    void linSync(char ch, LinFir& F) {
+        bool ch_ = false;
+        for (Stage& st : stages) {
+            if (st.ch != ch) continue;
+            Matched& q = *st.q;
+            if ((int)st.lm.size() == LinFir::NB && st.lk[0] == q.kt && st.lk[1] == q.kf && st.lk[2] == q.kg && st.lk[3] == q.kq) continue;
+            st.lk[0] = q.kt; st.lk[1] = q.kf; st.lk[2] = q.kg; st.lk[3] = q.kq; st.lm.resize(LinFir::NB);
+            for (int j = 0; j < LinFir::NB; j++) st.lm[j] = std::log(q.mag(sr, j * sr / LinFir::N) + 1e-12);
+            ch_ = true;
+        }
+        int cnt = 0; for (Stage& st : stages) if (st.ch == ch) cnt++;
+        if (cnt != F.nst) { F.nst = cnt; ch_ = true; }
+        if (!ch_) return;
+        std::fill(F.lm.begin(), F.lm.end(), 0.0);
+        for (Stage& st : stages) if (st.ch == ch) for (int j = 0; j < LinFir::NB; j++) F.lm[j] += st.lm[j];
+        F.dirty = true;
+    }
+    void runChain(char ch, const float* const* in, float* const* out, int chans, int n) {
+        const bool fading = swK < SW;
+        if (!lin && !fading) { runIir(ch, in, out, chans, n); return; }
+        LinFir& F = *lfir[ch == 't' ? 0 : ch == 'm' ? 1 : 2];
+        for (int c = 0; c < chans; c++) { if ((int)xin_[c].size() < n) xin_[c].resize(n); if ((int)xii_[c].size() < n) xii_[c].resize(n); std::copy(in[c], in[c] + n, xin_[c].data()); }
+        float* xi[2] = {xin_[0].data(), xin_[1].data()};
+        float* ii[2] = {xii_[0].data(), xii_[1].data()};
+        if (fading) runIir(ch, xi, ii, chans, n);
+        if (lin && fading) for (int c = 0; c < chans; c++) for (int j = 0; j < n; j++) xi[c][j] *= (float)std::min(1.0, (swK + j + 1.0) / SW);   // the FIR's input fades in
+        linSync(ch, F);
+        F.run(xi, out, chans, n);
+        if (fading) for (int c = 0; c < chans; c++) for (int j = 0; j < n; j++) {
+            const float u = (float)std::min(1.0, (swK + j + 1.0) / SW);
+            out[c][j] = lin ? out[c][j] + ii[c][j] * (1 - u) : out[c][j] * (1 - u) + ii[c][j] * u;
+        }
     }
 
     void process(const float* L, const float* R, float* oL, float* oR, int n) override {
@@ -313,16 +460,17 @@ struct ProEQ : Processor {
         }
         // GainNode at exactly 1 copies (measured: tiny values pass it untouched, where a multiply under the
         // flushing state would make them zero); any other value multiplies
+        if (swK < SW) swK = std::min(SW, swK + n);
         if (outGain != 1.f) { gainFixed(outGain, oL, oL, n); if (!monoOut) gainFixed(outGain, oR, oR, n); }
         if (monoOut) std::copy(oL, oL + n, oR);
     }
     void flushTiny() override {}
-    std::vector<std::pair<std::string, double>> meters() const override { std::vector<std::pair<std::string, double>> r{{"auto", autoDb}, {"stages", (double)stages.size()}};
+    std::vector<std::pair<std::string, double>> meters() const override { std::vector<std::pair<std::string, double>> r{{"auto", autoDb}, {"stages", (double)stages.size()}, {"lin", lin ? 1.0 : 0.0}};
         for (const Det& d : dets) r.push_back({"dyn" + std::to_string(d.bi), d.nv});
         return r; }
 
 private:
-    std::vector<float> buf_[5];
+    std::vector<float> buf_[5], xin_[2], xii_[2];
 };
 
 }  // namespace eq

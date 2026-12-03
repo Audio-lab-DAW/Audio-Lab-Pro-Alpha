@@ -199,6 +199,15 @@ check("eq_mid_only_band_cuts_a_mono_signal (dB)", db(rms(Mm, SR // 2)) - db(rms(
 big = [dict(t="peaking", f=100 * (k + 1), g=(3 if k % 2 else -3)) for k in range(8)] + [dict(t="highpass", f=30, sl=48), dict(t="lowpass", f=18000, sl=48)]
 Lb, _, inf = render([track("a", "pad.wav", EQ(*big))], 2 * SR)
 check("eq_ten_bands_finite_and_faster_than_real_time (x)", all(math.isfinite(v) for v in Lb) and inf["timesRealTime"] > AL_RT, inf["timesRealTime"])
+# task NB FX run 54: lane L's SND-5b linear-phase mode (p.lin): same levels, 2048 frames late inside the device (the page's
+# fxLat sends that as the track's delay; albus here gets no delay, so the tone simply starts 2048 frames later), ten bands fast
+g, _ = gain_db(1000, EQ({"t": "peaking", "f": 1000, "g": 6}, lin=True))
+check("eq_linear_phase_bell_1kHz_+6dB (dB)", abs(g - 6) < 0.3, g)
+g, _ = gain_db(100, EQ({"t": "highpass", "f": 100, "q": 0.7071, "sl": 24}, lin=True))
+check("eq_linear_phase_highpass_handle_-3dB (dB)", abs(g + 3.01) < 0.4, g)
+Ll, _, inf = render([track("a", "pad.wav", EQ(*big, lin=True))], 2 * SR)
+lead = max(abs(v) for v in Ll[:128]) if Ll else 1   # a symmetric FIR rings from tap 0: nothing before the 128-frame FIFO
+check("eq_linear_phase_ten_bands_finite_nothing_before_frame_128_and_faster_than_real_time (x)", all(math.isfinite(v) for v in Ll) and lead < 1e-6 and max(abs(v) for v in Ll) > 0.01 and inf["timesRealTime"] > AL_RT, inf["timesRealTime"])
 
 # ---- OTT and Multiband Dynamics (task NB FX run 37: lane L's SND-3, native/engine/core/dev_mb.h) ----
 OTT_PRE = {"classic": dict(depth=100, time=120, up=70, down=75, lo=0, mid=0, hi=0, out=0), "gentle": dict(depth=30, time=200, up=30, down=35, lo=0, mid=0, hi=0, out=0),
