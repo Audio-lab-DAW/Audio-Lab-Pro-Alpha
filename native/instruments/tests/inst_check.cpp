@@ -136,7 +136,7 @@ int main(int argc, char** argv) {
         else only.push_back(argv[i]);
     }
     // this week's five (the other names registered are the same instruments under the app's preset keys)
-    if (only.empty()) for (const char* k : {"kick", "drums", "psyb", "acid", "analog", "plant", "sfx", "zsnare", "zclap", "zhat", "ztom", "sbass", "perc", "sampler", "venom", "wtab", "growl", "crk", "orb", "vfm", "bball", "emit"}) if (makeInstrument(k)) only.push_back(k);
+    if (only.empty()) for (const char* k : {"kick", "drums", "psyb", "acid", "analog", "plant", "sfx", "zsnare", "zclap", "zhat", "ztom", "sbass", "perc", "sampler", "venom", "wtab", "growl", "crk", "orb", "vfm", "bball", "emit", "vgrain"}) if (makeInstrument(k)) only.push_back(k);
     int fails = 0;
     for (const std::string& name : only) {
         if (!makeInstrument(name)) { std::printf("%-8s FAIL not registered\n", name.c_str()); fails++; continue; }
@@ -206,6 +206,7 @@ int main(int argc, char** argv) {
             {"vfm", "{\"preset\":\"vfm\",\"num\":8,\"ops\":3,\"alg\":\"o\",\"rat\":1.41,\"idx\":3,\"cw\":\"2\",\"mw\":\"1\",\"mot\":\"w\",\"flow\":60,\"ft\":\"bp\",\"cut\":900,\"x0\":0.2,\"x1\":0.7}"},
             {"bball", "{\"preset\":\"bball\",\"mat\":\"m\",\"sync\":\"1/8\",\"bmode\":\"half\",\"hold\":\"n\",\"auto\":true,\"ivl\":\"1/8\",\"dec\":3,\"hard\":70,\"rdir\":60,\"seed\":7,\"voices\":4}"},
             {"emit", "{\"preset\":\"emit\",\"buf\":\"@glass\",\"on2\":true,\"ang2\":180,\"pit2\":7,\"ms1\":\"up\",\"mt1\":\"ang\",\"ma1\":100,\"edx\":1,\"ym1\":true,\"gain\":0.9}"},
+            {"vgrain", "{\"preset\":\"vgrain\",\"buf\":\"@glass\",\"num\":4,\"mot\":\"w\",\"tx\":\"pitch\",\"ty\":\"rev\",\"ay\":100,\"sync\":true,\"div\":\".25\",\"gpit\":12}"},
             {"zhat", "{\"preset\":\"zhat\",\"pitch\":11,\"tone\":11500,\"hp\":8000,\"noise\":25,\"dec\":0.6,\"drive\":25,\"gain\":0.7,\"vt\":0,\"rr\":0,\"ipk\":\"bopen\"}"},
             {"drums", "{\"preset\":\"drums\",\"gain\":0.5,\"pads\":[{\"type\":\"kd\",\"k\":{\"tune\":28,\"len\":0.6},\"tune\":0,\"dec\":1,\"tone\":0.5,\"lvl\":0.8,\"pan\":0},{\"type\":\"clap\",\"tune\":3,\"lvl\":1,\"pan\":-0.5,\"mute\":false}]}"}};
         for (auto& c : cases) {
@@ -340,7 +341,11 @@ int main(int argc, char** argv) {
             // task NI run 9: Emit (a held note, its particles alive): Level, Output, the emitter's Level, Flt width, Q and
             // Pitch reach the sounding particles (Glide, Angle, Force and the region act on the next movement step)
             {"emit", "", "gain", .1}, {"emit", "", "og", -12}, {"emit", "", "lv1", .1}, {"emit", "", "fw1", .4},
-            {"emit", "", "fq1", 8}, {"emit", "", "pit1", 7}, {"emit", "", "fw1", 8}};
+            {"emit", "", "fq1", 8}, {"emit", "", "pit1", 7}, {"emit", "", "fw1", 8},
+            // task NI run 10: Vector Grain (a held note). Start, Size, Fade and Reverse glide too but are taken over at the
+            // next pass through each loop (so they never click), up to Size later; the motion's knobs move the particles
+            {"vgrain", "", "gain", .1}, {"vgrain", "", "og", -12}, {"vgrain", "", "ggn", .1}, {"vgrain", "", "gpan", -1},
+            {"vgrain", "", "gpit", 7}, {"vgrain", "", "sus", .2}, {"vgrain", "", "ax", -100}};
         // (the Kick's Click sounds only at the hit's start: it reaches the next hit; a drum pad's own knobs too)
         int gOk = 0, gN = 0;
         for (const G& c : cases) {
@@ -399,7 +404,7 @@ int main(int argc, char** argv) {
             return SR / (bl + d);
         };
         int bOk = 0, bN = 0;
-        const char* insts[] = {"analog", "acid", "psyb", "plant", "sbass", "venom", "wtab", "growl", "crk", "orb", "vfm", "bball", "emit"};
+        const char* insts[] = {"analog", "acid", "psyb", "plant", "sbass", "venom", "wtab", "growl", "crk", "orb", "vfm", "bball", "emit", "vgrain"};
         for (const char* in : insts) {
             if (!makeInstrument(in)) continue;
             const long blk = 128, t0 = (long)(.5 * SR) / blk * blk, total = (long)(1.4 * SR);
@@ -409,6 +414,7 @@ int main(int argc, char** argv) {
                 if (std::string(in) == "psyb") { I->set("as", .9); I->set("fe", 0); I->set("cut", 2500); I->set("sub", 0); }
                 if (std::string(in) == "crk") { I->set("mix", 0); I->setJson(al::JValue()); }
                 if (std::string(in) == "growl") { for (auto kv : {std::make_pair("fm", 0.0), {"shape", 0.0}, {"mouth", 0.0}, {"sub", 0.0}, {"squash", 0.0}, {"drive", 0.0}, {"wide", 0.0}}) I->set(kv.first, kv.second); I->setJson(al::JValue()); }
+                if (std::string(in) == "vgrain") { I->set("spd", 0); I->set("num", 1); I->set("gsz", 600); I->set("gfd", 20); I->set("ax", 0); I->set("ay", 0); }   // one still loop
                 if (std::string(in) == "emit") { I->set("frc1", 0); I->set("fw1", 8); I->set("rate1", 20); I->set("grn1", 30); }   // particles that stay on their spot, the band wide open
                 if (std::string(in) == "plant") { for (auto kv : {std::make_pair("uni", 1.0), {"fenv", 0.0}, {"lamt", 0.0}, {"space", 0.0}, {"sub", 0.0}, {"cut", 3000.0}, {"a", .005}}) I->set(kv.first, kv.second); I->setJson(al::JValue()); }
                 Render r; r.L.assign(total, 0); r.R.assign(total, 0);

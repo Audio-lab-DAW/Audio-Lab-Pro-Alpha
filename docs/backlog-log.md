@@ -9898,3 +9898,16 @@ Summary line: v0.540 FT-S4 released: draw fades, swells, dips and holds over a t
 ## 3 December 2026: task PF review (lane O, project file v2 `.421`)
 - Opus review written at the top of docs/project-file-v2-spec.md: 15 changes (sync-safe temp names `.~name.hex.nosync`, rename with Windows retry instead of ReplaceFileW and F_FULLFSYNC, backups by copy before the swap, reader re-targets after a Save, desktop open by path with granted-paths IPC moved into P0, undo steps hashed once by uid, own JS FLAC, lossless f32z for floats, derived voice buffers not stored, overlap and header checks, memory rules).
 - Summary: task PF review done; spec corrected (15 changes, desktop open-by-path moved to P0); building P0 next. NB: nothing to change now.
+
+## 3 December 2026, task NI run 10 (lane J's second task, native instruments): Vector Grain
+- Built (native/instruments/vgrain.cpp): **Vector Grain** ('vgrain'). Up to 16 particles move in a box (Gravity, Magnet, Center, Drag, Mass, Rnd > Mass, Start speed; or Motion: Flow with Flow, Detail, Drift; the X and Y range; Seed); each loops its own piece of the sample. The five Vector amounts (X, Y, Distance, Speed, Mass) drive what their menus choose: Start, Size, Pan, Pitch, Gain, Fade or Reverse. Every knob of the app: Scale, Speed, Gain, Grains, Attack, Decay, Sustain, Release, Start, Size (or Sync with a note value at the song's tempo), Fade, Fade center, Pan, Gain, Pitch, One per key, Reverse, Keys change pitch, Output. Built-in samples or your own (the page already sends it since run 9).
+- Better than the web version (the user's N6): every number knob glides (6 ms at the field's tick; levels and pans ramp across each tick); a sounding loop follows Pitch, pitch bend and the mod wheel at once; the sample is read with a cubic. Start, Size, Fade and Reverse change at the next pass through each loop, as in the app, so they never click.
+- Checks: inst_check vgrain PASS (knobs 24 of 24, about 2 % of a core for the test line); presets 407 of 407 (Vector Grain's 16: sound, no NaN, under +3 dB, end, no click at start or end); glides 204 of 204 (7 new: Gain, Output, grain Gain, Pan, Pitch, Sustain, X amount on a held note); bend and mod wheel 28 of 28 (full bend x1.1215, want x1.1225); json ok (glass, Flow motion, X to pitch, Y to reverse, Sync 1/16); ASan+UBSan clean; ci_local --app PASS 9 of 9 + app 3 of 3.
+- instruments native: 31 of 32 (left: Grid). For the next build (task NB, please request one with your next batch). No page change, no new version.
+### Test on your Mac (task NI), with the native engine on, in the next native test build (after this entry):
+1. Vector Grain, Orbits: hold C3: six choir loops circling, moving left and right and through the sample, a slowly shifting choir.
+2. Vector Grain, Wide choir pad: hold a chord: a big, soft, wide pad that swells in over a second and fades over about 3 s.
+3. Vector Grain, Tempo chops 1/16: play the song and hold C4: choir chops locked to 1/16 notes of the song's tempo.
+4. Vector Grain, Glitch swarm: hold any key: a fast, crackling swarm of tiny rain loops.
+5. Vector Grain, Drifting pitch: hold C4: glass loops whose pitch bends up and down as the particles move.
+- Summary line: NI run 10: Vector Grain is native (all 16 presets, every knob, your own sample too); 31 of 32 instruments; next and last the Grid (in two parts).
