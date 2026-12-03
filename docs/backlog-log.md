@@ -10210,3 +10210,9 @@ Summary line: v0.540 FT-S4 released: draw fades, swells, dips and holds over a t
 - Code: `tools/feature-lab/ft/ftF11.py` + `ftF11_block.js` (block "v0.568 (task FT-F11)" before `MFXRUN.mutil`), test `taskFT_F11.py` 12 checks (`# for: task FT-F11`). Lint clean; the gate's quick smoke times out in this cloud (as before), the test's own start-up was clean.
 - Test: (1) Put a MIDI Toolkit on a MIDI track, Scale: "Project key (follows the song)". (2) Play a clip with notes outside the key; they move into A minor (the default key). (3) Change the key in the piano roll (Root, Scale) while playing; the Toolkit follows at once and its keyboard shows the new key in blue. (4) Save and reopen the song: the key and the Toolkit setting are back.
 - Summary: task FT-F11 released v0.569 (project key hook and "Project key" in the MIDI Toolkit); next F10 note chance, ratchets and conditions.
+
+## 3 December 2026: task NB run 52
+- task NB: native-app-60 is out (the build of v0.568: Clouds in 421Brain, alengine 0.46); no build request open.
+- task NB: effects native: 50 of 50 (FXDEF read from the running page minus the engine's registry: only the VST3 host); no new effects since run 51, task NI asks for no build, no Mac reports to fix, no native changes by other lanes since run 51. Nothing to build this run.
+- task NB: Quick Look extensions in the Native Test app left out on purpose: their bundle ids belong to the Developer Release (com.audiolab.studio.*), and the self-check launch on the build Mac would register them with Launch Services. Possible later with per-variant ids from lane PF.
+- Summary line: task NB run 52: native-app-60 (v0.568, Clouds) is out; effects native 50 of 50, nothing new to port; no build requested.
