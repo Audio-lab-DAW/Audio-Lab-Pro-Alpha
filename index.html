@@ -3856,6 +3856,11 @@ body.child #ptabs{display:none!important}
 #ovNtBell{position:fixed;right:210px;top:6px;z-index:2147480400;display:flex;align-items:center;justify-content:center;gap:3px;height:24px;box-sizing:border-box;background:rgba(36,36,46,.9);color:var(--ov-mut);border:1px solid var(--ov-ln);border-radius:10px;padding:0 9px;cursor:pointer;font:var(--ov-lab)}#ptabs>#ovNtBell{position:static;order:2;flex:none;margin:0 6px 0 0;align-self:center}
 #ovNtBell svg{width:14px;height:14px}#ovNtBell:hover,#ovNtBell:focus-visible{color:var(--tx,#e8e8ee);background:var(--ov-tint)}#ovNtBell[hidden]{display:none}
 body.fxzero .ovn,body.fxmin .ovn{background:rgb(36,36,46)}
+/* task NT: a notification that knows where it came from */
+.ovn.ntGo{cursor:pointer}.ovn.ntGo:hover{border-color:var(--ov-hi)}.ovn.ntGo:focus-visible{outline:2px solid var(--ov-hi);outline-offset:1px}
+.ovn .ntArr{flex:none;display:flex;color:var(--ov-hi);opacity:.75}.ovn .ntArr svg{width:14px;height:14px}.ovn.ntGo:hover .ntArr{opacity:1}
+.ntFl{animation:ntFl 1.5s ease-out}@keyframes ntFl{0%,30%{box-shadow:inset 0 0 0 2px var(--ov-hi)}100%{box-shadow:inset 0 0 0 2px transparent}}
+@media(prefers-reduced-motion:reduce){.ntFl{animation:none;box-shadow:inset 0 0 0 2px var(--ov-hi)}}
 @media(prefers-reduced-motion:reduce){#pr,#toast{transition:none}}
 #tr{gap:5px!important;padding:0 6px!important}
 #tr .lcd{padding:2px 7px;gap:7px;font-size:var(--fs2)}
@@ -4799,7 +4804,7 @@ const cvVis=c=>CVIS.get(c)!==false;
 function fitRect(c){let r=FITC.get(c);if(!r||r.v!==FITV||r.z!==ZOOM){/* layout size, not getBoundingClientRect: transforms (open/close animations, genie, boot reveal) must never shrink the backing store */const cw=c.clientWidth||c.offsetWidth,ch=c.clientHeight||c.offsetHeight;const b=cw?{width:cw*ZOOM,height:ch*ZOOM}:c.getBoundingClientRect();r={width:b.width,height:b.height,v:FITV,z:ZOOM};if(!c._fo){c._fo=1;FITRO.observe(c);FITIO.observe(c)}if(b.width||c._fo>1)FITC.set(c,r);c._fo=2}return r}
 function fit(c){const r=fitRect(c),d=window.devicePixelRatio||1,z=ZOOM;const w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}const g=c.getContext('2d');g.setTransform(d*z,0,0,d*z,0,0);return{g,w:r.width/z,h:r.height/z}}
 function rr(g,x,y,w,h,r){g.beginPath();if(g.roundRect)g.roundRect(x,y,Math.max(0,w),Math.max(0,h),r);else g.rect(x,y,w,h)}
-function toast(m){if(typeof notify==='function'){notify({text:String(m)});return}const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),4200)}
+function toast(m,go){if(typeof notify==='function'){notify(go?{text:String(m),go}:{text:String(m)});return}const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),4200)}
 let IBCTX=null;const curT=()=>IBCTX||(selT==='__m'?MSTO:S.tracks.find(t=>t.id===selT));
 function findClip(id){for(const t of S.tracks){const c=t.clips.find(c=>c.id===id);if(c)return{t,c}}return null}
 const songEnd=()=>{let e=0;for(const t of S.tracks)for(const c of t.clips)e=Math.max(e,c.start+c.len);return e};
@@ -4889,7 +4894,7 @@ function ensureCtx(){
   if(!UI.lat4){UI.lat4=1;if(!UI.buf){UI.buf=-1;UI.abuf=256}try{saveUI()}catch(e){}}/* Auto: start low (256 samples ≈ 5 ms) and step up only after real dropouts */
   const hasPS=('playbackStats' in AudioContext.prototype)||('playoutStats' in AudioContext.prototype),bsz=UI.buf===-1?(UI.abuf||(hasPS?256:512)):UI.buf;
   const o={latencyHint:bsz>0?Math.max(64,bsz)/(UI.sr||48000):UI.hq?'balanced':'interactive'};if(UI.sr)o.sampleRate=UI.sr;/* render block size: native DAWs calculate one block per device buffer; the browser default is 128 samples. Bigger blocks mean far fewer calls per second for every node and worklet (less overhead), the same sound. Chrome 147+ and Electron 45 support it. */{const rq=rqWant(bsz);if(rq>128)o.renderSizeHint=rq}try{LT_HOOKS.ctxOpts(o)}catch(e){}
-  try{ctx=new (window.AudioContext||window.webkitAudioContext)(o)}catch(e){ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});setTimeout(()=>toast('This output does not support that sample rate, so the automatic setting is used.'),50)}
+  try{ctx=new (window.AudioContext||window.webkitAudioContext)(o)}catch(e){ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});setTimeout(()=>toast('This output does not support that sample rate, so the automatic setting is used.',{settings:'audio'}),50)}
   wlLoad(ctx);master=ctx.createGain();master.gain.value=masterGain();outBus=ctx.createGain();
   limiter=ctx.createWaveShaper();limiter.oversample='none';limSet(UI.ceil??-1);
   const sp=ctx.createChannelSplitter(2);anL=ctx.createAnalyser();anR=ctx.createAnalyser();anL.fftSize=anR.fftSize=2048;
@@ -4912,7 +4917,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 function routeMaster(){if(!ctx)return;try{master.disconnect()}catch(e){}try{limiter.disconnect()}catch(e){}for(const x of MFXM.values()){try{x.out.disconnect()}catch(e){}}let prev=mxBmMst(master);for(const f of S.mfx||[]){if(!f.on)continue;const x=MFXM.get(f.id);if(!x)continue;prev.connect(x.in);prev=x.out}
   prev=mdHgTap(prev);/* task MD H35: the headroom guard, off = prev unchanged */
   if(UI.limiter!==false&&!UI.bitPerfect){prev.connect(limiter);limiter.connect(outBus)}else prev.connect(outBus)}
-setTimeout(()=>{try{const r=JSON.parse(localStorage.getItem('al-exp-last')||'null');if(r){localStorage.removeItem('al-exp-last');toast('The last export stopped at '+Math.round(r.p*100)+'% ('+r.t+'). Fortuan 4:2:1 restarted. Try again with Fast render off, or send me this message.')}}catch(e){}},4500);
+setTimeout(()=>{try{const r=JSON.parse(localStorage.getItem('al-exp-last')||'null');if(r){localStorage.removeItem('al-exp-last');toast('The last export stopped at '+Math.round(r.p*100)+'% ('+r.t+'). Fortuan 4:2:1 restarted. Try again with Fast render off, or send me this message.',{settings:'export'})}}catch(e){}},4500);
 function restartApp(){try{stop()}catch(e){}try{saveProjects()}catch(e){}try{saveUINow()}catch(e){}toast('Restarting Fortuan 4:2:1…');
   const u=location.href.split('#')[0];let gone=false;addEventListener('pagehide',()=>{gone=true});addEventListener('beforeunload',()=>{gone=true});
   const tries=[()=>location.reload(),()=>location.replace(u),()=>history.go(0),()=>{location.href=u+(u.includes('?')?'&':'?')+'r='+Date.now()},()=>{try{top.location.reload()}catch(e){}},()=>{try{parent.postMessage({type:'reload'},'*')}catch(e){}}];
@@ -4930,7 +4935,7 @@ function wdLog(msg){WD.log.unshift({t:Date.now(),msg});WD.log.length=Math.min(WD
 function wdRecover(msg,kind,culprits){if(WD.busy)return;WD.busy=true;WD.state='recover';engUI();const now=Date.now();WD.rec=WD.rec.filter(t=>now-t<30000);WD.rec.push(now);wdLog(msg);
   let extra='';if(WD.rec.length>=3&&culprits&&culprits.length){for(const t of culprits)t.mute=true;changed(false);renderHeaders();extra=` ${culprits.map(t=>t.name).join(', ')} kept breaking the audio, so ${culprits.length>1?'they were':'it was'} muted. Check its effects and filter settings.`;wdLog('Muted '+culprits.map(t=>t.name).join(', '))}
   try{restartAudio(true)}catch(e){WD.state='fail'}toast(`⚠ ${msg} Fortuan 4:2:1 restarted the audio engine automatically${play.on?' and kept playing':''}.${extra}`);
-  setTimeout(()=>{WD.busy=false;WD.nan=0;WD.susp=0;WD.stall=0;if(WD.state!=='fail')WD.state=ctx&&ctx.state==='running'?'ok':'warn';if(WD.rec.length>=5){WD.state='fail';toast('The audio engine keeps failing. Try Light mode, a larger buffer in Settings → Audio, or restart Fortuan 4:2:1.')}engUI()},1200)}
+  setTimeout(()=>{WD.busy=false;WD.nan=0;WD.susp=0;WD.stall=0;if(WD.state!=='fail')WD.state=ctx&&ctx.state==='running'?'ok':'warn';if(WD.rec.length>=5){WD.state='fail';toast('The audio engine keeps failing. Try Light mode, a larger buffer in Settings → Audio, or restart Fortuan 4:2:1.',{settings:'audio'})}engUI()},1200)}
 function wdTick(){if(!ctx||WD.busy)return;const now=performance.now();
   if(ctx.state==='closed'){wdRecover('The audio engine was closed by the system.','restart');return}
   if(ctx.state!=='running'){if(WD.armed){ctx.resume().catch(()=>{});if(++WD.susp>=5)wdRecover(`The audio output stopped responding (${ctx.state}).`,'restart')}WD.state=WD.armed?'warn':'idle';engUI();return}WD.susp=0;
@@ -4941,7 +4946,7 @@ function wdTick(){if(!ctx||WD.busy)return;const now=performance.now();
   if(WD.state!=='ok'&&WD.state!=='fail'){WD.state='ok';engUI()}}
 setInterval(()=>{if(!document.hidden)wdTick()},500);
 for(const ev of['pointerdown','keydown'])document.addEventListener(ev,()=>{if(!WD.armed){WD.armed=true;wdHook()}},{capture:true});
-if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',async()=>{if(!ctx||!UI.sink)return;try{const ds=await navigator.mediaDevices.enumerateDevices();if(!ds.some(d=>d.kind==='audiooutput'&&d.deviceId===UI.sink)){wdLog('Output device disconnected');if(typeof ST_HOOKS==='object'&&ST_HOOKS.unplug&&ST_HOOKS.unplug())return;if(ctx.setSinkId)await ctx.setSinkId('').catch(()=>{});toast('⚠ Your audio output was disconnected. Playing through the default output for now.')}else if(ctx.setSinkId&&ctx.sinkId!==UI.sink){await ctx.setSinkId(UI.sink).catch(()=>{});toast('Audio output reconnected.')}}catch(e){}});
+if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',async()=>{if(!ctx||!UI.sink)return;try{const ds=await navigator.mediaDevices.enumerateDevices();if(!ds.some(d=>d.kind==='audiooutput'&&d.deviceId===UI.sink)){wdLog('Output device disconnected');if(typeof ST_HOOKS==='object'&&ST_HOOKS.unplug&&ST_HOOKS.unplug())return;if(ctx.setSinkId)await ctx.setSinkId('').catch(()=>{});toast('⚠ Your audio output was disconnected. Playing through the default output for now.',{settings:'audio'})}else if(ctx.setSinkId&&ctx.sinkId!==UI.sink){await ctx.setSinkId(UI.sink).catch(()=>{});toast('Audio output reconnected.',{settings:'audio'})}}catch(e){}});
 function engUI(){const d=$('#engDot');if(!d)return;const st=WD.state==='recover'?'recover':WD.state==='fail'?'fail':!ctx?'idle':ctx.state==='running'?'ok':WD.armed?'warn':'idle';d.className='eng '+st;
   d.parentElement.title=`Audio engine: ${{ok:'running',recover:'recovering…',fail:'failing repeatedly',warn:'not responding',idle:'waiting for your first click'}[st]}${WD.log.length?' · '+WD.log.length+' automatic fix'+(WD.log.length>1?'es':''):''}`}
 function irBuf(c,dec,damp){const sr=c.sampleRate,len=Math.floor(sr*(dec*1.1+.1)),b=c.createBuffer(2,len,sr);
@@ -5474,8 +5479,8 @@ const ABUF=[256,512,1024,2048];
 const DBUF={ev:[],lastDrop:0,lastLate:0,busy:false};
 setInterval(()=>{if(!ctx||!play.on||UI.buf!==-1||ltIsPlay())return;const now=performance.now();let add=0;if(urNow()<0){if(CPU.dropT&&CPU.dropT!==DBUF.lastDrop){DBUF.lastDrop=CPU.dropT;add++}}/* late notes come from a busy app, not from a small buffer: they lengthen the look-ahead (laLate) and no longer raise the buffer */
   if(add){URS.n+=add;URS.total+=add;for(let i=0;i<add;i++)DBUF.ev.push(now)}DBUF.ev=DBUF.ev.filter(t=>now-t<8000);
-  const i=ABUF.indexOf(UI.abuf||512);if(DBUF.ev.length>=3&&i>=0&&i<ABUF.length-1&&!DBUF.busy&&!REC.on){DBUF.busy=true;DBUF.ev=[];URS.n=0;UI.abuf=ABUF[i+1];try{saveUI()}catch(e){}restartAudio(true);setTimeout(()=>{DBUF.busy=false},3000);toast(`Dropouts heard, so the buffer went up to ${UI.abuf} samples (${(UI.abuf/(ctx?ctx.sampleRate:48000)*1000).toFixed(1)} ms) while playing. Settings → Audio → Buffer lets you set it yourself or turn Auto off.`)}},500);
-function autoBufCheck(){if(UI.buf!==-1||URS.n<2)return;if(ltIsPlay()){URS.n=0;return}const i=ABUF.indexOf(UI.abuf||256);if(i<0||i>=ABUF.length-1)return;const n=URS.n;URS.n=0;UI.abuf=ABUF[i+1];try{saveUI()}catch(e){}setTimeout(()=>{if(play.on)return;restartAudio(true);toast(`Fortuan 4:2:1 heard ${n} dropouts, so it raised the buffer to ${UI.abuf} samples (${(UI.abuf/(ctx?ctx.sampleRate:48000)*1000).toFixed(1)} ms). Settings → Audio lets you pick it yourself.`)},250)}
+  const i=ABUF.indexOf(UI.abuf||512);if(DBUF.ev.length>=3&&i>=0&&i<ABUF.length-1&&!DBUF.busy&&!REC.on){DBUF.busy=true;DBUF.ev=[];URS.n=0;UI.abuf=ABUF[i+1];try{saveUI()}catch(e){}restartAudio(true);setTimeout(()=>{DBUF.busy=false},3000);toast(`Dropouts heard, so the buffer went up to ${UI.abuf} samples (${(UI.abuf/(ctx?ctx.sampleRate:48000)*1000).toFixed(1)} ms) while playing. Settings → Audio → Buffer lets you set it yourself or turn Auto off.`,{settings:'audio'})}},500);
+function autoBufCheck(){if(UI.buf!==-1||URS.n<2)return;if(ltIsPlay()){URS.n=0;return}const i=ABUF.indexOf(UI.abuf||256);if(i<0||i>=ABUF.length-1)return;const n=URS.n;URS.n=0;UI.abuf=ABUF[i+1];try{saveUI()}catch(e){}setTimeout(()=>{if(play.on)return;restartAudio(true);toast(`Fortuan 4:2:1 heard ${n} dropouts, so it raised the buffer to ${UI.abuf} samples (${(UI.abuf/(ctx?ctx.sampleRate:48000)*1000).toFixed(1)} ms). Settings → Audio lets you pick it yourself.`,{settings:'audio'})},250)}
 /* Look-ahead: how far ahead of the sound the notes are handed to the audio engine. Short = note edits and tempo changes are heard sooner. It has to cover the longest pause of the app's main thread, so it starts short (0.15 s) and grows by itself when a pause or a late note is seen, then returns after a quiet minute. Sound quality is not affected: notes are placed sample-exact either way. */
 const LA={t:0,hold:0,ht:0,max:0};
 function laSec(){const base=UI.lite?.3:.15;if(UI.laFix>0)return UI.laFix;if(LA.hold&&performance.now()-LA.ht>60000){LA.hold=LA.hold>base+.03?base+(LA.hold-base)*.5:0;LA.ht=performance.now()}/* step back down slowly, so a pause that returns every few minutes stays covered */return Math.max(base,LA.hold)}
@@ -6610,7 +6615,7 @@ function renderIBTryKeysOnly(){const k=ib.sel,P=k&&PRESETS[k];if(!P)return;const
 function chooseIB(){const k=ib.sel;if(!k)return;$('#ib').hidden=true;ibStopPhrase();pushUndo();if(ib.mode==='fx'){ib.track.fx.push(ib.t&&ib.t.fx[0]&&ib.t.fx[0].type===k?cloneFx(ib.t.fx[0]):mkFx(k));selT=ib.track.id;changed(true);return}
   const LI=ib.t&&ib.t.inst.preset===k?JSON.parse(JSON.stringify(ib.t.inst)):null;
   if(ib.track){const t=ib.track,wasPreset=Object.values(PRESETS).some(p=>p.name===t.name);for(const key of Object.keys(t.inst))delete t.inst[key];Object.assign(t.inst,LI||JSON.parse(JSON.stringify(PRESETS[k])),{preset:k});if(wasPreset)t.name=PRESETS[k].name;selT=t.id}
-  else{const t=mkTrack('inst',k);if(LI)t.inst=LI;S.tracks.splice(ib.idx,0,t);selT=t.id;toast(t.name+' added. Double-click its lane to add a MIDI clip.')}
+  else{const t=mkTrack('inst',k);if(LI)t.inst=LI;S.tracks.splice(ib.idx,0,t);selT=t.id;toast(t.name+' added. Double-click its lane to add a MIDI clip.',{track:t.id})}
   changed(true)}
 $('#ibList').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('ibc')){e.target.click()}});
 $('#ibList').addEventListener('click',e=>{const b=e.target.closest('.ibc');if(!b)return;if(b.dataset.k===ib.sel&&ib.t)return;for(const k of[...IBV.held.keys()])ibNoteOff(k);const prev=ib.sel&&document.querySelector(`#ibPlane .ibc[data-k="${ib.sel}"] .ibdv`);if(ib.sel!==b.dataset.k)ib.t=null;ib.sel=b.dataset.k;if(prev)ibThumbOne(prev);for(const x of $('#ibList').querySelectorAll('.ibc'))x.classList.toggle('on',x===b);$('#ibAdd').disabled=false;renderIBTry();ibPlayPhrase()});
@@ -6640,14 +6645,14 @@ async function freezeAsk(t){if(t.frz)return freezeTrack(t);if(!t.clips.some(c=>!
   const n=frzAudioFx(t).length;if(!n)return freezeTrack(t,'post');
   const p=askChoice('Freeze '+t.name,'Freezing records this track once and plays the recording, so it needs almost no computer power. The recording is exact: full resolution, nothing is compressed. The clips are locked until you unfreeze.\n\nWith effects: lowest load. The '+(n===1?'effect is':n+' effects are')+' part of the recording and locked too.\n\nWithout effects: only the '+(t.inst?'instrument is':'clips are')+' recorded. The effects stay live, so you can keep turning their knobs.',[{label:'Cancel',v:null},{label:'Without effects',v:'pre'},{label:'With effects',v:'post',cls:'pri'}],'<svg viewBox="0 0 20 20" fill="none" stroke="#7fd0ff" stroke-width="1.7" stroke-linecap="round"><path d="M10 2v16M3 6l14 8M17 6 3 14M8 3.5l2 2 2-2M8 16.5l2-2 2 2"/></svg>');
   const P=$('#cdP');P.style.whiteSpace='pre-line';const mode=await p;P.style.whiteSpace='';if(mode)return freezeTrack(t,mode)}
-async function freezeTrack(t,mode){if(t.frz){pushUndo();t.clips=t.frz.clips;if(t.frz.fx){/* keep knob changes made to the live part while frozen */const byId=new Map(t.fx.map(f=>[f.id,f]));t.fx=t.frz.fx.map(f=>byId.get(f.id)||f)}delete t.frz;changed(true);toast(t.name+' is unfrozen: it plays live and can be edited again.');return}
-  if(FRZBUSY){toast('Another track is still being frozen.');return}FRZBUSY=true;let R;try{toast('Freezing '+t.name+'…');let lp=0;R=await trackRender(t,mode,f=>{const p=Math.round(f*100);if(p>=lp+20){lp=p;toast('Freezing '+t.name+'… '+p+'%')}})}catch(e){toast('Freezing '+t.name+' did not work ('+(e&&e.message||e)+'). Nothing was changed.');return}finally{FRZBUSY=false}
+async function freezeTrack(t,mode){if(t.frz){pushUndo();t.clips=t.frz.clips;if(t.frz.fx){/* keep knob changes made to the live part while frozen */const byId=new Map(t.fx.map(f=>[f.id,f]));t.fx=t.frz.fx.map(f=>byId.get(f.id)||f)}delete t.frz;changed(true);toast(t.name+' is unfrozen: it plays live and can be edited again.',{track:t.id});return}
+  if(FRZBUSY){toast('Another track is still being frozen.');return}FRZBUSY=true;let R;try{toast('Freezing '+t.name+'…');let lp=0;R=await trackRender(t,mode,f=>{const p=Math.round(f*100);if(p>=lp+20){lp=p;toast('Freezing '+t.name+'… '+p+'%')}})}catch(e){toast('Freezing '+t.name+' did not work ('+(e&&e.message||e)+'). Nothing was changed.',{track:t.id});return}finally{FRZBUSY=false}
   if(!R){toast('Nothing to freeze on this track.');return}const id=addBuf(R.buf);pushUndo();const pre=mode==='pre';
   const cut=pre?0:frzCut(t),live=pre?t.fx.filter(f=>!MIDIFX.has(f.type)):t.fx.slice(cut).filter(f=>!MIDIFX.has(f.type));t.frz={clips:t.clips,fx:t.fx,mode:pre?'pre':'post',at:Date.now()};t.clips=[mkClip({start:0,len:R.buf.duration*S.bpm/60,name:t.name+' ❄ frozen',buf:id,dur:R.buf.duration,gain:0,fi:0,fo:0})];t.fx=live;changed(true);
-  toast(`${t.name} is frozen (${(R.buf.length*8/1048576).toFixed(0)} MB)${pre?', effects stay live':t.fx.length?', sidechain stays live':''}. Right-click the track › Unfreeze to edit again.`)}
+  toast(`${t.name} is frozen (${(R.buf.length*8/1048576).toFixed(0)} MB)${pre?', effects stay live':t.fx.length?', sidechain stays live':''}. Right-click the track › Unfreeze to edit again.`,{track:t.id})}
 let FRZBUSY=false;
 async function bounceTrack(t){toast('Bouncing '+t.name+'…');const R=await trackRender(t);if(!R){toast('Nothing to bounce on this track.');return}const id=addBuf(R.buf);pushUndo();
-  const nt=mkTrack('audio',null,t.name+' (bounced)',t.color);nt.vol=t.vol;nt.pan=t.pan;if(t.ltNg)nt.ltNg=t.ltNg;/* task LT H29 */nt.clips.push(mkClip({start:0,len:R.buf.duration*S.bpm/60,name:t.name+' bounce',buf:id,dur:R.buf.duration,gain:0,fi:0,fo:0}));S.tracks.splice(S.tracks.indexOf(t)+1,0,nt);t.mute=true;selectTrack(nt.id);changed(true);toast(`Bounced ${t.name} to a new audio track. The original is muted, not deleted.`)}
+  const nt=mkTrack('audio',null,t.name+' (bounced)',t.color);nt.vol=t.vol;nt.pan=t.pan;if(t.ltNg)nt.ltNg=t.ltNg;/* task LT H29 */nt.clips.push(mkClip({start:0,len:R.buf.duration*S.bpm/60,name:t.name+' bounce',buf:id,dur:R.buf.duration,gain:0,fi:0,fo:0}));S.tracks.splice(S.tracks.indexOf(t)+1,0,nt);t.mute=true;selectTrack(nt.id);changed(true);toast(`Bounced ${t.name} to a new audio track. The original is muted, not deleted.`,{track:nt.id})}
 function trackMenu(x,y,t,beat){
   const idx=S.tracks.indexOf(t)+1;
   openMenu(x,y,[{head:t.name+({audio:' · audio track',inst:' · instrument track',group:' · group',return:' · return track'}[t.kind]||'')},
@@ -6761,7 +6766,7 @@ function a2mPreview(k){if(A2M&&A2M.pv){for(const n of A2M.pv.nodes){try{n.stop()
   A2M.pv={g,nodes,raf:0};const end=t0+c.len*spb,fr=()=>{if(!A2M||!A2M.pv)return;const b=(ctx.currentTime-t0)/spb;A2M.ph=b>=0&&b<=c.len?b:null;a2mDraw();if(ctx.currentTime<end)A2M.pv.raf=requestAnimationFrame(fr);else A2M.ph=null};A2M.pv.raf=requestAnimationFrame(fr)}
 function a2mCreate(){if(!A2M||!A2M.notes.length){toast('No notes found. Lower the gate or the thresholds.');return}const{t,c,p}=A2M;a2mPreview('stop');pushUndo();let dst;
   if(p.dest!=='new'&&(dst=S.tracks.find(x=>x.id===p.dest)));else{dst=mkTrack('inst',p.inst);if(p.inst==='drums')dst.inst.pads=dst.inst.pads||defaultPads();dst.name=c.name+' (MIDI)';S.tracks.splice(S.tracks.indexOf(t)+1,0,dst)}
-  dst.clips.push({id:rid(),name:c.name+' MIDI',start:c.start,len:c.len,off:0,notes:A2M.notes.map(n=>({...n}))});UI.a2m={...p};saveUI();selT=dst.id;$('#a2m').hidden=true;changed(true);toast(`Created a MIDI clip with ${A2M.notes.length} notes on ${dst.name}.`)}
+  dst.clips.push({id:rid(),name:c.name+' MIDI',start:c.start,len:c.len,off:0,notes:A2M.notes.map(n=>({...n}))});UI.a2m={...p};saveUI();selT=dst.id;$('#a2m').hidden=true;changed(true);toast(`Created a MIDI clip with ${A2M.notes.length} notes on ${dst.name}.`,{track:dst.id})}
 
 /* ---------- reference song: a finished mix you can play alongside yours, on or off ---------- */
 const REF={buf:null,name:'',on:false,src:null,pass:-1};
@@ -6974,7 +6979,7 @@ async function bounce(t,c){const z=ZOOM,W=640,w=fwin('bncWin','Bounce · '+esc(c
     if(k==='pick'){const r=b.getBoundingClientRect(),aud=S.tracks.filter(x=>x.kind==='audio');openMenu(r.left,r.bottom+4,[{head:'Put the bounce on…'},...aud.map(x=>({label:x.name,dot:x.color,act:()=>{close();bouncePlace(B,x,c.start,false)}})),'-',{label:'A new audio track below '+t.name,act:()=>{close();bouncePlace(B,null,c.start,true)}}])}};
   box.onpointerdown=e=>{if(!done)return;e.preventDefault();e.stopPropagation();close();bounceCarry(B,e)}}
 function bouncePlace(B,dst,start,muteSrc){pushUndo();if(!dst){dst=mkTrack('audio',null,B.src.name+' bounce',B.color);S.tracks.splice(S.tracks.indexOf(B.src)+1,0,dst)}
-  dst.clips.push(mkClip({start:Math.max(0,start),len:B.len,name:B.name,buf:B.id,dur:B.buf.duration,gain:0,fi:0,fo:0}));if(muteSrc)B.c.mute=true;selT=dst.id;changed(true);renderHeaders();toast(muteSrc?'Bounced to '+dst.name+'. The MIDI clip is muted.':'Bounce placed on '+dst.name+'.')}
+  dst.clips.push(mkClip({start:Math.max(0,start),len:B.len,name:B.name,buf:B.id,dur:B.buf.duration,gain:0,fi:0,fo:0}));if(muteSrc)B.c.mute=true;selT=dst.id;changed(true);renderHeaders();toast(muteSrc?'Bounced to '+dst.name+'. The MIDI clip is muted.':'Bounce placed on '+dst.name+'.',{track:dst.id})}
 let CARRY=null;
 function bounceCarry(B,ev){const g=document.createElement('div');g.id='carryG';g.innerHTML=`<b>${esc(B.name)}</b><small>Click an audio track to drop it · Esc cancels</small>`;g.style.setProperty('--c',B.color);document.body.appendChild(g);CARRY={B,g};document.body.classList.add('carrying');
   const mv=e=>{if(!CARRY)return;const z=ZOOM,w=Math.max(40,B.len*V.ppb);g.style.width=w+'px';g.style.left=(e.clientX/z+2)+'px';g.style.top=(e.clientY/z+2)+'px';const{x,y}=arrPt(e),i=y>=AY?trackAt(y-AY+V.y):-1,t=S.tracks[i];g.classList.toggle('ok',!!(t&&t.kind==='audio'&&x>=X0))};
@@ -7245,8 +7250,8 @@ function midiCC(ch,cc,val,d){return ctlIn(d||null,'cc',ch,cc,val)}
 document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('[data-c]');if(!el)return;ML.last=ctlBid(el.dataset.c);if(!ML.on)return;e.preventDefault();e.stopImmediatePropagation();if(e.altKey){toast(ctlUnmap(ML.last)?'Mapping removed':'This control has no mapping.');return}ML.sel=ML.last;ML.scope=e.shiftKey?'project':null;mlMark()},true);
 document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='l'){e.preventDefault();midiLearn()}else if(e.key==='Escape'&&ML.on)midiLearn(false)});
 async function armTrack(t){pushUndo();t.arm=!t.arm;changed(true);initMidi();
-  if(t.arm&&t.kind==='inst')toast(`${t.name} is armed. Play it with your computer keyboard (Z–/ and Q–], ↑ ↓ for octave) or a MIDI keyboard. Press Record to capture.`);
-  if(t.arm&&t.kind==='audio'){try{const st=await navigator.mediaDevices.getUserMedia(inCons());t._mic=st;toast(`${t.name} is armed and listening to your input. Press Record to capture.`)}catch(e){toast('The browser blocked the audio input here, so audio tracks can\'t record in this web version. Instrument tracks can.')}}
+  if(t.arm&&t.kind==='inst')toast(`${t.name} is armed. Play it with your computer keyboard (Z–/ and Q–], ↑ ↓ for octave) or a MIDI keyboard. Press Record to capture.`,{track:t.id});
+  if(t.arm&&t.kind==='audio'){try{const st=await navigator.mediaDevices.getUserMedia(inCons());t._mic=st;toast(`${t.name} is armed and listening to your input. Press Record to capture.`,{track:t.id})}catch(e){toast('The browser blocked the audio input here, so audio tracks can\'t record in this web version. Instrument tracks can.')}}
   if(!t.arm&&t._mic){t._mic.getTracks().forEach(x=>x.stop());t._mic=null}}
 function recStart(){const armed=S.tracks.filter(t=>t.arm);if(!armed.length){toast('Arm a track first: click the round ● button on a track.');return}
   REC.on=true;REC.notes=new Map();REC.b0=pos;REC.loop=S.loop;$('#bRec').classList.add('on');
@@ -7258,7 +7263,7 @@ async function recStop(){if(!REC.on)return;REC.on=false;$('#bRec').classList.rem
   REC.cc=null;
   made+=await ltRecEnd();
   for(const r of REC.audio){if(r.mr.state==='inactive')continue;await new Promise(res=>{r.mr.onstop=res;r.mr.stop()});try{const buf=await ctx.decodeAudioData(await new Blob(r.ch).arrayBuffer()),id=addBuf(buf);r.t.clips.push(mkClip({start:r.b0||0,len:buf.duration*S.bpm/60,name:r.t.name+' take',buf:id,dur:buf.duration,gain:0,fi:0,fo:0}));made++}catch(e){}}
-  REC.audio=null;changed(true);toast((made?`Recorded ${made} clip${made>1?'s':''}.`:'Nothing was recorded.')+ltRecNote())}
+  REC.audio=null;changed(true);toast((made?`Recorded ${made} clip${made>1?'s':''}.`:'Nothing was recorded.')+ltRecNote(),ntArmed())}
 const PRICO={"draw": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 13l1-3.5L11 2.5l2.5 2.5L6.5 12z\"/><path d=\"M9.5 4l2.5 2.5\"/></svg>", "paint": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10.5 2.5l3 3-5 5-3-3z\"/><path d=\"M5.5 7.5C3 8 2.5 10 2.5 13.5 5.5 13.5 8 12.5 8.5 10.5\"/></svg>", "delete": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9.5 2.5l4 4L7 13H4l-1.5-1.5z\"/><path d=\"M6 6l4 4M7 13h7\"/></svg>", "mute": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2\" y=\"6\" width=\"9\" height=\"4\" rx=\"1\"/><path d=\"M3 13L13 3\"/></svg>", "slice": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 13L13 3\"/><path d=\"M9.5 3.5l3 3\"/><rect x=\"1.5\" y=\"9\" width=\"5\" height=\"3\" rx=\".8\" fill=\"currentColor\" stroke=\"none\" opacity=\".5\"/></svg>", "select": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2\" y=\"2\" width=\"9\" height=\"9\" rx=\"1\" stroke-dasharray=\"2 1.6\"/><path d=\"M8 8l6 2.2-2.6 1.1L10.3 14z\" fill=\"currentColor\"/></svg>", "zoom": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"4.5\"/><path d=\"M10.5 10.5L14 14M5 7h4M7 5v4\"/></svg>", "scrub": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2.5 6v4h2.5l3.5 3V3L5 6z\"/><path d=\"M11 5.5a3.5 3.5 0 0 1 0 5M13 3.5a6.5 6.5 0 0 1 0 9\"/></svg>", "move": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5.5 8V3.8a1 1 0 0 1 2 0V7.5M7.5 7V2.8a1 1 0 0 1 2 0V7.5M9.5 7.2V3.8a1 1 0 0 1 2 0V9c0 3-1.5 5-4.5 5S3 12.5 3 10.5V8a1 1 0 0 1 2 0\"/></svg>", "timing": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 13h12M4 13V9M8 13V5M12 13V8\"/><path d=\"M2.5 3h11\" stroke-dasharray=\"1.5 2\"/></svg>", "length": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2\" y=\"6\" width=\"5\" height=\"4\" rx=\"1\"/><rect x=\"9\" y=\"6\" width=\"5\" height=\"4\" rx=\"1\"/><path d=\"M7 8h2\"/></svg>", "shape": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 4h4M3 8h7M3 12h10\"/><path d=\"M13 3v4l-1.5-1.5M13 3l1.5 1.5\"/></svg>", "full": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10\"/></svg>", "unfull": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5\"/></svg>", "float": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2\" y=\"4.5\" width=\"9\" height=\"8\" rx=\"1.2\"/><path d=\"M6 2.5h7.5v7\"/></svg>", "dock": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2\" y=\"2.5\" width=\"12\" height=\"11\" rx=\"1.2\"/><path d=\"M2 9.5h12\"/></svg>", "dev": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2\" y=\"9\" width=\"3.5\" height=\"4.5\" rx=\".8\"/><rect x=\"6.3\" y=\"9\" width=\"3.5\" height=\"4.5\" rx=\".8\"/><rect x=\"10.6\" y=\"9\" width=\"3.5\" height=\"4.5\" rx=\".8\"/><rect x=\"2\" y=\"2.5\" width=\"12\" height=\"5\" rx=\".8\" opacity=\".5\"/></svg>", "close": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 4l8 8M12 4l-8 8\"/></svg>", "snap": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 3v10M8 3v10M13 3v10\" opacity=\".45\"/><rect x=\"5\" y=\"6.5\" width=\"6\" height=\"3\" rx=\".8\" fill=\"currentColor\" stroke=\"none\"/></svg>", "scale": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 12h2v-2h2V8h2V6h2V4h2v-2\" /><circle cx=\"14\" cy=\"2.5\" r=\".8\" fill=\"currentColor\"/></svg>", "chord": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"10\" height=\"2.4\" rx=\".8\"/><rect x=\"3\" y=\"6.8\" width=\"10\" height=\"2.4\" rx=\".8\"/><rect x=\"3\" y=\"10.6\" width=\"10\" height=\"2.4\" rx=\".8\"/></svg>", "ghost": "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 14V7a4.5 4.5 0 0 1 9 0v7l-1.5-1.2L9.5 14 8 12.8 6.5 14 5 12.8z\"/><circle cx=\"6.3\" cy=\"7\" r=\".7\" fill=\"currentColor\"/><circle cx=\"9.7\" cy=\"7\" r=\".7\" fill=\"currentColor\"/></svg>"};
 /* piano-roll preview: one held voice set at a time, like FL Studio */
 const PRV={hs:[],key:''};
@@ -7591,7 +7596,7 @@ let dg=null;document.addEventListener('dragstart',e=>{const sl=e.target.closest&
 document.addEventListener('dragover',e=>{if(!dg)return;const z=e.target.closest&&e.target.closest('#mixWin .mxi[data-tid]');if(!z)return;e.preventDefault();e.dataTransfer.dropEffect=(dg.copy||e.altKey||e.shiftKey)?'copy':'move';for(const x of document.querySelectorAll('.mxi.dropto'))x.classList.remove('dropto');z.classList.add('dropto')});
 document.addEventListener('drop',e=>{if(!dg)return;const z=e.target.closest&&e.target.closest('#mixWin .mxi[data-tid]');if(!z){dg=null;return}e.preventDefault();const src=S.tracks.find(t=>t.id===dg.tid),dst=S.tracks.find(t=>t.id===z.dataset.tid),f=src&&src.fx.find(q=>q.id===dg.fid);if(!f||!dst){dg=null;return}
   pushUndo();const cp=dg.copy||e.altKey||e.shiftKey;const before=e.target.closest('.slot[data-fid]');let nf=f;if(cp)nf=cloneFx(f);else src.fx.splice(src.fx.indexOf(f),1);let at=before?dst.fx.findIndex(q=>q.id===before.dataset.fid):dst.fx.length;if(at<0)at=dst.fx.length;if(before&&before.dataset.fid===f.id&&!cp)at=dst.fx.length;dst.fx.splice(at,0,nf);
-  dg=null;changed(true);renderMixer();toast(cp?`${FXDEF[f.type].name} copied to ${dst.name}.`:`${FXDEF[f.type].name} moved to ${dst.name}.`)});
+  dg=null;changed(true);renderMixer();toast(cp?`${FXDEF[f.type].name} copied to ${dst.name}.`:`${FXDEF[f.type].name} moved to ${dst.name}.`,{device:[dst.id,cp?null:f.id]})});
 document.addEventListener('dragend',()=>{dg=null;for(const x of document.querySelectorAll('.slot.cpsrc'))x.classList.remove('cpsrc');for(const x of document.querySelectorAll('.mxi.dropto'))x.classList.remove('dropto')})}
 /* ---------- visual instrument devices ---------- */
 const IPRE={acid:[ACPRE,acidParams],sfx:[SFPRE,k=>({kind:SFPRE[k].kind})],plant:[PLPRE,plantParams],perc:[PCPRE,percParams],sampler:[SMPRE,sampParams],grid:[Object.fromEntries(Object.entries(GRPRE).map(([k,n])=>[k,{n}])),k=>({g:gridPatch(k)})]};
@@ -8042,7 +8047,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.578',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.579',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -8633,7 +8638,7 @@ arr.addEventListener('pointerdown',e=>{
   const H=arrHit(x,y);
   if(!H.c){if(SELR||SELCS.size)selClear();selC=null;/* the background never selects a track; only clicking a clip does */arr.setPointerCapture(e.pointerId);ad={k:'pan',x0:x,y0:y,vx:V.x,vy:V.y};arr.style.cursor='grabbing';dirty=true;return}
   if(H.t.id!==selT)selectTrack(H.t.id);
-  if(H.t.frz){toast(H.t.name+' is frozen. Right-click the track › Unfreeze track to edit it.');return}
+  if(H.t.frz){toast(H.t.name+' is frozen. Right-click the track › Unfreeze track to edit it.',{track:H.t.id});return}
   const c=H.c;if(e.shiftKey&&H.zone==='move'){arr.setPointerCapture(e.pointerId);ad={k:'ajsh',c,t:H.t,b0:H.b,r0:H.i,x0:x,y0:y,moved:false};return}/* Shift-click still selects more; Shift-drag duplicates (task AJ) */
   if(H.zone==='move'&&SELCS.size>1&&SELCS.has(c.id)){pushUndo();arr.setPointerCapture(e.pointerId);const items=[];for(const t of S.tracks)for(const q of t.clips)if(SELCS.has(q.id))items.push({c:q,s0:q.start,ti:S.tracks.indexOf(t),t});ad={k:'block',items,b0:H.b,r0:H.i,pushed:true,moved:false};selC=c.id;dirty=true;return}
   if(!SELCS.has(c.id))selClear();selC=c.id;arr.setPointerCapture(e.pointerId);
@@ -9887,7 +9892,7 @@ async function saveOut(filename,data){const why=[];let wrapped=false;
   return{ok:false,why,size:mb}}
 function exRetryShow(r){let b=document.getElementById('exRetry');if(!b){b=document.createElement('div');b.id='exRetry';$('#exWave').after(b)}
   b.hidden=false;b.innerHTML=`<div class="exr"><b>The file is rendered but could not be saved.</b><small>${(r.why||[]).map(esc).join('<br>')}</small><div class="exrb"><button id="exrA" class="pri">Try saving again</button><button id="exrM">Save as MP3 instead (smaller)</button><button id="exrF">Save as FLAC (about half size)</button></div></div>`;
-  const run=async(fn,data)=>{const q=await saveOut(fn,data);if(q.ok){b.hidden=true;exProg(1,'Saved');toast('Saved '+(q.filename||fn)+(q.wrapped?'. Unzip it to get '+fn+'.':'.'))}else{exRetryShow(q)}};
+  const run=async(fn,data)=>{const q=await saveOut(fn,data);if(q.ok){b.hidden=true;exProg(1,'Saved');toast('Saved '+(q.filename||fn)+(q.wrapped?'. Unzip it to get '+fn+'.':'.'),{settings:'export'})}else{exRetryShow(q)}};
   $('#exrA').onclick=()=>run(LASTX.filename,LASTX.data);
   $('#exrM').onclick=async()=>{if(!LASTX.pcm){toast('Only a single mix can be re-saved as MP3.');return}$('#exrM').disabled=true;toast('Encoding MP3…');try{const lame=await loadLame(),{ch,sr}=LASTX.pcm,enc=new lame.Mp3Encoder(2,sr,192),toI=a=>{const o=new Int16Array(a.length);for(let i=0;i<a.length;i++)o[i]=Math.round(Math.max(-1,Math.min(1,a[i]))*32767);return o},L=toI(ch[0]),R=toI(ch[1]),parts=[];for(let i=0;i<L.length;i+=1152){const x=enc.encodeBuffer(L.subarray(i,i+1152),R.subarray(i,i+1152));if(x.length)parts.push(new Uint8Array(x));if(i%(1152*300)===0)await tick0()}parts.push(new Uint8Array(enc.flush()));const n=parts.reduce((a,x)=>a+x.length,0),d=new Uint8Array(n);let o=0;for(const x of parts){d.set(x,o);o+=x.length}LASTX={...LASTX,filename:LASTX.filename.replace(/\.[^.]+$/,'.mp3'),data:d};await run(LASTX.filename,d)}catch(e){toast('The MP3 encoder could not load: '+(e&&e.message||e))}$('#exrM').disabled=false};
   $('#exrF').onclick=async()=>{if(!LASTX.pcm){toast('Only a single mix can be re-saved as FLAC.');return}try{const{ch,sr}=LASTX.pcm,d=ENC.flac(ch,sr,16,true);LASTX={...LASTX,filename:LASTX.filename.replace(/\.[^.]+$/,'.flac'),data:d};await run(LASTX.filename,d)}catch(e){toast('FLAC failed: '+(e&&e.message||e))}}}
@@ -9929,15 +9934,15 @@ async function doExport(stems){
     const info=`Exported from Fortuan 4:2:1\n${stems?'Stems: '+files.length+' files':'Mix: '+name+'.'+ext}\nFormat: ${f.toUpperCase()}${f==='mp3'?' '+$('#exKbps').value+' kbps':' '+(bits===32?'32-bit float':bits+'-bit')}\nSample rate: ${sr} Hz\nDither: ${f==='mp3'||bits===32?'none':$('#exDit').value}\nNormalize: ${$('#exNorm').value}\nPeak: ${peakAll>0?(20*Math.log10(peakAll)).toFixed(2):'-inf'} dBFS\nTempo: ${S.bpm} BPM\n`+(typeof sqExReport==='function'?sqExReport(stems):'');
     files.push({name:(stems?`${name} stems/`:'')+'export-info.txt',data:new TextEncoder().encode(info)});
     if(dir){exProg(.97,'Writing to your folder…');for(const F of files){let d=dir;const parts=F.name.split('/');for(const sub of parts.slice(0,-1))d=await d.getDirectoryHandle(sub,{create:true});const fh=await d.getFileHandle(parts[parts.length-1],{create:true}),wr=await fh.createWritable();await wr.write(F.data);await wr.close()}
-      exProg(1,'Saved to your folder');toast(stems?`Saved ${files.length-1} stems in "${name} stems".`:`Saved ${name}.${ext}.`);return}
+      exProg(1,'Saved to your folder');toast(stems?`Saved ${files.length-1} stems in "${name} stems".`:`Saved ${name}.${ext}.`,{settings:'export'});return}
     exProg(.97,stems?'Packing the zip…':'Preparing the file…');await tick0();const zipB=stems?ENC.zip(files):files[0].data;
     if(!DL&&window.claude&&claude.use){try{DL=await claude.use('downloads')}catch(e){}}
     if(!DL){exProg(1,'Ready, but saving files is not available in this view');toast('Saving files is not available in this view. Open the artifact on claude.ai to export.');return}
     exProg(1,'Choose where to save…');
     LASTX={filename:stems?`${name} stems.zip`:`${name}.${ext}`,data:zipB,pcm:stems?null:lastPcm};const r0=await saveOut(LASTX.filename,zipB);
-    if(!r0.ok&&!r0.declined&&LASTX.pcm&&ext==='wav'&&zipB.length>18e6){exProg(.99,'Too big for one save. Trying FLAC (about half the size)…');try{const d=ENC.flac(LASTX.pcm.ch,LASTX.pcm.sr,Math.min(bits,24),true),fn=LASTX.filename.replace(/\.wav$/,'.flac'),r1=await saveOut(fn,d);if(r1.ok){LASTX={...LASTX,filename:fn,data:d};exProg(1,'Saved as FLAC');toast(`The WAV was too large to save in one go, so it was saved as ${fn} (lossless, about half the size).`);return}}catch(e){}}
-    if(r0.ok){exProg(1,'Saved');toast(stems?`Exported ${files.length-1} stems (inside ${name} stems.zip).`:`Saved ${r0.filename||name+'.zip'}. Unzip it to get ${name}.${ext}.`)}else{exProg(1,r0.declined?'Download cancelled':'Could not save the file');exRetryShow(r0)}
-  }catch(err){if(err&&err.message==='cancelled'){const tp=document.getElementById('exTop');if(tp)tp.hidden=true;$('#exWave').hidden=true;if(EXA){EXA.stop();EXA=null}toast('Render cancelled. Nothing was saved.');return}console.error(err);exProg(1,'Export failed');toast(f==='mp3'?'The MP3 encoder could not load. WAV and FLAC still work.':'Export failed: '+(err&&err.message||err))}
+    if(!r0.ok&&!r0.declined&&LASTX.pcm&&ext==='wav'&&zipB.length>18e6){exProg(.99,'Too big for one save. Trying FLAC (about half the size)…');try{const d=ENC.flac(LASTX.pcm.ch,LASTX.pcm.sr,Math.min(bits,24),true),fn=LASTX.filename.replace(/\.wav$/,'.flac'),r1=await saveOut(fn,d);if(r1.ok){LASTX={...LASTX,filename:fn,data:d};exProg(1,'Saved as FLAC');toast(`The WAV was too large to save in one go, so it was saved as ${fn} (lossless, about half the size).`,{settings:'export'});return}}catch(e){}}
+    if(r0.ok){exProg(1,'Saved');toast(stems?`Exported ${files.length-1} stems (inside ${name} stems.zip).`:`Saved ${r0.filename||name+'.zip'}. Unzip it to get ${name}.${ext}.`,{settings:'export'})}else{exProg(1,r0.declined?'Download cancelled':'Could not save the file');exRetryShow(r0)}
+  }catch(err){if(err&&err.message==='cancelled'){const tp=document.getElementById('exTop');if(tp)tp.hidden=true;$('#exWave').hidden=true;if(EXA){EXA.stop();EXA=null}toast('Render cancelled. Nothing was saved.');return}console.error(err);exProg(1,'Export failed');toast(f==='mp3'?'The MP3 encoder could not load. WAV and FLAC still work.':'Export failed: '+(err&&err.message||err),{settings:'export'})}
   finally{try{if(EXR&&EXR.lastQ>=1&&EXR.unitsPer){const h=(UI.exHist=UI.exHist||[]);h.push({f:EXR.fastM,r:(performance.now()-EXR.t0)/1000/EXR.totalUnits});if(h.length>12)h.shift();saveUI()}}catch(e){}if(EXR)clearInterval(EXR.iv);EXR=null;EXCANCEL=false;$('#exCancel').hidden=true;RB.on=false;RB.act=0;exFzShow(false);$('#exGo').disabled=$('#exStems').disabled=false}}
 {const on=$('#exSeedOn'),v=$('#exSeedV'),sync=()=>{if(S.seed==null)S.seed=(Math.random()*1e9)|0;on.checked=UI.exSeed!==false;v.value=S.seed;v.disabled=!on.checked;$('#exSeedH').textContent=on.checked?'Same project + same seed = the same sound every export (any leftover difference is rounding inside the browser, below −110 dB).':'Off: noise, grains and dither change on every export.'};
   on.onchange=()=>{UI.exSeed=on.checked;saveUI();sync()};v.onchange=()=>{const n=Math.max(0,Math.min(999999999,Math.round(+v.value||0)));if(n!==S.seed){pushUndo();S.seed=n;changed(false)}sync()};$('#exSeedN').onclick=()=>{pushUndo();S.seed=(Math.random()*1e9)|0;changed(false);sync()};
@@ -10027,7 +10032,7 @@ function hideSplash(){if(SPL&&SPL.el.classList.contains('ld')&&document.body.cla
 let PJ=null;
 function saveProjects(){try{PJ.list.forEach(p=>{if(p.id===PJ.cur)p.S=S});const sv=p=>({id:p.id,name:p.name,S:p.S,view:p.view,file:p.file,path:p.path,fileId:p.fileId,saveSeq:p.saveSeq,created:p.created,savedAt:p.savedAt,dirty:p.dirty,tOpen:p.tOpen||0,tAct:p.tAct||0});localStorage.setItem('audiolab-projects',JSON.stringify({cur:PJ.cur,list:PJ.list.map(sv),win:(PJ.win||[]).map(sv)}))}catch(e){}}
 function openDemo(k){const name=k==='shrine'?'Psy demo · Shrine Legion':'Psytrance demo',ex=PJ.list.find(p=>p.name===name);$('#np').hidden=true;if(ex){switchProject(ex.id);toast(name+' is already open.');return}
-  const keep=S;(k==='shrine'?demoImperial:demo)();const ps=S;S=keep;const id='p'+rid();PJ.list.push({id,name,S:ps});saveProjects();switchProject(id);toast('Opened '+name+'.')}
+  const keep=S;(k==='shrine'?demoImperial:demo)();const ps=S;S=keep;const id='p'+rid();PJ.list.push({id,name,S:ps});saveProjects();switchProject(id);toast('Opened '+name+'.',{settings:'files'})}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#npDemo [data-d]');if(b)openDemo(b.dataset.d)});
 function initProjects(){try{PJ=JSON.parse(localStorage.getItem('audiolab-projects'))}catch(e){PJ=null}
   if(!PJ||!Array.isArray(PJ.list)||!PJ.list.length){PJ={cur:'p1',list:[{id:'p1',name:'Demo song',S}]}}
@@ -10249,7 +10254,7 @@ async function pfDeskWrite(F,path,blob,fileId){const t=await F.saveBegin(path);t
 /* Save and Save as. The first Save of an old .audiolab project writes Name.421 next to it and leaves the old file as it was. */
 async function pfWriteProject(p,asNew,o){if(!p)return false;o=o||{};const F=pfIsDesk(),base=fileSafe(String(p.name||'').replace(PF_EXT,'')),c0=p.chg||0,q=!!o.quiet;let conv=false;
  const done=(fn,path,M,dl)=>{const k0=typeof pfJKey==='function'?pfJKey(p):null;p.file=fn;if(path)p.path=path;p.fileId=M.fileId;p.saveSeq=M.saveSeq;p.created=M.created;p.dirty=(p.chg||0)!==c0;p.savedAt=Date.now();p.name=fn.replace(PF_EXT,'');
-  if(k0&&!p.dirty)pfJournalAfterSave(p,[k0,pfJKey(p)]);renderTabs();saveProjects();if(!q)toast(dl?`Saved ${fn} to your Downloads folder.`:conv?`Saved as ${fn}. The old file was not changed.`:`Saved ${fn}.`);return true};
+  if(k0&&!p.dirty)pfJournalAfterSave(p,[k0,pfJKey(p)]);renderTabs();saveProjects();if(!q)toast(dl?`Saved ${fn} to your Downloads folder.`:conv?`Saved as ${fn}. The old file was not changed.`:`Saved ${fn}.`,{settings:'files'});return true};
  const fail=e=>{if(q)return false;try{askChoice('Could not save',`${e&&e.message?e.message+' ':''}Your song was not changed.`,[{label:'OK',v:1,cls:'pri'}])}catch(_){toast('Could not save. Your song was not changed.')}return false};
  if(F){let path=!asNew&&p.path&&/\.421$/i.test(p.path)?p.path:null;
   if(!path&&!asNew&&p.path&&/\.audiolab$/i.test(p.path)){try{path=await F.sibling(p.path);conv=!!path}catch(e){}}
@@ -10474,10 +10479,10 @@ async function pfJournalCheck(id,J){const p=PJ.list.find(q=>q.id===id);if(!p||!p
  if((st.baseSaveSeq|0)!==(p.saveSeq|0)&&!(last.t>saved))return null;if(M.root&&last.root.m===M.root.m&&pfJSameArr(last.root.t,M.root.t))return null;
  const ask=PF_J.ask||askChoice,ic=typeof ICSAVE!=='undefined'?ICSAVE:'';
  const v=await ask('Unsaved changes found',`Fortuan found changes to “${p.name}” from ${pfWhen(last.t)} that were not saved into this file (the app may not have closed normally). Recover them?`,[{label:'Keep the saved song',v:'keep'},{label:'Look at versions',v:'vers'},{label:'Recover them',v:'rec',cls:'pri'}],ic);
- if(v==='rec'){await pfJApply(p,last);toast('Recovered the unsaved changes. Save to keep them in the file.');return'rec'}
+ if(v==='rec'){await pfJApply(p,last);toast('Recovered the unsaved changes. Save to keep them in the file.',{settings:'files'});return'rec'}
  if(v==='keep'){await pfJDrop('f:'+p.fileId);return'keep'}
  if(v==='vers'){const P=pfJPicks(st.nodes),w=await ask('Pick a version','It replaces the song in this tab. The saved file is not changed, and ⌘Z goes back.',[{label:'Go back',v:null},...P.map((x,i)=>({label:x.label,v:'n'+i,cls:i?'':'pri'}))],ic);
-  if(w){await pfJApply(p,P[+w.slice(1)].n);toast('Brought back that version. Save to keep it in the file.');return'v:'+P[+w.slice(1)].n.n}}return null}
+  if(w){await pfJApply(p,P[+w.slice(1)].n);toast('Brought back that version. Save to keep it in the file.',{settings:'files'});return'v:'+P[+w.slice(1)].n.n}}return null}
 /* the autosave door (autosaveOne): the journal, and the song file only when "also save the song file every 10 minutes" is on */
 async function pfAutosave(p){const chg=p.chg||0,t=Date.now();let r=null;try{r=await pfJournalSave(p);PF_J.err=null}catch(e){PF_J.err=String(e&&e.message||e)}
  p.asChg=chg;p.asAt=t;AS_LAST=t;p.asFile=false;PF_J.last=r;
@@ -10485,7 +10490,7 @@ async function pfAutosave(p){const chg=p.chg||0,t=Date.now();let r=null;try{r=aw
 /* Save a copy as: a separate .421 with its own file id; the tab keeps working on the song it had */
 function pfDownload(blob,fn){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000)}
 async function pfSaveCopy(p,o2){o2=o2||{};p=p||curP();if(!p)return false;const F=pfIsDesk(),base=fileSafe(String(p.name||'').replace(PF_EXT,''))+' copy',nm=s=>String(s).split(/[\\/]/).pop();
- const said=fn=>{toast(`Saved a copy as ${fn}. You are still working on ${p.name}.`);return true};
+ const said=fn=>{toast(`Saved a copy as ${fn}. You are still working on ${p.name}.`,{settings:'files'});return true};
  try{const old=await pfOldOf(p);
   if(F){const path=await F.saveDialog(base+'.421',p.path||'');if(!path)return false;o2.target=path;if(p.path&&path===p.path){toast('That is this song’s own file: use Save for it, or pick another name.');return false}
    const{blob,M}=await pfPack(p,{old,newId:true,embedAll:!!o2.embedAll,target:o2.target});await pfDeskWrite(F,path,blob,M.fileId);try{F.addRecent&&F.addRecent(path)}catch(e){}return said(nm(path))}
@@ -11121,7 +11126,7 @@ async function unpackProject(f){if(await pfIsV2(f))return pfUnpack(f.pfSrc||pfSr
   if(new TextDecoder().decode(u.subarray(0,8))!=='AUDIOLAB')throw new Error('not an Fortuan 4:2:1 file');const dv=new DataView(u.buffer,u.byteOffset,u.byteLength),jl=dv.getUint32(12,true),J=JSON.parse(new TextDecoder().decode(u.subarray(16,16+jl))),base=16+jl;ensureCtx();
   for(const a of J.audio||[]){if(BUFS.has(a.id))continue;const b=ctx.createBuffer(a.ch,a.len,a.sr);let o=base+a.off;for(let c=0;c<a.ch;c++){const n=a.len*4;b.copyToChannel(new Float32Array(u.slice(o,o+n).buffer),c);o+=n}BUFS.set(a.id,{buf:b,peaks:peaks(b)});bufStore(a.id,b)}return J}
 async function writeProject(p,asNew){if(!p)return false;if(typeof pfWriteProject==='function')return pfWriteProject(p,asNew);let h=asNew?null:FH.get(p.id),blobP=null;
-  const done=(fn,dl)=>{p.file=fn;p.dirty=false;p.savedAt=Date.now();p.name=fn.replace(/\.audiolab$/i,'');renderTabs();saveProjects();toast(dl?`Saved ${fn} to your Downloads folder.`:`Saved ${fn}.`);return true};
+  const done=(fn,dl)=>{p.file=fn;p.dirty=false;p.savedAt=Date.now();p.name=fn.replace(/\.audiolab$/i,'');renderTabs();saveProjects();toast(dl?`Saved ${fn} to your Downloads folder.`:`Saved ${fn}.`,{settings:'files'});return true};
   if(h){try{let ok=true;if(h.queryPermission&&(await h.queryPermission({mode:'readwrite'}))!=='granted')ok=(await h.requestPermission({mode:'readwrite'}))==='granted';if(ok){const w=await h.createWritable();await w.write(await packProject(p));await w.close();return done(h.name)}}catch(e){}h=null}
   if(window.showSaveFilePicker){try{h=await showSaveFilePicker({suggestedName:fileSafe(p.name)+'.audiolab',id:'audiolab',types:[{description:'Fortuan 4:2:1 project',accept:{'application/x-audiolab':['.audiolab']}}]});const w=await h.createWritable();await w.write(await packProject(p));await w.close();FH.set(p.id,h);idbPut('h',p.id,h);return done(h.name)}catch(e){if(e&&e.name==='AbortError')return false}}
   const nm=await askText('Save as (goes to your Downloads folder)',fileSafe(p.name));if(nm==null||!nm.trim())return false;const fn=fileSafe(nm.replace(/\.audiolab$/i,''))+'.audiolab',blob=await packProject(p),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);return done(fn,true)}
@@ -11129,7 +11134,7 @@ async function openProjectFile(){if(await pfOpenDialog())return;if(window.showOp
   const inp=document.createElement('input');inp.type='file';inp.accept='.421,.audiolab';inp.onchange=()=>{if(inp.files[0])openProjectBlob(inp.files[0])};inp.click()}
 async function openProjectBlob(f,h){try{ovProg('open',null,'Opening '+f.name)}catch(e){}const _ex=PJ.list.find(p=>p.file===f.name&&!p.dirty);if(!_ex&&pFull())return;let J;try{J=await unpackProject(f)}catch(e){pfOpenFail(f,e);return}
   const ex=PJ.list.find(p=>p.file===f.name&&!p.dirty);if(ex){switchProject(ex.id);toast(`${f.name} is already open.`);return}
-  const id='p'+rid();PJ.list.push({openedAt:Date.now(),id,name:f.name.replace(PF_EXT,''),S:J.project,view:J.view,file:f.name,savedAt:f.lastModified,dirty:false,...(J.pf||{}),...(f.pfPath?{path:f.pfPath}:{})});if(h){FH.set(id,h);idbPut('h',id,h)}saveProjects();withSplash(()=>{switchProject(id);ovProg('open','end');toast(`Opened ${f.name}.`)});if(typeof pfJournalOpened==='function')pfJournalOpened(id,J);if(typeof pfHistOpened==='function')pfHistOpened(id,J);if(typeof pfRepairOpened==='function')pfRepairOpened(id,J);if(typeof pfLinksOpened==='function')pfLinksOpened(id,J)}
+  const id='p'+rid();PJ.list.push({openedAt:Date.now(),id,name:f.name.replace(PF_EXT,''),S:J.project,view:J.view,file:f.name,savedAt:f.lastModified,dirty:false,...(J.pf||{}),...(f.pfPath?{path:f.pfPath}:{})});if(h){FH.set(id,h);idbPut('h',id,h)}saveProjects();withSplash(()=>{switchProject(id);ovProg('open','end');toast(`Opened ${f.name}.`,{settings:'files'})});if(typeof pfJournalOpened==='function')pfJournalOpened(id,J);if(typeof pfHistOpened==='function')pfHistOpened(id,J);if(typeof pfRepairOpened==='function')pfRepairOpened(id,J);if(typeof pfLinksOpened==='function')pfLinksOpened(id,J)}
 function curP(){return PJ&&PJ.list.find(p=>p.id===PJ.cur)}
 function fileUI(){const p=curP();if(!p||!$('#pfName'))return;asUI();$('#pfName').textContent=p.name;$('#pfFile').textContent=p.file?p.file+(p.savedAt?' · saved '+new Date(p.savedAt).toLocaleString():''):'Not saved to a file yet';const st=$('#pfState');st.textContent=p.dirty||!p.file?'Unsaved changes':'All saved';st.classList.toggle('un',!!(p.dirty||!p.file))}
 /* autosave: browser backups (last 5 per project) + the real file when allowed */
@@ -11364,7 +11369,7 @@ function capBuild(){const G=capGroup();if(!G.length)return null;const timed=UI.c
 function capInsert(C,t,start){pushUndo();let c=mkClip({start,len:C.len,name:'Captured',notes:C.notes.map(n=>({id:rid(),...n,s:Math.max(0,n.s)}))});if(t.kind==='audio')c=akBounceInto(t,c,C.src||S.tracks.find(x=>x.kind==='inst'));else t.clips.push(c);RETRO.notes=RETRO.notes.filter(n=>!C.G.includes(n));if(t.id!==selT)selectTrack(t.id);selC=c.id;changed(true);capPaint();return c}
 function capMidi(){const C=capBuild();if(!C){toast('Nothing played yet. Play something on the keyboard or a MIDI controller, then capture it.');return}
   let t=C.src;if(!t){const c=curT();t=c&&c.kind==='inst'?c:S.tracks.find(x=>x.kind==='inst')}if(!t){toast('Add an instrument track first.');return}
-  const start=C.at!=null?C.at:Math.floor(pos/4)*4;capInsert(C,t,start);toast(`Captured ${C.G.length} note${C.G.length>1?'s':''} into ${t.name} at bar ${Math.floor(start/4)+1}${C.at!=null?', exactly where you played them':''}.`)}
+  const start=C.at!=null?C.at:Math.floor(pos/4)*4;capInsert(C,t,start);toast(`Captured ${C.G.length} note${C.G.length>1?'s':''} into ${t.name} at bar ${Math.floor(start/4)+1}${C.at!=null?', exactly where you played them':''}.`,{track:t.id})}
 /* drag the capture button onto the arrangement: a ghost clip follows the mouse; let go on an instrument track to drop it there, or below the tracks for a new track */
 let CAPDRAG=null;
 function capDragStart(e){const C=capBuild();if(!C)return false;const gh=document.createElement('div');gh.id='capGhost';gh.innerHTML=`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 6v7M12 6v7M16 6v7"/></svg>${C.G.length} notes`;document.body.appendChild(gh);CAPDRAG={C,gh,t:null,b:null,newT:false};capDragMove(e);return true}
@@ -11373,7 +11378,7 @@ function capDragMove(e){const D=CAPDRAG;if(!D)return;D.gh.style.left=e.clientX+1
   D.gh.classList.toggle('ok',D.b!=null);D.gh.dataset.where=D.b==null?'':D.t?'→ '+D.t.name:'→ new track';dirty=true}
 function capDragEnd(e){const D=CAPDRAG;if(!D)return;CAPDRAG=null;D.gh.remove();dirty=true;if(D.b==null)return;let t=D.t;
   if(!t){const src=D.C.src||S.tracks.find(x=>x.kind==='inst');pushUndo();t=mkTrack('inst',src&&src.inst?src.inst.preset:'saw',null);if(src&&src.inst)t.inst=JSON.parse(JSON.stringify(src.inst));t.name=(src?src.name:'Instrument')+' capture';S.tracks.splice(Math.min(D.row,S.tracks.length),0,t)}
-  capInsert(D.C,t,D.b);toast(`Placed ${D.C.G.length} captured notes on ${t.name} at bar ${Math.floor(D.b/4)+1}.`)}
+  capInsert(D.C,t,D.b);toast(`Placed ${D.C.G.length} captured notes on ${t.name} at bar ${Math.floor(D.b/4)+1}.`,{track:t.id})}
 function drawCapGhost(g,w,h){const D=CAPDRAG;if(!D||D.b==null)return;const x=X0+(D.b-V.x)*V.ppb,wd=D.C.len*V.ppb;let y,hh;if(D.t){const i=S.tracks.indexOf(D.t);y=AY+TRY[i]-V.y;hh=V.th}else{y=AY+(D.row>=S.tracks.length?TOTH:TRY[D.row]||TOTH)-V.y;hh=V.th}
   g.save();g.beginPath();g.rect(X0,AY,w-X0,h-AY);g.clip();if(!D.t){g.fillStyle='rgba(62,207,142,.08)';g.fillRect(X0,y,w-X0,hh);g.fillStyle='rgba(62,207,142,.7)';g.font='600 11px Inter,system-ui,sans-serif';g.fillText('New track',X0+8,y+14)}
   g.fillStyle='rgba(62,207,142,.22)';g.fillRect(x,y+2,wd,hh-4);g.strokeStyle='#3ecf8e';g.setLineDash([5,4]);g.lineWidth=1.5;g.strokeRect(x+.5,y+2.5,wd-1,hh-5);g.setLineDash([]);
@@ -11841,9 +11846,9 @@ with socketserver.TCPServer(('127.0.0.1', PORT), H) as srv:
 function saDownload(){const dl=(name,txt,type)=>{const u=URL.createObjectURL(new Blob([txt],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},2000)};
   dl('AudioLab-Studio.html',ORIG_HTML||('<!DOCTYPE html>\n'+document.documentElement.outerHTML),'text/html');setTimeout(()=>dl('serve_audiolab.py',SA_SERVE,'text/x-python'),400);
   askChoice('Standalone Fortuan 4:2:1 downloaded','Put AudioLab-Studio.html and serve_audiolab.py in one folder (for example Documents/AudioLab). Open Terminal, type  python3   and a space, drag serve_audiolab.py into the window and press Return. Chrome opens Fortuan 4:2:1 at localhost:8765. There, Settings → Audio lists the Gryphon by name. Projects live per page: save them as .421 files here and open them there.',[{label:'OK',v:1,cls:'pri'}]).catch(()=>{})}
-async function saPick(){try{if(navigator.mediaDevices&&navigator.mediaDevices.selectAudioOutput){const d=await navigator.mediaDevices.selectAudioOutput();ensureCtx();await ctx.setSinkId(d.deviceId);UI.sink=d.deviceId;saveUI();toast('Output: '+d.label);return}
+async function saPick(){try{if(navigator.mediaDevices&&navigator.mediaDevices.selectAudioOutput){const d=await navigator.mediaDevices.selectAudioOutput();ensureCtx();await ctx.setSinkId(d.deviceId);UI.sink=d.deviceId;saveUI();toast('Output: '+d.label,{settings:'audio'});return}
   ensureCtx();const st=await navigator.mediaDevices.getUserMedia({audio:true});st.getTracks().forEach(t=>t.stop());const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audiooutput');if(!ds.length)throw new Error('none');
-  const pick=await askChoice('Choose output device','Pick where Fortuan 4:2:1 plays:',[...ds.slice(0,6).map(d=>({label:d.label||'Device',v:d.deviceId})),{label:'Cancel',v:null}]);if(pick==null)return;await ctx.setSinkId(pick);UI.sink=pick;saveUI();toast('Output changed')}
+  const pick=await askChoice('Choose output device','Pick where Fortuan 4:2:1 plays:',[...ds.slice(0,6).map(d=>({label:d.label||'Device',v:d.deviceId})),{label:'Cancel',v:null}]);if(pick==null)return;await ctx.setSinkId(pick);UI.sink=pick;saveUI();toast('Output changed',{settings:'audio'})}
   catch(e){askChoice('Output device not available here',self!==top?'This page runs inside claude.ai, which does not give it permission to choose speakers (Chrome blocks it in frames). Set the Gryphon as the Mac’s output in System Settings → Sound, or use the standalone Fortuan 4:2:1.':'Chrome did not allow choosing an output ('+(e&&e.message||e)+'). Allow microphone access once so device names show, then try again.',[{label:'OK',v:1,cls:'pri'}]).catch(()=>{})}}
 setTimeout(()=>{const a=$('#saDl'),b=$('#saPick'),en=$('#saEnv');if(a)a.onclick=saDownload;if(b)b.onclick=saPick;if(en)en.textContent=(self!==top?'Now: running inside a frame (claude.ai).':'Now: running as its own page.')+(self.crossOriginIsolated?' Shared memory: available.':'')},0);
 window.audiolabHost={updateReady:(v,notes)=>{try{updCard(v,notes);return true}catch(e){return false}},beforeReload:()=>{/* the desktop app is about to restart the window for an update: stop the sound and store everything first */try{stop()}catch(e){}try{saveProjects()}catch(e){}try{saveUINow()}catch(e){}},quitCheck:async()=>{try{saveProjects()}catch(e){}const D=(PJ&&PJ.list||[]).filter(p=>p.dirty);if(!D.length)return true;
@@ -11881,7 +11886,7 @@ if(DAC.ok){const _rm=renderMixer;renderMixer=function(){const x=_rm.apply(this,a
    if(SD.ph.parentNode===z&&SD.ph.nextSibling===before)return;FL([...slotsOf(z),...(SD.ph.parentNode&&SD.ph.parentNode!==z?slotsOf(SD.ph.parentNode):[])],()=>{if(before)z.insertBefore(SD.ph,before);else z.appendChild(SD.ph)})},true);
  const end=(e,commit)=>{const d=SD;SD=null;if(!d||!d.on)return;document.body.classList.remove('sdrag');const z=d.ph.parentNode;let at=0;if(z)for(const x of slotsOf(z)){if(x===d.ph)break;if(x.dataset.fid&&!x.classList.contains('sdsrc'))at++}
    const dst=z&&S.tracks.find(t=>t.id===z.dataset.tid),src=S.tracks.find(t=>t.id===d.tid),f=src&&src.fx.find(q=>q.id===d.fid);d.g.remove();d.ph.remove();d.sl.classList.remove('sdsrc');
-   if(!commit||!dst||!f)return;const cp=d.copy||e.shiftKey||e.altKey,i0=src.fx.indexOf(f);if(!cp&&src===dst&&i0===at)return;pushUndo();const nf=cp?cloneFx(f):f;if(!cp)src.fx.splice(i0,1);dst.fx.splice(Math.min(at,dst.fx.length),0,nf);changed(true);renderMixer();if(src!==dst||cp)toast(cp?`${FXDEF[f.type].name} copied to ${dst.name}.`:`${FXDEF[f.type].name} moved to ${dst.name}.`)};
+   if(!commit||!dst||!f)return;const cp=d.copy||e.shiftKey||e.altKey,i0=src.fx.indexOf(f);if(!cp&&src===dst&&i0===at)return;pushUndo();const nf=cp?cloneFx(f):f;if(!cp)src.fx.splice(i0,1);dst.fx.splice(Math.min(at,dst.fx.length),0,nf);changed(true);renderMixer();if(src!==dst||cp)toast(cp?`${FXDEF[f.type].name} copied to ${dst.name}.`:`${FXDEF[f.type].name} moved to ${dst.name}.`,{device:[dst.id,cp?null:f.id]})};
  addEventListener('pointerup',e=>end(e,true),true);addEventListener('pointercancel',e=>end(e,false),true);addEventListener('keydown',e=>{if(SD&&SD.on&&e.key==='Escape'){e.preventDefault();e.stopPropagation();end(e,false)}},true);
  document.addEventListener('click',e=>{if(document.body.classList.contains('sdrag'))e.stopPropagation()},true)}
 /* mixer window: sized to its strips until the user resizes it, never wider than the screen */
@@ -12372,7 +12377,7 @@ function fxswWire(){const sc=document.querySelector('#fxTitle .fxsc');if(!sc||sc
 {const _rf2=renderFx;renderFx=function(){const r=_rf2.apply(this,arguments);try{fxswWire()}catch(e){}return r}}
 /* channel device: FX bypass and effects A/B */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-tda2],[data-tab]');if(!b||!b.closest('.tdev2'))return;const t=curT();if(!t||t.kind==='master')return;e.stopPropagation();
-  if(b.dataset.tda2==='byp'){t.fxByp=!t.fxByp;syncGraph();renderFx();toast(t.fxByp?'Effects on '+t.name+' are off for now: listen, then click again.':'Effects back on.');return}
+  if(b.dataset.tda2==='byp'){t.fxByp=!t.fxByp;syncGraph();renderFx();toast(t.fxByp?'Effects on '+t.name+' are off for now: listen, then click again.':'Effects back on.',{device:[t.id,null]});return}
   const k=b.dataset.tab,AB=t.fxAB=t.fxAB||{cur:'a'},cp=x=>JSON.parse(JSON.stringify(x));if(k==='copy'){const o=AB.cur==='a'?'b':'a';AB[o]=cp(t.fx);renderFx();toast('Copied effects '+AB.cur.toUpperCase()+' to '+o.toUpperCase()+'.');return}
   if(k===AB.cur)return;pushUndo();AB[AB.cur]=cp(t.fx);t.fx=AB[k]?cp(AB[k]):cp(t.fx);for(const f of t.fx)f.id=f.id||rid();AB.cur=k;changed(true);toast('Effects '+k.toUpperCase()+(AB[k]?'':' (a copy of the other, change it freely)'))},true);
 function tdZero(){const z=document.querySelector('#fxin .tdev2 .tvf'),o=document.querySelector('#fxin .tdev2 .tdvo');if(!z||!o)return;const t=z.querySelector('.tvt'),zb=z.querySelector('.tvz');if(!t||!zb)return;const zr=zb.getBoundingClientRect(),fr=o.parentElement.getBoundingClientRect(),zz=ZOOM;o.style.top=((zr.top-fr.top)/zz-7)+'px'}
@@ -13599,7 +13604,7 @@ function hczSendMenu(t,x,y){const R=RETN();
     {label:'New reverb return, send this track',dot:'#7fd0ff',act:()=>retNew('reverb',t)},{label:'New delay return, send this track',dot:'#c39bff',act:()=>retNew('delay',t)}])}
 hdrin.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.zb[data-z]');if(!b)return;e.stopImmediatePropagation();const h=b.closest('.hdr'),t=h&&trkById(h.dataset.id);if(!t)return;const k=b.dataset.z,r=b.getBoundingClientRect();
   if(k==='freeze'){freezeAsk(t);return}
-  if(k==='byp'){t.fxByp=!t.fxByp;syncGraph();renderFx();hczSyncByp();toast(t.fxByp?'Effects on '+t.name+' are off for now: listen, then click again.':'Effects back on.');return}
+  if(k==='byp'){t.fxByp=!t.fxByp;syncGraph();renderFx();hczSyncByp();toast(t.fxByp?'Effects on '+t.name+' are off for now: listen, then click again.':'Effects back on.',{device:[t.id,null]});return}
   if(k==='out'){hczOutMenu(t,r.left,r.bottom+2);return}
   if(k==='sends'){hczSendMenu(t,r.left,r.bottom+2);return}
   if(k==='color'){openMenu(r.left,r.bottom+2,[{head:'Colour of '+t.name},{swatches:1,cur:t.color,act:c=>{pushUndo();t.color=c;changed(true)}}]);return}},true);
@@ -14369,7 +14374,7 @@ function updAutoArm(){const R=UPD.ready;if(!R)return;clearInterval(UPD.autoT);co
 {const H=window.audiolabHost,_ur=H.updateReady;H.updateReady=(v,notes)=>{UPD.ready={v:String(v),notes:notes||''};if(UI.updAuto){try{updAutoArm();return true}catch(e){}}return _ur(v,notes)};H.updOpen=()=>{updOpen()};
   const _os=openSettings;openSettings=function(){const x=_os.apply(this,arguments);try{const b=document.getElementById('genUpd');b.hidden=false;b.title=window.audiolabDesktop?'Looks for a newer Fortuan 4:2:1 and shows what is new':'Shows which version this is. The web version is always current.';const c=document.getElementById('updAutoChk');if(c)c.checked=!!UI.updAuto}catch(e){}return x};
   const gb=document.getElementById('genUpd');if(gb){gb.onclick=()=>updOpen();if(window.audiolabDesktop){const row=gb.closest('.aboutrow');if(row&&!document.getElementById('updAutoChk')){row.insertAdjacentHTML('afterend','<label class="chk" id="updAutoL" title="Off: a card at the top right tells you when a new version is ready and you choose when to restart. On: the new version is installed by itself when you are not playing, recording or exporting. Open projects are saved first and come back."><input type="checkbox" id="updAutoChk"> Install updates automatically, at a moment when nothing is playing, recording or exporting</label>');
-    document.getElementById('updAutoChk').onchange=e=>{UI.updAuto=e.target.checked;saveUI();if(UI.updAuto&&UPD.ready)updAutoArm();else clearInterval(UPD.autoT);toast(UI.updAuto?'Updates are now installed automatically when it is safe.':'Updates wait for your OK again.')}}}}
+    document.getElementById('updAutoChk').onchange=e=>{UI.updAuto=e.target.checked;saveUI();if(UI.updAuto&&UPD.ready)updAutoArm();else clearInterval(UPD.autoT);toast(UI.updAuto?'Updates are now installed automatically when it is safe.':'Updates wait for your OK again.',{upd:1})}}}}
   /* after an update: say which version is running now */
   setTimeout(()=>{try{const j=JSON.parse(localStorage.getItem('al-upd-done')||'null');if(!j)return;localStorage.removeItem('al-upd-done');if(Date.now()-j.t>600000||updCmp(VERSION,j.from)<=0)return;const c=updNote(`<b>Fortuan 4:2:1 was updated to version ${esc(VERSION)}</b><small>${j.auto?'Installed automatically. ':''}Your projects are back as they were.</small><div><button data-u="ok">OK</button><button data-u="new" class="pri">What is new</button></div>`,j.auto?30000:15000);c.onclick=e=>{const b=e.target.closest('button');if(!b)return;c.hidden=true;if(b.dataset.u==='new')updOpen()}}catch(e){}},2500)}
 /* ---------- audio devices, device profiles, "Interface and DAC" settings (v0.172) ----------
@@ -14445,15 +14450,15 @@ async function audDevRender(w,force){w=w||document.getElementById('audWin');if(!
     <h5 class="adh"><span>${adIc('other')}</span>Outputs<i>${A.outs.length}</i></h5>${A.outs.map(card).join('')||'<p class="hint">No outputs reported.</p>'}
     <h5 class="adh"><span>${adIc('mic')}</span>Inputs<i>${A.ins.length}</i></h5>${A.ins.map(card).join('')||'<p class="hint">No inputs reported.</p>'}
     <div class="adfoot"><button data-ad="settings">Interface and DAC settings</button><span class="hint">${A.full?'Rates, bit depth and channels are read from the system.':'Rates and channels are shown where the browser or the device profile knows them.'}</span></div></div>`}
-async function adUseOut(id){try{ensureCtx();await ctx.setSinkId(id==='default'?'':id);UI.sink=id==='default'?'':id;saveUI();try{await listOuts();outSel.value=UI.sink}catch(err){}toast('Output switched.');try{if(typeof dacPick==='function')dacPick()}catch(err){}}catch(err){toast('Could not switch to that output here.')}ADV.at=0;try{outRoute()}catch(e){}setTimeout(()=>{try{rateFollow()}catch(e){}},500);await ifdSync()}
+async function adUseOut(id){try{ensureCtx();await ctx.setSinkId(id==='default'?'':id);UI.sink=id==='default'?'':id;saveUI();try{await listOuts();outSel.value=UI.sink}catch(err){}toast('Output switched.',{settings:'audio'});try{if(typeof dacPick==='function')dacPick()}catch(err){}}catch(err){toast('Could not switch to that output here.',{settings:'audio'})}ADV.at=0;try{outRoute()}catch(e){}setTimeout(()=>{try{rateFollow()}catch(e){}},500);await ifdSync()}
 async function audDevClick(e){const b=e.target.closest('[data-ad]');if(!b)return;const k=b.dataset.ad,id=b.dataset.id;
   if(k==='refresh'){audDevRender(null,true);return}
   if(k==='settings'){openSettings('dac');return}
   if(k==='names'){try{const st=await navigator.mediaDevices.getUserMedia({audio:true});st.getTracks().forEach(t=>t.stop())}catch(err){toast('The microphone permission was not given, so names stay hidden.')}await listOuts();audDevRender(null,true);return}
   if(k==='use'){await adUseOut(id);return}
-  if(k==='usein'){UI.inDev=id||'';saveUI();ADV.at=0;toast(id?'Input chosen. Tracks that are armed already keep their input until you arm them again.':'Inputs follow the system again.');await ifdSync();return}
+  if(k==='usein'){UI.inDev=id||'';saveUI();ADV.at=0;toast(id?'Input chosen. Tracks that are armed already keep their input until you arm them again.':'Inputs follow the system again.',{settings:'dac'});await ifdSync();return}
   if(k==='test'){try{const c=new AudioContext(id&&id!=='default'?{sinkId:id}:{});const o=c.createOscillator(),g=c.createGain();o.frequency.value=660;g.gain.value=0;g.gain.setTargetAtTime(.1,c.currentTime,.01);g.gain.setTargetAtTime(0,c.currentTime+.5,.04);o.connect(g).connect(c.destination);o.start();b.classList.add('on');setTimeout(()=>{c.close();b.classList.remove('on')},1200)}catch(err){toast('Could not play through that device.')}return}
-  if(k==='listen'){const cardEl=b.closest('.adc'),bar=cardEl&&cardEl.querySelector('.adlv');if(!bar||b.classList.contains('on'))return;let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{deviceId:id&&id!=='default'?{exact:id}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(err){toast('This input could not be opened. Allow audio input for Fortuan 4:2:1 first.');return}
+  if(k==='listen'){const cardEl=b.closest('.adc'),bar=cardEl&&cardEl.querySelector('.adlv');if(!bar||b.classList.contains('on'))return;let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{deviceId:id&&id!=='default'?{exact:id}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(err){toast('This input could not be opened. Allow audio input for Fortuan 4:2:1 first.',{settings:'dac'});return}
     ensureCtx();const src=ctx.createMediaStreamSource(st),an=ctx.createAnalyser();an.fftSize=1024;src.connect(an);const buf=new Float32Array(1024),t0=performance.now(),u=bar.querySelector('u');bar.hidden=false;b.classList.add('on');let pk=0;
     const f=()=>{if(performance.now()-t0>5000||!bar.isConnected){try{src.disconnect()}catch(e){}st.getTracks().forEach(t=>t.stop());bar.hidden=true;b.classList.remove('on');return}an.getFloatTimeDomainData(buf);let m=0;for(let i=0;i<buf.length;i++){const a=Math.abs(buf[i]);if(a>m)m=a}pk=Math.max(m,pk*.9);const db=20*Math.log10(pk||1e-6);u.style.width=Math.max(0,Math.min(100,(db+60)/60*100)).toFixed(1)+'%';u.classList.toggle('hot',db>-3);requestAnimationFrame(f)};f()}}
 /* ---- engine hooks: which input is recorded, hearing the input, which pair of outputs plays, matching the device rate ---- */
@@ -14520,18 +14525,18 @@ function ifdBuild(){const sec=document.querySelector('#setBody section[data-page
   $i('ifdOff').onchange=e=>{const s=$i('recOff');s.value=e.target.value;s.dispatchEvent(new Event('change'));ifdPaint()};
   $i('ifdKa').onchange=e=>{const s=$i('kaChk');s.checked=e.target.checked;s.dispatchEvent(new Event('change'))};
   $i('ifdRf').onchange=e=>{UI.rateFollow=e.target.checked;saveUI();if(UI.rateFollow)rateFollow();ifdPaint()};
-  $i('ifdIn').onchange=e=>{UI.inDev=e.target.value;saveUI();ADV.at=0;ifdSync();toast('Input chosen. Tracks that are armed already keep their input until you arm them again.')};
+  $i('ifdIn').onchange=e=>{UI.inDev=e.target.value;saveUI();ADV.at=0;ifdSync();toast('Input chosen. Tracks that are armed already keep their input until you arm them again.',{settings:'dac'})};
   $i('ifdInCh').onchange=e=>{UI.inCh=e.target.value;saveUI();inWireAll();ifdPaint()};
   $i('ifdMon').onchange=e=>{UI.inMon=e.target.checked;saveUI();inWireAll();ifdPaint();toast(UI.inMon?'Input monitoring on: armed audio tracks are heard through the master.':'Input monitoring off.')};
   $i('ifdOut').onchange=e=>adUseOut(e.target.value||'default');
-  $i('ifdPair').onchange=e=>{UI.outPair=+e.target.value||0;saveUI();outRoute();ifdPaint();toast('The mix now plays from outputs '+(UI.outPair*2+1)+' and '+(UI.outPair*2+2)+'.')};
+  $i('ifdPair').onchange=e=>{UI.outPair=+e.target.value||0;saveUI();outRoute();ifdPaint();toast('The mix now plays from outputs '+(UI.outPair*2+1)+' and '+(UI.outPair*2+2)+'.',{settings:'dac'})};
   /* ifdDevs is a link to Audio system (data-pmgo), task ST-S1 */
   $i('ifdSeg').onclick=e=>{const b=e.target.closest('[data-ifm]');if(!b)return;UI.ifMode=b.dataset.ifm;saveUI();ifdPaint()};
   $i('ifdRtGo').onclick=async()=>{const o=$i('ifdRt'),b=$i('ifdRtGo');b.disabled=true;o.textContent='listening…';try{const r=await rtMeasure();if(r.ok){IFD.rt=r;o.textContent=r.ms.toFixed(1)+' ms ('+r.samples+' samples at '+adKhz(r.sr)+')';$i('ifdRtUse').hidden=true}else{IFD.rt=null;o.textContent='the click was not heard on the input';$i('ifdRtUse').hidden=true}}catch(err){o.textContent=/Permission|NotAllowed/i.test(String(err))?'audio input is not allowed':'could not measure here'}b.disabled=false};
-  $i('ifdRtUse').onclick=()=>{if(!IFD.rt)return;const s=$i('recOff');s.value=Math.round(IFD.rt.ms);s.dispatchEvent(new Event('change'));ifdPaint();toast('Recording latency offset set to '+Math.round(IFD.rt.ms)+' ms.')};
+  $i('ifdRtUse').onclick=()=>{if(!IFD.rt)return;const s=$i('recOff');s.value=Math.round(IFD.rt.ms);s.dispatchEvent(new Event('change'));ifdPaint();toast('Recording latency offset set to '+Math.round(IFD.rt.ms)+' ms.',{settings:'dac'})};
   root.addEventListener('click',async e=>{const b=e.target.closest('[data-ifa]');if(!b)return;const a=b.dataset.ifa,$i=id=>document.getElementById(id);
     if(a==='rate'){b.disabled=true;const ok=await rateSet(+b.dataset.hz);toast(ok?'The device now runs at '+adKhz(+b.dataset.hz)+'.':'The device did not accept that rate.');await ifdSync()}
-    else if(a==='apply'){const m=ifdMode();if(m==='int'){UI.buf=128;UI.hq=false}else{UI.buf=-1;UI.hq=true;UI.sr=0}saveUI();restartAudio(true);try{$i('bufSel').value=UI.buf||0;$i('hqChk').checked=!!UI.hq;$i('srSel').value=UI.sr||0}catch(err){}cpSync();ifdPaint();toast(m==='int'?'Set for recording: 128 sample buffer.':'Set for listening: steadier playback, the engine follows the DAC\'s rate.')}
+    else if(a==='apply'){const m=ifdMode();if(m==='int'){UI.buf=128;UI.hq=false}else{UI.buf=-1;UI.hq=true;UI.sr=0}saveUI();restartAudio(true);try{$i('bufSel').value=UI.buf||0;$i('hqChk').checked=!!UI.hq;$i('srSel').value=UI.sr||0}catch(err){}cpSync();ifdPaint();toast(m==='int'?'Set for recording: 128 sample buffer.':'Set for listening: steadier playback, the engine follows the DAC\'s rate.',{settings:'dac'})}
     else if(a==='vol100'){DAC.v=1;DAC.want=1;dacSend();setTimeout(ifdPaint,300)}});
   root.addEventListener('change',e=>{if(e.target.id==='ifdProfSel'){UI.dac=e.target.value;saveUI();ADV.at=0;ifdSync()}});
   root.addEventListener('input',e=>{if(e.target.id==='ifdVolR'){DAC.v=e.target.value/100;DAC.want=DAC.v;const o=root.querySelector('#ifdVolO');if(o)o.textContent=e.target.value+'%';dacSend();try{dacPaint()}catch(err){}}})}
@@ -17996,7 +18001,7 @@ function crkNow(B,bpm){if(!ctx||!play.on)return null;const t=ctx.currentTime-ori
 function crkFxDraw(g,w,h,f){const p=f.p,open=f.kOpen!==false,xr=open?Math.max(200,w-PBXW.crk):w-44,bpm=crkBpm(),B=crkBase(p,null,bpm),nw=crkNow(B,bpm),st={thumb:false,spd:crkG(p,'spd'),bpm,ph:nw?nw.ph:null,bp:nw?nw.bp:null,lit:!!nw};
   crkDrawC(g,w,h,JSON.stringify([B.pat,B.hz,B.smS,xr,st.ph==null?'':Math.round(st.ph*200),st.bp==null?'':Math.round(st.bp*100)]),f,o=>crkPaint(o,w,h,xr,B,st))}
 /* one click puts one of the app's own effects right after this one */
-function crkAddAfter(t,f,type){if(!t||!FXDEF[type])return;pushUndo();const x=mkFx(type),i=f?t.fx.indexOf(f):-1;t.fx.splice(f?(i<0?t.fx.length:i+1):0,0,x);changed(true);renderFx();toast(FXDEF[type].name+' added after '+(f?FXDEF[f.type].name:t.inst?'the instrument':'it')+'.')}
+function crkAddAfter(t,f,type){if(!t||!FXDEF[type])return;pushUndo();const x=mkFx(type),i=f?t.fx.indexOf(f):-1;t.fx.splice(f?(i<0?t.fx.length:i+1):0,0,x);changed(true);renderFx();toast(FXDEF[type].name+' added after '+(f?FXDEF[f.type].name:t.inst?'the instrument':'it')+'.',{device:[t.id,x.id]})}
 /* ---- presets: the pattern part is shared, the instrument adds its sound ---- */
 const crkPP=(o)=>Object.assign({ns:4,l1:100,l2:100,l3:100,l4:100,l5:100,l6:100,l7:100,l8:100,spd:35,len:45,shp:15,sm:.6,sw:0,rl:0,rt:0,seed:1,mix:100,spr:0,dep:0,pha:0,phr:.3,phf:40,md:'p'},o);
 const CRKPAT=[
@@ -19317,7 +19322,7 @@ function w9DEnd(commit,e){const d=W9D;W9D=null;if(!d)return;const gr=d.g.getBoun
        commit:(z,before,cp)=>{const dst=z&&S.tracks.find(t=>t.id===z.dataset.tid);if(!dst)return null;const i0=src.fx.indexOf(f),bid=before&&before.dataset.fid;
          if(!cp&&src===dst){const rest=src.fx.filter(q=>q!==f);let at=bid?rest.findIndex(q=>q.id===bid):rest.length;if(at<0)at=rest.length;if(at===i0)return null}
          pushUndo();const nf=cp?cloneFx(f):f;if(!cp)src.fx.splice(i0,1);let at=bid?dst.fx.findIndex(q=>q.id===bid):dst.fx.length;if(at<0)at=dst.fx.length;dst.fx.splice(at,0,nf);changed(true);renderMixer();
-         if(src!==dst||cp)toast(cp?`${FXDEF[f.type].name} copied to ${dst.name}.`:`${FXDEF[f.type].name} moved to ${dst.name}.`);return document.querySelector(`#mixWin .mxi[data-tid="${dst.id}"] .slot[data-fid="${nf.id}"]`)}})}
+         if(src!==dst||cp)toast(cp?`${FXDEF[f.type].name} copied to ${dst.name}.`:`${FXDEF[f.type].name} moved to ${dst.name}.`,{device:[dst.id,cp?null:f.id]});return document.querySelector(`#mixWin .mxi[data-tid="${dst.id}"] .slot[data-fid="${nf.id}"]`)}})}
    else{const t=curT(),fid=p.el.dataset.id,f=t&&t.fx&&t.fx.find(q=>q.id===fid);if(!f)return;const fx=document.getElementById('fxin'),mid=MIDIFX.has(f.type);fx.classList.add('w9drg');
      w9DBegin({el:p.el,home:fx,ax:'x',cx:p.x,cy:p.y,copy:p.copy,gap:12,
        items:z=>[...z.querySelectorAll(':scope>.dev[data-d=fx]')].filter(e=>{const q=t.fx.find(x=>x.id===e.dataset.id);return q&&MIDIFX.has(q.type)===mid}),
@@ -19775,7 +19780,7 @@ function vxMsg(X,d){if(d.rec){const R=VXREC;if(R&&R.X===X){if(R.at<0)R.at=d.at;R
 async function vxRec(f,t){if(VXREC){if(!VXREC.stopping)vxRecStop();return}if(!t||t.kind!=='audio'){toast('Put Voice on an audio track to record takes. On other tracks it works live.');return}
  const e=await vxLiveOn(f);if(!e)return;let X=vxXOf(f);if(!X){syncGraph();X=vxXOf(f)}vxAttach(f);if(!X||!X.node){toast('The voice engine is still starting. Try again in a moment.');return}
  VXREC={f,t,X,ch:[],at:-1,b0:pos};X.cmd('rec1');if(!play.on)start();try{VXREC.t0o=originT(ctx)}catch(e){}renderFx();toast('Recording. Sing or talk, then press Record again or Stop.')}
-function vxRecStop(){const R=VXREC;if(!R||R.stopping)return;R.stopping=1;const fin=()=>{if(VXREC!==R)return;VXREC=null;const sr=ctx.sampleRate;let n=0;for(const a of R.ch)n+=a.length;if(n<sr*0.1){toast('Nothing was recorded. Check Input: the microphone and its channel.');renderFx();return}
+function vxRecStop(){const R=VXREC;if(!R||R.stopping)return;R.stopping=1;const fin=()=>{if(VXREC!==R)return;VXREC=null;const sr=ctx.sampleRate;let n=0;for(const a of R.ch)n+=a.length;if(n<sr*0.1){toast('Nothing was recorded. Check Input: the microphone and its channel.',{settings:'dac'});renderFx();return}
   const b=ctx.createBuffer(1,n,sr),d=b.getChannelData(0);let o=0;for(const a of R.ch){d.set(a,o);o+=a.length}
   /* where the take starts in the song: the frame of its first sample, minus the round trip (Settings: Recording latency offset, or the reported output delay) */
   const spb=60/S.bpm,lat=UI.recOff?UI.recOff/1000:((ctx.outputLatency||0)+(ctx.baseLatency||0)),t0=R.at/sr-lat,b0=R.t0o!=null?(t0-R.t0o)/spb:R.b0;let start=b0,cut=0;if(start<0){cut=Math.round(-start*spb*sr);start=0}
@@ -20981,7 +20986,7 @@ async function uywAct(k){const i=UYW.i,D=D_();if(!i)return;
   if(k==='x'){uywClose();return}
   if(k==='later'){try{localStorage.setItem('al-upd-later',uywK(i))}catch(e){}uywClose();return}
   if(uywBusy()){toast('Stop playback, recording or the export first.');return}
-  if(k==='go'){if(!D||!D.applyUpdate){toast('Restart Fortuan 4:2:1 to use the new version.');return}uywBusyBtn('go','Restarting…');if(!(await updApply(i.to,false))){uywBusyBtn('go','Restart now',1);toast('The update could not be started. Try again, or restart Fortuan 4:2:1.')}return}
+  if(k==='go'){if(!D||!D.applyUpdate){toast('Restart Fortuan 4:2:1 to use the new version.',{upd:1});return}uywBusyBtn('go','Restarting…');if(!(await updApply(i.to,false))){uywBusyBtn('go','Restart now',1);toast('The update could not be started. Try again, or restart Fortuan 4:2:1.',{upd:1})}return}
   if(k==='install'){if(!D||!D.installApp){toast('Quit Fortuan 4:2:1 to install the new app.');return}uywBusyBtn('install','Closing…');try{window.audiolabHost.beforeReload()}catch(e){}try{await D.installApp()}catch(e){uywBusyBtn('install','Restart and install',1)}return}
   if(k==='dl'){try{if(D&&D.updateApp){const w=await D.updateApp();if(w==='auto'){UYW.i=Object.assign({},i,{auto:true,stage:'needed'});uywPaint()}}else window.open(UPDU.rel,'_blank')}catch(e){window.open(UPDU.rel,'_blank')}}}
 function uywBusyBtn(k,t,on){const b=document.querySelector('#uywM [data-uy="'+k+'"]');if(b){b.textContent=t;b.disabled=!on}}
@@ -24684,7 +24689,7 @@ function NI_lowerFor(r,e){if(!r)return null;
   if(!r.clip)return null;const top=r.tracks[0];if(!top||!(top.share>0))return null;const T=Math.pow(10,-.5/20),m=r.peak,v=top.share*m;
   let g=1-(m-T)/v;g=Math.max(.03,Math.min(1,g));const need=-20*Math.log10(g),db=Math.ceil(Math.max(need,r.overDb+.5)*10)/10;return{id:top.id,name:top.name,db}}
 function NI_clipFixLower(){const C=NI.card,lw=NI_lowerFor(C.r,C.ev);if(!lw)return;const t=trkById(lw.id);if(!t)return;
-  pushUndo();t.vol=t.vol*Math.pow(10,-lw.db/20);changed(true);toast(`${t.name} is ${lw.db.toFixed(1)} dB lower. Undo puts it back. Measuring again…`);NI_cardShow(C.ev)}
+  pushUndo();t.vol=t.vol*Math.pow(10,-lw.db/20);changed(true);toast(`${t.name} is ${lw.db.toFixed(1)} dB lower. Undo puts it back. Measuring again…`,{track:t.id});NI_cardShow(C.ev)}
 function NI_clipFixLimiter(){pushUndo();S.mfx=S.mfx||[];let f=S.mfx.find(q=>q.type==='limit');
   if(f)f.on=true;else{f=mkFx('limit');Object.assign(f.p,{gain:0,ceil:-1,rel:200,look:5,out:0,style:'transparent',tp:true});f.on=true;S.mfx.push(f)}
   changed(true);try{routeMaster()}catch(_){}toast('A limiter (ceiling -1 dB, true peak) is on the master now. Undo takes it away. Measuring again…');NI_cardShow(NI.card.ev)}
@@ -26086,7 +26091,7 @@ function NI_hpCut(id,hz){const t=trkById(id);if(!t||!(hz>0))return null;let f=(t
   {const o=f&&f.p.bands.find(q=>q.t==='highpass');if(o&&o.on&&o.f>=hz){toast(`${t.name} is already cut under ${NI_fmtHz(o.f)}.`);return{f,band:o,same:true}}}
   pushUndo();if(!f){f=mkFx('eq');t.fx=t.fx||[];t.fx.unshift(f);made=true}const b=f.p.bands.find(q=>q.t==='highpass');
   Object.assign(b,{on:true,f:Math.round(hz),q:.3,sl:12})/* the Pro EQ's lowest Q: the least rise above the cut */;NI.hp.cuts++;changed(true);try{renderFx()}catch(e){}try{renderMixer()}catch(e){}
-  toast(`${t.name}: a gentle high-pass at ${NI_fmtHz(hz)} (12 dB per octave) on ${made?'a new Pro EQ':'its Pro EQ'}. Undo takes it back.`);return{f,band:b,made}}
+  toast(`${t.name}: a gentle high-pass at ${NI_fmtHz(hz)} (12 dB per octave) on ${made?'a new Pro EQ':'its Pro EQ'}. Undo takes it back.`,{device:[t.id,null]});return{f,band:b,made}}
 const NI_hpPct=v=>v>=.095?Math.round(v*100)+' %':(Math.round(v*1000)/10).toString()+' %';
 function NI_hpShow(res){const w=NI.hp.w,g=w.querySelector('.nhg'),sk=w.querySelector('.nhs');
   if(!res.hints.length)g.innerHTML=`<div class="nhempty" title="Tracks with notes: nothing under 0.6 times their lowest note; other tracks: nothing under 150 Hz (at least 1 % of their level would count)">No track has level under a line it does not need. Nothing to cut.</div>`;
@@ -28887,11 +28892,11 @@ document.addEventListener('pointerup',()=>{if(ctx&&!play.on)ltSoon()},true);
 function ltTick(){if(!play.on||!ctx)return;const now=performance.now(),tot=URS.total,dt=CPU.dropT,drop=tot!==LT.tot||dt!==LT.dropT;LT.tot=tot;LT.dropT=dt;
  const ab=UI.abuf||256;if(ab!==LT.abuf){if(ab>LT.abuf&&LT.abuf){LT.stepT=now;LT.down=false;LT.clean=0;if(now-LT.downT<120000)LT.need=Math.min(480000,LT.need*2)}LT.abuf=ab}
  if(LT.cur==='play'){if(drop&&!LT.heavy){LT.heavy=true;URS.n=0;try{DBUF.ev=[]}catch(e){}setTimeout(()=>{if(!play.on||LT.cur!=='play'||REC.on)return;LT.forceMix=true;try{restartAudio(true)}finally{LT.forceMix=false}URS.n=0;
-   toast('The live buffer crackled with the whole song, so Fortuan 4:2:1 went back to the song buffer while it plays. Your notes still use the live buffer when the song is stopped.')},0)}return}
+   toast('The live buffer crackled with the whole song, so Fortuan 4:2:1 went back to the song buffer while it plays. Your notes still use the live buffer when the song is stopped.',{settings:'audio'})},0)}return}
  if(drop){LT.clean=0;return}LT.clean+=1000;if(UI.buf===-1&&ab>256&&LT.clean>=LT.need&&now-LT.stepT>=60000)LT.down=true}
 function ltStepDown(){if(!LT.down||play.on||UI.buf!==-1)return;const ab=UI.abuf||256,i=ABUF.indexOf(ab);if(ab!==LT.abuf){LT.down=false;return}/* Auto went up at this Stop: no step down */
  if(i<1)return;const now=performance.now();UI.abuf=ABUF[i-1];LT.abuf=UI.abuf;LT.down=false;LT.clean=0;LT.stepT=LT.downT=now;try{saveUI()}catch(e){}
- restartAudio(true);toast(`A clean minute of playing, so the automatic buffer came back down to ${UI.abuf} samples (${(UI.abuf/(ctx?ctx.sampleRate:48000)*1000).toFixed(1)} ms).`)}
+ restartAudio(true);toast(`A clean minute of playing, so the automatic buffer came back down to ${UI.abuf} samples (${(UI.abuf/(ctx?ctx.sampleRate:48000)*1000).toFixed(1)} ms).`,{settings:'audio'})}
 {const _s=start;start=function(){if(LT.cur==='play'&&LT.heavy&&ctx){LT.forceMix=true;try{restartAudio(true)}finally{LT.forceMix=false}}const r=_s.apply(this,arguments);
   LT.tot=URS.total;LT.dropT=CPU.dropT;if(!LT.abuf)LT.abuf=UI.abuf||256;clearInterval(LT.iv);LT.iv=setInterval(ltTick,1000);return r}}
 {const _t=stop;stop=function(){const was=play.on,r=_t.apply(this,arguments);if(was){clearInterval(LT.iv);LT.iv=0;setTimeout(ltStepDown,320);ltSoon(600)}return r}}
@@ -28912,13 +28917,13 @@ function ltOutWhy(o){const l=String(o&&o.label||''),hw=o&&o.hw||null,t=hw&&hw.tr
 function ltWired(outs,cur){const ok=outs.filter(o=>o.kind==='out'&&o!==cur&&o.id&&o.id!=='default'&&!ltOutWhy(Object.assign({},o,{use:false})).length);
  return(UI.ltWired&&ok.find(o=>adNorm(o.label)===UI.ltWired))||ok.find(o=>LT_WIRED.test(o.label))||ok.find(o=>o.type==='dac'||o.type==='int'||o.type==='usb')||null}
 async function ltUseOut(o){UI.ltWired=adNorm(o.label);try{saveUI()}catch(e){}try{await listOuts()}catch(e){}
- const os=document.getElementById('outSel');if(!os||![...os.options].some(x=>x.value===o.id)){toast(o.label.trim()+' is not in the list of outputs any more. Pick it in Settings, Audio.');return false}
+ const os=document.getElementById('outSel');if(!os||![...os.options].some(x=>x.value===o.id)){toast(o.label.trim()+' is not in the list of outputs any more. Pick it in Settings, Audio.',{settings:'audio'});return false}
  os.value=o.id;os.dispatchEvent(new Event('change'));return true}
 const LT_ICO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
 function ltNotify(n){return askChoice(n.title,n.text,n.buttons,LT_ICO)}
 async function ltOutCheck(why){if(UI.ltOutChk===false||!ctx||LT.ocBusy)return null;LT.ocBusy=true;try{
   let A=null;try{A=await adScan(true)}catch(e){}const cur=A&&adCur();
-  if(!cur||!A.named){if(ctx.sampleRate<=16000&&!LT.shown.has('#rate')){LT.shown.add('#rate');toast(`Your output runs at ${ctx.sampleRate/1000} kHz, the call mode of a headset with its microphone in use: music loses its highs and plays late. Pick a wired output in Settings, Audio.`)}return null}
+  if(!cur||!A.named){if(ctx.sampleRate<=16000&&!LT.shown.has('#rate')){LT.shown.add('#rate');toast(`Your output runs at ${ctx.sampleRate/1000} kHz, the call mode of a headset with its microphone in use: music loses its highs and plays late. Pick a wired output in Settings, Audio.`,{settings:'audio'})}return null}
   const key=adNorm(cur.label);if((UI.ltOkOut||[]).includes(key)||LT.shown.has(key)||LT.later.has(key))return null;
   const R=ltOutWhy(cur);if(!R.length){if(['dac','int','usb'].includes(cur.type)&&cur.id!=='default'){UI.ltWired=key;try{saveUI()}catch(e){}}return null}
   LT.shown.add(key);const w=ltWired(A.outs,cur),nm=cur.label.trim();
@@ -28926,7 +28931,7 @@ async function ltOutCheck(why){if(UI.ltOutChk===false||!ctx||LT.ocBusy)return nu
   const btns=(w?[{label:'Play through '+w.label.trim(),v:'wired',cls:'pri'}]:[]).concat([{label:'Keep this output',v:'keep'},{label:'Not now',v:'later'}]);
   let v=null;try{v=await (LT_HOOKS.notify||ltNotify)({kind:'output',why,title:'This output makes notes late',text,buttons:btns,device:nm,wired:w&&w.label})}catch(e){}
   if(v==='wired'&&w)await ltUseOut(w);
-  else if(v==='keep'){UI.ltOkOut=(UI.ltOkOut||[]).filter(x=>x!==key).concat([key]).slice(-12);try{saveUI()}catch(e){}toast(`Fortuan 4:2:1 will not warn about ${nm} again. Settings, Audio, Check the output device turns the check off.`)}
+  else if(v==='keep'){UI.ltOkOut=(UI.ltOkOut||[]).filter(x=>x!==key).concat([key]).slice(-12);try{saveUI()}catch(e){}toast(`Fortuan 4:2:1 will not warn about ${nm} again. Settings, Audio, Check the output device turns the check off.`,{settings:'audio'})}
   else LT.later.add(key);
   return v||'later'}finally{LT.ocBusy=false}}
 try{navigator.mediaDevices.addEventListener('devicechange',()=>{clearTimeout(ltOutCheck.t);ltOutCheck.t=setTimeout(()=>ltOutCheck('change'),1500)})}catch(e){}
@@ -29682,7 +29687,7 @@ function ltMonBtn(b,t){const m=ltMonMode(t),k=m+(t.mon?'':'*');if(b._k===k)retur
 function ltMonPaint(){try{for(const h of hdrin.querySelectorAll('.hdr')){const t=trkById(h.dataset.id);if(!t||t.kind!=='audio')continue;let b=h.querySelector('button.ltmon');
   if(!b){const a=h.querySelector('button[data-a="arm"]');if(!a)continue;b=document.createElement('button');b.type='button';b.className='ltmon';b.setAttribute('aria-label','Input monitoring');a.after(b)}ltMonBtn(b,t)}}catch(e){}}
 function ltMonSet(t,m){if(!t||ltMonMode(t)===m&&t.mon)return;pushUndo();t.mon=m;changed(false);ltMonPaint();ltMonSync();
- if(m!=='off'&&!t.arm&&m==='auto')toast(t.name+': Auto monitoring. Arm the track to hear its input.')}
+ if(m!=='off'&&!t.arm&&m==='auto')toast(t.name+': Auto monitoring. Arm the track to hear its input.',{track:t.id})}
 {const _rh=renderHeaders;renderHeaders=function(){const r=_rh.apply(this,arguments);ltMonPaint();return r}}
 hdrin.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button.ltmon');if(!b)return;e.stopPropagation();e.preventDefault();const h=b.closest('.hdr'),t=h&&trkById(h.dataset.id);if(!t)return;
  const m=ltMonMode(t);ltMonSet(t,m==='off'?'auto':m==='auto'?'in':'off')},true);
@@ -30035,7 +30040,7 @@ setTimeout(()=>{try{if(typeof SCA==='undefined'||typeof SCM==='undefined'||SCM.h
   const C=[['lt.nudgeEarly','Timing nudge: selected channel 1 ms earlier','the other channels wait; Shift in the mixer: 10 ms',()=>ltNgStep(sel(),-1)],
     ['lt.nudgeLate','Timing nudge: selected channel 1 ms later','an extra delay on this channel only',()=>ltNgStep(sel(),1)],
     ['lt.nudgeReset','Timing nudge: reset the selected channel','back in time (0 ms)',()=>ltNgSet(sel(),0)]];
-  for(const[id,l,d,run] of C){SCA.push({id,g:'edit',l,d,ic:'M3 10h14M7 6l-4 4 4 4M13 6l4 4-4 4',run:()=>{const t=sel();if(!t){toast('Select a track first.');return}run();toast(t.name+': timing nudge '+(ltNgMs(t)?Math.abs(ltNgMs(t))+' ms '+(ltNgMs(t)<0?'early':'late'):'0 ms'))}});SCM.set(id,SCA[SCA.length-1])}}catch(e){}},0);
+  for(const[id,l,d,run] of C){SCA.push({id,g:'edit',l,d,ic:'M3 10h14M7 6l-4 4 4 4M13 6l4 4-4 4',run:()=>{const t=sel();if(!t){toast('Select a track first.');return}run();toast(t.name+': timing nudge '+(ltNgMs(t)?Math.abs(ltNgMs(t))+' ms '+(ltNgMs(t)<0?'early':'late'):'0 ms'),{track:t.id})}});SCM.set(id,SCA[SCA.length-1])}}catch(e){}},0);
 LT_HOOKS.nudge=function(t){t=typeof t==='string'?trkById(t):t;return{ms:ltNgMs(t),plan:LTN.last}};
 /* ===== end of lane J H29 ===== */
 /* ===== task LT H29 UI (lane J): the timing nudge on each mixer strip. docs/backlog-log.md 'task LT H29' =====
@@ -30531,7 +30536,7 @@ const mxOutName=t=>{const d=mxDestT(t);return d?d.name:'Master'};
 function mxSetOut(t,id){if(!t)return false;const g=grpOf(t),v=id==='master'||id==null?(g?'master':null):(g&&id===g.id?null:id);
   if(v&&v!=='master'){const b=trkById(v),c=mxCan(t,b,'out');if(!c.ok){toast(c.why);return false}}
   if((t.out||null)===v)return true;pushUndo();if(v)t.out=v;else delete t.out;changed(true);try{cabSoon()}catch(e){}try{mxSends()}catch(e){}
-  toast(t.name+' now plays into '+mxOutName(t)+'.');return true}
+  toast(t.name+' now plays into '+mxOutName(t)+'.',{track:t.id});return true}
 function mxOutMenu(t,x,y){if(!t)return;const cur=mxDestT(t),g=grpOf(t),it=[{head:'Output of '+t.name}];
   it.push({label:'Master',sub:'plays straight into the master',check:!cur,dot:'#cfd3db',act:()=>mxSetOut(t,'master')});
   const add=(b,sub)=>{const c=mxCan(t,b,'out');it.push({label:b.name,sub:c.ok?sub:c.why,check:cur===b,dot:b.color||'#cfd3db',dis:!c.ok,act:()=>mxSetOut(t,b.id)})};
@@ -32383,7 +32388,7 @@ async function wsAct(b){if(!b)return;const a=b.dataset.a;
 function wsGo(r){try{wsGo1(r)}catch(e){console.warn('AudioLab start screen: could not open the project',e);toast('This project could not be opened. It was made with an older Fortuan 4:2:1.');try{wsFill()}catch(e2){}}}
 function wsGo1(r){if(r.k==='tab'){const p=PJ.list.find(q=>q.id===r.id);if(!p){wsFill();return}if(p.id===PJ.cur){wsClose();wsStamp()}else switchProject(p.id);wsDropBlank(p.id);return}
   const q=savedList()[r.i];if(!q){wsFill();return}const ex=PJ.list.find(p=>p.name===q.name);if(ex){switchProject(ex.id);wsDropBlank(ex.id);return}
-  if(wsNewTab(q.name,JSON.parse(JSON.stringify(q.S))))toast('Opened '+q.name+'.')}
+  if(wsNewTab(q.name,JSON.parse(JSON.stringify(q.S))))toast('Opened '+q.name+'.',{settings:'files'})}
 function wsFile(){try{const r=openProjectFile();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
 /* the keyboard while the start screen is open (and Enter during the splash: it opens the last project at once) */
 function wsKey(e){if(!WS.on){if(WS.pend&&e.key==='Enter'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&document.getElementById('splash'))WS.enter=true;return}
@@ -34877,7 +34882,7 @@ const ST11={done:false,busy:0,q:Promise.resolve(),nt:0,tk:0,
   irow.classList.add('st11in');c.querySelector('#st11R .st11rb').appendChild(irow);
   {const sp=irow.querySelector('span');if(sp)sp.textContent='Input device'}inp.title='The device armed audio tracks record from, in the setup in use. Armed tracks switch to it at once.';
   /* the input's own handler runs as before; then the armed tracks follow and the setup keeps the choice */
-  {const f=inp.onchange;if(f&&!f.__st11){const g=function(ev){const r=f.call(this,ev);ST11.take();ST11.reopen().then(()=>{try{if(S.tracks.some(t=>t.arm&&t.kind==='audio'))toast('Input chosen. Armed audio tracks record from it now.')}catch(e){}});ST11.paint();return r};g.__st11=f;inp.onchange=g}}
+  {const f=inp.onchange;if(f&&!f.__st11){const g=function(ev){const r=f.call(this,ev);ST11.take();ST11.reopen().then(()=>{try{if(S.tracks.some(t=>t.arm&&t.kind==='audio'))toast('Input chosen. Armed audio tracks record from it now.',{settings:'dac'})}catch(e){}});ST11.paint();return r};g.__st11=f;inp.onchange=g}}
   const a=$('st11Arm');a.value=ST11.arm();a.onchange=()=>{UI.st11arm=a.value;try{saveUI()}catch(e){}ST11.paint()};
   c.addEventListener('click',e=>{const m=e.target.closest('[data-st11m]');if(m){ST11.go(m.dataset.st11m,{}).then(r=>{if(r&&!r.ok)toast(r.msg)});return}
    if(e.target.closest('#st11Auto')){const s=ST11.S();s.R.o=null;s.R.i=null;try{saveUI()}catch(e){}if(s.on==='rec')ST11.go('rec',{});else ST11.paint();toast('The Recording setup is filled automatically again.');return}
@@ -35354,7 +35359,7 @@ function ovReach(){const vw=innerWidth,vh=innerHeight;
 addEventListener('pointerup',()=>setTimeout(ovReach,60),true);{let q=0;addEventListener('pointermove',e=>{if(!e.buttons||q)return;q=requestAnimationFrame(()=>{q=0;ovReach()})},true)}addEventListener('resize',()=>setTimeout(ovReach,60));setInterval(ovReach,1000);
 function ovnTime(t){const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 function ovnLog(){for(const c of OVN.list.slice()){const el=c.el;const i=OVN.list.indexOf(c);if(i>=0)OVN.list.splice(i,1);clearTimeout(c.tm);c.el=null;if(el){el.style.transition='transform 75ms ease-in,opacity 75ms ease-in';el.style.transform='translateX(120%)';el.style.opacity='0';setTimeout(()=>el.remove(),75)}}const b=OVN.bell,r=b.getBoundingClientRect(),z=ZOOM||1,L=OVN.log.slice(-12).reverse();
-  const items=[{head:'Recent notifications'}].concat(L.length?L.map(o=>({label:o.text.slice(0,90),sub:ovnTime(o.t)})):[{label:'Nothing yet',dis:true}]);
+  const items=[{head:'Recent notifications'}].concat(L.length?L.map(o=>({label:o.text.slice(0,90),sub:ovnTime(o.t)+(o.go&&typeof ntLabel==='function'?' · '+ntLabel(o.go):''),act:()=>{if(o.go&&typeof ntGo==='function')ntGo(o.go)}})):[{label:'Nothing yet',dis:true}]);
   openMenu(r.left/z,(r.bottom+4)/z,items);ctxm.classList.add('ovnLogM');{const sn=OVN.seen||0;L.forEach((o,i)=>{if(o.t<=sn){const e=ctxm.querySelector('[data-i="'+(i+1)+'"]');if(e)e.classList.add('lfSeen')}});OVN.seen=Date.now();ovnBell()}{const mh=ctxm.querySelector('.mh');if(mh&&L.length){const cb=document.createElement('button');cb.type='button';cb.className='lfClr';cb.setAttribute('aria-label','Clear the list');cb.setAttribute('data-tip','Clear the list|Removes all recent notifications.');cb.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5"/></svg>';cb.addEventListener('click',e=>{e.stopPropagation();OVN.log.length=0;ovnBell();ctxm.hidden=true});mh.appendChild(cb)}}const lfW=ctxm.offsetWidth;ctxm.style.left=Math.max(4,(innerWidth-6)/z-lfW)+'px';ctxm.style.top=(r.bottom+4)/z+'px'}
 function ovnBell(){if(!OVN.bell)return;ovnPlace();OVN.bell.hidden=false;const n=OVN.bell.querySelector('b');if(n){const u=OVN.log.filter(o=>o.t>(OVN.seen||0)).length;n.textContent=!u?'':u>9?'9+':String(u)}}
 function ovnDrop(c,toLog){const i=OVN.list.indexOf(c);if(i<0)return;OVN.list.splice(i,1);clearTimeout(c.tm);const el=c.el;c.el=null;
@@ -35372,12 +35377,73 @@ function notify(o){if(typeof o==='string')o={text:o};if(!o||!o.text&&!o.node)ret
   const row=document.createElement('span');row.className='ovnA';
   if(o.action&&o.action.label){const a=document.createElement('button');a.type='button';a.textContent=o.action.label;a.addEventListener('click',()=>{ovnDrop(c);try{o.action.run&&o.action.run()}catch(e){}});row.appendChild(a)}
   if(o.mute&&o.id){const m=document.createElement('button');m.type='button';m.className='q';m.textContent='Do not show again';m.addEventListener('click',()=>{try{UI.ovMuted=UI.ovMuted||{};UI.ovMuted[o.id]=1;saveUI()}catch(e){}ovnDrop(c)});row.appendChild(m)}
-  const x=document.createElement('button');x.type='button';x.className='x';x.setAttribute('aria-label','Dismiss');x.textContent='✕';x.addEventListener('click',()=>ovnDrop(c));row.appendChild(x);el.appendChild(row);
+  const x=document.createElement('button');x.type='button';x.className='x';x.setAttribute('aria-label','Dismiss');x.textContent='✕';x.addEventListener('click',()=>ovnDrop(c));row.appendChild(x);el.appendChild(row);if(typeof ntCard==='function')ntCard(c,o.go,el,row);
   el.onpointerenter=()=>{c.hold=true;clearTimeout(c.tm)};el.onpointerleave=()=>{c.hold=false;ovnArm(c)};
   el.onfocusin=el.onpointerenter;el.onfocusout=el.onpointerleave;
-  if(text){OVN.log.push({t:Date.now(),text,kind:k});if(OVN.log.length>50)OVN.log.shift();ovnBell()}
+  if(text){OVN.log.push({t:Date.now(),text,kind:k,go:typeof ntKeep==='function'?ntKeep(o.go):null});if(OVN.log.length>50)OVN.log.shift();ovnBell()}
   ovnArm(c);return c}
 window.OV_HOOKS=window.OV_HOOKS||{};OV_HOOKS.notify=notify;OV_HOOKS.notifyLog=()=>{ovnEl();ovnLog()};
+/* ===== task NT: clickable notifications. A notice can say where it came from: notify({...,go}) or toast(text,go).
+   go is a function or a small target: {track:id} (select it, scroll it into view in the arrangement and the mixer), {device:[trackId,fxId]}
+   (open that device on its track; fxId null opens the track's devices), {clip:id}, {ctl:name} or {win:'ctlWin'} (the Controllers window,
+   on that controller), {settings:'audio'} (a Settings page), {upd:1} (the update window), {fn,label} (anything else).
+   The card shows a small arrow, a pointer and a tooltip saying where it goes; a click on the card (not its own buttons) goes there and
+   closes it. The recent list keeps the targets. A target whose track, clip or device was deleted says so gently instead of failing.
+   Nothing runs while idle: all work happens on a notice or a click. Other lanes: NT_HOOKS.go(target), NT_HOOKS.label(target). */
+function ntTr(id){try{return S.tracks.find(t=>t.id===id)||null}catch(e){return null}}
+function ntClipOf(id){try{for(const t of S.tracks)for(const c of t.clips||[])if(c.id===id)return{t,c}}catch(e){}return null}
+function ntNorm(g){if(!g)return null;if(typeof g==='function')return{fn:g};if(typeof g!=='object')return null;
+  if(g.track!=null||g.device||g.clip!=null||g.ctl!=null||g.win||g.settings||g.upd||typeof g.fn==='function')return g;return null}
+function ntPage(k){try{const b=document.querySelector('#setNav [data-tab="'+k+'"]');const s=b&&b.textContent.trim();if(s)return s}catch(e){}return{audio:'Audio',dac:'DAC and audio interface',files:'Project file',export:'Export'}[k]||k}
+/* the words of the tooltip, worked out once when the notice comes, so a deleted target can still be named */
+function ntLabel(g){g=ntNorm(g);if(!g)return'';if(g._d)return g._d;let d='';
+  try{if(g.label)d=g.label;
+    else if(g.device){const t=ntTr(g.device[0]),f=t&&g.device[1]?(t.fx||[]).find(x=>x.id===g.device[1]):null;g._t=t?t.name:g._t;g._f=f&&FXDEF[f.type]?FXDEF[f.type].name:g._f;d=g._f?'Open '+g._f+' on '+(g._t||'its track'):'Open the devices of '+(g._t||'the track')}
+    else if(g.track!=null){const t=ntTr(g.track);g._t=t?t.name:g._t;d='Go to '+(g._t||'the track')+' in the arrangement'}
+    else if(g.clip!=null){const q=ntClipOf(g.clip);g._t=q?q.t.name:g._t;g._c=q?(q.c.name||'the clip'):g._c;d='Show '+(g._c||'the clip')+' on '+(g._t||'its track')}
+    else if(g.ctl!=null)d='Open Controllers at '+g.ctl;
+    else if(g.win==='ctlWin')d='Open the Controllers window';
+    else if(g.settings)d='Open Settings, '+ntPage(g.settings);
+    else if(g.upd)d='Open the update window';
+    else d='Show where this came from'}catch(e){d='Show where this came from'}
+  g._d=d;return d}
+function ntGone(m){try{notify({text:m,kind:'info'})}catch(e){}}
+function ntFlash(el){if(!el)return;el.classList.remove('ntFl');void el.offsetWidth;el.classList.add('ntFl');setTimeout(()=>el.classList.remove('ntFl'),1600)}
+/* select a track and bring it into view in the arrangement and, when it is open, the mixer */
+function ntShowTrack(t){if(!t)return false;try{if(typeof closeSet==='function'&&!$('#set').hidden)closeSet()}catch(e){}
+  selectTrack(t.id);
+  try{const i=S.tracks.indexOf(t);if(i>=0&&!HIDT.has(t)){const y=TRY[i]??i*V.th;if(y<V.y||y+V.th>V.y+laneH){V.y=Math.max(0,y-Math.max(0,(laneH-V.th)/2));clampV();layoutRows();renderHeaders()}}}catch(e){}
+  dirty=true;
+  setTimeout(()=>{try{ntFlash(hdrin.querySelector('.hdr[data-id="'+t.id+'"]'))}catch(e){}
+    const w=document.getElementById('mixWin');if(w&&!w.hidden){const m=w.querySelector('.mx[data-id="'+t.id+'"]');if(m){try{m.scrollIntoView({block:'nearest',inline:'center'})}catch(e){}ntFlash(m)}}},40);return true}
+function ntGo(g){g=ntNorm(g);if(!g)return false;ntLabel(g);
+  try{
+    if(typeof g.fn==='function'){g.fn();return true}
+    if(g.device){const t=ntTr(g.device[0]);if(!t){ntGone('The track “'+(g._t||'')+'” was deleted, so its '+(g._f||'device')+' is gone too.');return false}
+      const fid=g.device[1];if(fid&&!(t.fx||[]).some(x=>x.id===fid)){ntGone((g._f||'That device')+' is no longer on '+t.name+'. Here are its devices.');ntShowTrack(t);goDevice(t.id,null);return false}
+      ntShowTrack(t);goDevice(t.id,fid||null);return true}
+    if(g.track!=null){const t=ntTr(g.track);if(!t){ntGone('The track “'+(g._t||'')+'” was deleted, so there is nothing to show.');return false}return ntShowTrack(t)}
+    if(g.clip!=null){const q=ntClipOf(g.clip);if(!q){ntGone((g._c?'“'+g._c+'”':'That clip')+' was deleted, so there is nothing to show.');return false}
+      ntShowTrack(q.t);try{selC=q.c.id;SELCS.clear();SELCS.add(q.c.id);const vis=arrW/V.ppb;if(q.c.start<V.x||q.c.start>V.x+vis*.9){V.x=q.c.start-vis*.2;clampV()}dirty=true}catch(e){}return true}
+    if(g.ctl!=null||g.win==='ctlWin'){ctlPage();if(g.ctl!=null)setTimeout(()=>{const r=[...document.querySelectorAll('#ctlWin .cdev')].find(x=>(x.getAttribute('title')||'').startsWith(g.ctl));if(r){try{r.scrollIntoView({block:'nearest'})}catch(e){}ntFlash(r)}},60);return true}
+    if(g.win){const w=document.getElementById(g.win);if(w){w.hidden=false;w.style.zIndex=++FWZ;return true}return false}
+    if(g.settings){openSettings(g.settings);return true}
+    if(g.upd){updOpen();return true}
+  }catch(e){console.warn('Fortuan 4:2:1 notification target',e)}return false}
+/* the card: a small arrow, the pointer, the tooltip, a click on the card (its own buttons keep their job) and Enter when it has the focus */
+function ntCard(c,go,el,row){const g=ntNorm(go);c.go=g;
+  if(!g){el.onclick=null;el.onkeydown=null;el.removeAttribute('tabindex');el.removeAttribute('data-tip');return}
+  const d=ntLabel(g);el.classList.add('ntGo');el.tabIndex=0;el.setAttribute('data-tip',d+'|Click the notification to go there.');
+  const a=document.createElement('span');a.className='ntArr';a.setAttribute('aria-hidden','true');
+  a.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8h8.5M8.5 4.5 12 8l-3.5 3.5"/></svg>';
+  el.insertBefore(a,row);
+  const run=()=>{ovnDrop(c);try{const tp=document.getElementById('tip');if(tp)tp.hidden=true}catch(e){}ntGo(g)};
+  el.onclick=e=>{if(e.target.closest('button,a,input,select,textarea'))return;run()};
+  el.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target===el){e.preventDefault();run()}}}
+/* the recent list keeps the target (the label stays, the target is looked up again when it is used) */
+function ntKeep(go){const g=ntNorm(go);if(g)ntLabel(g);return g}
+function ntArmed(){try{const t=S.tracks.find(x=>x.arm);if(t)return{track:t.id}}catch(e){}return{settings:'dac'}}
+window.NT_HOOKS=window.NT_HOOKS||{};NT_HOOKS.go=ntGo;NT_HOOKS.label=ntLabel;
 /* ===== task MX-2 (lane K, mixing engine): delay compensation for every path (X5), latency you can see (X6), device automation in exports =====
    X5. One plan for the whole graph (mxSolve): each track's own latency (fxLat), its output (to the master, a group, a return or a track), its sends
    (before or after the fader) and every Ducker trigger. The longest path to the master sets the target; every link gets the delay that makes its sound
@@ -36852,7 +36918,7 @@ async function askCloseProject(id){if(PJ.list.length===1){toast('This is the onl
     if(await writeProject(p,s1==='as'))closeTab(id)}
   else if(a==='del'){const d1=await askChoice(`Delete “${p.name}” for good?`,'Everything in this project will be gone. This cannot be undone.',[{label:'Go back',v:null},{label:'Delete project',v:1,cls:'dng pri'}],ICDEL);if(!d1)return;closeTab(id);toast(`Closed “${p.name}” without saving.`)}}
 function renderSaved(){const L=savedList(),w=$('#npSavedW');if(!w)return;w.hidden=!L.length;$('#npSaved').innerHTML=L.map((q,i)=>`<div class="svi"><button data-sv="${i}"><b>${esc(q.name)}</b><small>Saved ${new Date(q.t).toLocaleString()}</small></button><button class="svx" data-svx="${i}" aria-label="Delete ${esc(q.name)}" title="Delete from saved projects">✕</button></div>`).join('')}
-document.addEventListener('click',async e=>{const o=e.target.closest&&e.target.closest('[data-sv]');if(o){const q=savedList()[+o.dataset.sv];if(!q)return;const ex=PJ.list.find(p=>p.name===q.name);$('#np').hidden=true;if(ex){switchProject(ex.id);toast(q.name+' is already open.');return}const id='p'+rid();PJ.list.push({id,name:q.name,S:JSON.parse(JSON.stringify(q.S))});saveProjects();switchProject(id);toast('Opened '+q.name+'.');return}
+document.addEventListener('click',async e=>{const o=e.target.closest&&e.target.closest('[data-sv]');if(o){const q=savedList()[+o.dataset.sv];if(!q)return;const ex=PJ.list.find(p=>p.name===q.name);$('#np').hidden=true;if(ex){switchProject(ex.id);toast(q.name+' is already open.');return}const id='p'+rid();PJ.list.push({id,name:q.name,S:JSON.parse(JSON.stringify(q.S))});saveProjects();switchProject(id);toast('Opened '+q.name+'.',{settings:'files'});return}
   const x=e.target.closest&&e.target.closest('[data-svx]');if(x){const L=savedList(),q=L[+x.dataset.svx];if(!q)return;const ok=await askChoice(`Delete saved “${q.name}”?`,'It will be removed from Saved projects. This cannot be undone.',[{label:'Go back',v:null},{label:'Delete',v:1,cls:'dng pri'}],ICDEL);if(!ok)return;L.splice(+x.dataset.svx,1);savedPut(L);renderSaved()}});
 new MutationObserver(()=>{if(!$('#np').hidden)renderSaved()}).observe($('#np'),{attributes:true,attributeFilter:['hidden']});
 
@@ -37086,8 +37152,8 @@ async function listOuts(){try{const ds=await navigator.mediaDevices.enumerateDev
 outSel.addEventListener('pointerdown',listOuts);outSel.addEventListener('focus',listOuts);
 outSel.addEventListener('change',async()=>{
   ensureCtx();const help=typeof ST10HELP==='function'?ST10HELP():'Choose the output in the system\'s sound settings; Fortuan 4:2:1 then follows the system output.',prev=UI.sink||'';/* task ST-S10: both systems named, the choice before stays on a failure, a switch is reported */
-  if(!ctx.setSinkId){toast('This browser cannot switch outputs itself. '+help);outSel.value=prev;return}
-  try{await ctx.setSinkId(outSel.value);UI.sink=outSel.value;saveUI();toast('Output switched to '+outSel.selectedOptions[0].textContent+'.');try{if(typeof ST_HOOKS==='object'&&ST_HOOKS.outChanged)ST_HOOKS.outChanged(prev,UI.sink||'')}catch(err){}}catch(e){toast('The browser blocked the switch here. '+help);outSel.value=prev}
+  if(!ctx.setSinkId){toast('This browser cannot switch outputs itself. '+help,{settings:'audio'});outSel.value=prev;return}
+  try{await ctx.setSinkId(outSel.value);UI.sink=outSel.value;saveUI();toast('Output switched to '+outSel.selectedOptions[0].textContent+'.',{settings:'audio'});try{if(typeof ST_HOOKS==='object'&&ST_HOOKS.outChanged)ST_HOOKS.outChanged(prev,UI.sink||'')}catch(err){}}catch(e){toast('The browser blocked the switch here. '+help,{settings:'audio'});outSel.value=prev}
 });
 /* meters */
 const MT2={l:-90,r:-90,hl:-90,hr:-90,ht:0,max:-Infinity,over:0},mbufL=new Float32Array(2048),mbufR=new Float32Array(2048);
@@ -37282,9 +37348,9 @@ function ctlAttach(d,re){let p=CTL.profs.find(x=>x.match(d))||CTL.profs[CTL.prof
 function ctlScan(first){const A=CTL.acc;if(!A)return;const seen=new Set(),outs=[...A.outputs.values()].filter(o=>o.state!=='disconnected');
   for(const i of A.inputs.values()){if(i.state==='disconnected')continue;seen.add(i.id);let d=CTL.devs.get(i.id);
     if(!d){d={id:i.id,name:i.name||'MIDI device',man:i.manufacturer||'',inp:i,out:null,prof:null,base:ctlBase(i.name)};CTL.devs.set(i.id,d);
-      i.onmidimessage=ev=>ctlMsg(d,ev.data);d.out=outs.find(o=>ctlBase(o.name)===d.base&&(o.manufacturer||'')===d.man)||outs.find(o=>ctlBase(o.name)===d.base)||null;ctlAttach(d);if(!first)toast('Controller connected: '+d.name+(d.prof&&d.prof.id!=='generic'?' ('+d.prof.name+')':'')+'.')}
+      i.onmidimessage=ev=>ctlMsg(d,ev.data);d.out=outs.find(o=>ctlBase(o.name)===d.base&&(o.manufacturer||'')===d.man)||outs.find(o=>ctlBase(o.name)===d.base)||null;ctlAttach(d);if(!first)toast('Controller connected: '+d.name+(d.prof&&d.prof.id!=='generic'?' ('+d.prof.name+')':'')+'.',{ctl:d.name})}
     else if(!d.out||d.out.state==='disconnected'){d.out=outs.find(o=>ctlBase(o.name)===d.base)||null;if(d.out)ctlAttach(d)}}
-  for(const[id,d] of[...CTL.devs]){if(seen.has(id))continue;CTL.devs.delete(id);if(d.prof&&d.prof.detach)try{d.prof.detach(d,true)}catch(e){}try{d.inp.onmidimessage=null}catch(e){}toast('Controller unplugged: '+d.name+'.')}
+  for(const[id,d] of[...CTL.devs]){if(seen.has(id))continue;CTL.devs.delete(id);if(d.prof&&d.prof.detach)try{d.prof.detach(d,true)}catch(e){}try{d.inp.onmidimessage=null}catch(e){}toast('Controller unplugged: '+d.name+'.',{ctl:d.name})}
   ctlFbCount();if(FT_HOOKS.controllersChanged)try{FT_HOOKS.controllersChanged()}catch(e){}ctlPagePaint()}
 function ctlStart(){if(CTL.started||!navigator.requestMIDIAccess)return;CTL.started=true;
   const go=(A,sx)=>{CTL.acc=A;CTL.sysex=sx;if(!UI.ctlSeen){UI.ctlSeen=1;saveUI()}ctlG();ctlScan(true);A.onstatechange=()=>ctlScan(false)};
@@ -37778,12 +37844,12 @@ function ctlGuide(dn,T){if(typeof T==='string')T=ctlTplAll().find(t=>t.id===T);i
 function ctlGuideIn(d,type,ch,num,raw){const G=CTT.guide;if(!d||d.name!==G.dn)return false;if(type==='pb')return true;const s=G.slots[G.i];if(!s)return true;
   const btn=String(s.target).startsWith('@cmd:'),pad=String(s.target).startsWith('@pad:');if(pad&&type!=='note')return true;if(!btn&&!pad&&type!=='cc')return true;
   const k=ctlKey(type,ch,num);if(G.got.has(k))return true;G.got.add(k);Object.assign(s,{type,ch,num});G.i++;if(G.i>=G.slots.length)ctlGuideEnd(true);else ctlPagePaint();return true}
-function ctlGuideEnd(keep){const G=CTT.guide;CTT.guide=null;if(!G)return;if(keep){const n=ctlTplApply(G.dn,{id:G.T.id,slots:G.slots});CTT.sel[G.dn]=G.T.id;toast(n?G.dn+' is set up: '+n+' controls now work in Fortuan 4:2:1. Save it as your template to use it again.':'Nothing was set up.')}ctlPagePaint()}
+function ctlGuideEnd(keep){const G=CTT.guide;CTT.guide=null;if(!G)return;if(keep){const n=ctlTplApply(G.dn,{id:G.T.id,slots:G.slots});CTT.sel[G.dn]=G.T.id;toast(n?G.dn+' is set up: '+n+' controls now work in Fortuan 4:2:1. Save it as your template to use it again.':'Nothing was set up.',{win:'ctlWin'})}ctlPagePaint()}
 const ctlGuideSkip=()=>{const G=CTT.guide;if(!G)return;G.i++;if(G.i>=G.slots.length)ctlGuideEnd(true);else ctlPagePaint()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&CTT.guide){ctlGuideEnd(false)}});
 /* a known controller gets its template when it is first plugged in, unless it already has mappings */
 {const _a=ctlAttach;ctlAttach=function(d){const r=_a.apply(this,arguments);try{if(d.prof&&d.prof.id==='generic'&&!ctlOff(d)){UI.ctlTplSeen=UI.ctlTplSeen||{};if(!UI.ctlTplSeen[d.name]){const T=ctlTplFor(d.name);
-  if(T){UI.ctlTplSeen[d.name]=1;saveUI();if(T.slots.some(s=>s.num!=null)&&!ctlAll().some(m=>m.dev===d.name)){const n=ctlTplApply(d.name,T);if(n)setTimeout(()=>toast(d.name+': its knobs now move the selected device'+(T.slots.some(s=>s.target.startsWith('@pad:'))?' and its pads play the drum kit':'')+' ('+T.name+' template). Change it in Controllers.'),0)}}}}}catch(e){console.error('AudioLab controller template',e)}return r}}
+  if(T){UI.ctlTplSeen[d.name]=1;saveUI();if(T.slots.some(s=>s.num!=null)&&!ctlAll().some(m=>m.dev===d.name)){const n=ctlTplApply(d.name,T);if(n)setTimeout(()=>toast(d.name+': its knobs now move the selected device'+(T.slots.some(s=>s.target.startsWith('@pad:'))?' and its pads play the drum kit':'')+' ('+T.name+' template). Change it in Controllers.',{ctl:d.name}),0)}}}}}catch(e){console.error('AudioLab controller template',e)}return r}}
 /* ---- the Templates part of the mappings page ---- */
 const CTLCSS3=`.ctlpg .cmtp{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:4px 4px}.ctlpg .cmtp b{font-weight:var(--fw5);min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
 .ctlpg .cmtp input[type=text]{font-size:var(--fs1);min-height:22px;width:180px;background:#0b0c0f;border:1px solid #2b2c34;border-radius:4px;padding:1px 6px;color:inherit}.ctlpg .cmtpi{opacity:.65;padding:0 4px 4px 8px;line-height:1.4}
@@ -38057,7 +38123,7 @@ function lpModeSet(d,k){const g=d.g;if(g.mode===k&&k!=='ses')k='ses';for(const m
 /* ---- hello and goodbye ---- */
 function lpPair(d){if(!CTL.acc)return;const want=String(d.name).replace(/^MIDIIN(\d*)/i,'MIDIOUT$1').replace(/\bIn\b/,'Out'),outs=[...CTL.acc.outputs.values()].filter(o=>o.state!=='disconnected');
   const o=outs.find(o=>o.name===want)||outs.find(o=>o.name===d.name);if(o)d.out=o}
-function lpHello(d){const M=d.g.M;LPG.n.hello++;if(M.lp){if(CTL.sysex)ctlSend(d,[0xF0,0,0x20,0x29,2,M.id,0x0E,1,0xF7]);else toast(M.name+': allow SysEx (full MIDI access) so Fortuan 4:2:1 can put it in programmer mode.')}
+function lpHello(d){const M=d.g.M;LPG.n.hello++;if(M.lp){if(CTL.sysex)ctlSend(d,[0xF0,0,0x20,0x29,2,M.id,0x0E,1,0xF7]);else toast(M.name+': allow SysEx (full MIDI access) so Fortuan 4:2:1 can put it in programmer mode.',{ctl:d.name})}
   else if(d.g.mk==='apc40'&&CTL.sysex)ctlSend(d,[0xF0,0x47,0x7F,0x29,0x60,0,4,0x41,0,0,0,0xF7]);/* Ableton Live mode: the host lights everything */}
 function lpBye(d,gone){if(!d.g)return;const raw=a=>{if(!d.out||(a[0]===0xF0&&!CTL.sysex))return;try{d.out.send(a);ctlEcho(a);CTL.n.out++}catch(e){}};const M=d.g.M;
   for(const m of[...d.g.held])noteOff('p1:'+m);d.g.held.clear();
@@ -38111,11 +38177,11 @@ function ctlGuard(d,a){const t=performance.now(),r=d.rate||(d.rate={t:t,n:0,e:0}
   return false}
 function ctlHalt(d,why){if(d.halt)return;d.halt=why;CTL.n.halt=(CTL.n.halt||0)+1;try{if(d.prof&&d.prof.detach)d.prof.detach(d)}catch(e){}
   console.warn('AudioLab: controller '+d.name+' stopped ('+why+')');
-  toast(why==='loop'?'Fortuan 4:2:1 stopped listening to '+d.name+': what it sends there comes straight back (a MIDI loop). Turn it on again in Controllers.':'Fortuan 4:2:1 stopped listening to '+d.name+': it sends far too many messages. Turn it on again in Controllers.');
+  toast(why==='loop'?'Fortuan 4:2:1 stopped listening to '+d.name+': what it sends there comes straight back (a MIDI loop). Turn it on again in Controllers.':'Fortuan 4:2:1 stopped listening to '+d.name+': it sends far too many messages. Turn it on again in Controllers.',{ctl:d.name});
   ctlPagePaint()}
 function ctlSurfOn(d){return!!(d&&((UI.ctlOn&&UI.ctlOn[d.name])||(UI.ctlAs&&UI.ctlAs[d.name])))}
 function ctlSurfHint(d){HF1.hinted=HF1.hinted||new Set();if(HF1.hinted.has(d.name)||!d.cand)return;HF1.hinted.add(d.name);
-  setTimeout(()=>{if(d.cand&&CTL.devs.get(d.id)===d)toast(d.name+' looks like '+(d.cand.id==='grid'?'a Launchpad or APC':'a '+d.cand.name)+'. To let it control Fortuan 4:2:1, open Controllers and tick Control surface.')},1500)}
+  setTimeout(()=>{if(d.cand&&CTL.devs.get(d.id)===d)toast(d.name+' looks like '+(d.cand.id==='grid'?'a Launchpad or APC':'a '+d.cand.name)+'. To let it control Fortuan 4:2:1, open Controllers and tick Control surface.',{ctl:d.name})},1500)}
 function ctlSurfSet(name,on){UI.ctlOn=Object.assign({},UI.ctlOn||{});if(on)UI.ctlOn[name]=1;else delete UI.ctlOn[name];saveUI();
   for(const d of CTL.devs.values())if(d.name===name){d.halt=null;ctlAttach(d)}ctlFbCount();ctlPagePaint()}
 /* every profile but the generic one is a control surface (profiles added later too) */
@@ -38123,7 +38189,7 @@ for(const p of CTL.profs)if(p.id!=='generic'&&p.surface!==false)p.surface=true;
 {const _p=ctlProf;ctlProf=function(p){if(p&&p.id!=='generic'&&p.surface!==false)p.surface=true;return _p.apply(this,arguments)}}
 function ctlStopAll(stop){UI.ctlStop=stop?1:0;saveUI();
   for(const d of CTL.devs.values()){if(stop){try{if(d.prof&&d.prof.bye)d.prof.bye(d);else if(d.prof&&d.prof.detach)d.prof.detach(d)}catch(e){}}else{d.halt=null;ctlAttach(d)}}
-  if(!stop)ctlStart();ctlFbCount();ctlPagePaint();toast(stop?'All controllers stopped: Fortuan 4:2:1 ignores MIDI controllers and sends them nothing, also after a restart. Start them again in Controllers.':'Controllers on again.')}
+  if(!stop)ctlStart();ctlFbCount();ctlPagePaint();toast(stop?'All controllers stopped: Fortuan 4:2:1 ignores MIDI controllers and sends them nothing, also after a restart. Start them again in Controllers.':'Controllers on again.',{win:'ctlWin'})}
 SCA.push({id:'ctl.stopAll',g:'edit',l:'Stop all controllers (MIDI control off)',d:'',ic:'M5 5h10v10H5z',run:()=>ctlStopAll(!UI.ctlStop)});SCM.set('ctl.stopAll',SCA[SCA.length-1]);
 /* the Controllers page: Stop all controllers, and per device a Control surface switch and why a device was stopped */
 {const _p=ctlPagePaint;ctlPagePaint=function(){const r=_p.apply(this,arguments);const b=CTL.host;if(!b||!b.isConnected||b.closest('[hidden]'))return r;
@@ -38750,7 +38816,7 @@ function ftcToTrack(voice){const L=ftcList();if(!L.length){toast('Add some chord
   const a=Math.min(...L.map(x=>x.b)),e=Math.max(...L.map(x=>x.b+x.l));let k=0;while(barStart(k)<e-1e-6&&k<9999)k++;const len=Math.max(1,barStart(k)-a);
   pushUndo();const bass=voice==='bass',t=mkTrack('inst',bass?'sub':'keys',bass?'Chord roots':'Chords'),notes=[];
   for(const h of L)for(const n of ftcNotes(h,voice,FTC.oct))notes.push({...n,s:+(n.s+h.b-a).toFixed(5)});
-  t.clips.push(mkClip({start:a,len,name:bass?'Chord roots':'Chords',notes}));S.tracks.push(t);selT=t.id;changed(true);dirty=true;try{renderTracks()}catch(e){}toast('Made the track '+t.name+' with '+notes.length+' notes.');return t}
+  t.clips.push(mkClip({start:a,len,name:bass?'Chord roots':'Chords',notes}));S.tracks.push(t);selT=t.id;changed(true);dirty=true;try{renderTracks()}catch(e){}toast('Made the track '+t.name+' with '+notes.length+' notes.',{track:t.id});return t}
 function ftcEdit(f){const L=ftcList(),c=L[FTC.sel];if(!c)return;pushUndo();f(c);changed(false);dirty=true;ftcPaint()}
 function ftcAdd(){const L=ftcList().slice(),l=L[L.length-1],b=l?l.b+l.l:barStart(Math.max(0,FTC.start-1)),e=barStart(barPos(b).bar+1);pushUndo();L.push({b:+b.toFixed(5),l:+Math.max(1,e-b).toFixed(5),r:l?l.r:ftcKey().root,q:l?l.q:'maj'});S.chords=L;FTC.sel=L.length-1;changed(false);dirty=true;ftcPaint()}
 function ftcDel(){const L=ftcList().slice();if(!L.length)return;pushUndo();L.splice(Math.min(FTC.sel,L.length-1),1);S.chords=L.length?L:undefined;if(!L.length)delete S.chords;FTC.sel=Math.max(0,Math.min(FTC.sel,L.length-1));changed(false);dirty=true;ftcPaint()}
@@ -39042,7 +39108,7 @@ function clipCopy(e,cut){const P=clipCollect();if(!P)return false;CLIPB=P;const 
 function clipPaste(e){let P=null;const txt=e&&e.clipboardData?e.clipboardData.getData('text/plain'):'';if(txt&&txt.startsWith('AUDIOLAB:')){try{P=JSON.parse(txt.slice(9))}catch(x){}}
   if(CLIPB&&(!P||JSON.stringify(P).length===JSON.stringify(CLIPB).length))P=CLIPB;if(!P)return false;if(e)e.preventDefault();pushUndo();
   if(P.kind==='notes'){const f=findClip(PR.cid);if(!f||!f.c.notes){return false}const at=clamp(curDisp()-f.c.start,0,Math.max(0,f.c.len-.1));f.c.notes.forEach(n=>n.sel=false);for(const n of P.notes)f.c.notes.push({...cj(n),s:n.s+at,sel:true});changed(false);toast('Pasted '+P.notes.length+' notes');return true}
-  if(P.kind==='track'){const t=cj(P.track);t.id=rid();for(const f of t.fx||[])f.id=rid();for(const c of t.clips||[])c.id=rid();const i=Math.max(0,S.tracks.findIndex(q=>q.id===selT));S.tracks.splice(i+1,0,t);selT=t.id;changed(true);toast('Pasted track '+t.name);return true}
+  if(P.kind==='track'){const t=cj(P.track);t.id=rid();for(const f of t.fx||[])f.id=rid();for(const c of t.clips||[])c.id=rid();const i=Math.max(0,S.tracks.findIndex(q=>q.id===selT));S.tracks.splice(i+1,0,t);selT=t.id;changed(true);toast('Pasted track '+t.name,{track:t.id});return true}
   if(P.kind==='auto'){const at=Math.max(0,Math.round(curDisp()*4)/4),n=uvAPaste(P,at,0,null);changed(false);dirty=true;toast(n?'Pasted '+n+' automation point'+(n>1?'s':'')+' at bar '+(Math.floor(at/4)+1):'Nothing to paste here: those parameters are gone.');return true}
   const at=Math.max(0,Math.round(curDisp()*4)/4),ti0=Math.max(0,S.tracks.findIndex(q=>q.id===selT)),ids=new Set();let made=0,last=null;const rowMap=new Map();
   let bn=0;const a2l=[];for(const it of P.rows){let ti=ti0+it.ri,t=S.tracks[ti];
@@ -42322,8 +42388,8 @@ function nbSend(force){const A=nbApi();if(!A||!NBE.ready||NBX.busy)return Promis
   const js=JSON.stringify(sc.scene);if(!force&&js===NBE.sent&&!sc.bufs.length)return Promise.resolve();NBE.sent=js;
   const lite=(()=>{try{return nbSkel(nbScene(true).scene)}catch(e){return''}})();
   return A.project(sc.scene,sc.bufs).then(r=>{if(r&&r.ok){for(const b of sc.bufs)NBE.sentKeys.add(b.key);NBP.sk=sk;NBP.skLite=lite;NBP.vals=P;NBE.loads=(NBE.loads||0)+1;NBA.pre='';queueMicrotask(()=>nbAutoSync(true));const first=!NBE.info;NBE.info=r;
-    if(first){const sk=(r.skipped||[]).map(s=>s.replace(/^device /,'').replace(/^instrument /,'').replace(/ \(track [^)]*\)$/,'')),u=[...new Set(sk)];toast('421Brain plays this song'+(u.length?' (not yet native, left out: '+u.slice(0,6).join(', ')+(u.length>6?' and '+(u.length-6)+' more':'')+')':'')+'.')}}
-    else{NBE.sent='';toast('421Brain could not take this song: '+((r&&r.error)||'no answer'))}})}
+    if(first){const sk=(r.skipped||[]).map(s=>s.replace(/^device /,'').replace(/^instrument /,'').replace(/ \(track [^)]*\)$/,'')),u=[...new Set(sk)];toast('421Brain plays this song'+(u.length?' (not yet native, left out: '+u.slice(0,6).join(', ')+(u.length>6?' and '+(u.length-6)+' more':'')+')':'')+'.',{settings:'audio'})}}
+    else{NBE.sent='';toast('421Brain could not take this song: '+((r&&r.error)||'no answer'),{settings:'audio'})}})}
 function nbMute(m){try{if(MON&&MON.out&&ctx)MON.out.gain.setTargetAtTime(m?0:1,ctx.currentTime,.005)}catch(e){}}
 function nbTick(){if(!NBE.on||!NBE.ready||!ctx||NBX.busy)return;const A=nbApi();if(!A)return;
   const on=!!play.on,lo=S.loop?loopA().toFixed(6)+':'+loopB().toFixed(6):'';
@@ -42336,11 +42402,11 @@ function nbTick(){if(!NBE.on||!NBE.ready||!ctx||NBX.busy)return;const A=nbApi();
    the engine loops by itself, and a play sent at a wrap cut every loop take into short takes (R2) and re-seeked the song */
 try{const _sN=start;start=function(){const r=_sN.apply(this,arguments);NBE.starts++;return r}}catch(e){}
 async function nbSet(want){const A=nbApi();if(NBE.busy)return;
-  if(want&&!A){toast('421Brain is in the Mac desktop app only.');return}
+  if(want&&!A){toast('421Brain is in the Mac desktop app only.',{settings:'audio'});return}
   NBE.busy=true;try{
-  if(want&&!NBE.on){NBE.failed=false;ensureCtx();const r=await A.start();if(!r||!r.ok){NBE.failed=true;toast('421Brain did not start: '+((r&&r.error)||'no answer'));return}
-    const o=await A.cmd('open',{rate:ctx.sampleRate});if(!o||!o.ok){toast('421Brain could not open the output: '+((o&&o.error)||'no answer'));NBE.failed=true;await A.stop();return}
-    if(!NBE.off)NBE.off=A.on(e=>{if(!e)return;if(e.ev==='gave-up'){toast('421Brain stopped; the web engine plays again.');nbSet(false)}else if(e.ev==='restarted'||e.ev==='rate'){NBE.sent='';NBA.pre=NBA.sent='';NBE.last={on:false,pass:-1}}});
+  if(want&&!NBE.on){NBE.failed=false;ensureCtx();const r=await A.start();if(!r||!r.ok){NBE.failed=true;toast('421Brain did not start: '+((r&&r.error)||'no answer'),{settings:'audio'});return}
+    const o=await A.cmd('open',{rate:ctx.sampleRate});if(!o||!o.ok){toast('421Brain could not open the output: '+((o&&o.error)||'no answer'),{settings:'audio'});NBE.failed=true;await A.stop();return}
+    if(!NBE.off)NBE.off=A.on(e=>{if(!e)return;if(e.ev==='gave-up'){toast('421Brain stopped; the web engine plays again.',{settings:'audio'});nbSet(false)}else if(e.ev==='restarted'||e.ev==='rate'){NBE.sent='';NBA.pre=NBA.sent='';NBE.last={on:false,pass:-1}}});
     NBE.on=NBE.ready=true;NBE.sent='';NBE.info=null;NBE.loop='\u0000';NBE.last={on:false,pass:NBE.starts};await nbSend(true);
     NBE.timer=setInterval(nbTick,30);NBE.knobT=setInterval(nbKnobs,25);NBE.idle=setInterval(()=>{if(NBE.on&&NBE.ready){nbRun(()=>nbSend(false));nbAutoSync(false)}},1000);UI.nbNative=true;try{saveUI()}catch(e){}}
   else if(!want&&NBE.on){NBE.on=NBE.ready=false;clearInterval(NBE.timer);clearInterval(NBE.knobT);NBP.sk=NBP.skLite='';NBP.vals={};NBA.pre=NBA.sent='';clearInterval(NBE.idle);try{await A.cmd('stop')}catch(e){}try{await A.stop()}catch(e){}nbMute(false);NBE.sentKeys.clear();UI.nbNative=false;try{saveUI()}catch(e){}toast('The web engine plays again.')}
@@ -42370,7 +42436,7 @@ function nbVstKey(){return 'v'+Date.now().toString(36)+Math.random().toString(36
 function nbVstSpec(pl){return{path:pl.path,uid:pl.uid,name:pl.name,vendor:pl.vendor||'',key:nbVstKey()}}
 async function nbVstScan(){const A=nbApi();if(!A){toast('VST3 plug-ins play in the Mac desktop app only.');return null}if(NBV.scanning)return null;NBV.scanning=true;
   toast('Looking for VST3 plug-ins (this can take a minute)…');let started=false;
-  try{if(!NBE.on){const r=await A.start();if(!r||!r.ok){toast('421Brain did not start: '+((r&&r.error)||'no answer'));return null}started=true}
+  try{if(!NBE.on){const r=await A.start();if(!r||!r.ok){toast('421Brain did not start: '+((r&&r.error)||'no answer'),{settings:'audio'});return null}started=true}
     const r=await A.cmd('plugins',{});if(!r||!r.ok){toast('The plug-in scan failed: '+((r&&r.error)||'no answer'));return null}
     const L=[],bad=[];for(const b of r.bundles||[]){if(!b.ok){bad.push((b.path||'').split('/').pop()+': '+(b.error||'not loaded'));continue}for(const pl of b.plugins||[])L.push({name:pl.name,vendor:pl.vendor,uid:pl.uid,path:b.path,instrument:!!pl.instrument,effect:!!pl.effect})}
     L.sort((a,b)=>a.name.localeCompare(b.name));NBV.list={at:Date.now(),plugins:L,bad};try{localStorage.setItem('audiolab-nb-vst3',JSON.stringify(NBV.list))}catch(e){}try{nbVbSync()}catch(e){}
@@ -42405,7 +42471,7 @@ function nbVstInProject(){const R=[];for(const t of S.tracks){if(t.inst&&t.inst.
   for(const f of S.mfx||[])if(f&&f.type==='vst3'&&f.p&&f.p.key)R.push({sp:f.p,where:'on the master',t:null});return R}
 async function nbVstWin(sp){const A=nbApi();if(!A){toast('VST3 plug-ins play in the Mac desktop app only.');return}
   if(!NBE.on){toast('Turn on View > Play Through 421Brain first: the engine opens the plug-in\'s window.');return}
-  if(!NBE.ready){toast('421Brain is still starting.');return}
+  if(!NBE.ready){toast('421Brain is still starting.',{settings:'audio'});return}
   let r=await A.cmd('editor',{key:sp.key,action:'open'});
   if(r&&!r.ok&&/not loaded/.test(r.error||'')){await nbRun(()=>nbSend(true));r=await A.cmd('editor',{key:sp.key,action:'open'})}
   if(!r||!r.ok)toast((sp.name||'The plug-in')+': '+((r&&r.error)||'its window did not open')+'.')}

@@ -20,3 +20,4 @@ v0.570: task SND-5a: the Pro EQ's dynamic bands now work inside the audio engine
 v0.573: task SND-5b: the Pro EQ has a Linear phase switch: the bands change the level without bending the timing (the sound is delayed 2048 samples, the mixer makes up for it)
 v0.574: task NB: in 421Brain, the native engine, the Pro EQ's Linear switch now plays in linear phase too (421Brain 0.48)
 v0.578: task P1F: Ableton Push 1 fixes: works at once after the tick, Use this Push, strip bend to VST3s, no stuck notes, Shift, tempo on the display, Pad brightness
+v0.579: task NT: notifications are clickable: a click takes you to where it came from (the armed track, the controller, the device, Settings, Audio, the export or the update window)

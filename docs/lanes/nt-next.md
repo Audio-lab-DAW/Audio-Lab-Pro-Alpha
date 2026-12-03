@@ -1,0 +1,5 @@
+# task NT (clickable notifications), cheat sheet
+- Done v0.579: notify({...,go}) / toast(text,go); targets {track},{device:[t,f]},{clip},{ctl:name},{win:'ctlWin'},{settings:page},{upd:1},{fn,label} or a function.
+- Code: tools/feature-lab/nt/nt_edit.py + nt_block.js (after the OV5 block "OV_HOOKS.notifyLog"); hook NT_HOOKS.go(target), NT_HOOKS.label(target).
+- Other lanes: pass a target as toast's second argument when a message has a clear source. A second argument that is not a target is ignored.
+- Open: mute, solo and rename have no notification today; if a lane adds one, give it {track:t.id}.
