@@ -98,7 +98,7 @@ Status column: open, **done vX.XXX**, or gated (waits for something outside lane
 |---|---|---|
 | FT-F11 | Project key that the piano roll, Push's pads, Chord, Arpeggiator and generators follow (in the project; hook for lane B's Project page). | open |
 | FT-F10 | Note chance, ratchets and conditions per note. | **done v0.572** |
-| FT-F13 | MIDI file import (drop or Import: tracks, tempo, signature). | open |
+| FT-F13 | MIDI file import (drop or Import: tracks, tempo, signature). | **done v0.575** |
 | FT-F15 | Generators: Euclidean, seeded melodies, rhythm transforms. | open |
 | FT-F12 | Chord track and progression tool. | open |
 | FT-F14a/b | Per-note slides and MPE: a, per-note pitch and pressure in clips and the piano roll; b, MPE input and the instruments that follow it. | open |
@@ -186,3 +186,4 @@ Read `docs/research-ux-speed.md` (picks at its end). Lane C builds: **FT-S1** ti
 **2 Dec 2026, v0.503:** features continue (the user: anything planned for next week can be done this week). F20 done. Hook: `FT_HOOKS.buildDesigner = {open, close, write(o), shape(k,u,n), lines(dropBeat,bars), curve}` writes `S.pauto` lanes (points `{b,v}` with v normalised 0..1), a `Build riser` track and a `Build snare roll` clip; command `arr.build`. Lane D's I7 and I9 can call `write`.
 
 | `FT_HOOKS.noteChance` = `{open, close, set(o), apply(clip, notes), pass(), reroll(), roll, cond}`: note fields `ch` (chance 0 to 1), `rt` (ratchet 2 to 8), `cd` ('1:2' to '4:4', 'first', '!first'), decided in `ccSus` by `ftnApply`; roll seeded by `S.chSeed`, note and loop pass (`play.pass`; `FTN.fix` overrides it in tests). Command `note.chance`, piano roll button `#prNp`. No settings rows | Lane L (instruments may read notes as they come, hits arrive already split), DL2 | FT-F10, v0.572 |
+| `FT_HOOKS.midiImport` = `{parse(bytes), apply(info, selectedIdx, useTempo, atBeat, name), import(file, atBeat), pick()}`: .mid format 0/1 into new Inst tracks (channel 10 = Drum kit), tempo changes into `S.tempo`, signatures into `S.sigs`; wraps `importFiles`. Command `file.importMidi`. No settings rows | Lane L (nothing needed), DL2 | FT-F13, v0.575 |
