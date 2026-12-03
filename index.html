@@ -8038,7 +8038,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.561',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.562',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -12675,7 +12675,7 @@ const PVN={n:0};let PVTAG=1;
 /* ----- grain engine (v0.146): the Sampler's granular mode runs inside one worklet per track (see GWL) ----- */
 const GVS=new WeakMap(),GVF={off:0,lowpass:1,highpass:2,bandpass:3,notch:4};
 const gvOK=I=>!!I&&UI.poly!==false&&I.preset==='sampler'&&I.mode==='grain';
-const pvAny=I=>pvOK(I)||gvOK(I)||emOK(I)||vgOK(I)||vfmOK(I)||fm6OK(I)||orbOK(I)||(typeof sbsOK==='function'&&sbsOK(I))||(typeof bbiOK==='function'&&bbiOK(I))||(typeof psbOK==='function'&&psbOK(I))||(typeof crkOK==='function'&&crkOK(I));
+const pvAny=I=>pvOK(I)||gvOK(I)||emOK(I)||vgOK(I)||vfmOK(I)||fm6OK(I)||(typeof grwOK==='function'&&grwOK(I))||orbOK(I)||(typeof sbsOK==='function'&&sbsOK(I))||(typeof bbiOK==='function'&&bbiOK(I))||(typeof psbOK==='function'&&psbOK(I))||(typeof crkOK==='function'&&crkOK(I));
 /* the grain engine's parameter set (H21: also built for the live pass; `tn` = the Tune the set was made with, so a waiting or sounding note can be re-pitched) */
 function gvPar(I,bid,rv,og){const ft=I.ftype||'lowpass',A=I.a,DD=I.d??.3,fe=I.fenv||0;og=og??(I.og?Math.pow(10,I.og/20):1);const off0=ft==='off',cut=off0?20000:I.cut;
   return{buf:bid,rv:rv?1:0,gain:I.gain*og,a:A,dtc:DD/3+.001,s:I.s??1,rtc:I.r/3+.001,rend:I.r*3+.05,tail:I.r*2,ft:GVF[ft]||0,fc:cut,fe:fe>0&&!off0?Math.min(18000,cut*Math.pow(2,fe/100*5)):cut,ftc:DD/3+.001,q:I.res??.7,lfor:I.lfor||4,lfoa:off0?0:(I.lfoa||0)/100*2400,
@@ -13881,51 +13881,10 @@ function grwLfo(sh,x,rs){switch(sh){case'tri':return x<.5?x*2:2-x*2;case'down':r
 function grwPar(I){const P={};for(const k in GWP)P[k]=+(I[k]??GWP[k][2]);P.rate=I.rate||'1/8';P.lsh=I.lsh||'sine';return P}
 /* ==SND18b== task SND-18b (B19): log cosh and the kit, for the first-order ADAA of the drive and the fold */
 let GWK=null;function grwLc(u){const a=u<0?-u:u;return a+Math.log1p(Math.exp(-2*a))-.6931471805599453}
-function grwRender(P,f0,dur,sr0,bpm,hq){const os=hq?4:1,sr=sr0*os;dur=clamp(dur,.02,10);const rel=P.r,N0=Math.min(Math.ceil((dur+rel*3+.03)*sr0),Math.floor(sr0*12)),N=N0*os,nch=P.wide>0?2:1,out=[new Float32Array(N)];if(nch===2)out.push(new Float32Array(N));
-  let seed=(Math.round(f0*100)^0x9e3779b9)|0||1;const rnd=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)/4294967296};
-  const TAU=Math.PI*2,mult=(GWRT.find(r=>r[0]===P.rate)||GWRT[4])[1],lfoHz=bpm/60*mult,ratio=Math.round(P.ratio*2)/2,fmA=P.fm/100*6,beta=P.shape/100*1.35,mfm=P.mfm/100,depth=P.depth/100,va=P.va/100,vb=P.vb/100,
-   detR=Math.pow(2,P.det/1200),hasDet=P.det>0,scr=P.scr/100,sq=P.sq/100,pre=1+P.drive/100*9,fold=P.fold/100,mouth=P.mouth/100,sqsh=P.squash/100,sub=P.sub/100,wide=P.wide/100,
-   crN=P.crush>0?Math.max(1,Math.round(1+P.crush/100*P.crush/100*40*sr/48000)):1,lpc=1-Math.exp(-TAU*Math.min(P.tone,sr*.45)/sr),hpc=1-Math.exp(-TAU*(sub>0?95:30)/sr),
-   att=Math.max(.0005,P.a),fsubDiv=f0>135?2:1,qk=1/P.q,qS=1/Math.max(8,P.q*2.2),bpG=.55+Math.sqrt(P.q)*.5;
-  /* filter state: per channel 3 mouth bands + 1 squeal band, each [ic1,ic2]; coefficients a1,a2,a3 are set at control rate */
-  const st=new Float64Array(nch*4*2),co=new Float64Array(nch*4*3),F=[0,0,0],
-   pc=new Float64Array(nch*8)/* per channel: lp1,lp2,hp1,hp2,env,hold,holdN,unused */,fu=[0,0],fF=[-1,-1];let gu0=0,gF0=0;
-  for(let c=0;c<nch;c++)pc[c*8+4]=.3;
-  let ph1=rnd(),ph2=rnd(),phm=0,fb1=0,fb2=0,phs=0,sph=0,sj=1,drift=0,rs=rnd(),lastL=-1,phq=0,idx=fmA,f=f0,env=0,l=0,sqf=P.sq1,nz=0;
-  const setBand=(c,b,fr,k)=>{const g=Math.tan(Math.PI*Math.min(fr,sr*.45)/sr),a1=1/(1+g*(g+k)),o=(c*4+b)*3;co[o]=a1;co[o+1]=g*a1;co[o+2]=g*g*a1};
-  for(let i=0;i<N;i++){const t=i/sr;
-    if(!(i&(16*os-1))){/* control rate: movement, pitch slide, envelope, filter settings */
-      const cyc=t*lfoHz,x=cyc-Math.floor(cyc);if(P.lsh==='rnd'&&Math.floor(cyc)!==lastL){lastL=Math.floor(cyc);rs=rnd()}
-      l=P.lsh==='rise'?Math.min(1,t/dur):grwLfo(P.lsh,x,rs);grwVow(va+(vb-va)*l*depth,F);
-      idx=Math.max(0,fmA*(1+mfm*(l*2-1)));f=f0*Math.pow(2,P.gl/12*Math.exp(-t/P.gt));
-      env=t<att?t/att:1;if(t>dur)env*=Math.exp(-(t-dur)/(rel/3+.002));
-      drift=clamp(drift+(rnd()-.5)*.06,-1,1);const tn=Math.min(1,t/dur);sqf=P.sq1*Math.pow(P.sq2/P.sq1,tn)*(1+drift*.05*(.4+scr));
-      for(let c=0;c<nch;c++){const w=nch===2?(c?1+wide*.045:1-wide*.045):1;setBand(c,0,F[0]*w,qk);setBand(c,1,F[1]/w,qk);setBand(c,2,F[2]*w,qk);setBand(c,3,sqf*(c?1.012:1),qS)}}
-    /* source: FM pair with a saw-like shape, optional second detuned voice */
-    const df=f/sr;ph1+=df;if(ph1>=1)ph1-=1;phm+=df*ratio;if(phm>=1)phm-=1;const m=Math.sin(TAU*phm);
-    let x=Math.sin(TAU*ph1+idx*m+beta*fb1);fb1=x;
-    if(hasDet){ph2+=df*detR;if(ph2>=1)ph2-=1;const y2=Math.sin(TAU*ph2+idx*m*.93+beta*fb2);fb2=y2;x=(x+y2)*.62}
-    /* stick-slip: the sound breaks into bursts with a little randomness in their timing, and the squeal jumps with them */
-    let sqm=1,pam=1;if(scr>0){sph+=P.scrR*sj/sr;if(sph>=1){sph-=1;sj=.7+rnd()*.6}const burst=Math.exp(-sph*3.6);x*=1-scr*.4+scr*.4*(.12+1.75*burst);pam=1-scr*.8+scr*.8*(.08+1.7*burst);sqm=.35+.65*burst*1.6}
-    /* the squeak itself: a whistle at the squeal frequency that jumps a little with every slip */
-    let whis=0;if(sq>0){phq+=sqf*(1+scr*.035*(sqm-1))/sr;if(phq>=1)phq-=1;whis=Math.sin(TAU*phq)*(scr>0?sqm:1)}
-    if(hq&&pre>1){const u=x*pre,F=grwLc(u),du=u-gu0;x=Math.abs(du)>1e-4?(F-gF0)/du:Math.tanh((u+gu0)*.5);gu0=u;gF0=F}else if(hq&&pre>1){const u=x*pre,F=grwLc(u),du=u-gu0;x=Math.abs(du)>1e-4?(F-gF0)/du:Math.tanh((u+gu0)*.5);gu0=u;gF0=F}else x=Math.tanh(x*pre);nz=rnd()*2-1;
-    for(let c=0;c<nch;c++){const so=c*8,bo=c*4;let y=0,sqv=0;
-      for(let b=0;b<4;b++){const o=(bo+b)*3,s2=(bo+b)*2,inp=b<3?x:x*.5+whis*.9+nz*.2*(scr+.15),v3=inp-st[s2+1],v1=co[o]*st[s2]+co[o+1]*v3,v2=st[s2+1]+co[o+1]*st[s2]+co[o+2]*v3;st[s2]=2*v1-st[s2];st[s2+1]=2*v2-st[s2+1];
-        if(b<3)y+=v1*qk*(b===0?1:b===1?.85:.5);else sqv=v1*qS}
-      y=x*(1-mouth)+y*mouth*bpG;
-      if(fold>0){const u=y*(1+fold*4.5)*1.15;if(hq){const F=-Math.cos(u),du=u-fu[c];y=Math.abs(du)>1e-4?(F-fF[c])/du:Math.sin((u+fu[c])*.5);fu[c]=u;fF[c]=F}else y=Math.sin(u)}
-      if(crN>1){if(pc[so+6]<=0){pc[so+5]=y;pc[so+6]=crN}pc[so+6]--;y=pc[so+5]}
-      /* levelling: follow the level and pull everything towards the same loudness */
-      const ay=y<0?-y:y;pc[so+4]+=(ay>pc[so+4]?.02/os:.0006/os)*(ay-pc[so+4]);if(sqsh>0)y*=Math.pow(pc[so+4]+.04,-sqsh*.8)*(1-sqsh*.45);
-      y=y*pam*(1-sq*.3)+sqv*sq*2.4;
-      pc[so+2]+=hpc*(y-pc[so+2]);y-=pc[so+2];pc[so+3]+=hpc*(y-pc[so+3]);y-=pc[so+3];
-      pc[so]+=lpc*(y-pc[so]);pc[so+1]+=lpc*(pc[so]-pc[so+1]);y=Math.tanh(pc[so+1]*1.3)*.72;
-      out[c][i]=y}
-    phs+=df/fsubDiv;if(phs>=1)phs-=1;const s=Math.sin(TAU*phs)*sub*.85;
-    for(let c=0;c<nch;c++)out[c][i]=(out[c][i]*(1-sub*.25)+s)*env}
-  let res=out;if(os>1){const K=GWK||(GWK=sndKitCore()),o4=new Float64Array(4);res=[];for(let c=0;c<nch;c++){const q=new K.Os4(),y=new Float32Array(N0),x=out[c];for(let j=0;j<N0;j++){o4[0]=x[4*j];o4[1]=x[4*j+1];o4[2]=x[4*j+2];o4[3]=x[4*j+3];y[j]=q.down(o4)}res.push(y)}}
-  const fd=Math.min(N0,Math.floor(sr0*.004));for(let c=0;c<nch;c++)for(let i=0;i<fd;i++)res[c][N0-1-i]*=i/fd;return res}
+function grwRender(P,f0,dur,sr0,bpm,hq){dur=clamp(dur,.02,10);const rel=P.r,N0=Math.min(Math.ceil((dur+rel*3+.03)*sr0),Math.floor(sr0*12)),nch=P.wide>0?2:1,out=[new Float32Array(N0)];if(nch===2)out.push(new Float32Array(N0));
+  const K=GWK||(GWK=sndKitCore()),V=sndGrwV||(sndGrwV=sndGrwMake(K,GWRT,GWVW)),v=new V(Object.assign({bpm},P),f0,dur,sr0,hq,dur),o=new Float64Array(2);v.f32=1;
+  for(let i=0;i<N0;i++){v.next(o);out[0][i]=o[0];if(nch===2)out[1][i]=o[1]}
+  const fd=Math.min(N0,Math.floor(sr0*.004));for(let c=0;c<nch;c++)for(let i=0;i<fd;i++)out[c][N0-1-i]*=i/fd;return out}
 const GWC=new Map(),GWAB=new WeakMap();
 function grwKey(I,p,dur,sr){return Object.keys(GWP).map(k=>I[k]??GWP[k][2]).join(',')+'|'+(I.rate||'1/8')+'|'+(I.lsh||'sine')+'|'+p+'|'+Math.round(dur*200)+'|'+sr+'|'+S.bpm+'|'+sqHq(I)}
 function grwBuf(I,p,dur,sr){const key=grwKey(I,p,dur,sr);let d=GWC.get(key);if(d){GWC.delete(key);GWC.set(key,d);return{key,d}}const P=grwPar(I);delete P.gain;d=grwRender(P,hz(p),dur,sr,S.bpm,sqHq(I));
@@ -13978,7 +13937,11 @@ function grwInit(){PRESETS.growl={name:'Growl',cat:'Bass',desc:'Growl bass for d
   LOGO.growl=['#ff5f46','#b583ff','<path d="M8 16c5-6 27-6 32 0v8c-5 12-27 12-32 0z" stroke-width="2.4"/><path d="M13 17l3 6 3-6 3 6 3-6 3 6 3-6" stroke-width="1.8"/><path d="M15 30c4 2 14 2 18 0" stroke-width="1.8" opacity=".7"/>','GROWL'];
   PZDEV.growl=grwDev;PL2.grw_main=grwDraw;
   try{const gB=IBG.find(g=>g[0]==='Bass & acid');if(gB&&!gB[2].includes('growl'))gB[2].unshift('growl');IBWIDE.add('growl');PHAUTO.growl='bass'}catch(e){console.error('AudioLab growl browser',e)}
-  {const _s=synth0;synth0=function(c,I,dest,p,w,dur,v){return I.preset==='growl'?grwPlay(c,I,dest,p,w,dur,v):_s(c,I,dest,p,w,dur,v)}}
+  {const _s=synth0;synth0=function(c,I,dest,p,w,dur,v){return I.preset==='growl'?grwSynth(c,I,dest,p,w,dur,v):_s(c,I,dest,p,w,dur,v)}}
+  {const _v=voiceOn;voiceOn=function(t,p,v){if(t&&grwOK(t.inst)){ensureCtx();if(ctx.state!=='running')ctx.resume();let N=NODES.get(t.id);if(!N){syncGraph();N=NODES.get(t.id)}if(!N)return null;
+   const tag=PVTAG++,st=grwPlay2(ctx,t.inst,{triv:true,dest:N.in,in:N.in,end:0},p,ctx.currentTime+.002,3600,v||.85,tag);if(!st)return null;pvFlush(st);return{off(fast){pvSend(st,{off:[tag,fast?1:0]})}}}return _v.apply(this,arguments)}}
+  {const _ch=changed;changed=function(){const r=_ch.apply(this,arguments);try{if(ctx){const m=GRWS.get(ctx);if(m)for(const st of m.values())if(st.I)grwSendP(st,st.I,ctx,st.noOg)}}catch(e){}return r}}
+  if(typeof OfflineAudioContext!=='undefined'&&!OfflineAudioContext.prototype._grw){const sr0=OfflineAudioContext.prototype.startRendering;OfflineAudioContext.prototype.startRendering=function(){const m=GRWS.get(this);if(m)for(const st of m.values())st.fin&&st.fin();return sr0.apply(this,arguments)};OfflineAudioContext.prototype._grw=1}
   fxin.addEventListener('pointerdown',e=>{const cv=e.target.closest&&e.target.closest('canvas[data-k=grw_main]');if(!cv)return;const t=curT();if(t&&t.inst&&t.inst.preset==='growl')preview(t,36,.9)});
   fxin.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('select[data-grws]');if(!s)return;const t=curT();if(t&&t.inst&&t.inst.preset==='growl'){pushUndo();t.inst[s.dataset.grws]=s.value;changed(false)}},true);
   {const _rf=renderFx;renderFx=function(){const r=_rf.apply(this,arguments);try{for(const el of fxin.querySelectorAll('[data-c^="fx:grw:"]')){const k=el.dataset.c.slice(7);if(GWTIP[k])el.title=GWLB[k]+': '+GWTIP[k]+' Drag to change, double-click to reset.'}}catch(e){}return r}}}
@@ -16278,7 +16241,7 @@ function chsCut(t){const N=NODES.get(t.id),now=CHS.T=ctx.currentTime+Math.min(.0
   return()=>{const T2=Math.max(now,ctx.currentTime+.004);fg.gain.setValueAtTime(1,T2);fg.gain.linearRampToValueAtTime(0,T2+.004);setTimeout(()=>{try{old.disconnect();fg.disconnect()}catch(e){}for(const ch of dead)try{ch.out.disconnect()}catch(e){}for(const st of drop)try{pvDrop(ctx,st)}catch(e){}for(const[i,st]of ret)try{pvSend(st,{x:1});st.out.disconnect();if(st.spg){st.spg.disconnect();st.spg=null;st.spv=undefined}if(sp.e[i]||sp.c!==ctx||CHSSP.get(t.id)!==sp)pvDrop(sp.c,st);else sp.e[i]=st}catch(e){}for(const st of vn)try{vnSend(st,{x:1});if(st.node){st.node.port.onmessage=null;st.node.disconnect()}}catch(e){}},(T2-ctx.currentTime)*1000+60)}}
 /* the spare engine of a track is made when Play is pressed (once per track), so the first switch has one ready: an engine built at the moment of the switch would leave a hole of some milliseconds.
    A spare that plays nothing costs next to nothing: its loop finds no voice and returns. */
-const CHSENG=[['al-poly',()=>PVS,I=>pvOK(I)],['al-grain',()=>GVS,I=>gvOK(I)],['al-emit',()=>EMS,I=>emOK(I)],['al-vgrain',()=>VGS,I=>vgOK(I)],['al-vfm',()=>VFMS,I=>vfmOK(I)],['al-fm6',()=>FM6S,I=>fm6OK(I)],['al-orb',()=>ORBS,I=>orbOK(I)],['al-sbs',()=>SBSM,I=>sbsOK(I)]];
+const CHSENG=[['al-poly',()=>PVS,I=>pvOK(I)],['al-grain',()=>GVS,I=>gvOK(I)],['al-emit',()=>EMS,I=>emOK(I)],['al-vgrain',()=>VGS,I=>vgOK(I)],['al-vfm',()=>VFMS,I=>vfmOK(I)],['al-fm6',()=>FM6S,I=>fm6OK(I)],['al-grw',()=>GRWS,I=>grwOK(I)],['al-orb',()=>ORBS,I=>orbOK(I)],['al-sbs',()=>SBSM,I=>sbsOK(I)]];
 function chsSpare(t){const I=t.inst;if(!I||!ctx||!ctx._wl)return;let sp=CHSSP.get(t.id);if(!sp||sp.c!==ctx){sp={c:ctx,e:[]};CHSSP.set(t.id,sp)}
   if(I.preset==='venom'){if(UI.poly!==false)chsVnSpare(sp);return}
   for(let i=0;i<CHSENG.length;i++){const E=CHSENG[i];if(!E[2](I))continue;if(!sp.e[i]){const M=E[1](),_nr=NREC;NREC=null;try{const park=ctx.createGain(),st=pvState(ctx,park,E[0],M);M.get(ctx).delete(park);st.park=park;sp.e[i]=st}finally{NREC=_nr}}break}}
@@ -28906,7 +28869,7 @@ document.addEventListener('keydown',e=>{if(!e.repeat)LT.kdT=e.timeStamp},true);
    al-lt-drum (lane J's), from the page's own pad buffers. Left to the page: Acid, Venom, Bouncing ball, the classic Sampler, MIDI effects. */
 window.LT_WL=`/* lane J, tasks LT-3a and LT-3b: fast MIDI notes into the worklet instruments */
 (()=>{if(typeof registerProcessor!=='function'||globalThis.LTW)return;
-const NM=new Set(['al-poly','al-grain','al-emit','al-vgrain','al-vfm','al-fm6','al-orb','al-sbs','al-psb','al-crki']);
+const NM=new Set(['al-poly','al-grain','al-emit','al-vgrain','al-vfm','al-fm6','al-grw','al-orb','al-sbs','al-psb','al-crki']);
 const W=globalThis.LTW={P:new Map(),port:null,ret:null,held:new Map(),sus:0,tg:-1,blk:new Set(),learn:0,cfg:null,n:0};
 const rp=registerProcessor;globalThis.registerProcessor=function(name,C){if(!NM.has(name))return rp(name,C);class L extends C{constructor(o){super(o);W.add(this)}}return rp(name,L)};
 W.add=p=>{const f=p.port.onmessage;p.ltF=f;p.port.onmessage=e=>{const d=e.data;if(d&&d.lt){try{W.msg(p,d.lt,e)}catch(x){}return}if(d&&d.die)W.drop(p);if(f)f.call(p.port,e)}};
@@ -28950,7 +28913,7 @@ const LTF={ctx:null,chan:0,tgt:new Map(),cfg:'',ins:null,allow:new Set(),blk:new
 const ltFastOK=()=>!!(window.audiolabLtMidi&&UI.ltFast!==false&&UI.poly!==false);
 /* the engines whose live notes are held voices of the same shape: [is it, processor, its states, its play function] */
 const LTE=[[I=>pvOK(I)&&I.preset!=='acid','al-poly',()=>PVS,(...a)=>pvPlay(...a)],[I=>gvOK(I),'al-grain',()=>GVS,(...a)=>gvPlay(...a)],
- [I=>emOK(I),'al-emit',()=>EMS,(...a)=>emPlay(...a)],[I=>vgOK(I),'al-vgrain',()=>VGS,(...a)=>vgPlay(...a)],[I=>vfmOK(I),'al-vfm',()=>VFMS,(...a)=>vfmPlay(...a)],[I=>fm6OK(I),'al-fm6',()=>FM6S,(...a)=>fm6Play(...a)],[I=>fm6OK(I),'al-fm6',()=>FM6S,(...a)=>fm6Play(...a)],
+ [I=>emOK(I),'al-emit',()=>EMS,(...a)=>emPlay(...a)],[I=>vgOK(I),'al-vgrain',()=>VGS,(...a)=>vgPlay(...a)],[I=>vfmOK(I),'al-vfm',()=>VFMS,(...a)=>vfmPlay(...a)],[I=>fm6OK(I),'al-fm6',()=>FM6S,(...a)=>fm6Play(...a)],[I=>fm6OK(I),'al-fm6',()=>FM6S,(...a)=>fm6Play(...a)],[I=>grwOK(I),'al-grw',()=>GRWS,(...a)=>grwPlay2(...a)],[I=>grwOK(I),'al-grw',()=>GRWS,(...a)=>grwPlay2(...a)],
  [I=>orbOK(I),'al-orb',()=>ORBS,(...a)=>orbPlay(...a)],[I=>sbsOK(I),'al-sbs',()=>SBSM,(...a)=>sbsPlay(...a)],[I=>psbOK(I),'al-psb',()=>PSBM,(...a)=>psbPlay(...a)],
  [I=>crkOK(I),'al-crki',()=>CRKM,(...a)=>crkPlay(...a)]];
 const ltMfx=t=>{try{return!!(t&&t.fx&&t.fx.some(f=>f.on&&(f.type==='chord'||MIDIFX.has(f.type))))}catch(e){return true}};
@@ -29061,7 +29024,7 @@ setTimeout(()=>{try{if(typeof XT_SET_NS==='object'&&XT_SET_NS&&!XT_SET_NS.fastMi
 const LTRA={on:false,lp:null,ses:0,T:new Map(),busy:false,chk:0,WIN:32,st:{win:0,late:0,rel:0,err:0,ms:0}};
 /* instruments whose windows join without a seam (tools/ui-tests/taskLT_5a.py): the same sound from the same block phase (BGFOK), sound ends
    with the notes (LTS_OK); Plant needs 64 beats of pre-roll. Kit, percussion, SFX and sampler hits are random: a hit across a seam would click. */
-const LTRA_OK=new Set(['plant','acid','wtab','sbass','kick','vfm','fm6','fm6','saw','square','sub','bass','reese','pad','strings','pluck','keys']),LTRA_LONG=new Set(['plant']);
+const LTRA_OK=new Set(['plant','acid','wtab','sbass','kick','vfm','fm6','growl','growl','fm6','saw','square','sub','bass','reese','pad','strings','pluck','keys']),LTRA_LONG=new Set(['plant']);
 /* devices measured to give the same samples across a seam (the 46 device types on the Acid line, 28 Nov): the rest (reverbs with a random
    space, LFO devices such as Phaser, Chorus, Auto filter, Sidechain pump) leave the track live; Delay and Tape delay need 64 beats of pre-roll */
 const LTRA_FX=new Set(['eq','comp','drive','filter','filter2','ott','spec','loud','limit','crush','gate','ftrot','mutil','tuner','imager','mband','trans','deess','conv','bdelay','measure','voice','delay','tdelay']),LTRA_FXL=new Set(['delay','tdelay']);
@@ -29292,7 +29255,7 @@ function ltpMapIds(){const M=new Map();const find=(x,d,seen)=>{const out=[];if(!
  const byIn=new Map();try{for(const t of S.tracks){const N=NODES.get(t.id);if(!N)continue;byIn.set(N.in,t);for(const f of t.fx||[]){const x=N.fxm&&N.fxm.get(f.id);if(!x)continue;for(const id of find(x,0,new Set()))M.set(id,t.name+' > '+((FXDEF[f.type]&&FXDEF[f.type].name)||f.type))}
    for(const k of['ut','in','vol','pan'])for(const id of find(N[k],0,new Set()))if(!M.has(id))M.set(id,t.name+' > track utility')}}catch(e){}
  /* the instruments' voice engines are kept per destination (the track's input) */
- const WS=[typeof PVS!=='undefined'?PVS:null,typeof GVS!=='undefined'?GVS:null,typeof BBIM!=='undefined'?BBIM:null,typeof CRKM!=='undefined'?CRKM:null,typeof EMS!=='undefined'?EMS:null,typeof ORBS!=='undefined'?ORBS:null,typeof PSBM!=='undefined'?PSBM:null,typeof SBSM!=='undefined'?SBSM:null,typeof VFMS!=='undefined'?VFMS:null,typeof FM6S!=='undefined'?FM6S:null].filter(W=>W&&W.get);
+ const WS=[typeof PVS!=='undefined'?PVS:null,typeof GVS!=='undefined'?GVS:null,typeof BBIM!=='undefined'?BBIM:null,typeof CRKM!=='undefined'?CRKM:null,typeof EMS!=='undefined'?EMS:null,typeof ORBS!=='undefined'?ORBS:null,typeof PSBM!=='undefined'?PSBM:null,typeof SBSM!=='undefined'?SBSM:null,typeof VFMS!=='undefined'?VFMS:null,typeof FM6S!=='undefined'?FM6S:null,typeof GRWS!=='undefined'?GRWS:null].filter(W=>W&&W.get);
  try{for(const W of WS){const m=W.get(ctx);if(!m)continue;for(const[key,st]of m){if(!st||!st.node)continue;const I=LTP.stT.get(st),t=(I&&ITRK.get(I))||byIn.get(key),id=LTP.ids.get(st.node);if(id&&!M.has(id))M.set(id,(t?t.name:'a track')+' > instrument'+(I&&I.preset?' ('+I.preset+')':''))}}}catch(e){}
  try{const id=LM.w&&LM.w.node&&LTP.ids.get(LM.w.node);if(id)M.set(id,'Master > loudness and load meter')}catch(e){}
  try{for(const f of S.mfx||[]){const x=typeof MFXM!=='undefined'?MFXM.get(f.id):null;if(x)for(const id of find(x,0,new Set()))M.set(id,'Master > '+((FXDEF[f.type]&&FXDEF[f.type].name)||f.type))}}catch(e){}return M}
@@ -33309,6 +33272,112 @@ function sndSatWL(){return '\n/* ===== AudioLab Saturate and Drive (task SND-16a
   "constructor(){super();this.e=new SNDS.Engine(sampleRate)}"+
   "process(ins,outs,P){const i=ins[0]||[],o=outs[0];if(!o||!o[0])return true;const n=o[0].length,z=this.z&&this.z.length===n?this.z:(this.z=new Float32Array(n));this.e.block(i[0]||z,i[1]||i[0]||z,o[0],o[1]||o[0],n,P);return true}});\n"}
 {const _w=sndWL;sndWL=function(){return _w()+sndSatWL()}}
+/* ==SND18c-js== task SND-18b part 2 (B18): the live Growl voice. One voice class (sndGrwMake) runs the Growl one output sample at a time:
+   the offline render (grwRender, Hi-Fi 4x with the kit's Os4) and the worklet 'al-grw' use the same class, so a note sounds the same either way.
+   Knobs act on sounding notes (setP: the derived settings are worked out again at the next control tick, every 16 inner samples).
+   Plain arithmetic for the native engine: + - * /, sqrt, exp, log1p, tan, tanh, sin, cos, and one pow (the levelling). */
+function sndGrwMake(K,RT,VW){
+ const TAU=6.283185307179586,clamp=(x,a,b)=>x<a?a:x>b?b:x,lc=u=>{const a=u<0?-u:u;return a+Math.log1p(Math.exp(-2*a))-.6931471805599453};
+ const lfo=(sh,x,rs)=>{switch(sh){case'tri':return x<.5?x*2:2-x*2;case'down':return 1-x;case'up':return x;case'sq':return x<.5?1:0;case'yoi':return x<.08?x/.08:Math.exp(-(x-.08)*4.2);case'rnd':return rs;default:return .5-.5*Math.cos(x*2*Math.PI)}};
+ const vow=(p,o)=>{const x=clamp(p,0,1)*(VW.length-1),i=Math.min(VW.length-2,x|0),f=x-i,a=VW[i],b=VW[i+1];o[0]=a[0]+(b[0]-a[0])*f;o[1]=a[1]+(b[1]-a[1])*f;o[2]=a[2]+(b[2]-a[2])*f;return o};
+ class GrwVoice{
+  /* P: the knobs (GWP keys, rate, lsh, bpm). f0: note Hz. dur: the length the movement is shaped over (rise, squeal sweep), 0.02 to 10 s.
+     dOff: when the note ends (seconds from its start; Infinity while a key is held). hq: 4x with ADAA. */
+  constructor(P,f0,dur,sr0,hq,dOff){this.hq=hq?1:0;this.os=hq?4:1;this.sr=sr0*this.os;this.f0=f0;this.dur=clamp(dur,.02,10);this.dOff=dOff===undefined?this.dur:dOff;this.P=P;this.dirty=1;this.i=0;this.done=0;
+   let seed=(Math.round(f0*100)^0x9e3779b9)|0||1;this.rnd=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)/4294967296};const rnd=this.rnd;
+   this.st=new Float64Array(16);this.co=new Float64Array(24);this.F=[0,0,0];this.pc=new Float64Array(16);this.fu=[0,0];this.fF=[-1,-1];this.gu0=0;this.gF0=0;this.pc[4]=.3;this.pc[12]=.3;
+   this.ph1=rnd();this.ph2=rnd();this.phm=0;this.fb1=0;this.fb2=0;this.phs=0;this.sph=0;this.sj=1;this.drift=0;this.rs=rnd();this.lastL=-1;this.phq=0;this.idx=0;this.f=f0;this.env=0;this.l=0;this.sqf=P.sq1;this.nz=0;
+   this.fsubDiv=f0>135?2:1;this.nch=1;this.y0=0;this.y1=0;this.o2=new Float64Array(2);
+   if(this.os>1){this.b0=new Float64Array(4);this.b1=new Float64Array(4);this.q0=new K.Os4();this.q1=new K.Os4()}}
+  setP(P){this.P=P;this.dirty=1}
+  rel(){if(this.dOff>this.i/this.sr)this.dOff=this.i/this.sr}
+  derive(){const P=this.P,sr=this.sr,os=this.os;
+   this.mult=(RT.find(r=>r[0]===P.rate)||RT[4])[1];this.lfoHz=P.bpm/60*this.mult;this.ratio=Math.round(P.ratio*2)/2;this.fmA=P.fm/100*6;this.beta=P.shape/100*1.35;this.mfm=P.mfm/100;this.depth=P.depth/100;this.va=P.va/100;this.vb=P.vb/100;
+   this.detR=Math.pow(2,P.det/1200);this.hasDet=P.det>0;this.scr=P.scr/100;this.sq=P.sq/100;this.pre=1+P.drive/100*9;this.fold=P.fold/100;this.mouth=P.mouth/100;this.sqsh=P.squash/100;this.sub=P.sub/100;this.wide=P.wide/100;
+   this.crN=P.crush>0?Math.max(1,Math.round(1+P.crush/100*P.crush/100*40*sr/48000)):1;this.lpc=1-Math.exp(-TAU*Math.min(P.tone,sr*.45)/sr);this.hpc=1-Math.exp(-TAU*(this.sub>0?95:30)/sr);
+   this.att=Math.max(.0005,P.a);this.qk=1/P.q;this.qS=1/Math.max(8,P.q*2.2);this.bpG=.55+Math.sqrt(P.q)*.5;this.nch=P.wide>0?2:1;this.dirty=0}
+  setBand(c,b,fr,k){const sr=this.sr,co=this.co,g=Math.tan(Math.PI*Math.min(fr,sr*.45)/sr),a1=1/(1+g*(g+k)),o=(c*4+b)*3;co[o]=a1;co[o+1]=g*a1;co[o+2]=g*g*a1}
+  /* one inner sample into this.y0 / this.y1 */
+  tick(){const P=this.P,sr=this.sr,os=this.os,hq=this.hq,i=this.i,t=i/sr,rnd=this.rnd,TAU2=TAU,st=this.st,co=this.co,pc=this.pc,F=this.F,fu=this.fu,fF=this.fF;
+   if(!(i&(16*os-1))){if(this.dirty)this.derive();
+    const cyc=t*this.lfoHz,x=cyc-Math.floor(cyc);if(P.lsh==='rnd'&&Math.floor(cyc)!==this.lastL){this.lastL=Math.floor(cyc);this.rs=rnd()}
+    const l=this.l=P.lsh==='rise'?Math.min(1,t/this.dur):lfo(P.lsh,x,this.rs);vow(this.va+(this.vb-this.va)*l*this.depth,F);
+    this.idx=Math.max(0,this.fmA*(1+this.mfm*(l*2-1)));this.f=this.f0*Math.pow(2,P.gl/12*Math.exp(-t/P.gt));
+    let env=t<this.att?t/this.att:1;if(t>this.dOff)env*=Math.exp(-(t-this.dOff)/(P.r/3+.002));this.env=env;if(t>this.dOff&&env<2e-4)this.done=1;
+    this.drift=clamp(this.drift+(rnd()-.5)*.06,-1,1);const tn=Math.min(1,t/this.dur);this.sqf=P.sq1*Math.pow(P.sq2/P.sq1,tn)*(1+this.drift*.05*(.4+this.scr));
+    const nch=this.nch,wide=this.wide,qk=this.qk,qS=this.qS,sqf=this.sqf;
+    for(let c=0;c<nch;c++){const w=nch===2?(c?1+wide*.045:1-wide*.045):1;this.setBand(c,0,F[0]*w,qk);this.setBand(c,1,F[1]/w,qk);this.setBand(c,2,F[2]*w,qk);this.setBand(c,3,sqf*(c?1.012:1),qS)}}
+   const f=this.f,idx=this.idx,ratio=this.ratio,beta=this.beta,scr=this.scr,sq=this.sq,pre=this.pre,fold=this.fold,mouth=this.mouth,sqsh=this.sqsh,sub=this.sub,qk=this.qk,qS=this.qS,bpG=this.bpG,crN=this.crN,lpc=this.lpc,hpc=this.hpc,nch=this.nch,env=this.env;
+   const df=f/sr;this.ph1+=df;if(this.ph1>=1)this.ph1-=1;this.phm+=df*ratio;if(this.phm>=1)this.phm-=1;const m=Math.sin(TAU*this.phm);
+   let x=Math.sin(TAU*this.ph1+idx*m+beta*this.fb1);this.fb1=x;
+   if(this.hasDet){this.ph2+=df*this.detR;if(this.ph2>=1)this.ph2-=1;const y2=Math.sin(TAU*this.ph2+idx*m*.93+beta*this.fb2);this.fb2=y2;x=(x+y2)*.62}
+   let sqm=1,pam=1;if(scr>0){this.sph+=P.scrR*this.sj/sr;if(this.sph>=1){this.sph-=1;this.sj=.7+rnd()*.6}const burst=Math.exp(-this.sph*3.6);x*=1-scr*.4+scr*.4*(.12+1.75*burst);pam=1-scr*.8+scr*.8*(.08+1.7*burst);sqm=.35+.65*burst*1.6}
+   let whis=0;if(sq>0){this.phq+=this.sqf*(1+scr*.035*(sqm-1))/sr;if(this.phq>=1)this.phq-=1;whis=Math.sin(TAU*this.phq)*(scr>0?sqm:1)}
+   if(hq&&pre>1){const u=x*pre,Fv=lc(u),du=u-this.gu0;x=Math.abs(du)>1e-4?(Fv-this.gF0)/du:Math.tanh((u+this.gu0)*.5);this.gu0=u;this.gF0=Fv}else x=Math.tanh(x*pre);const nz=rnd()*2-1;
+   const o2=this.o2;
+   for(let c=0;c<nch;c++){const so=c*8,bo=c*4;let y=0,sqv=0;
+    for(let b=0;b<4;b++){const o=(bo+b)*3,s2=(bo+b)*2,inp=b<3?x:x*.5+whis*.9+nz*.2*(scr+.15),v3=inp-st[s2+1],v1=co[o]*st[s2]+co[o+1]*v3,v2=st[s2+1]+co[o+1]*st[s2]+co[o+2]*v3;st[s2]=2*v1-st[s2];st[s2+1]=2*v2-st[s2+1];
+     if(b<3)y+=v1*qk*(b===0?1:b===1?.85:.5);else sqv=v1*qS}
+    y=x*(1-mouth)+y*mouth*bpG;
+    if(fold>0){const u=y*(1+fold*4.5)*1.15;if(hq){const Fv=-Math.cos(u),du=u-fu[c];y=Math.abs(du)>1e-4?(Fv-fF[c])/du:Math.sin((u+fu[c])*.5);fu[c]=u;fF[c]=Fv}else y=Math.sin(u)}
+    if(crN>1){if(pc[so+6]<=0){pc[so+5]=y;pc[so+6]=crN}pc[so+6]--;y=pc[so+5]}
+    const ay=y<0?-y:y;pc[so+4]+=(ay>pc[so+4]?.02/os:.0006/os)*(ay-pc[so+4]);if(sqsh>0)y*=Math.pow(pc[so+4]+.04,-sqsh*.8)*(1-sqsh*.45);
+    y=y*pam*(1-sq*.3)+sqv*sq*2.4;
+    pc[so+2]+=hpc*(y-pc[so+2]);y-=pc[so+2];pc[so+3]+=hpc*(y-pc[so+3]);y-=pc[so+3];
+    pc[so]+=lpc*(y-pc[so]);pc[so+1]+=lpc*(pc[so]-pc[so+1]);y=Math.tanh(pc[so+1]*1.3)*.72;
+    o2[c]=this.f32?Math.fround(y):y}
+   this.phs+=df/this.fsubDiv;if(this.phs>=1)this.phs-=1;const s=Math.sin(TAU*this.phs)*sub*.85;
+   this.y0=(o2[0]*(1-sub*.25)+s)*env;this.y1=nch===2?(o2[1]*(1-sub*.25)+s)*env:this.y0;this.i=i+1}
+  /* one output sample into o[0], o[1] (mono notes give the same value twice) */
+  next(o){if(this.os===1){this.tick();if(this.f32){o[0]=Math.fround(this.y0);o[1]=Math.fround(this.y1)}else{o[0]=this.y0;o[1]=this.y1}return}
+   const b0=this.b0,b1=this.b1;for(let k=0;k<4;k++){this.tick();if(this.f32){b0[k]=Math.fround(this.y0);b1[k]=Math.fround(this.y1)}else{b0[k]=this.y0;b1[k]=this.y1}}
+   o[0]=this.q0.down(b0);o[1]=this.nch===2?this.q1.down(b1):o[0]}}
+ return GrwVoice}
+/* the worklet: pooled voices with the same protocol as the other instruments (notes [start, length, Hz, velocity, parameter id, tag, pitch]) */
+function sndGrwProc(MAKE,RT,VW){
+ const GrwVoice=MAKE(SNDK,RT,VW),NV=8;
+ class Grw extends AudioWorkletProcessor{
+  constructor(o){super();this.pp=new Map();this.pend=[];this.vo=[];this.dead=0;this.cnt=0;this.o=new Float64Array(2);
+   this.port.onmessage=e=>this.apply(e.data);const po=(o&&o.processorOptions)||{};for(const d of(po.msgs||[]))this.apply(d)}
+  apply(d){
+   if(d.P){this.pp.set(d.id,d.P);if(this.pp.size>64){const k=this.pp.keys().next().value;this.pp.delete(k)}if(d.sw)for(const v of this.vo)v.setP(d.P)}
+   if(d.n)for(const q of d.n)this.pend.push(q);
+   if(d.off){const tg=d.off[0];for(let k=this.pend.length-1;k>=0;k--)if(this.pend[k][5]===tg)this.pend.splice(k,1);for(const v of this.vo)if(v.tag===tg){v.rel();if(d.off[1])v.kill=1}}
+   if(d.x){this.pend.length=0;for(const v of this.vo)v.kill=1}
+   if(d.die){this.dead=1;this.vo.length=0;this.pend.length=0}}
+  start(q,off){const P=this.pp.get(q[4]);if(!P)return;let act=0,old=null;
+   for(const v of this.vo)if(!v.kill){act++;if(!old||v.born<old.born)old=v}
+   if(act>=NV&&old)old.kill=1;
+   const tag=q[5]||0,len=Math.max(.02,q[1]),v=new GrwVoice(P,q[2],tag?8:len,sampleRate,P.hq,tag?Infinity:len);
+   v.tag=tag;v.vel=q[3];v.born=this.cnt++;v.off=off;v.kill=0;v.kg=1;v.gs=-1;this.vo.push(v)}
+  process(ins,outs){const out=outs[0],L=out[0],R=out[1]||out[0],N=L.length,sr=sampleRate,f0=currentFrame,vo=this.vo,o=this.o;if(this.dead)return true;
+   if(this.pend.length){const pd=this.pend;let due=null;for(let k=pd.length-1;k>=0;k--){const s0=Math.round(pd[k][0]*sr);if(s0<f0+N){(due||(due=[])).push([s0,pd[k]]);pd.splice(k,1)}}
+    if(due){if(due.length>1)due.sort((a,b)=>a[0]-b[0]);for(const d of due)this.start(d[1],Math.max(0,Math.min(N-1,d[0]-f0)))}}
+   if(vo.length){const kd=1/(sr*.005);
+    for(const v of vo){const tg=v.vel*v.P.g;if(v.gs<0)v.gs=tg;let gs=v.gs,kg=v.kg;
+     for(let j=v.off;j<N;j++){if(v.done)break;v.next(o);gs+=(tg-gs)*.003;if(v.kill){kg-=kd;if(kg<=0){kg=0;v.done=1}}const g=gs*kg;L[j]+=o[0]*g;if(R!==L)R[j]+=o[1]*g}
+     v.gs=gs;v.kg=kg;v.off=0}
+    for(let k=vo.length-1;k>=0;k--)if(vo[k].done)vo.splice(k,1);
+    if(R===L)for(let i=0;i<N;i++)L[i]*=.5}
+   return true}}
+ registerProcessor('al-grw',Grw)}
+function sndGrwWL(){return '/* ===== AudioLab Growl voice (task SND-18b part 2) ===== */\n('+sndGrwProc.toString()+')('+sndGrwMake.toString()+','+JSON.stringify(GWRT)+','+JSON.stringify(GWVW)+');\n'}
+{const _w=sndWL;sndWL=function(){return _w()+sndGrwWL()}}
+/* the page's own render (the reference, the cache and the fallback without worklets): same voice, inner samples rounded to 32 bits as the old buffer did */
+let sndGrwV=null;
+function grwSynth(c,I,dest,p,w,dur,v){if(c===ctx||c._wl){if(typeof PVCH!=='undefined'&&PVCH&&!CAPTS)grwPlay2(c,I,PVCH,p,w,dur,v);else grwPlay2(c,I,{triv:false,dest,in:dest,end:w+dur+9},p,w,dur,v,0,1);return}return grwPlay(c,I,dest,p,w,dur,v)}
+/* main thread */
+const GRWS=new WeakMap();
+function grwOK(I){return!!I&&I.preset==='growl'}
+function grwPW(I,og){const P=grwPar(I);P.g=P.gain*1.25*(og||1);delete P.gain;P.bpm=S.bpm;P.hq=sqHq(I)?1:0;return P}
+function grwSendP(st,I,c,noOg){const P=grwPW(I,noOg||!I.og?1:Math.pow(10,I.og/20)),sig=JSON.stringify(P);if(sig!==st.sig){st.sig=sig;st.pid=st.nid++;pvSend(st,{P,id:st.pid,sw:c===ctx?1:0})}return st.pid}
+function grwPlay2(c,I,ch,p,w,dur,v,tag,noOg){const key=ch.triv?ch.dest:ch.in,st=pvState(c,key,'al-grw',GRWS),id=grwSendP(st,I,c,noOg);if(!id)return null;
+ if(c===ctx)st.I=I,st.noOg=noOg;
+ if(!st.nb){st.nb=[];if(c===ctx)queueMicrotask(()=>pvFlush(st))}st.nb.push([w,Math.max(.005,dur),hz(p),Math.max(0,Math.min(1.5,v)),id,tag||0,p]);
+ if(c===ctx){reg(c,st.stub||(st.stub={stop(){st.nb=null;pvSend(st,{x:1})},onended:null}));if(!ch.triv&&!st.tmo)st.tmo=setTimeout(()=>pvDrop(c,st),Math.max(0,(ch.end-c.currentTime)*1000)+20000)}
+ hitMark(c,I,w,p,tag?.3:dur);return st}
+function grwPush(I){if(!ctx)return;const m=GRWS.get(ctx);if(!m)return;for(const st of m.values())if(st.I===I)grwSendP(st,I,ctx,st.noOg)}
+/* ==/SND18c-js== */
 /* ==SND17b-js== FM6 (task SND-17b, lane L, N3): a six-operator FM instrument. Plain arithmetic (+ - * /, floor, sqrt, exp, sin, cos),
    a 4096-point sine table with linear reading, one worklet 'al-fm6' (the pooled voice engine of Vector FM: same messages), 16 voices.
    Hi-Fi runs every voice at twice the rate with the kit's halfband (less aliasing at high levels). */
