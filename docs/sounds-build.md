@@ -27,7 +27,7 @@ One step per run, in the order of section 7 of the research. A step that does no
 | SND-12 | B15, B16, Q1, Q6 | live al-poly parameters; analog Clean voice (table-BLEP saw and square, BLAMP triangle, ZDF SVF) | done v0.523 (B15 was H20) |
 | SND-13 | N1 | Hall: FDN and plate reverb with modulation, shimmer, freeze, duck | done v0.525 |
 | SND-14 | B34, B35, B36 | delay diffusion, ducking, tape mode with oversampled drive | done v0.528 |
-| SND-15 | B31, B32, B33 | Space reverb ducking and synced pre-delay, early reflections; Convolution Reverb IR import, true stereo | |
+| SND-15 | B31, B32, B33 | Space reverb ducking and synced pre-delay, early reflections; Convolution Reverb IR import, true stereo | done v0.531 |
 | SND-16 | N2, B28, B29, Q4, Q5 | Saturate (multiband, 10 models, ADAA + 2x); ADAA and oversampling on the remaining shapers (Clean); Drive ADAA, the curve beyond +-1, tone, bias, modes | |
 | SND-17 | N3, B17 | FM6 six-operator FM; Vector FM and Orbit per-sample index, averaged feedback | |
 | SND-18 | N4, B18, B19, Q3 (Growl) | Comb and Resonator; Growl live voice and ADAA fold at 4x | |

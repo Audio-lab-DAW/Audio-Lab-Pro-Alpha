@@ -4960,10 +4960,11 @@ function mkFxNode(c,type){
       if(p.ping){inL.gain.value=1;inR.gain.value=0;sLL.gain.value=sRR.gain.value=0;xLR.gain.value=xRL.gain.value=fb;pL.pan.value=-1;pR.pan.value=1}
       else{inL.gain.value=.5;inR.gain.value=.5;sLL.gain.value=sRR.gain.value=fb;xLR.gain.value=xRL.gain.value=0;pL.pan.value=pR.pan.value=0}DX.set(p)}}}
   if(type==='reverb'){const i=c.createGain(),pre=c.createDelay(1),hp=c.createBiquadFilter(),cv=c.createConvolver(),wet=c.createGain(),dry=c.createGain(),out=c.createGain(),an=c.createAnalyser();an.fftSize=2048;hp.type='highpass';
-    i.connect(dry);dry.connect(out);i.connect(pre);pre.connect(hp);hp.connect(cv);cv.connect(wet);wet.connect(out);wet.connect(an);let key='',tmr=null;
-    const mk=p=>{cv.buffer=irBuf(c,p.decay,p.damp)};
-    return{in:i,out,an,set:p=>{const k=p.decay.toFixed(2)+'/'+Math.round(p.damp);if(k!==key){const first=!key;key=k;clearTimeout(tmr);if(first||c!==ctx)mk(p);else tmr=setTimeout(()=>mk(p),120)}
-      pre.delayTime.value=p.predelay/1000;hp.frequency.value=p.lowcut;wet.gain.value=p.mix/100*1.4;dry.gain.value=1-p.mix/200}}}
+    i.connect(dry);dry.connect(out);i.connect(pre);pre.connect(hp);hp.connect(cv);cv.connect(wet);wet.connect(out);wet.connect(an);let key='',tmr=null,lastP=null;
+    const mk=p=>{cv.buffer=p._sq==='clean'?sndRvIr(c,p.decay,p.damp):irBuf(c,p.decay,p.damp)};/* task SND-15: Hi-Fi tail with early reflections */
+    const DX=sndDxAttach(c,{loops:[],wet,out,key:i,drive:false});/* Duck: only put in the graph when the knob is up */
+    return{in:i,out,an,dx:DX,resync:()=>{if(lastP)pre.delayTime.value=sndRvPre(lastP)},set:p=>{lastP=p;DX.set(p);const k=p.decay.toFixed(2)+'/'+Math.round(p.damp)+(p._sq==='clean'?'/h':'');if(k!==key){const first=!key;key=k;clearTimeout(tmr);if(first||c!==ctx)mk(p);else tmr=setTimeout(()=>mk(p),120)}
+      pre.delayTime.value=sndRvPre(p);hp.frequency.value=p.lowcut;wet.gain.value=p.mix/100*1.4;dry.gain.value=1-p.mix/200}}}
 }
 function syncGraph(){
   if(!ctx)return;
@@ -7296,7 +7297,7 @@ function fxDevHtml(t,f,kn){const D=FXDEF[f.type];if(f.type==='chord')return chor
     const PE=Object.entries(D.p),dl=PE.filter(([k])=>DIALK.has(k)||(D.dial&&D.dial.includes(k))),sr=PE.filter(([k])=>!(DIALK.has(k)||(D.dial&&D.dial.includes(k))));
     let pars=(dl.length?`<div class="fxk">${dl.map(([k,d])=>mkP(k,d,'kn')).join('')}</div>`:'')+(sr.length?`<div class="fxs">${sr.map(([k,d])=>mkP(k,d,'hb')).join('')}</div>`:'');
     const pre=FXPRE[f.type]?`<label>Preset <select data-x="pre">${preOpts(FXPRE[f.type],f.p.pre)}</select></label>`:'';
-    const xs=(FXSEL[f.type]||FXBTN[f.type])?ndXs(f,pre):f.type==='side'?`<div class="xs">${pre}<label>Rate <select data-x="sync">${['1/2','1/4','1/8','1/16'].map(x=>`<option${x===f.p.sync?' selected':''}>${x}</option>`).join('')}</select></label></div>`:f.type==='tdelay'?`<div class="xs">${pre}<label>Sync <select data-x="sync">${Object.keys(SYNCS).map(x=>`<option${x===f.p.sync?' selected':''}>${x}</option>`).join('')}</select></label><label><input type="checkbox" data-x="ping"${f.p.ping?' checked':''}> Ping-pong</label></div>`:pre?`<div class="xs">${pre}</div>`:f.type==='delay'?`<div class="xs"><label>Sync <select data-x="sync">${Object.keys(SYNCS).map(x=>`<option${x===f.p.sync?' selected':''}>${x}</option>`).join('')}</select></label><label><input type="checkbox" data-x="ping"${f.p.ping?' checked':''}> Ping-pong</label></div>`:'';
+    const xs=(FXSEL[f.type]||FXBTN[f.type])?ndXs(f,pre):f.type==='side'?`<div class="xs">${pre}<label>Rate <select data-x="sync">${['1/2','1/4','1/8','1/16'].map(x=>`<option${x===f.p.sync?' selected':''}>${x}</option>`).join('')}</select></label></div>`:f.type==='tdelay'?`<div class="xs">${pre}<label>Sync <select data-x="sync">${Object.keys(SYNCS).map(x=>`<option${x===f.p.sync?' selected':''}>${x}</option>`).join('')}</select></label><label><input type="checkbox" data-x="ping"${f.p.ping?' checked':''}> Ping-pong</label></div>`:pre?`<div class="xs">${pre}${f.type==='reverb'?sndRvSel(f):''}</div>`:f.type==='delay'?`<div class="xs"><label>Sync <select data-x="sync">${Object.keys(SYNCS).map(x=>`<option${x===f.p.sync?' selected':''}>${x}</option>`).join('')}</select></label><label><input type="checkbox" data-x="ping"${f.p.ping?' checked':''}> Ping-pong</label></div>`:'';
     const KIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>';
     return`<div class="dev fxd${NDN[f.type]?' nd':''}${(f.kOpen!==false)?' kopen':''}${f.on?'':' off'}" data-d="fx" data-id="${f.id}" style="--c:${t.color}"><div class="devh"><button class="pw" aria-pressed="${f.on}" title="On / off">⏻</button><span>${D.name}</span>${xs}<button class="kbtn${(f.kOpen!==false)?' on':''}" data-kt title="${(f.kOpen!==false)?'Hide':'Show'} all parameters">${KIC}<b>Params</b></button><button class="x" title="Remove">✕</button></div>${ndTb(f)}<div class="devb">${D.viz?`<canvas class="viz" style="${D.vw?'width:'+D.vw+'px;':''}" data-id="${f.id}" data-t="${f.type}" title="${vizHelp[f.type]||'Drag the dots'}"></canvas>`:''}${(f.kOpen!==false)?`<div class="fxsl">${pars}</div>`:''}</div></div>`}
 function renderFx(){if(IBCTX){ibLiveRender();return}
@@ -8031,7 +8032,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.530',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.531',BUILD='2 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -32247,6 +32248,31 @@ sndDxDefs();
 {const _rf=renderFx;renderFx=function(){const r=_rf.apply(this,arguments);try{const fx=document.getElementById('fxin'),t=typeof curT==='function'&&curT();if(fx&&t&&t.fx)for(const f of t.fx){if(f.type!=='delay'&&f.type!=='tdelay')continue;
    const D=fx.querySelector(`.dev[data-id="${f.id}"]`);if(!D)continue;for(const k in SNDDX_TIP){const e=D.querySelector(`[data-c="fx:${f.id}:${k}"]`);if(e&&!e.title&&!e.dataset.tip)e.title=SNDDX_TIP[k].split('|')[1]}}}catch(e){}return r}}
 /* ==SND14-js-end== */
+/* ==SND15-js== v0.531 task SND-15 (lane L): Space reverb: Duck and synced pre-delay (B31), early reflections and build-up in the Hi-Fi tail (B32); Convolution Reverb: True stereo (B33). tools/engine-lab/snd/snd15_edit.py */
+const SNDRV_SY=['free','1/16','1/8','1/8 dotted','1/4 triplet','1/4','1/4 dotted','1/2'];
+/* the Hi-Fi tail: the same dark noise as before, but it builds up over a few ms instead of starting at full level, and 14 early reflections
+   (alternating sides and signs, spaced out and fading) sit in front of it; the total energy is the old tail's, so the level does not move */
+function sndRvIr(c,dec,damp){const sr=c.sampleRate,len=Math.floor(sr*(dec*1.1+.1)),b=c.createBuffer(2,len,sr),ER=14;
+  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch),R=irRng(ch?5151:4141);let y=0,e0=0;
+    for(let i=0;i<len;i++){const t=i/sr,fc=damp+(20000-damp)*Math.exp(-3*t/dec),a=Math.exp(-2*Math.PI*Math.min(fc,sr*.45)/sr);y=(1-a)*R()+a*y;const v=y*Math.exp(-6.9*t/dec)*(1+(1-a)*.5);e0+=v*v;d[i]=v*(1-Math.exp(-t/.018))}
+    let e1=0;for(let i=0;i<len;i++)e1+=d[i]*d[i];const nz=Math.sqrt(e0/Math.max(1e-12,e1));for(let i=0;i<len;i++)d[i]*=nz;
+    const pk=Math.sqrt(e0/Math.max(1,len))*3;
+    for(let k=0;k<ER;k++){const j=Math.floor((.004+.0075*k*(1+R()*.35)+(ch?.0011:0))*sr);if(j<len-4){const g=pk*Math.pow(.87,k)*(((k+ch)&1)?-1:1)*(.8+.2*R());d[j]+=g;d[j+1]+=g*.5;d[j+2]+=g*.2}}
+    let e2=0;for(let i=0;i<len;i++)e2+=d[i]*d[i];const q=Math.sqrt(e0/Math.max(1e-12,e2));for(let i=0;i<len;i++)d[i]*=q}
+  return b}
+/* the pre-delay in seconds: free = the knob, otherwise a note length at the project tempo (the delay line holds 1 s) */
+function sndRvPre(p){const s=p.psync,m=SYNCS[s];return(s&&s!=='free'&&m)?Math.min(1,m*60/S.bpm):(+p.predelay||0)/1000}
+function sndRvSel(f){const p=f.p;return`<label>Pre-delay sync <select data-x="psync" title="Pre-delay as a note length at the project tempo. Free uses the Pre-delay knob.">${SNDRV_SY.map(k=>`<option value="${k}"${(p.psync||'free')===k?' selected':''}>${k==='free'?'Free (ms)':k}</option>`).join('')}</select></label>`}
+/* True stereo: a stereo impulse response becomes four paths (L to L, L to R, R to L, R to R); each side also feeds the other side's tail at half level */
+function sndCvTs(c,b,on){if(!on||!b||b.numberOfChannels!==2)return b;const n=b.length,o=c.createBuffer(4,n,b.sampleRate),L=b.getChannelData(0),R=b.getChannelData(1),g=1/Math.sqrt(1.25);
+  const a=o.getChannelData(0),x=o.getChannelData(1),y=o.getChannelData(2),d=o.getChannelData(3);for(let i=0;i<n;i++){a[i]=L[i]*g;x[i]=R[i]*g*.5;y[i]=L[i]*g*.5;d[i]=R[i]*g}return o}
+function sndRvDefs(){
+ if(FXDEF.reverb&&!FXDEF.reverb.p.duck){FXDEF.reverb.p.duck=[0,100,0,'%'];FXDEF.reverb.lab=Object.assign({},FXDEF.reverb.lab,{duck:'Duck'})}
+ try{if(window.SQ_HOOKS&&SQ_HOOKS.reg)SQ_HOOKS.reg('reverb','the tail builds up over a few milliseconds and starts with fourteen early reflections, like a real room, at the same level as before.')}catch(e){}}
+sndRvDefs();
+{const _rf=renderFx;renderFx=function(){const r=_rf.apply(this,arguments);try{const fx=document.getElementById('fxin'),t=typeof curT==='function'&&curT();if(fx&&t&&t.fx)for(const f of t.fx){if(f.type!=='reverb')continue;
+   const D=fx.querySelector(`.dev[data-id="${f.id}"]`);if(!D)continue;const e=D.querySelector(`[data-c="fx:${f.id}:duck"]`);if(e&&!e.title&&!e.dataset.tip)e.title='The reverb gets quieter while the dry sound plays and swells back between the notes, so the original stays clear.'}}catch(e){}return r}}
+/* ==SND15-js-end== */
 /* ---------- task UV-1 (lane O, view engine; the user's UX1 picks S9 and S13) ----------
    S9 direct trackpad: a pinch (a wheel event with ctrlKey and no Control key down) and a trackpad scroll with a zoom key are applied in
    the frame they arrive in (zoomAround at once, no second easing on top of the trackpad's own smoothing). Only notched mouse wheels
@@ -38774,8 +38800,8 @@ function genIR(sr,p){const T=IRT[p.type||'hall']||IRT.hall,dec=clamp(p.decay*(T.
 const cvp=(type,decay,pdel,size,damp,lowcut,width,mix)=>({type,decay,pdel,size,damp,lowcut,width:width??100,mix,out:0,src:'gen'});
 ND('conv',{name:'Convolution Reverb',vw:580,grp:['Delay & space','#4cc9f0'],desc:'Convolution reverb with eight generated spaces, or load your own impulse response',hint:'Drag the cyan dot for decay time · the small dot at the start sets pre-delay · drag the lower dots for damping and low cut · the right bar sets the mix',
  logo:['#4cc9f0','#b583ff','<path d="M6 36h4c0-12 3-22 6-22s5 12 8 12 3-8 5-8 3 6 4 6h9" stroke-width="2.4"/>','CONV'],
- p:{decay:[.2,14,2.4,'s1'],pdel:[0,250,10,'ms'],size:[0,100,50,'%'],damp:[800,20000,9000,'Hz',1],lowcut:[20,1000,120,'Hz',1],width:[0,100,100,'%'],mix:[0,100,30,'%'],out:[-12,12,0,'dB']},dial:['decay','pdel','size','damp','lowcut','width','mix','out'],lab:{pdel:'Pre-delay',damp:'HF damping',lowcut:'Low cut'},init:{type:'hall',src:'gen',irName:''},
- sel:[['type','Space',[['room','Room'],['hall','Hall'],['plate','Plate'],['chamber','Chamber'],['cathedral','Cathedral'],['spring','Spring'],['ambient','Ambient bloom'],['tile','Tiled bathroom']]]],btn:[['load','Load IR file…','Use your own impulse response (not saved in the project)'],['gen','Back to generated','Switch back to the generated space']],
+ p:{decay:[.2,14,2.4,'s1'],pdel:[0,250,10,'ms'],size:[0,100,50,'%'],damp:[800,20000,9000,'Hz',1],lowcut:[20,1000,120,'Hz',1],width:[0,100,100,'%'],mix:[0,100,30,'%'],out:[-12,12,0,'dB']},dial:['decay','pdel','size','damp','lowcut','width','mix','out'],lab:{pdel:'Pre-delay',damp:'HF damping',lowcut:'Low cut'},init:{type:'hall',src:'gen',irName:'',ts:false},
+ sel:[['type','Space',[['room','Room'],['hall','Hall'],['plate','Plate'],['chamber','Chamber'],['cathedral','Cathedral'],['spring','Spring'],['ambient','Ambient bloom'],['tile','Tiled bathroom']]],['ts','True stereo',null,'chk']],btn:[['load','Load IR file…','Use your own impulse response (not saved in the project)'],['gen','Back to generated','Switch back to the generated space']],
  act:{load:(f)=>{const inp=document.createElement('input');inp.type='file';inp.accept='audio/*,.wav,.aif,.aiff,.flac,.mp3';inp.onchange=async()=>{const fl=inp.files[0];if(!fl)return;try{ensureCtx();const ab=await ctx.decodeAudioData(await fl.arrayBuffer());IRCUS.set(f.id,ab);f.p.src='file';f.p.irName=fl.name;const X=vizInst(f);X&&X.set(f.p);renderFx();toast('Loaded impulse response: '+fl.name)}catch(e){toast('Could not read that file as audio')}};inp.click()},gen:(f)=>{f.p.src='gen';const X=vizInst(f);X&&X.set(f.p);renderFx()}},
  pre:mergePre(PRS('Rooms',[['small','Small room',cvp('room',.5,2,25,9000,200,90,22)],['live','Live room',cvp('room',.9,5,50,10000,150,100,26)],['tile','Tiled bathroom',cvp('tile',1.1,0,35,14000,250,100,24)],['booth','Vocal booth (tight)',cvp('room',.35,0,15,7000,250,80,16)],['drum','Drum room',cvp('room',.8,3,60,11000,180,100,28)]]),
   PRS('Halls',[['hall','Concert hall',cvp('hall',2.4,18,60,8000,120,100,28)],['big','Big hall',cvp('hall',3.8,28,80,7000,100,100,26)],['church','Church',cvp('cathedral',4.8,30,65,5500,110,100,25)],['cath','Cathedral',cvp('cathedral',8,45,90,4500,100,100,24)],['chamber','Chamber',cvp('chamber',1.6,10,45,9000,140,100,26)]]),
@@ -38783,7 +38809,7 @@ ND('conv',{name:'Convolution Reverb',vw:580,grp:['Delay & space','#4cc9f0'],desc
   PRS('Creative',[['bloom','Ambient bloom',cvp('ambient',6.5,40,80,6500,160,100,38)],['swell','Huge swell',cvp('ambient',11,60,100,5000,140,100,45)],['psy','Psy space tail',cvp('hall',5.2,12,75,10000,200,100,32)],['gate','Short gated-ish',cvp('plate',.4,0,20,14000,300,100,30)],['wash','Infinite wash',cvp('ambient',14,80,100,4000,180,100,55)]])),
  node:c=>{const i=c.createGain(),out=c.createGain(),dry=c.createGain(),wet=c.createGain(),cv=c.createConvolver(),pre=c.createDelay(.3),an=c.createAnalyser();an.fftSize=2048;i.connect(dry);dry.connect(out);i.connect(cv);cv.connect(wet);wet.connect(out);out.connect(an);
   const X={in:i,out,an,env:null,key:'',tm:0,len:1,live:c instanceof OfflineAudioContext||false,
-   build(p,cur){const k=JSON.stringify([p.type,p.decay,p.pdel,p.size,p.damp,p.lowcut,p.width,p.src,p.src==='file'?cur:0]);if(k===X.key)return;X.key=k;const go=()=>{if(p.src==='file'&&X.fid&&IRCUS.get(X.fid)){const ab=IRCUS.get(X.fid);cv.buffer=ab;const d=ab.getChannelData(0),E=new Float32Array(200),bl=Math.max(1,Math.floor(d.length/200));for(let q=0;q<200;q++){let s=0;for(let j=q*bl;j<Math.min(d.length,(q+1)*bl);j++)s+=d[j]*d[j];E[q]=10*Math.log10(Math.max(1e-12,s/bl))}let mx=-200;for(const v of E)mx=Math.max(mx,v);for(let q=0;q<200;q++)E[q]-=mx;X.env=E;X.len=d.length/ab.sampleRate;return}const r=genIR(c.sampleRate,p),b=c.createBuffer(2,r.ch[0].length,c.sampleRate);b.copyToChannel(r.ch[0],0);b.copyToChannel(r.ch[1],1);cv.buffer=b;X.env=r.env;X.len=r.len};if(c instanceof OfflineAudioContext)go();else{clearTimeout(X.tm);X.tm=setTimeout(go,X.env?140:0)}},
+   build(p,cur){const k=JSON.stringify([p.type,p.decay,p.pdel,p.size,p.damp,p.lowcut,p.width,p.src,!!p.ts,p.src==='file'?cur:0]);if(k===X.key)return;X.key=k;const go=()=>{if(p.src==='file'&&X.fid&&IRCUS.get(X.fid)){const ab=IRCUS.get(X.fid);cv.buffer=sndCvTs(c,ab,p.ts);const d=ab.getChannelData(0),E=new Float32Array(200),bl=Math.max(1,Math.floor(d.length/200));for(let q=0;q<200;q++){let s=0;for(let j=q*bl;j<Math.min(d.length,(q+1)*bl);j++)s+=d[j]*d[j];E[q]=10*Math.log10(Math.max(1e-12,s/bl))}let mx=-200;for(const v of E)mx=Math.max(mx,v);for(let q=0;q<200;q++)E[q]-=mx;X.env=E;X.len=d.length/ab.sampleRate;return}const r=genIR(c.sampleRate,p),b=c.createBuffer(2,r.ch[0].length,c.sampleRate);b.copyToChannel(r.ch[0],0);b.copyToChannel(r.ch[1],1);cv.buffer=sndCvTs(c,b,p.ts);X.env=r.env;X.len=r.len};if(c instanceof OfflineAudioContext)go();else{clearTimeout(X.tm);X.tm=setTimeout(go,X.env?140:0)}},
    set(p){X.p=p;const m=p.mix/100;dry.gain.value=Math.cos(m*Math.PI/2);wet.gain.value=Math.sin(m*Math.PI/2)*dbA(p.out||0)*1.6;X.build(p,p.irName)}};return X},
  draw:(g,w,h,f,X)=>{const p=f.p;vbg(g,w,h);if(X)X.fid=f.id;const T=14,B=h-40,L0=10,PW=w*.62,E=X&&X.env,len=Math.max(.5,(X?X.len:1)),Y=db=>T+(1-clamp((db+70)/70,0,1))*(B-T),XT=t=>L0+t/len*(PW-L0);
   for(const db of[-60,-40,-20,0]){lineH(g,Y(db),PW,'rgba(255,255,255,.05)');txt(g,db+'',3,Y(db)-2,'rgba(255,255,255,.28)',8)}for(let t=0;t<len;t+=len>6?2:len>2?1:.5){lineV(g,XT(t),B,'rgba(255,255,255,.05)');txt(g,t+'s',XT(t)+2,B+10,'rgba(255,255,255,.3)',8)}
