@@ -26,6 +26,9 @@ Plan: docs/design-round-2.md section 6, picks at its end (`A5 P4 B3 T3 | AC3 AW3
 ## Next
 - Nothing: all done and released (DS-A1, A2, B1b, B2, T1, H9, H5/H18/H24, live checks, H17 step 2 v0.481). Design round 2 complete; the daily run only logs and stops.
 
+## H37 project file research
+- 3 Dec: research and spec written (docs/research-project-file.md, docs/project-file-v2-spec.md), logged 'project file research complete'. Nothing left for this lane on H37; the Opus task builds it. Runs now: only job 1 (new 'task RG' entry after gate fix 2).
+
 ## Notes
 - Gate tools need `npm install --prefix tools/release-gate/.deps acorn@8.14.0` and `npm ci` in desktop/ on a fresh clone; smoke: `xvfb-run -a python3 tools/release-gate/gate.py --quick --here --only c --scen none`.
 - Pull again right before push; other lanes bump VERSION meanwhile (re-apply the script, bump, rerun lint).

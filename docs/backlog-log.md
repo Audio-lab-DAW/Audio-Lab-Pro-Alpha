@@ -9769,3 +9769,12 @@ Summary line: SC-J released v0.505: ruler scale bar and held-key grid coordinate
 3. Add a Drive module after an oscillator, drive 80 %, play loud notes: a thick, even saturation, no sudden cut.
 - **NB needs:** nothing new (the Grid is not in the native engine yet); the curves are fold y = sin(x g pi/2), g = 1 + 6 amt, and drive y = tanh(g x) / tanh(g), g = 1 + 20 drive.
 - **Summary for the scheduling chat:** v0.539 SND-16b released: Grid Fold and Drive past full scale at 4x (Hi-Fi); SND-16 complete; next SND-17 (FM6, Vector FM and Orbit index).
+
+## 3 December 2026, task DS H37 research (lane A): project file v2, research and spec (docs only, no page change, no new version)
+- Gate repairs: no new 'task RG' entry after gate fix 2, nothing to repair.
+- Wrote `docs/research-project-file.md` (how DAWs and other apps store projects, ZIP, SQLite, chunked files, FLAC versus float, atomic save on Mac and Windows, undo trees, Quick Look and Windows thumbnails and what needs signing; every claim tagged read, found, memory or guess; a scored table of 4 designs) and `docs/project-file-v2-spec.md` (the `.421` format, save, autosave journal, forked history, FLAC and WavPack ladder, stored waveforms, previews, embed or link, repair, limits, DAWproject and stems mapping, 9 build parts P0 to P8 with tests, code places, test plan, 5 open questions).
+- Found in the code: the Time Machine already is a content-addressed tree in IndexedDB (not in the file); the desktop app opens a file by base64 through executeJavaScript (breaks for big songs); `UNDO` is 80 whole-song strings and a new edit drops the redo branch.
+- Open for the Opus review: signing for Mac thumbnails, whether autosave may stop overwriting the song file, WavPack from the start, backup place, default for samples. Several web pages could not be opened in this unattended run, they are tagged as such in the research.
+- Summary line: task DS H37 research: `.421` = ZIP-compatible single file, Save writes a temp file and swaps it (previous save kept), autosave goes to a small journal, FLAC for exact 16/24-bit and WavPack for 32-bit float, forked Time Machine tree inside the file, picture with BPM, key and length drawn into the file for Finder and Explorer (Mac needs signing to be reliable); spec and research on main, 5 questions for the user; build is for the Opus task.
+## 3 December 2026: project file research complete
+- Both documents are on main (docs/research-project-file.md, docs/project-file-v2-spec.md). The Opus task reviews and corrects the spec, then builds P0 to P8.
