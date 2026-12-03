@@ -131,6 +131,61 @@ async function backupsList(target, fileId) {
   }
   return out.sort((a, b) => b.t - a.t).slice(0, 12);
 }
+/* ---------- task PF P5b: linked samples (spec 12, Opus review 20) ----------
+   A song may link sample files instead of keeping them inside. The page can read such a file only when it is inside the song's folder (the song
+   itself granted), or when the user picked it (Locate...), it was found in a folder he picked (Search a folder...) or he agreed in this process's
+   own question (Allow). Only audio file names; a song file can never make the app read anything else. */
+const AUDIO_EXT = /\.(wav|wave|aif|aiff|aifc|flac|mp3|m4a|ogg|oga|opus)$/i;
+const linkOk = new Set(); let linksFile = '';
+function saveLinks() { if (!linksFile) return; try { fs.writeFileSync(linksFile, JSON.stringify([...linkOk].slice(-5000))); } catch (e) {} }
+function loadLinks() { if (!linksFile) return; try { for (const p of JSON.parse(fs.readFileSync(linksFile, 'utf8'))) if (typeof p === 'string' && AUDIO_EXT.test(p)) linkOk.add(norm(p)); } catch (e) {} }
+function linkGrant(p) { p = norm(p); if (AUDIO_EXT.test(p)) { linkOk.add(p); return p; } return null; }
+function underDir(p, dir) { const r = path.relative(dir, p); return !!r && !r.startsWith('..') && !path.isAbsolute(r); }
+function linkAllowed(song, p) {
+  if (!p || typeof p !== 'string') return false; p = norm(p); if (!AUDIO_EXT.test(p)) return false; if (linkOk.has(p)) return true;
+  if (!song) return false; song = norm(song); return granted.has(song) && underDir(p, path.dirname(song));
+}
+async function linkStat(song, p) {
+  if (!AUDIO_EXT.test(String(p || ''))) return null; if (!linkAllowed(song, p)) return { denied: true };
+  try { const s = await fs.promises.stat(norm(p)); return s.isFile() ? { size: s.size, mtime: s.mtimeMs, path: norm(p) } : null; } catch (e) { return null; }
+}
+async function linkRead(song, p, off, len) {
+  if (!linkAllowed(song, p)) throw new Error('This sample was not allowed by the user.'); p = norm(p);
+  off = Math.max(0, Math.floor(+off || 0)); len = Math.max(0, Math.min(MAXREAD, Math.floor(+len || 0))); if (!len) return new Uint8Array(0);
+  const buf = Buffer.alloc(len); const { bytesRead } = await (await handle(p)).read(buf, 0, len, off); return new Uint8Array(buf.buffer, buf.byteOffset, bytesRead);
+}
+/* the folder search: files with a wanted name and size, at most 200,000 entries, 12 levels and 20 s; the matches are allowed */
+async function searchIn(dir, want, o) {
+  o = o || {}; const W = new Map(); for (const w of (Array.isArray(want) ? want : []).slice(0, 5000)) { if (!w || typeof w.name !== 'string') continue; const k = w.name.toLowerCase(); if (!W.has(k)) W.set(k, new Set()); W.get(k).add(+w.size || 0); }
+  const out = [], t0 = Date.now(), maxN = o.max || 200000; let n = 0;
+  const walk = async (d, depth) => {
+    if (depth > 12 || n > maxN || Date.now() - t0 > (o.ms || 20000)) return; let L = []; try { L = await fs.promises.readdir(d, { withFileTypes: true }); } catch (e) { return; }
+    for (const e of L) { if (++n > maxN) return; if (e.name[0] === '.') continue; const p = path.join(d, e.name);
+      if (e.isDirectory()) await walk(p, depth + 1);
+      else if (e.isFile() && W.has(e.name.toLowerCase()) && AUDIO_EXT.test(e.name)) { try { const s = await fs.promises.stat(p); if (W.get(e.name.toLowerCase()).has(s.size)) { linkGrant(p); out.push({ name: e.name, size: s.size, path: norm(p) }); if (out.length >= 2000) return; } } catch (x) {} } }
+  };
+  await walk(norm(dir), 0); if (out.length) saveLinks(); return out;
+}
+function setupLinks({ ipcMain, app, dialog, BrowserWindow }) {
+  try { if (app) { linksFile = path.join(app.getPath('userData'), 'pf-links.json'); loadLinks(); } } catch (e) {}
+  const winOf = (e) => (BrowserWindow && BrowserWindow.fromWebContents(e.sender)) || undefined;
+  ipcMain.handle('al:link-stat', (e, song, p) => linkStat(song, p));
+  ipcMain.handle('al:link-read', (e, song, p, off, len) => linkRead(song, p, off, len));
+  ipcMain.handle('al:link-locate', async (e, name) => {
+    const r = await dialog.showOpenDialog(winOf(e), { title: 'Locate ' + String(name || 'the sample').slice(0, 120), properties: ['openFile'], filters: [{ name: 'Audio', extensions: ['wav', 'aif', 'aiff', 'flac', 'mp3', 'm4a', 'ogg'] }] });
+    if (r.canceled || !r.filePaths || !r.filePaths[0]) return null; const p = linkGrant(r.filePaths[0]); if (!p) return null; saveLinks(); return { path: p };
+  });
+  ipcMain.handle('al:link-search', async (e, want) => {
+    const r = await dialog.showOpenDialog(winOf(e), { title: 'Search a folder for the missing samples', properties: ['openDirectory'] });
+    if (r.canceled || !r.filePaths || !r.filePaths[0]) return null; return searchIn(r.filePaths[0], want);
+  });
+  ipcMain.handle('al:link-ask', async (e, song, ps) => {
+    const L = (Array.isArray(ps) ? ps : []).filter((p) => typeof p === 'string' && AUDIO_EXT.test(p)).map(norm).filter((p) => !linkOk.has(p)).slice(0, 500); if (!L.length) return 0;
+    const r = await dialog.showMessageBox(winOf(e), { type: 'question', buttons: ['Allow', 'Not now'], defaultId: 0, cancelId: 1, message: 'Let Fortuan 4:2:1 read ' + L.length + ' sample file' + (L.length > 1 ? 's' : '') + ' outside the song’s folder?',
+      detail: 'The song “' + path.basename(String(song || '')) + '” links:\n' + L.slice(0, 8).join('\n') + (L.length > 8 ? '\nand ' + (L.length - 8) + ' more' : '') + '\n\nOnly these audio files are read.' });
+    if (r.response !== 0) return 0; for (const p of L) linkGrant(p); saveLinks(); return L.length;
+  });
+}
 function forget(p) { const h = fhs.get(norm(p)); if (h) { fhs.delete(norm(p)); h.fh.close().catch(() => {}); } }
 function setup({ ipcMain, app, dialog, BrowserWindow }) {
   ipcMain.handle('al:file-stat', (e, p) => stat(p));
@@ -152,8 +207,9 @@ function setup({ ipcMain, app, dialog, BrowserWindow }) {
   ipcMain.handle('al:save-abort', (e, t) => saveAbort(t));
   ipcMain.handle('al:save-sibling', (e, p) => sibling(p));
   ipcMain.handle('al:backups-list', (e, p, id) => backupsList(p, id));
+  setupLinks({ ipcMain, app, dialog, BrowserWindow });   // task PF P5b: linked samples
   ipcMain.handle('al:add-recent', (e, p) => { try { if (granted.has(norm(p))) app.addRecentDocument(norm(p)); } catch (_) {} return true; });
 }
 const isSong = (a) => /\.(421|audiolab)$/i.test(String(a || ''));
 function grantSaved(p) { grantKeep(p); }
-module.exports = { setup, grant, grantSaved, isGranted, stat, read, forget, isSong, saveBegin, saveWrite, saveCommit, saveAbort, verifyZip, sweep, sibling, backupsList, _paths: paths };
+module.exports = { setup, linkAllowed, linkStat, linkRead, linkGrant, searchIn, grant, grantSaved, isGranted, stat, read, forget, isSong, saveBegin, saveWrite, saveCommit, saveAbort, verifyZip, sweep, sibling, backupsList, _paths: paths };

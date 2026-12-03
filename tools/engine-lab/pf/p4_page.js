@@ -116,7 +116,7 @@ async function pfHistPack(p,PS,root,o){if(typeof UI!=='undefined'&&UI.pfHist===f
  const order=[...keep].map(id=>N.get(id)).sort((a,b)=>((b.k==='named'||!!b.dy)-(a.k==='named'||!!a.dy))||b.t-a.t);
  for(const n of order){const ids=new Set();for(const h of [n.r.m,...n.r.t])for(const a of paOf(h))if(!curA.has(a))ids.add(a);if(!ids.size){delete n.am;continue}
   const cls=n.k==='named'||n.dy?1:0,miss=[];
-  for(const id of ids){if(inc.has(id)){if(!inc.get(id))miss.push(id);continue}const E=typeof BUFS!=='undefined'&&BUFS.get(id),zr=HZ&&HZ.rows.get(id),b=E&&E.buf;
+  for(const id of ids){if(inc.has(id)){if(!inc.get(id))miss.push(id);continue}const E=typeof BUFS!=='undefined'&&BUFS.get(id),zr=HZ&&HZ.rows.get(id),b=E&&!E.pfMissing&&E.buf;
    const est=zr&&Z&&Z.E.has(zr.part)?zr.bytes||0:b?b.length*b.numberOfChannels*2.4:-1;if(est<0||used[cls]+est>Lim[cls]){inc.set(id,false);miss.push(id);continue}used[cls]+=est;inc.set(id,{b,zr})}
   if(miss.length)n.am=miss;else delete n.am}
  for(const[id,v] of inc){if(!v)continue;let row=null;

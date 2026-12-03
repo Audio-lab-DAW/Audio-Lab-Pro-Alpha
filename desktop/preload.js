@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 contextBridge.exposeInMainWorld('audiolabDesktop', {
   isDesktop: true,
   platform: process.platform,
@@ -6,7 +6,10 @@ contextBridge.exposeInMainWorld('audiolabDesktop', {
   files: { stat: (p) => ipcRenderer.invoke('al:file-stat', String(p)), read: (p, off, len) => ipcRenderer.invoke('al:file-read', String(p), +off || 0, +len || 0),
     saveDialog: (name, near) => ipcRenderer.invoke('al:save-dialog', String(name || ''), String(near || '')), openDialog: () => ipcRenderer.invoke('al:open-dialog'),
     saveBegin: (p) => ipcRenderer.invoke('al:save-begin', String(p)), saveWrite: (t, u) => ipcRenderer.invoke('al:save-write', String(t), u), saveCommit: (t, o) => ipcRenderer.invoke('al:save-commit', String(t), o || {}),
-    saveAbort: (t) => ipcRenderer.invoke('al:save-abort', String(t)), sibling: (p) => ipcRenderer.invoke('al:save-sibling', String(p)), addRecent: (p) => ipcRenderer.invoke('al:add-recent', String(p)), backups: (p, id) => ipcRenderer.invoke('al:backups-list', String(p), String(id || '')) },   // task PF: read granted song files in ranges
+    saveAbort: (t) => ipcRenderer.invoke('al:save-abort', String(t)), sibling: (p) => ipcRenderer.invoke('al:save-sibling', String(p)), addRecent: (p) => ipcRenderer.invoke('al:add-recent', String(p)), backups: (p, id) => ipcRenderer.invoke('al:backups-list', String(p), String(id || '')),
+    linkStat: (song, p) => ipcRenderer.invoke('al:link-stat', String(song || ''), String(p || '')), linkRead: (song, p, off, len) => ipcRenderer.invoke('al:link-read', String(song || ''), String(p || ''), +off || 0, +len || 0),
+    linkLocate: (name) => ipcRenderer.invoke('al:link-locate', String(name || '')), linkSearch: (want) => ipcRenderer.invoke('al:link-search', want), linkAsk: (song, ps) => ipcRenderer.invoke('al:link-ask', String(song || ''), ps),
+    pathOf: (f) => { try { return webUtils.getPathForFile(f) || ''; } catch (e) { return ''; } } },   // task PF P5b: linked samples   // task PF: read granted song files in ranges
   appName: () => ipcRenderer.invoke('al:app-name'),   // task NB: 'AudioLab Pro Developer Release' or 'AudioLab Pro Native Test'
   checkForUpdates: () => ipcRenderer.invoke('al:check-updates'),
   applyUpdate: () => ipcRenderer.invoke('al:apply-update'),

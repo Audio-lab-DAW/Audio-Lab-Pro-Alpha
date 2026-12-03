@@ -4407,7 +4407,7 @@ var SPLBG=(function(){var W=window,D=document,PI=Math.PI,TAU=PI*2,S=null,
       <section data-page="files" hidden>
         <h4>Current project</h4>
         <div class="pfcard"><div class="pfic"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h11l6 6v20H8z"/><path d="M19 3v6h6"/><path d="M12 21v-4M14.5 23v-8M17 21v-4M19.5 20v-2"/></svg></div><div class="pftx"><b id="pfName">–</b><small id="pfFile">–</small></div><span id="pfState" class="pfst">–</span></div>
-        <div class="pfbtns"><button id="pfSave" class="pri">Save <kbd>⌘S</kbd></button><button id="pfSaveAs">Save as… <kbd>⇧⌘S</kbd></button><button id="pfOpen">Open… <kbd>⌘O</kbd></button><button id="pfTpl" title="Keep this setup to start new projects from">Save as template…</button><button id="pfCopy" title="Write a separate .421; you keep working on this song">Save a copy…</button><button id="pfBaks" title="One of the last 3 saves of this song, opened as a new tab">Open a backup…</button><button id="pfInfoB" title="Title, artist, key, tags, notes and a cover picture, saved in the song">Song info…</button><button id="pfChkB" title="Read every part of the song file and check its checksum">Check file…</button></div>
+        <div class="pfbtns"><button id="pfSave" class="pri">Save <kbd>⌘S</kbd></button><button id="pfSaveAs">Save as… <kbd>⇧⌘S</kbd></button><button id="pfOpen">Open… <kbd>⌘O</kbd></button><button id="pfTpl" title="Keep this setup to start new projects from">Save as template…</button><button id="pfCopy" title="Write a separate .421; you keep working on this song">Save a copy…</button><button id="pfBaks" title="One of the last 3 saves of this song, opened as a new tab">Open a backup…</button><button id="pfInfoB" title="Title, artist, key, tags, notes and a cover picture, saved in the song">Song info…</button><button id="pfChkB" title="Read every part of the song file and check its checksum">Check file…</button><button id="pfColB" title="Put every linked sample inside the song file and save, so it can be sent">Collect all samples</button><button id="pfMisB" title="Linked samples that were moved or are on another computer">Find missing samples…</button></div>
         <div class="pftime" id="pfTime"></div>
         <h4>Autosave</h4>
         <div class="ascard"><label class="bpsw"><input type="checkbox" id="asOn"><i></i></label><div class="astx"><b>Autosave</b><span id="asStat">–</span></div>
@@ -4415,6 +4415,7 @@ var SPLBG=(function(){var W=window,D=document,PI=Math.PI,TAU=PI*2,S=null,
         <label class="chk"><input type="checkbox" id="asFile"> Also save the song file itself every 10 minutes (off: autosave keeps your changes in a recovery journal, and the song file changes only when you save)</label>
         <label class="chk"><input type="checkbox" id="pfBakApp"> Keep the backups of earlier saves in the app's folder (off: in a “song backups” folder next to the song)</label>
         <label class="chk"><input type="checkbox" id="pfHist"> Save the undo history and the Time Machine's versions in the song file (Undo and Redo work again after you reopen it)</label>
+        <label class="chk">Samples from files <select id="pfSmp" title="Smart: samples under 8 MB from the Sample browser or the song's folder are linked, everything else is inside the file"><option value="smart">Smart: link small library samples, keep the rest inside</option><option value="embed">Always inside the song file</option><option value="link">Linked (the song stays small; send it with Collect all)</option></select></label>
         <label class="chk"><input type="checkbox" id="pfPics"> Save a picture of the song (title, BPM, key, length, tracks) into the file for Finder, Explorer and the start screen</label>
         <label class="chk">Undo steps kept in the file <select id="pfUndoKeep"><option value="20">20</option><option value="40">40</option><option value="80">80</option></select></label>
         <div class="asl" id="asList"></div>
@@ -5934,7 +5935,7 @@ async function importFiles(files,tid,at,idx){IMPCH=null;
     if(!/^audio\//.test(f.type)&&!/\.(wav|mp3|aif|aiff|flac|m4a|ogg)$/i.test(f.name))continue;
     try{
       const buf=await ctx.decodeAudioData(await f.arrayBuffer());let ch=IMPCH;if(!ch||!ch.all){ch=await impAsk(f.name.replace(/\.[^.]+$/,''),buf,files.length>1);if(!ch){IMPCH=null;if(files.length>1&&!confirm('Skip just this file and continue with the rest?'))break;continue}IMPCH=ch.all?ch:null}
-      const id=addBuf(buf);if(ch.tempo&&ch.tempo!==S.bpm){S.bpm=ch.tempo;const bi=document.getElementById('bpm');if(bi)bi.value=S.bpm}
+      const id=addBuf(buf);if(typeof pfSrcNote==='function')pfSrcNote(id,f,buf);/* task PF P5b */if(ch.tempo&&ch.tempo!==S.bpm){S.bpm=ch.tempo;const bi=document.getElementById('bpm');if(bi)bi.value=S.bpm}
       pushUndo();let t=S.tracks.find(t=>t.id===tid&&t.kind==='audio');
       if(!t){t=mkTrack('audio',null,'Audio '+(S.tracks.filter(x=>x.kind==='audio').length+1));S.tracks.splice(idx??S.tracks.length,0,t)}
       const len=buf.duration*S.bpm/60;t.clips.push(mkClip({start:at,len,name:f.name.replace(/\.[^.]+$/,''),buf:id,dur:buf.duration,gain:0,fi:0,fo:0}));
@@ -8037,7 +8038,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.560',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.561',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -9567,7 +9568,7 @@ $('#bLogo').addEventListener('contextmenu',e=>{e.preventDefault();const p=curP()
   const I=(d,c)=>`<svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="${c||'currentColor'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
   openMenu(r.left,r.top,[{head:'Quick actions'},
    {label:'Save',key:'⌘S',crow:'save',crowL:'Save',ic:I('M4 3h10l3 3v11H4zM7 3v5h6V3M7 17v-5h7v5','#4c8dff'),act:()=>writeProject(p,false)},
-   {label:'Save as…',key:'⇧⌘S',ic:I('M4 3h10l3 3v11H4zM7 3v5h6V3M10 11v5M7.5 13.5L10 16l2.5-2.5','#4c8dff'),act:()=>writeProject(p,true)},{label:'Save a copy as…',sub:'you keep working on this one',act:()=>pfSaveCopy(p)},{label:'Open a backup…',act:()=>pfBackupsOpen(p)},{label:'Song info…',act:()=>pfInfoSheet(p)},{label:'Check file…',act:()=>pfCheckFile(p)},
+   {label:'Save as…',key:'⇧⌘S',ic:I('M4 3h10l3 3v11H4zM7 3v5h6V3M10 11v5M7.5 13.5L10 16l2.5-2.5','#4c8dff'),act:()=>writeProject(p,true)},{label:'Save a copy as…',sub:'you keep working on this one',act:()=>pfSaveCopy(p)},{label:'Open a backup…',act:()=>pfBackupsOpen(p)},{label:'Song info…',act:()=>pfInfoSheet(p)},{label:'Check file…',act:()=>pfCheckFile(p)},{label:'Collect all samples',act:()=>pfCollectAll(p)},{label:'Find missing samples…',act:()=>pfLinksSheet(p)},
    {label:'Open project…',key:'⌘O',crow:'open',crowL:'Open',ic:I('M2 6h6l2 2h8v9H2zM2 6V4h6','#4c8dff'),act:()=>openProjectFile()},'-',
    {label:'Quick export: mixdown',sub:'uses the format set in Export',ic:I('M10 3v9M6 8l4 4 4-4M3 14v3h14v-3','#ff9a3c'),act:()=>{qx();doExport(false)}},
    {label:'Quick export: stems',sub:'one file per track',ic:I('M3 5h14M3 10h14M3 15h14M15 3v14','#ff9a3c'),act:()=>{qx();doExport(true)}},
@@ -10147,7 +10148,7 @@ async function pfOpenPath(p,name){const F=window.audiolabDesktop&&window.audiola
    pfPack writes: mimetype, info.json, obj/<hash> pieces (the song split as the Time Machine splits it, plus the view), audio/<id>.f32z,
    manifest.json last. pfUnpack reads it back into the same shape unpackProject gives for an old .audiolab file ({project, view, audio}).
    Audio already in the file on disk under the same id and checksum is copied raw (never encoded twice: audio is immutable by id). */
-const PF_FMT=2,PF_SONG_SCHEMA=1,PF_KNOWN=['flac'],PF_MIME='application/x-fortuan-song',PF_EXT=/\.(421|audiolab)$/i;
+const PF_FMT=2,PF_SONG_SCHEMA=1,PF_KNOWN=['flac','links'],PF_MIME='application/x-fortuan-song',PF_EXT=/\.(421|audiolab)$/i;
 const pfIsDesk=()=>{const F=window.audiolabDesktop&&window.audiolabDesktop.files;return F&&F.saveBegin?F:null};
 const pfTe=new TextEncoder();
 function pfUuid(){try{return crypto.randomUUID()}catch(e){return 'f'+Date.now().toString(16)+Math.random().toString(16).slice(2,14)}}
@@ -10162,7 +10163,7 @@ async function pfF32zDec(u,row,part){if(u.length<16||new TextDecoder().decode(u.
  const pl=await pfInflate(u.subarray(16),ch*len*4,part);if(pl.length!==ch*len*4)throw pfErr('damaged','audio is cut off',part);ensureCtx();const b=ctx.createBuffer(ch,len,sr);
  for(let c=0;c<ch;c++){const f=new Float32Array(len),w=new Uint32Array(f.buffer),o=c*len*4,o1=o+len,o2=o1+len,o3=o2+len;let pv=0;
   for(let i=0;i<len;i++){pv=(pv+(pl[o+i]|pl[o1+i]<<8|pl[o2+i]<<16|pl[o3+i]<<24))>>>0;w[i]=pv}b.copyToChannel(f,c)}return b}
-function pfAudioIds(PS){const ids=new Set();(function walk(o){if(!o||typeof o!=='object')return;if(Array.isArray(o)){for(const x of o)walk(x);return}for(const k in o){const v=o[k];if(k==='buf'&&typeof v==='string'&&BUFS.has(v)&&BUFS.get(v).buf)ids.add(v);else if(v&&typeof v==='object')walk(v)}})(PS);return ids}
+function pfAudioIds(PS){const ids=new Set();(function walk(o){if(!o||typeof o!=='object')return;if(Array.isArray(o)){for(const x of o)walk(x);return}for(const k in o){const v=o[k];if(k==='buf'&&typeof v==='string'&&BUFS.has(v)&&BUFS.get(v).buf&&!BUFS.get(v).pfMissing)ids.add(v);else if(v&&typeof v==='object')walk(v)}})(PS);return ids}
 /* the refusal sentences of spec section 1 */
 function pfCheckVer(M){if(!M||M.format!=='fortuan-song')throw pfErr('notsong','is not a Fortuan song');const need=M.minReader!=null?+M.minReader:+M.formatVersion;
  const nw=t=>{const e=pfErr('newer',t);e.pfMsg=t;return e};
@@ -10191,7 +10192,7 @@ async function pfPack(p,o){o=o||{};const{S:PS,view}=projOf(p),now=new Date(),old
  const vw=view?await put(JSON.stringify(view)):null;
  const rows=[],oldRows=new Map(((old&&old.M&&old.M.audio)||[]).map(r=>[r.id,r]));
  /* audio (P2): a recording already in the file on disk (same id, size and checksum) is copied raw, the rest goes through the ladder in the workers */
- const jobs=[];for(const id of pfAudioIds(PS)){const E=BUFS.get(id),b=E.buf,row={id,sr:b.sampleRate,ch:b.numberOfChannels,len:b.length,src:'embed'};const r0=E.pfNoRaw?null:oldRows.get(id);let raw=null;/* P5: a repaired recording is never copied raw from the damaged file */
+ const jobs=[],links=[];for(const id of pfAudioIds(PS)){if(typeof pfWantLink==='function'&&pfWantLink(PS,id,o,p)){links.push(id);continue}/* P5b: a linked sample is not stored, only where to find it */const E=BUFS.get(id),b=E.buf,row={id,sr:b.sampleRate,ch:b.numberOfChannels,len:b.length,src:'embed'};const r0=E.pfNoRaw?null:oldRows.get(id);let raw=null;/* P5: a repaired recording is never copied raw from the damaged file */
   if(r0&&['f32z','flac16','flac24'].includes(r0.enc)&&r0.sr===row.sr&&r0.ch===row.ch&&r0.len===row.len&&typeof r0.part==='string'&&pfNameOk(r0.part)){const e=old.Z.E.get(r0.part);
    if(e&&e.method===0&&(e.crc>>>0)===(parseInt(r0.crc32,16)>>>0))raw=r0}
   jobs.push({id,b,E,row,raw,p:null})}
@@ -10204,9 +10205,10 @@ async function pfPack(p,o){o=o||{};const{S:PS,view}=projOf(p),now=new Date(),old
   const pk='peaks/'+id+'.pk';let pd=false;if(j.raw&&j.raw.peaks===pk&&old.Z.E.has(pk)){try{const L=await pfZipLoc(old.Z,pk);W.raw(pk,await pfRange(old.Z.src,L.start,L.csize),{method:L.method,crc:L.crc,usize:L.usize});pd=true}catch(e){}}
   if(!pd){try{await W.add(pk,pfPeaksEnc(E.peaks&&E.peaks.length?E.peaks:peaks(b),b.length),{deflate:true});pd=true}catch(e){}}if(pd)row.peaks=pk;
   if(E.name)row.name=String(E.name).slice(0,120);rows.push(row)}
+ if(typeof pfLinkRows==='function')await pfLinkRows(p,PS,o,{W,old,rows,links,st});/* P5b: linked and missing samples: a row with where to find the file and the stored waveform */
  /* P4: the undo history and the Time Machine's versions (history/index.json, their pieces and history-only recordings) */
  const H=typeof pfHistPack==='function'&&!o.noHist?await pfHistPack(p,PS,root,{W,seen,old,rows,pcs}):null;if(H)st.hist=H;
- const M={format:'fortuan-song',formatVersion:PF_FMT,minReader:PF_FMT,songSchema:PF_SONG_SCHEMA,required:rows.some(r=>/^flac/.test(r.enc))?['flac']:[],
+ const M={format:'fortuan-song',formatVersion:PF_FMT,minReader:PF_FMT,songSchema:PF_SONG_SCHEMA,required:[...(rows.some(r=>/^flac/.test(r.enc))?['flac']:[]),...(rows.some(r=>r.src==='link')?['links']:[])],
   writer:{app:'Fortuan 4:2:1',version:String(VERSION),platform:pfIsDesk()?(/Mac/.test(navigator.platform)?'mac':/Win/.test(navigator.platform)?'win':'linux'):'web'},
   fileId:o.newId||!p.fileId?pfUuid():p.fileId,saveSeq:(o.newId?0:(p.saveSeq||0))+1,created:(!o.newId&&p.created)||now.toISOString(),saved:now.toISOString(),name:p.name,
   root,view:vw,head:H?H.head:null,audio:rows,counts:{tracks:nTr,audio:rows.length},stats:{audioBytes:rows.reduce((a,r)=>a+r.bytes,0)},rest:(old&&old.M&&old.M.rest)||{}};
@@ -10223,16 +10225,16 @@ async function pfUnpack(src,f){const Z=await pfZipRead(src);let mt='';try{mt=new
  const S0={},ks=Array.isArray(R.k)&&R.k.includes('tracks')?R.k:[...Object.keys(meta),'tracks'];for(const k of ks){if(k==='tracks')S0.tracks=tracks;else if(k in meta)S0[k]=meta[k]}for(const k in meta)if(!(k in S0))S0[k]=meta[k];
  let view=null;if(typeof M.view==='string'){try{view=await piece(M.view)}catch(e){}}
  const rows=Array.isArray(M.audio)?M.audio:[];if(rows.length>20000)throw pfErr('size','has too many recordings','manifest.json');const missing=[];let dec=0;ensureCtx();
- const todo=[];for(const r of rows){const ok=r&&typeof r.id==='string'&&r.ch>=1&&r.ch<=64&&r.sr>=3000&&r.sr<=768000&&r.len>=1&&r.len*r.ch*4<=2**31&&typeof r.part==='string'&&pfNameOk(r.part);
+ const todo=[],lks=[];for(const r of rows){if(r&&r.src==='link'&&typeof r.id==='string'&&r.link&&typeof r.link==='object'){lks.push(r);continue}const ok=r&&typeof r.id==='string'&&r.ch>=1&&r.ch<=64&&r.sr>=3000&&r.sr<=768000&&r.len>=1&&r.len*r.ch*4<=2**31&&typeof r.part==='string'&&pfNameOk(r.part);
   if(!ok){missing.push(String(r&&r.id));continue}if(r.h)continue;/* P4: a recording only the history uses is decoded when a version needs it */if(BUFS.has(r.id)&&BUFS.get(r.id).buf)continue;dec+=r.len*r.ch*4;if(dec>16*2**30){missing.push(r.id);continue}todo.push(r)}
  /* P2: every recording decodes in the worker pool, in parallel; the stored waveform is used as it is (no second pass over the samples) */
  let nd=0;const one=async r=>{try{const{F}=await pfDecPart(Z,r),b=ctx.createBuffer(r.ch,r.len,r.sr);for(let c=0;c<r.ch;c++)b.copyToChannel(F[c],c);
    let P=null;if(typeof r.peaks==='string'&&pfNameOk(r.peaks)){try{P=pfPeaksDec(await pfZipGet(Z,r.peaks,8<<20),r)}catch(e){P=null}}
    BUFS.set(r.id,{buf:b,peaks:P||peaks(b)});bufStore(r.id,b)}catch(e){missing.push(r.id)}nd++;if(todo.length>2)try{ovProg('open',nd/todo.length,`Opening audio ${nd} of ${todo.length}`)}catch(e){}};
- await Promise.all(todo.map(one));if(typeof pfCoverUnpack==='function')await pfCoverUnpack(Z,S0);
+ await Promise.all(todo.map(one));const lmiss=lks.length&&typeof pfLinksOpen==='function'?await pfLinksOpen(src,lks,Z,S0):lks.map(r=>r.id);if(typeof pfCoverUnpack==='function')await pfCoverUnpack(Z,S0);
  const J={};if(lost.length||missing.length||Z.scanned)setTimeout(()=>{if(J.pfRep)return;/* P5: the repair sheet took over */try{toast((lost.length?`${lost.length} track${lost.length>1?'s':''} could not be read and ${lost.length>1?'were':'was'} left out (${lost.slice(0,3).join(', ')}). `:'')+(missing.length?`${missing.length} recording${missing.length>1?'s are':' is'} damaged and will play silent. `:'')+(Z.scanned?'The end of the file was damaged; the rest was recovered. ':'')+'Save to keep a repaired copy.')}catch(e){}},1600);
  return Object.assign(J,{format:'fortuan-song',formatVersion:M.formatVersion,app:M.writer&&M.writer.app,saved:M.saved,name:M.name,project:S0,view,audio:rows,manifest:M,
-  pf:{fileId:M.fileId,saveSeq:M.saveSeq|0,created:M.created},pfZ:Z,pfMissing:missing,pfLost:lost,pfScanned:!!Z.scanned})}
+  pf:{fileId:M.fileId,saveSeq:M.saveSeq|0,created:M.created},pfZ:Z,pfMissing:missing,pfLinkMiss:lmiss||[],pfLost:lost,pfScanned:!!Z.scanned})}
 async function pfIsV2(f){try{const src=f&&f.pfSrc||pfSrcBlob(f),u=await src.read(0,4);return u.length===4&&pfU32(u,0)===0x04034b50}catch(e){return false}}
 /* the browser keeps the last 2 saves of a song in its private storage (OPFS) before a save replaces the file */
 async function pfBrowserBackup(h,fileId){try{if(!navigator.storage||!navigator.storage.getDirectory||!fileId)return;const f=await h.getFile();if(!f.size)return;
@@ -10250,7 +10252,7 @@ async function pfWriteProject(p,asNew,o){if(!p)return false;o=o||{};const F=pfIs
  if(F){let path=!asNew&&p.path&&/\.421$/i.test(p.path)?p.path:null;
   if(!path&&!asNew&&p.path&&/\.audiolab$/i.test(p.path)){try{path=await F.sibling(p.path);conv=!!path}catch(e){}}
   if(!path){if(q)return false;path=await F.saveDialog(base+'.421',p.path||'');if(!path)return false}
-  try{const old=await pfOldOf(p),{blob,M}=await pfPack(p,{old});await pfDeskWrite(F,path,blob,M.fileId);try{F.addRecent&&F.addRecent(path)}catch(e){}return done(String(path).split(/[\\/]/).pop(),path,M)}catch(e){return fail(e)}}
+  try{const old=await pfOldOf(p),{blob,M}=await pfPack(p,{old,target:path});await pfDeskWrite(F,path,blob,M.fileId);try{F.addRecent&&F.addRecent(path)}catch(e){}return done(String(path).split(/[\\/]/).pop(),path,M)}catch(e){return fail(e)}}
  let h=asNew?null:FH.get(p.id);if(h&&!/\.421$/i.test(h.name||'')){h=null;conv=!asNew}
  if(q&&!h)return false;
  if(h){try{let ok=true;if(h.queryPermission&&(await h.queryPermission({mode:'readwrite'}))!=='granted')ok=!q&&(await h.requestPermission({mode:'readwrite'}))==='granted';
@@ -10480,14 +10482,14 @@ async function pfAutosave(p){const chg=p.chg||0,t=Date.now();let r=null;try{r=aw
  if(UI.pfAsFile===true&&t-(p.pfFileAt||p.savedAt||0)>=(UI.pfAsFileMin||10)*60000){let ok=false;try{ok=await pfWriteProject(p,false,{quiet:true})}catch(e){}if(ok){p.pfFileAt=Date.now();p.asFile=true}}return r}
 /* Save a copy as: a separate .421 with its own file id; the tab keeps working on the song it had */
 function pfDownload(blob,fn){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000)}
-async function pfSaveCopy(p){p=p||curP();if(!p)return false;const F=pfIsDesk(),base=fileSafe(String(p.name||'').replace(PF_EXT,''))+' copy',nm=s=>String(s).split(/[\\/]/).pop();
+async function pfSaveCopy(p,o2){o2=o2||{};p=p||curP();if(!p)return false;const F=pfIsDesk(),base=fileSafe(String(p.name||'').replace(PF_EXT,''))+' copy',nm=s=>String(s).split(/[\\/]/).pop();
  const said=fn=>{toast(`Saved a copy as ${fn}. You are still working on ${p.name}.`);return true};
  try{const old=await pfOldOf(p);
-  if(F){const path=await F.saveDialog(base+'.421',p.path||'');if(!path)return false;if(p.path&&path===p.path){toast('That is this song’s own file: use Save for it, or pick another name.');return false}
-   const{blob,M}=await pfPack(p,{old,newId:true});await pfDeskWrite(F,path,blob,M.fileId);try{F.addRecent&&F.addRecent(path)}catch(e){}return said(nm(path))}
+  if(F){const path=await F.saveDialog(base+'.421',p.path||'');if(!path)return false;o2.target=path;if(p.path&&path===p.path){toast('That is this song’s own file: use Save for it, or pick another name.');return false}
+   const{blob,M}=await pfPack(p,{old,newId:true,embedAll:!!o2.embedAll,target:o2.target});await pfDeskWrite(F,path,blob,M.fileId);try{F.addRecent&&F.addRecent(path)}catch(e){}return said(nm(path))}
   if(window.showSaveFilePicker){let h;try{h=await showSaveFilePicker({suggestedName:base+'.421',id:'fortuan-song',types:[{description:'Fortuan 4:2:1 song',accept:{[PF_MIME]:['.421']}}]})}catch(e){return false}
-   const{blob}=await pfPack(p,{old,newId:true});const w=await h.createWritable();await w.write(blob);await w.close();return said(h.name)}
-  const n=await askText('Save a copy as (goes to your Downloads folder)',base);if(n==null||!n.trim())return false;const fn=fileSafe(n.replace(PF_EXT,''))+'.421',{blob}=await pfPack(p,{old,newId:true});pfDownload(blob,fn);return said(fn+' in your Downloads folder')}
+   const{blob}=await pfPack(p,{old,newId:true,embedAll:!!o2.embedAll,target:o2.target});const w=await h.createWritable();await w.write(blob);await w.close();return said(h.name)}
+  const n=await askText('Save a copy as (goes to your Downloads folder)',base);if(n==null||!n.trim())return false;const fn=fileSafe(n.replace(PF_EXT,''))+'.421',{blob}=await pfPack(p,{old,newId:true,embedAll:!!o2.embedAll,target:o2.target});pfDownload(blob,fn);return said(fn+' in your Downloads folder')}
  catch(e){try{askChoice('Could not save the copy',`${e&&e.message?e.message+' ':''}Your song was not changed.`,[{label:'OK',v:1,cls:'pri'}])}catch(_){}return false}}
 /* Open a backup: the last saves kept by Save (desktop: "<song> backups" next to the song or the app's folder; browser: its private storage) */
 async function pfBackupList(p){const F=pfIsDesk(),out=[];
@@ -10636,7 +10638,7 @@ async function pfHistPack(p,PS,root,o){if(typeof UI!=='undefined'&&UI.pfHist===f
  const order=[...keep].map(id=>N.get(id)).sort((a,b)=>((b.k==='named'||!!b.dy)-(a.k==='named'||!!a.dy))||b.t-a.t);
  for(const n of order){const ids=new Set();for(const h of [n.r.m,...n.r.t])for(const a of paOf(h))if(!curA.has(a))ids.add(a);if(!ids.size){delete n.am;continue}
   const cls=n.k==='named'||n.dy?1:0,miss=[];
-  for(const id of ids){if(inc.has(id)){if(!inc.get(id))miss.push(id);continue}const E=typeof BUFS!=='undefined'&&BUFS.get(id),zr=HZ&&HZ.rows.get(id),b=E&&E.buf;
+  for(const id of ids){if(inc.has(id)){if(!inc.get(id))miss.push(id);continue}const E=typeof BUFS!=='undefined'&&BUFS.get(id),zr=HZ&&HZ.rows.get(id),b=E&&!E.pfMissing&&E.buf;
    const est=zr&&Z&&Z.E.has(zr.part)?zr.bytes||0:b?b.length*b.numberOfChannels*2.4:-1;if(est<0||used[cls]+est>Lim[cls]){inc.set(id,false);miss.push(id);continue}used[cls]+=est;inc.set(id,{b,zr})}
   if(miss.length)n.am=miss;else delete n.am}
  for(const[id,v] of inc){if(!v)continue;let row=null;
@@ -10849,6 +10851,143 @@ function pfRepairSheet(p,R){const left=R.ids.filter(x=>!(R.found&&R.found.fixed.
 function pfP5UI(){const c=$('#pfPics');if(c){c.checked=UI.pfPics!==false;c.onchange=e=>{UI.pfPics=e.target.checked;saveUI()}}const a=$('#pfInfoB');if(a)a.onclick=()=>pfInfoSheet(curP());const k=$('#pfChkB');if(k)k.onclick=()=>pfCheckFile(curP())}
 setTimeout(()=>{try{pfP5UI()}catch(e){}},460);
 /* pf-p5 end */
+/* pf-p5b begin */
+/* ===================== task PF P5b (H37, lane O): samples in the song file: embed, link or smart; Collect All; finding missing files =====================
+   Spec section 12 with the Opus review 20. A sample imported from a file (importFiles, the Sample browser) keeps where it came from in S.pfSrc[bufId] =
+   {n name, size, mt, fp, sr, ch, len, abs (desktop), lib {k, dir, p} (Sample browser)}; fp = SHA-256 of the first 1 MB and the size.
+   UI.pfSamples 'smart' (default) | 'embed' | 'link': smart links a file under 8 MB that came from the Sample browser or sits in the song's folder
+   (desktop), and embeds everything else (recordings, bounces, anything the song made). A linked row in manifest.json: {id, sr, ch, len, src:'link',
+   link:{n,size,mt,fp,rel,abs,lib}, peaks}; no audio part; required:['links'] so an older reader refuses the file with the clear sentence.
+   Opening: rel from the song's folder, abs, the Sample browser entry, then by name and size in the Sample browser; each candidate must match size and
+   fingerprint. The desktop reads a linked file only inside the song's folder, or a file the user picked, found in a folder he picked, or allowed in
+   the main process's own question (desktop/pf-files.js): a song file can never read private files silently, and links never use the network.
+   Missing: the clip keeps its stored waveform and plays silence (a silent buffer marked pfMissing, never saved as audio); the sheet #pfLinks lists
+   them with Locate..., Search a folder..., Allow. Collect All embeds every linked sample (per-sample flag emb) and saves; Save a copy with all samples.
+   Test hooks: PF_LK.pick(id) -> File or path (Locate), PF_LK.dir() -> File list (browser search), PF_LK.delay. */
+const PF_LK={min:8*1048576,max:1024*1048576,pick:null,dir:null,delay:null,last:null,miss:new Map()};
+const pfSmpMode=()=>{const m=typeof UI!=='undefined'&&UI.pfSamples;return m==='embed'||m==='link'?m:'smart'};
+function pfSrcMap(PS){PS=PS||S;return PS&&PS.pfSrc&&typeof PS.pfSrc==='object'&&!Array.isArray(PS.pfSrc)?PS.pfSrc:null}
+async function pfFpU(u,size){return(await pfSha(u.subarray(0,Math.min(u.length,1048576)))).slice(0,24)+'-'+(+size||0)}
+async function pfFpFile(f){return pfFpU(new Uint8Array(await f.slice(0,Math.min(f.size,1048576)).arrayBuffer()),f.size)}
+function pfDirOf(p){const s=String(p||''),i=Math.max(s.lastIndexOf('/'),s.lastIndexOf('\\'));return i>0?s.slice(0,i):''}
+const pfSegs=x=>String(x||'').replace(/\\/g,'/').split('/').filter(s=>s&&s!=='.');
+/* a path relative to the song's folder (null on another drive); '..' only when the file is beside the folder */
+function pfRel(dir,abs){if(!dir||!abs)return null;const a=pfSegs(dir),b=pfSegs(abs),win=/^[a-zA-Z]:/.test(String(dir)),eq=(x,y)=>win?x.toLowerCase()===y.toLowerCase():x===y;let i=0;
+ while(i<a.length&&i<b.length-1&&eq(a[i],b[i]))i++;if(!i)return null;const up=a.length-i;if(up>3)return null;return[...Array(up).fill('..'),...b.slice(i)].join('/')}
+function pfJoin(dir,rel){const sep=String(dir).includes('\\')&&!String(dir).includes('/')?'\\':'/';return String(dir).replace(/[\\/]+$/,'')+sep+pfSegs(rel).join(sep)}
+const pfInDir=(dir,abs)=>{const r=pfRel(dir,abs);return r!=null&&!r.startsWith('..')};
+/* importFiles calls this after addBuf (a hook in its loop) */
+function pfSrcNote(id,f,buf){try{if(!id||!f||!buf)return null;const F=pfIsDesk();let abs='';try{abs=F&&F.pathOf?String(F.pathOf(f)||''):''}catch(e){}
+  const e={n:String(f.name||'').slice(0,200),size:+f.size||0,mt:+f.lastModified||0,sr:buf.sampleRate,ch:buf.numberOfChannels,len:buf.length};if(abs)e.abs=abs.slice(0,2000);
+  if(f.pfLib&&typeof f.pfLib.k==='string')e.lib={k:f.pfLib.k.slice(0,2000),dir:String(f.pfLib.dir||'').slice(0,120),p:String(f.pfLib.p||'').slice(0,2000)};
+  if(!pfSrcMap(S))S.pfSrc={};S.pfSrc[id]=e;const E=BUFS.get(id);if(E&&!E.name)E.name=e.n;pfFpFile(f).then(fp=>{e.fp=fp}).catch(()=>{});return e}catch(x){return null}}
+/* the Sample browser marks the File it hands out (wrapping lane C's ftsbFile; the browser itself is not changed) */
+function pfWrapFtsb(){if(typeof ftsbFile!=='function'||ftsbFile.pfW)return;const o=ftsbFile;ftsbFile=async function(e){const f=await o.apply(this,arguments);
+  try{if(f&&e&&typeof e.k==='string'){const d=FTSB.dirs.find(x=>x.id===e.d);f.pfLib={k:e.k,dir:d?d.name:'',p:e.p||''}}}catch(x){}return f};ftsbFile.pfW=true}
+setTimeout(()=>{try{pfWrapFtsb()}catch(e){}},0);
+/* Save: link this sample? (pfPack asks for each recording) */
+function pfWantLink(PS,id,o,p){o=o||{};if(o.embedAll)return null;const M=pfSrcMap(PS),e=M&&M[id];if(!e||!e.fp||e.emb)return null;const m=pfSmpMode();if(m==='embed')return null;
+ const E=BUFS.get(id);if(E&&E.pfNoRaw)return null;/* a repaired or replaced recording belongs to the song now */
+ const F=pfIsDesk(),byPath=!!(F&&F.linkRead&&e.abs),dir=pfDirOf(o.target||p&&p.path||'');
+ if(m==='link')return byPath||e.lib?e:null;
+ return e.size>0&&e.size<=PF_LK.min&&(e.lib||(byPath&&dir&&pfInDir(dir,e.abs)))?e:null}
+/* the linked rows (and the missing ones, which keep their link so a later Save does not lose them) */
+async function pfLinkRows(p,PS,o,C){const M=pfSrcMap(PS);if(!M)return;const have=new Set(C.rows.map(r=>r.id)),dir=pfDirOf(o.target||p.path||''),oldRows=new Map(((C.old&&C.old.M&&C.old.M.audio)||[]).map(r=>[r.id,r]));
+ const ids=[...C.links];for(const id of pfJBufIds(PS)){if(have.has(id)||ids.includes(id)||!M[id])continue;const E=BUFS.get(id);if(!E||E.pfMissing)ids.push(id)}
+ for(const id of ids){const e=M[id],E=BUFS.get(id),b=E&&E.buf;if(!e)continue;const L={n:e.n,size:e.size,mt:e.mt,fp:e.fp};if(e.abs){L.abs=e.abs;const r=pfRel(dir,e.abs);if(r!=null)L.rel=r}if(e.lib)L.lib=e.lib;
+  const row={id,sr:b&&!E.pfMissing?b.sampleRate:e.sr,ch:b&&!E.pfMissing?b.numberOfChannels:e.ch,len:b&&!E.pfMissing?b.length:e.len,src:'link',link:L,bytes:0};if(E&&E.name)row.name=String(E.name).slice(0,120);
+  const pk='peaks/'+id+'.pk',r0=oldRows.get(id);let pd=false;
+  if(E&&E.peaks&&E.peaks.length&&b){try{await C.W.add(pk,pfPeaksEnc(E.peaks,row.len),{deflate:true});pd=true}catch(x){}}
+  if(!pd&&r0&&r0.peaks===pk&&C.old.Z.E.has(pk)){try{const Lc=await pfZipLoc(C.old.Z,pk);C.W.raw(pk,await pfRange(C.old.Z.src,Lc.start,Lc.csize),{method:Lc.method,crc:Lc.crc,usize:Lc.usize});pd=true}catch(x){}}
+  if(pd)row.peaks=pk;C.rows.push(row);C.st.linked=(C.st.linked||0)+1;if(E&&E.pfMissing)C.st.missing=(C.st.missing||0)+1}}
+/* ---- reading linked samples ---- */
+function pfLinkSane(L){const s=(v,n)=>typeof v==='string'?v.slice(0,n):'';const o={n:s(L.n,200),size:Math.max(0,+L.size||0),mt:+L.mt||0,fp:s(L.fp,80),rel:s(L.rel,2000),abs:s(L.abs,2000)};
+ if(L.lib&&typeof L.lib==='object')o.lib={k:s(L.lib.k,2000),dir:s(L.lib.dir,120),p:s(L.lib.p,2000)};if(o.rel&&pfSegs(o.rel).filter(x=>x==='..').length>3)o.rel='';return o}
+async function pfHostBytes(F,song,path,size){const out=new Uint8Array(size);let k=0;while(k<size){const u=await F.linkRead(song,path,k,Math.min(16<<20,size-k));if(!u||!u.length)break;out.set(u,k);k+=u.length}if(k<size)throw new Error('cut off');return out}
+/* one link: {u bytes, where, abs|lib} or {why:'denied'|'allow'|'none', ...} */
+async function pfLinkFind(song,L,o){o=o||{};const F=pfIsDesk(),denied=[];let allow=null;
+ const fits=async u=>u&&u.length===L.size&&(!L.fp||await pfFpU(u,u.length)===L.fp);
+ if(F&&F.linkRead){const C=[];if(L.rel&&song)C.push(pfJoin(pfDirOf(song),L.rel));if(L.abs)C.push(L.abs);for(const c of o.paths||[])C.push(c);
+  for(const c of [...new Set(C)]){let st=null;try{st=await F.linkStat(song||'',c)}catch(e){st=null}if(!st)continue;if(st.denied){denied.push(c);continue}if(st.size!==L.size||st.size>PF_LK.max)continue;
+   try{const u=await pfHostBytes(F,song||'',c,st.size);if(await fits(u))return{u,abs:st.path||c}}catch(e){}}}
+ const fs=o.files||[];for(const f of fs){if(!f||f.size!==L.size)continue;try{if(L.fp&&await pfFpFile(f)!==L.fp)continue;return{u:new Uint8Array(await f.arrayBuffer()),file:f}}catch(e){}}
+ if(typeof FTSB!=='undefined'&&(L.lib||L.n)){try{if(typeof ftsbLoad==='function')await ftsbLoad()}catch(e){}
+  const C=[];if(L.lib){const e=FTSB.files.find(x=>x.k===L.lib.k);if(e)C.push(e)}if(L.n){const nl=L.n.toLowerCase();for(const e of FTSB.files){if(C.length>=12)break;if(e.n&&e.n.toLowerCase()===nl&&!C.includes(e))C.push(e)}}
+  for(const e of C){const dir=FTSB.dirs.find(d=>d.id===e.d);if(!dir)continue;let f=null;
+   try{if(dir.handle){let pm='granted';try{pm=await dir.handle.queryPermission({mode:'read'})}catch(x){}if(pm!=='granted'){if(o.ask){try{pm=await dir.handle.requestPermission({mode:'read'})}catch(x){}}if(pm!=='granted'){allow=allow||dir;continue}}
+     const parts=e.p.split('/');let h=dir.handle;for(let i=0;i<parts.length-1;i++)h=await h.getDirectoryHandle(parts[i]);f=await(await h.getFileHandle(parts[parts.length-1])).getFile()}
+    else{const Lm=FTSB.mem.get(dir.id)||[];f=Lm.find(x=>((x.webkitRelativePath||x.name).split('/').slice(1).join('/')||x.name)===e.p)||null}}catch(x){f=null}
+   if(!f||f.size!==L.size)continue;try{if(L.fp&&await pfFpFile(f)!==L.fp)continue;return{u:new Uint8Array(await f.arrayBuffer()),file:f,lib:{k:e.k,dir:dir.name,p:e.p}}}catch(x){}}}
+ return{why:denied.length?'denied':allow?'allow':'none',denied,allow}}
+async function pfLinkDecode(u){ensureCtx();return ctx.decodeAudioData(u.buffer.slice(u.byteOffset,u.byteOffset+u.byteLength))}
+function pfLinkHole(id,r,P){ensureCtx();const b=ctx.createBuffer(Math.min(64,Math.max(1,r.ch|0)),Math.max(1,r.len|0),Math.min(768000,Math.max(3000,r.sr|0)));BUFS.set(id,{buf:b,peaks:P||peaks(b),pfMissing:true,...(r.name?{name:r.name}:{})})}
+/* pfUnpack calls this with the linked rows: each is read and decoded, or becomes a silent stand-in with its stored waveform */
+async function pfLinksOpen(src,rows,Z,S0){const song=src&&src.path||'',miss=[],t0=performance.now();let ok=0;if(!pfSrcMap(S0))S0.pfSrc={};
+ await Promise.all(rows.map(async r=>{const id=r.id,L=pfLinkSane(r.link);if(!S0.pfSrc[id])S0.pfSrc[id]={n:L.n,size:L.size,mt:L.mt,fp:L.fp,sr:r.sr,ch:r.ch,len:r.len,...(L.abs?{abs:L.abs}:{}),...(L.lib?{lib:L.lib}:{})};
+  const E0=BUFS.get(id);if(E0&&E0.buf&&!E0.pfMissing)return;let got=null;try{got=await pfLinkFind(song,L)}catch(e){got=null}
+  if(got&&got.u){try{const b=await pfLinkDecode(got.u);BUFS.set(id,{buf:b,peaks:peaks(b),...(r.name?{name:r.name}:{})});try{bufStore(id,b)}catch(e){}if(got.abs)S0.pfSrc[id].abs=got.abs;ok++;return}catch(e){got={why:'none'}}}
+  let P=null;if(typeof r.peaks==='string'&&pfNameOk(r.peaks)&&Z){try{P=pfPeaksDec(await pfZipGet(Z,r.peaks,8<<20),r)}catch(e){P=null}}
+  const ok2=r.ch>=1&&r.ch<=64&&r.sr>=3000&&r.sr<=768000&&r.len>=1&&r.len*r.ch*4<=2**31;if(ok2)pfLinkHole(id,r,P);
+  miss.push({id,L,why:got&&got.why||'none',denied:got&&got.denied||[],allow:got&&got.allow||null,r})}));
+ PF_LK.last={ok,miss:miss.length,ms:Math.round(performance.now()-t0)};return miss}
+/* after the tab opened: the sheet for the missing ones */
+async function pfLinksOpened(id,J){const L=J&&J.pfLinkMiss;if(!L||!L.length||typeof L[0]!=='object')return null;await new Promise(r=>setTimeout(r,PF_LK.delay==null?(J.pfRep?300:1500):PF_LK.delay));
+ const p=PJ.list.find(q=>q.id===id);if(!p)return null;PF_LK.miss.set(p.id,L);if(document.getElementById('pfRep'))await new Promise(r=>{const t=setInterval(()=>{if(!document.getElementById('pfRep')){clearInterval(t);r()}},300)});return pfLinksSheet(p)}
+function pfLinksMissing(p){const L=PF_LK.miss.get(p.id)||[];return L.filter(m=>{const E=BUFS.get(m.id);return E&&E.pfMissing})}
+/* a found file goes in for the stand-in (same id), and the song remembers where it is now */
+async function pfLinkApply(p,id,got,L){const b=await pfLinkDecode(got.u),E0=BUFS.get(id);BUFS.set(id,{buf:b,peaks:peaks(b),...(E0&&E0.name?{name:E0.name}:{})});try{bufStore(id,b)}catch(e){}
+ const PS=projOf(p).S;if(!pfSrcMap(PS))PS.pfSrc={};const e=PS.pfSrc[id]||(PS.pfSrc[id]={n:L.n,size:L.size,fp:L.fp});const f=got.file;
+ if(got.abs){e.abs=got.abs;delete e.lib}if(got.lib){e.lib=got.lib}if(f){e.n=f.name;e.mt=f.lastModified||e.mt;if(!got.lib&&!got.abs){const F=pfIsDesk();let a='';try{a=F&&F.pathOf?String(F.pathOf(f)||''):''}catch(x){}if(a)e.abs=a;else e.emb=1/* no way to find it again: keep it inside */}}
+ e.size=got.u.length;e.fp=await pfFpU(got.u,got.u.length);e.sr=b.sampleRate;e.ch=b.numberOfChannels;e.len=b.length;
+ p.dirty=true;try{renderTabs();saveProjects();CLC&&CLC.clear&&CLC.clear();draw&&draw()}catch(x){}return true}
+/* Locate...: the user points at the file himself (a different file is accepted: he chose it) */
+async function pfLinkLocate(p,m){const F=pfIsDesk();let got=null;
+ const one=async x=>{if(!x)return null;if(typeof x==='string'){const st=await F.linkStat(p.path||'',x);if(!st||st.denied)return null;return{u:await pfHostBytes(F,p.path||'',x,st.size),abs:st.path||x}}return{u:new Uint8Array(await x.arrayBuffer()),file:x}};
+ if(PF_LK.pick)got=await one(await PF_LK.pick(m.id));
+ else if(F&&F.linkLocate){const r=await F.linkLocate(m.L.n);if(!r)return false;got=await one(r.path)}
+ else{const f=await new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='audio/*,.wav,.aif,.aiff,.flac,.mp3,.ogg,.m4a';i.onchange=()=>res(i.files&&i.files[0]);i.click()});got=await one(f)}
+ if(!got)return false;try{return await pfLinkApply(p,m.id,got,m.L)}catch(e){toast('That file could not be read as audio.');return false}}
+/* Search a folder...: every missing file is looked for by name and size, and checked by its fingerprint (a moved folder is found) */
+async function pfLinkSearch(p,L){const F=pfIsDesk(),want=L.map(m=>({name:m.L.n,size:m.L.size}));let files=null,paths=null;
+ if(PF_LK.dir)files=await PF_LK.dir();
+ else if(F&&F.linkSearch){const r=await F.linkSearch(want);if(!r)return 0;paths=r.map(x=>x.path)}
+ else if(window.showDirectoryPicker){let h;try{h=await showDirectoryPicker({id:'fortuan-samples',mode:'read'})}catch(e){return 0}files=[];const names=new Set(want.map(w=>w.name.toLowerCase()));let n=0;
+  const walk=async(d,depth)=>{for await(const[k,x] of d.entries()){if(++n>200000||depth>12)return;if(k[0]==='.')continue;if(x.kind==='directory')await walk(x,depth+1);else if(names.has(k.toLowerCase())){try{files.push(await x.getFile())}catch(e){}}}};try{await walk(h,0)}catch(e){}}
+ else files=await new Promise(res=>{const i=document.createElement('input');i.type='file';i.multiple=true;i.setAttribute('webkitdirectory','');i.onchange=()=>res([...i.files||[]]);i.click()});
+ let n=0;for(const m of L){const fl=(files||[]).filter(f=>f.name.toLowerCase()===m.L.n.toLowerCase()),pl=(paths||[]).filter(x=>x.split(/[\\/]/).pop().toLowerCase()===m.L.n.toLowerCase());
+  if(!fl.length&&!pl.length)continue;const got=await pfLinkFind(p.path||'',{...m.L,rel:'',abs:'',lib:null},{files:fl,paths:pl});if(got&&got.u){try{await pfLinkApply(p,m.id,got,m.L);n++}catch(e){}}}
+ return n}
+/* Allow: the desktop asks in its own window before reading files outside the song's folder; the browser asks for the Sample browser's folders */
+async function pfLinkAllow(p,L){const F=pfIsDesk();const ps=[...new Set(L.flatMap(m=>m.denied||[]))];if(F&&F.linkAsk&&ps.length){try{await F.linkAsk(p.path||'',ps)}catch(e){}}
+ let n=0;for(const m of L){const got=await pfLinkFind(p.path||'',m.L,{ask:true});if(got&&got.u){try{await pfLinkApply(p,m.id,got,m.L);n++}catch(e){}}}return n}
+function pfLinksSheet(p){p=p||curP();if(!p)return null;const L=pfLinksMissing(p),q=s=>esc(String(s));
+ if(!L.length){toast('Every sample of this song is found.');return null}
+ const where=m=>m.L.abs?m.L.abs:m.L.lib?(m.L.lib.dir?m.L.lib.dir+' / ':'')+m.L.lib.p:'',why=m=>m.why==='denied'?'Outside the song’s folder: allow reading it':m.why==='allow'?'The sample folder needs your OK':'Not found';
+ const need=L.some(m=>m.why==='denied'||m.why==='allow');
+ const m=pfSheet('pfLinks',`<div class="sh"><b>${L.length} sample${L.length>1?'s':''} of “${q(p.name)}” ${L.length>1?'are':'is'} not found</b></div><div class="impb" style="padding:0 16px;max-height:52vh;overflow:auto">
+   <p>The song links ${L.length>1?'these files':'this file'} instead of keeping ${L.length>1?'them':'it'} inside. Until found, ${L.length>1?'they show':'it shows'} its waveform and ${L.length>1?'play':'plays'} silent.</p>
+   ${L.map(x=>`<div class="asi" data-pflk="${q(x.id)}"><span><b>${q(x.L.n||x.id)}</b><small>${q(why(x))}${where(x)?' · '+q(where(x)):''}</small></span><button data-pfloc="${q(x.id)}" title="Pick this file yourself">Locate…</button></div>`).join('')}
+   <p style="opacity:.75">Collect all samples puts every sample inside the song file, so it can be sent anywhere.</p></div>
+  <div class="sf"><span></span><button id="pfLkClose">Open without them</button>${need?'<button id="pfLkAllow">Allow reading them</button>':''}<button id="pfLkFind" class="pri">Search a folder…</button></div>`,580);
+ const re=()=>{const left=pfLinksMissing(p);if(!left.length){pfSheetClose(m);toast('Every sample is found. Save to keep where they are.');return}for(const r of m.querySelectorAll('[data-pflk]'))if(!left.some(x=>x.id===r.dataset.pflk)){r.querySelector('small').textContent='Found';const b=r.querySelector('button');if(b)b.remove()}};
+ m.querySelector('#pfLkClose').onclick=()=>pfSheetClose(m);
+ m.querySelector('#pfLkFind').onclick=async()=>{const n=await pfLinkSearch(p,pfLinksMissing(p));if(!n)toast('None of the missing samples are in that folder.');re()};
+ const al=m.querySelector('#pfLkAllow');if(al)al.onclick=async()=>{await pfLinkAllow(p,pfLinksMissing(p));re()};
+ m.querySelectorAll('[data-pfloc]').forEach(b=>b.onclick=async()=>{const x=pfLinksMissing(p).find(y=>y.id===b.dataset.pfloc);if(x&&await pfLinkLocate(p,x))re()});
+ PF_LK.sheet={n:L.length,ids:L.map(x=>x.id)};return m}
+/* Collect All: every linked sample goes inside the file, then Save. The missing ones stay linked (said in the sentence) */
+async function pfCollectAll(p,o){p=p||curP();o=o||{};if(!p)return null;const PS=projOf(p).S,M=pfSrcMap(PS);let n=0,miss=0;
+ if(M)for(const id of pfJBufIds(PS)){const e=M[id];if(!e)continue;const E=BUFS.get(id);if(!E||E.pfMissing){miss++;continue}if(!e.emb){e.emb=1;n++}}
+ if(o.copy){const ok=await pfSaveCopy(p,{embedAll:true});return{n,miss,ok}}
+ if(n)p.dirty=true;const ok=await pfWriteProject(p,false,{quiet:!!o.quiet});const sz=ok?await pfFileSize(p):null;
+ if(ok&&!o.quiet)toast(miss?`${miss} sample${miss>1?'s are':' is'} still missing and stay${miss>1?'':'s'} linked: find ${miss>1?'them':'it'} first (File, Find missing samples).`:`Everything is inside the file, so you can send it${sz?' ('+pfMB(sz)+')':''}.`);
+ return{n,miss,ok,size:sz}}
+function pfP5bUI(){const s=$('#pfSmp');if(s){s.value=pfSmpMode();s.onchange=e=>{UI.pfSamples=e.target.value;saveUI();e.target.blur()}}
+ const a=$('#pfColB');if(a)a.onclick=()=>pfCollectAll(curP());const f=$('#pfMisB');if(f)f.onclick=()=>pfLinksSheet(curP())}
+setTimeout(()=>{try{pfP5bUI()}catch(e){}},480);
+PF_HOOKS.sampleMissing=id=>!!(BUFS.get(id)||{}).pfMissing;/* lane A may draw a 'missing' mark on clips whose buffer is a stand-in */
+PF_HOOKS.sampleSource=id=>{const M=pfSrcMap(S);return M&&M[id]?Object.assign({},M[id]):null};
+/* pf-p5b end */
 const fileSafe=n=>(n||'Untitled').replace(/[\\/:*?"<>|]+/g,'-').trim().slice(0,80)||'Untitled';
 function projOf(p){return p.id===PJ.cur?{S,view:{...V}}:{S:p.S,view:p.view}}
 async function packProject(p){const{S:PS,view}=projOf(p),ids=new Set();(function walk(o){if(!o||typeof o!=='object')return;if(Array.isArray(o)){for(const x of o)walk(x);return}for(const k in o){const v=o[k];if(k==='buf'&&typeof v==='string'&&BUFS.has(v))ids.add(v);else if(v&&typeof v==='object')walk(v)}})(PS);
@@ -10867,7 +11006,7 @@ async function openProjectFile(){if(await pfOpenDialog())return;if(window.showOp
   const inp=document.createElement('input');inp.type='file';inp.accept='.421,.audiolab';inp.onchange=()=>{if(inp.files[0])openProjectBlob(inp.files[0])};inp.click()}
 async function openProjectBlob(f,h){try{ovProg('open',null,'Opening '+f.name)}catch(e){}const _ex=PJ.list.find(p=>p.file===f.name&&!p.dirty);if(!_ex&&pFull())return;let J;try{J=await unpackProject(f)}catch(e){pfOpenFail(f,e);return}
   const ex=PJ.list.find(p=>p.file===f.name&&!p.dirty);if(ex){switchProject(ex.id);toast(`${f.name} is already open.`);return}
-  const id='p'+rid();PJ.list.push({openedAt:Date.now(),id,name:f.name.replace(PF_EXT,''),S:J.project,view:J.view,file:f.name,savedAt:f.lastModified,dirty:false,...(J.pf||{}),...(f.pfPath?{path:f.pfPath}:{})});if(h){FH.set(id,h);idbPut('h',id,h)}saveProjects();withSplash(()=>{switchProject(id);ovProg('open','end');toast(`Opened ${f.name}.`)});if(typeof pfJournalOpened==='function')pfJournalOpened(id,J);if(typeof pfHistOpened==='function')pfHistOpened(id,J);if(typeof pfRepairOpened==='function')pfRepairOpened(id,J)}
+  const id='p'+rid();PJ.list.push({openedAt:Date.now(),id,name:f.name.replace(PF_EXT,''),S:J.project,view:J.view,file:f.name,savedAt:f.lastModified,dirty:false,...(J.pf||{}),...(f.pfPath?{path:f.pfPath}:{})});if(h){FH.set(id,h);idbPut('h',id,h)}saveProjects();withSplash(()=>{switchProject(id);ovProg('open','end');toast(`Opened ${f.name}.`)});if(typeof pfJournalOpened==='function')pfJournalOpened(id,J);if(typeof pfHistOpened==='function')pfHistOpened(id,J);if(typeof pfRepairOpened==='function')pfRepairOpened(id,J);if(typeof pfLinksOpened==='function')pfLinksOpened(id,J)}
 function curP(){return PJ&&PJ.list.find(p=>p.id===PJ.cur)}
 function fileUI(){const p=curP();if(!p||!$('#pfName'))return;asUI();$('#pfName').textContent=p.name;$('#pfFile').textContent=p.file?p.file+(p.savedAt?' · saved '+new Date(p.savedAt).toLocaleString():''):'Not saved to a file yet';const st=$('#pfState');st.textContent=p.dirty||!p.file?'Unsaved changes':'All saved';st.classList.toggle('un',!!(p.dirty||!p.file))}
 /* autosave: browser backups (last 5 per project) + the real file when allowed */
@@ -36384,7 +36523,7 @@ document.addEventListener('click',async e=>{const o=e.target.closest&&e.target.c
 new MutationObserver(()=>{if(!$('#np').hidden)renderSaved()}).observe($('#np'),{attributes:true,attributeFilter:['hidden']});
 
 function tabMenu(id,x,y){const p=PJ.list.find(q=>q.id===id);if(!p)return;const go=f=>()=>{if(id!==PJ.cur)switchProject(id);setTimeout(f,0)};
-  openMenu(x,y,[{head:p.name+(p.file?' · '+p.file:'')},{label:'Save',key:'⌘S',crow:'save',crowL:'Save',act:()=>writeProject(p,false)},{label:'Save as…',key:'⇧⌘S',sub:'choose a folder and name for a .421 song',act:()=>writeProject(p,true)},{label:'Save a copy as…',sub:'a separate .421; you keep working on this one',act:()=>pfSaveCopy(p)},{label:'Open a backup…',sub:'one of the last 3 saves of this song',act:()=>pfBackupsOpen(p)},{label:'Song info…',sub:'title, artist, key, tags, notes and a cover picture',act:()=>pfInfoSheet(p)},{label:'Check file…',sub:'read every part of the song file and check it',act:()=>pfCheckFile(p)},{label:'Open project…',key:'⌘O',act:()=>openProjectFile()},'-',
+  openMenu(x,y,[{head:p.name+(p.file?' · '+p.file:'')},{label:'Save',key:'⌘S',crow:'save',crowL:'Save',act:()=>writeProject(p,false)},{label:'Save as…',key:'⇧⌘S',sub:'choose a folder and name for a .421 song',act:()=>writeProject(p,true)},{label:'Save a copy as…',sub:'a separate .421; you keep working on this one',act:()=>pfSaveCopy(p)},{label:'Open a backup…',sub:'one of the last 3 saves of this song',act:()=>pfBackupsOpen(p)},{label:'Song info…',sub:'title, artist, key, tags, notes and a cover picture',act:()=>pfInfoSheet(p)},{label:'Check file…',sub:'read every part of the song file and check it',act:()=>pfCheckFile(p)},{label:'Collect all samples',sub:'put every linked sample inside the song file and save',act:()=>pfCollectAll(p)},{label:'Save a copy with all samples…',sub:'a separate .421 with every sample inside',act:()=>pfCollectAll(p,{copy:true})},{label:'Find missing samples…',sub:'linked samples that were moved or are on another computer',act:()=>pfLinksSheet(p)},{label:'Open project…',key:'⌘O',act:()=>openProjectFile()},'-',
     {label:'Rename…',crow:'ren',crowL:'Rename',act:async()=>{const n=await askText('Project name',p.name);if(n&&n.trim()){p.name=n.trim();p.dirty=true;renderTabs();saveProjects()}}},
     {label:'Duplicate',crow:'dup',crowL:'Duplicate',act:()=>{const src=id===PJ.cur?S:p.S,nid='p'+rid();PJ.list.splice(PJ.list.indexOf(p)+1,0,{id:nid,name:p.name+' copy',S:JSON.parse(JSON.stringify(src)),dirty:true});saveProjects();switchProject(nid)}},
     {label:'New project…',act:()=>npOpen()},

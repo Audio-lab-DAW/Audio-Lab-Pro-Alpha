@@ -21,10 +21,11 @@ lint needs `npm i --prefix tools/release-gate/.deps acorn@8.14.0`. UI tests: run
   (PNG tEXt 'Fortuan'), pfPreviewOf(src), Check file (pfCheckFile), repair sheet (#pfRep: backups + journal, Replace with a file), UI.pfPics.
   Test taskPF_P5.py 22/22 (PF_REP.delay=0 and PF_REP.pick are test hooks).
 
+- P5b v0.561 (p5b_page.js, p5b_edit.py: also refreshes the p1/p3/p4 blocks from their .js; the older pN_edit.py are not re-runnable on today's file).
+  S.pfSrc[bufId] {n,size,mt,fp,sr,ch,len,abs,lib,emb}; UI.pfSamples smart|embed|link; pfWantLink, pfLinkRows, pfLinksOpen (pfUnpack), stand-in E.pfMissing,
+  #pfLinks sheet, pfCollectAll; desktop pf-files.js link-stat/read/locate/search/ask + pf-links.json; hooks importFiles->pfSrcNote, ftsbFile wrapped.
+  Test taskPF_P5b.py 20/20 (PF_LK.pick/dir/delay hooks), p5b_links_node.js. Run UI tests one or two at a time (4 at once crash or slow).
 ## Next
-- P5b samples: S.samples embed|smart|link, link rows {rel,abs,size,mtime,fp,lib} + peaks, resolve order (rel, abs, library, known folders),
-  missing-file rows in the #pfRep sheet (Locate..., Search a folder... by name+size+fingerprint), Collect All + "Save a copy with all samples",
-  links outside the song folder/library read only after a yes. Find where samples are imported (importFiles, sample browser) for the src info.
 - P6 dialogs polish (Project file page still says ".audiolab" in its texts) + recent list and start screen pictures via pfPreviewOf (lane Q hook),
   P7 thumbnails (Quick Look, Windows DLL, macOS custom icon fallback, PNG next to the song), P8 hooks for lane I (DAWproject, stems).
 

@@ -76,14 +76,14 @@ async function pfAutosave(p){const chg=p.chg||0,t=Date.now();let r=null;try{r=aw
  if(UI.pfAsFile===true&&t-(p.pfFileAt||p.savedAt||0)>=(UI.pfAsFileMin||10)*60000){let ok=false;try{ok=await pfWriteProject(p,false,{quiet:true})}catch(e){}if(ok){p.pfFileAt=Date.now();p.asFile=true}}return r}
 /* Save a copy as: a separate .421 with its own file id; the tab keeps working on the song it had */
 function pfDownload(blob,fn){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000)}
-async function pfSaveCopy(p){p=p||curP();if(!p)return false;const F=pfIsDesk(),base=fileSafe(String(p.name||'').replace(PF_EXT,''))+' copy',nm=s=>String(s).split(/[\\/]/).pop();
+async function pfSaveCopy(p,o2){o2=o2||{};p=p||curP();if(!p)return false;const F=pfIsDesk(),base=fileSafe(String(p.name||'').replace(PF_EXT,''))+' copy',nm=s=>String(s).split(/[\\/]/).pop();
  const said=fn=>{toast(`Saved a copy as ${fn}. You are still working on ${p.name}.`);return true};
  try{const old=await pfOldOf(p);
-  if(F){const path=await F.saveDialog(base+'.421',p.path||'');if(!path)return false;if(p.path&&path===p.path){toast('That is this song’s own file: use Save for it, or pick another name.');return false}
-   const{blob,M}=await pfPack(p,{old,newId:true});await pfDeskWrite(F,path,blob,M.fileId);try{F.addRecent&&F.addRecent(path)}catch(e){}return said(nm(path))}
+  if(F){const path=await F.saveDialog(base+'.421',p.path||'');if(!path)return false;o2.target=path;if(p.path&&path===p.path){toast('That is this song’s own file: use Save for it, or pick another name.');return false}
+   const{blob,M}=await pfPack(p,{old,newId:true,embedAll:!!o2.embedAll,target:o2.target});await pfDeskWrite(F,path,blob,M.fileId);try{F.addRecent&&F.addRecent(path)}catch(e){}return said(nm(path))}
   if(window.showSaveFilePicker){let h;try{h=await showSaveFilePicker({suggestedName:base+'.421',id:'fortuan-song',types:[{description:'Fortuan 4:2:1 song',accept:{[PF_MIME]:['.421']}}]})}catch(e){return false}
-   const{blob}=await pfPack(p,{old,newId:true});const w=await h.createWritable();await w.write(blob);await w.close();return said(h.name)}
-  const n=await askText('Save a copy as (goes to your Downloads folder)',base);if(n==null||!n.trim())return false;const fn=fileSafe(n.replace(PF_EXT,''))+'.421',{blob}=await pfPack(p,{old,newId:true});pfDownload(blob,fn);return said(fn+' in your Downloads folder')}
+   const{blob}=await pfPack(p,{old,newId:true,embedAll:!!o2.embedAll,target:o2.target});const w=await h.createWritable();await w.write(blob);await w.close();return said(h.name)}
+  const n=await askText('Save a copy as (goes to your Downloads folder)',base);if(n==null||!n.trim())return false;const fn=fileSafe(n.replace(PF_EXT,''))+'.421',{blob}=await pfPack(p,{old,newId:true,embedAll:!!o2.embedAll,target:o2.target});pfDownload(blob,fn);return said(fn+' in your Downloads folder')}
  catch(e){try{askChoice('Could not save the copy',`${e&&e.message?e.message+' ':''}Your song was not changed.`,[{label:'OK',v:1,cls:'pri'}])}catch(_){}return false}}
 /* Open a backup: the last saves kept by Save (desktop: "<song> backups" next to the song or the app's folder; browser: its private storage) */
 async function pfBackupList(p){const F=pfIsDesk(),out=[];

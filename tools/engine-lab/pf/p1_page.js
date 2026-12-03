@@ -2,7 +2,7 @@
    pfPack writes: mimetype, info.json, obj/<hash> pieces (the song split as the Time Machine splits it, plus the view), audio/<id>.f32z,
    manifest.json last. pfUnpack reads it back into the same shape unpackProject gives for an old .audiolab file ({project, view, audio}).
    Audio already in the file on disk under the same id and checksum is copied raw (never encoded twice: audio is immutable by id). */
-const PF_FMT=2,PF_SONG_SCHEMA=1,PF_KNOWN=['flac'],PF_MIME='application/x-fortuan-song',PF_EXT=/\.(421|audiolab)$/i;
+const PF_FMT=2,PF_SONG_SCHEMA=1,PF_KNOWN=['flac','links'],PF_MIME='application/x-fortuan-song',PF_EXT=/\.(421|audiolab)$/i;
 const pfIsDesk=()=>{const F=window.audiolabDesktop&&window.audiolabDesktop.files;return F&&F.saveBegin?F:null};
 const pfTe=new TextEncoder();
 function pfUuid(){try{return crypto.randomUUID()}catch(e){return 'f'+Date.now().toString(16)+Math.random().toString(16).slice(2,14)}}
@@ -17,7 +17,7 @@ async function pfF32zDec(u,row,part){if(u.length<16||new TextDecoder().decode(u.
  const pl=await pfInflate(u.subarray(16),ch*len*4,part);if(pl.length!==ch*len*4)throw pfErr('damaged','audio is cut off',part);ensureCtx();const b=ctx.createBuffer(ch,len,sr);
  for(let c=0;c<ch;c++){const f=new Float32Array(len),w=new Uint32Array(f.buffer),o=c*len*4,o1=o+len,o2=o1+len,o3=o2+len;let pv=0;
   for(let i=0;i<len;i++){pv=(pv+(pl[o+i]|pl[o1+i]<<8|pl[o2+i]<<16|pl[o3+i]<<24))>>>0;w[i]=pv}b.copyToChannel(f,c)}return b}
-function pfAudioIds(PS){const ids=new Set();(function walk(o){if(!o||typeof o!=='object')return;if(Array.isArray(o)){for(const x of o)walk(x);return}for(const k in o){const v=o[k];if(k==='buf'&&typeof v==='string'&&BUFS.has(v)&&BUFS.get(v).buf)ids.add(v);else if(v&&typeof v==='object')walk(v)}})(PS);return ids}
+function pfAudioIds(PS){const ids=new Set();(function walk(o){if(!o||typeof o!=='object')return;if(Array.isArray(o)){for(const x of o)walk(x);return}for(const k in o){const v=o[k];if(k==='buf'&&typeof v==='string'&&BUFS.has(v)&&BUFS.get(v).buf&&!BUFS.get(v).pfMissing)ids.add(v);else if(v&&typeof v==='object')walk(v)}})(PS);return ids}
 /* the refusal sentences of spec section 1 */
 function pfCheckVer(M){if(!M||M.format!=='fortuan-song')throw pfErr('notsong','is not a Fortuan song');const need=M.minReader!=null?+M.minReader:+M.formatVersion;
  const nw=t=>{const e=pfErr('newer',t);e.pfMsg=t;return e};
@@ -46,7 +46,7 @@ async function pfPack(p,o){o=o||{};const{S:PS,view}=projOf(p),now=new Date(),old
  const vw=view?await put(JSON.stringify(view)):null;
  const rows=[],oldRows=new Map(((old&&old.M&&old.M.audio)||[]).map(r=>[r.id,r]));
  /* audio (P2): a recording already in the file on disk (same id, size and checksum) is copied raw, the rest goes through the ladder in the workers */
- const jobs=[];for(const id of pfAudioIds(PS)){const E=BUFS.get(id),b=E.buf,row={id,sr:b.sampleRate,ch:b.numberOfChannels,len:b.length,src:'embed'};const r0=E.pfNoRaw?null:oldRows.get(id);let raw=null;/* P5: a repaired recording is never copied raw from the damaged file */
+ const jobs=[],links=[];for(const id of pfAudioIds(PS)){if(typeof pfWantLink==='function'&&pfWantLink(PS,id,o,p)){links.push(id);continue}/* P5b: a linked sample is not stored, only where to find it */const E=BUFS.get(id),b=E.buf,row={id,sr:b.sampleRate,ch:b.numberOfChannels,len:b.length,src:'embed'};const r0=E.pfNoRaw?null:oldRows.get(id);let raw=null;/* P5: a repaired recording is never copied raw from the damaged file */
   if(r0&&['f32z','flac16','flac24'].includes(r0.enc)&&r0.sr===row.sr&&r0.ch===row.ch&&r0.len===row.len&&typeof r0.part==='string'&&pfNameOk(r0.part)){const e=old.Z.E.get(r0.part);
    if(e&&e.method===0&&(e.crc>>>0)===(parseInt(r0.crc32,16)>>>0))raw=r0}
   jobs.push({id,b,E,row,raw,p:null})}
@@ -59,9 +59,10 @@ async function pfPack(p,o){o=o||{};const{S:PS,view}=projOf(p),now=new Date(),old
   const pk='peaks/'+id+'.pk';let pd=false;if(j.raw&&j.raw.peaks===pk&&old.Z.E.has(pk)){try{const L=await pfZipLoc(old.Z,pk);W.raw(pk,await pfRange(old.Z.src,L.start,L.csize),{method:L.method,crc:L.crc,usize:L.usize});pd=true}catch(e){}}
   if(!pd){try{await W.add(pk,pfPeaksEnc(E.peaks&&E.peaks.length?E.peaks:peaks(b),b.length),{deflate:true});pd=true}catch(e){}}if(pd)row.peaks=pk;
   if(E.name)row.name=String(E.name).slice(0,120);rows.push(row)}
+ if(typeof pfLinkRows==='function')await pfLinkRows(p,PS,o,{W,old,rows,links,st});/* P5b: linked and missing samples: a row with where to find the file and the stored waveform */
  /* P4: the undo history and the Time Machine's versions (history/index.json, their pieces and history-only recordings) */
  const H=typeof pfHistPack==='function'&&!o.noHist?await pfHistPack(p,PS,root,{W,seen,old,rows,pcs}):null;if(H)st.hist=H;
- const M={format:'fortuan-song',formatVersion:PF_FMT,minReader:PF_FMT,songSchema:PF_SONG_SCHEMA,required:rows.some(r=>/^flac/.test(r.enc))?['flac']:[],
+ const M={format:'fortuan-song',formatVersion:PF_FMT,minReader:PF_FMT,songSchema:PF_SONG_SCHEMA,required:[...(rows.some(r=>/^flac/.test(r.enc))?['flac']:[]),...(rows.some(r=>r.src==='link')?['links']:[])],
   writer:{app:'Fortuan 4:2:1',version:String(VERSION),platform:pfIsDesk()?(/Mac/.test(navigator.platform)?'mac':/Win/.test(navigator.platform)?'win':'linux'):'web'},
   fileId:o.newId||!p.fileId?pfUuid():p.fileId,saveSeq:(o.newId?0:(p.saveSeq||0))+1,created:(!o.newId&&p.created)||now.toISOString(),saved:now.toISOString(),name:p.name,
   root,view:vw,head:H?H.head:null,audio:rows,counts:{tracks:nTr,audio:rows.length},stats:{audioBytes:rows.reduce((a,r)=>a+r.bytes,0)},rest:(old&&old.M&&old.M.rest)||{}};
@@ -78,16 +79,16 @@ async function pfUnpack(src,f){const Z=await pfZipRead(src);let mt='';try{mt=new
  const S0={},ks=Array.isArray(R.k)&&R.k.includes('tracks')?R.k:[...Object.keys(meta),'tracks'];for(const k of ks){if(k==='tracks')S0.tracks=tracks;else if(k in meta)S0[k]=meta[k]}for(const k in meta)if(!(k in S0))S0[k]=meta[k];
  let view=null;if(typeof M.view==='string'){try{view=await piece(M.view)}catch(e){}}
  const rows=Array.isArray(M.audio)?M.audio:[];if(rows.length>20000)throw pfErr('size','has too many recordings','manifest.json');const missing=[];let dec=0;ensureCtx();
- const todo=[];for(const r of rows){const ok=r&&typeof r.id==='string'&&r.ch>=1&&r.ch<=64&&r.sr>=3000&&r.sr<=768000&&r.len>=1&&r.len*r.ch*4<=2**31&&typeof r.part==='string'&&pfNameOk(r.part);
+ const todo=[],lks=[];for(const r of rows){if(r&&r.src==='link'&&typeof r.id==='string'&&r.link&&typeof r.link==='object'){lks.push(r);continue}const ok=r&&typeof r.id==='string'&&r.ch>=1&&r.ch<=64&&r.sr>=3000&&r.sr<=768000&&r.len>=1&&r.len*r.ch*4<=2**31&&typeof r.part==='string'&&pfNameOk(r.part);
   if(!ok){missing.push(String(r&&r.id));continue}if(r.h)continue;/* P4: a recording only the history uses is decoded when a version needs it */if(BUFS.has(r.id)&&BUFS.get(r.id).buf)continue;dec+=r.len*r.ch*4;if(dec>16*2**30){missing.push(r.id);continue}todo.push(r)}
  /* P2: every recording decodes in the worker pool, in parallel; the stored waveform is used as it is (no second pass over the samples) */
  let nd=0;const one=async r=>{try{const{F}=await pfDecPart(Z,r),b=ctx.createBuffer(r.ch,r.len,r.sr);for(let c=0;c<r.ch;c++)b.copyToChannel(F[c],c);
    let P=null;if(typeof r.peaks==='string'&&pfNameOk(r.peaks)){try{P=pfPeaksDec(await pfZipGet(Z,r.peaks,8<<20),r)}catch(e){P=null}}
    BUFS.set(r.id,{buf:b,peaks:P||peaks(b)});bufStore(r.id,b)}catch(e){missing.push(r.id)}nd++;if(todo.length>2)try{ovProg('open',nd/todo.length,`Opening audio ${nd} of ${todo.length}`)}catch(e){}};
- await Promise.all(todo.map(one));if(typeof pfCoverUnpack==='function')await pfCoverUnpack(Z,S0);
+ await Promise.all(todo.map(one));const lmiss=lks.length&&typeof pfLinksOpen==='function'?await pfLinksOpen(src,lks,Z,S0):lks.map(r=>r.id);if(typeof pfCoverUnpack==='function')await pfCoverUnpack(Z,S0);
  const J={};if(lost.length||missing.length||Z.scanned)setTimeout(()=>{if(J.pfRep)return;/* P5: the repair sheet took over */try{toast((lost.length?`${lost.length} track${lost.length>1?'s':''} could not be read and ${lost.length>1?'were':'was'} left out (${lost.slice(0,3).join(', ')}). `:'')+(missing.length?`${missing.length} recording${missing.length>1?'s are':' is'} damaged and will play silent. `:'')+(Z.scanned?'The end of the file was damaged; the rest was recovered. ':'')+'Save to keep a repaired copy.')}catch(e){}},1600);
  return Object.assign(J,{format:'fortuan-song',formatVersion:M.formatVersion,app:M.writer&&M.writer.app,saved:M.saved,name:M.name,project:S0,view,audio:rows,manifest:M,
-  pf:{fileId:M.fileId,saveSeq:M.saveSeq|0,created:M.created},pfZ:Z,pfMissing:missing,pfLost:lost,pfScanned:!!Z.scanned})}
+  pf:{fileId:M.fileId,saveSeq:M.saveSeq|0,created:M.created},pfZ:Z,pfMissing:missing,pfLinkMiss:lmiss||[],pfLost:lost,pfScanned:!!Z.scanned})}
 async function pfIsV2(f){try{const src=f&&f.pfSrc||pfSrcBlob(f),u=await src.read(0,4);return u.length===4&&pfU32(u,0)===0x04034b50}catch(e){return false}}
 /* the browser keeps the last 2 saves of a song in its private storage (OPFS) before a save replaces the file */
 async function pfBrowserBackup(h,fileId){try{if(!navigator.storage||!navigator.storage.getDirectory||!fileId)return;const f=await h.getFile();if(!f.size)return;
@@ -105,7 +106,7 @@ async function pfWriteProject(p,asNew,o){if(!p)return false;o=o||{};const F=pfIs
  if(F){let path=!asNew&&p.path&&/\.421$/i.test(p.path)?p.path:null;
   if(!path&&!asNew&&p.path&&/\.audiolab$/i.test(p.path)){try{path=await F.sibling(p.path);conv=!!path}catch(e){}}
   if(!path){if(q)return false;path=await F.saveDialog(base+'.421',p.path||'');if(!path)return false}
-  try{const old=await pfOldOf(p),{blob,M}=await pfPack(p,{old});await pfDeskWrite(F,path,blob,M.fileId);try{F.addRecent&&F.addRecent(path)}catch(e){}return done(String(path).split(/[\\/]/).pop(),path,M)}catch(e){return fail(e)}}
+  try{const old=await pfOldOf(p),{blob,M}=await pfPack(p,{old,target:path});await pfDeskWrite(F,path,blob,M.fileId);try{F.addRecent&&F.addRecent(path)}catch(e){}return done(String(path).split(/[\\/]/).pop(),path,M)}catch(e){return fail(e)}}
  let h=asNew?null:FH.get(p.id);if(h&&!/\.421$/i.test(h.name||'')){h=null;conv=!asNew}
  if(q&&!h)return false;
  if(h){try{let ok=true;if(h.queryPermission&&(await h.queryPermission({mode:'readwrite'}))!=='granted')ok=!q&&(await h.requestPermission({mode:'readwrite'}))==='granted';
