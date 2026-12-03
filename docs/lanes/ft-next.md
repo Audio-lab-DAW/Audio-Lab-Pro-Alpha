@@ -16,7 +16,8 @@ Plan: docs/features-build.md (table in section 4, log entries 'task FT' in docs/
 - S1 Time verbs (v0.526): `ftTv*`, `FT_HOOKS.timeVerbs`, commands time.loop (L), time.duplicate (Mod+Shift+D), time.insert, time.delete; range = SELR, else selected clips, else loop
 
 - PART 2 H36 Fit to headroom (task FH): part 1 v0.529 done (scan, window, moments, causes; `FHW`, `fh*`, `FH_HOOKS`, tools/feature-lab/ft/fhH36a*). Group S done (F36 gated), Clipper H34 + guard H35 done.
-  part 2 v0.533 done (`fhSuggest`, `fhSugHtml`, `fhRole`, tools/feature-lab/ft/fhH36b*). Next: part 3 = apply (below was the plan for part 2, now built).
+  part 3 v0.535 done (apply, Hear before/after, undo: `fhAp*`, tools/feature-lab/ft/fhH36c*). PART 2 COMPLETE.
+  part 2 v0.533 done (`fhSuggest`, `fhSugHtml`, `fhRole`, tools/feature-lab/ft/fhH36b*). 
   Old plan: part 2 = suggestions per cause by fixed rules (lower track N dB from moment.causes amp/share; kick+bass both low>.6 and within 6 dB = duck bass with Volume Shaper ftvs, see Kick and bass lab Lock; crest>12 dB on one track = Clipper H34; 3+ tracks in one group within 6 dB = compressor on group; else lower master). Part 3 = apply (one undo step each) + before/after listen. Then Part 3 extensions (xt-next.md), F3 etc. after.
 
 ## Next (in this order)
