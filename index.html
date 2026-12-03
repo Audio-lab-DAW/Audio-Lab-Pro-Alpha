@@ -8042,7 +8042,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.566',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.567',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -10060,6 +10060,9 @@ function pfCrc(u,crc){const T=PF_CRCT,n=u.length;let c=~(crc>>>0||0),i=0;
  for(;i+8<=n;i+=8){const a=c^(u[i]|u[i+1]<<8|u[i+2]<<16|u[i+3]<<24);c=T[1792+(a&255)]^T[1536+(a>>>8&255)]^T[1280+(a>>>16&255)]^T[1024+(a>>>24)]^T[768+u[i+4]]^T[512+u[i+5]]^T[256+u[i+6]]^T[u[i+7]]}
  for(;i<n;i++)c=T[(c^u[i])&255]^(c>>>8);return ~c>>>0}
 function pfErr(kind,msg,part){const e=new Error(msg);e.pf=kind;if(part)e.part=part;return e}
+/* task PF P8: names of a ZIP made by another app (a .dawproject or stems from another host): spaces and any language allowed; still never a path
+   that leaves the folder (no leading /, no .., no backslash, no drive colon) and no control characters */
+function pfNameLoose(n){return typeof n==='string'&&n.length>0&&n.length<=400&&!/[\x00-\x1f\x7f\\:*?"<>|]/.test(n)&&n[0]!=='/'&&n.split('/').every(s=>s&&s!=='.'&&s!=='..'&&s.trim()===s)}
 function pfNameOk(n){return typeof n==='string'&&n.length>0&&n.length<=PF_LIM.nameMax&&/^[A-Za-z0-9._\/-]+$/.test(n)&&n[0]!=='/'&&n.split('/').every(s=>s&&s!=='.'&&s!=='..')}
 async function pfDeflate(u){return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())}
 /* inflate with a hard cap: stops reading as soon as the output passes max (a deflate bomb never allocates its claimed size) */
@@ -10077,20 +10080,20 @@ const pfU16=(u,i)=>u[i]|u[i+1]<<8,pfU32=(u,i)=>(u[i]|u[i+1]<<8|u[i+2]<<16|u[i+3]
 function pfPut(u,i,v,n){for(let k=0;k<n;k++){u[i+k]=v%256;v=Math.floor(v/256)}}
 /* the writer: every local header carries the real sizes and CRC (no data descriptors), so a reader can walk the entries from the start.
    o.base: the offset this Blob starts at (tests make a fake 5 GB file); o.force64 writes zip64 records even for a small file. */
-function pfZipW(o){o=o||{};const base=o.base||0,F64=!!o.force64,parts=[],E=[],seen=new Set();let off=base;const dt=o.date||new Date();
+function pfZipW(o){o=o||{};const base=o.base||0,F64=!!o.force64,NOK=o.loose?pfNameLoose:pfNameOk,parts=[],E=[],seen=new Set();let off=base;const dt=o.date||new Date();
  const tm=(dt.getHours()<<11)|(dt.getMinutes()<<5)|(dt.getSeconds()>>1),dd=((Math.max(1980,dt.getFullYear())-1980)<<9)|((dt.getMonth()+1)<<5)|dt.getDate(),te=new TextEncoder();
  const W={entries:E,
   async add(name,data,opt){opt=opt||{};const u=data instanceof Uint8Array?data:new Uint8Array(await data.arrayBuffer()),crc=pfCrc(u);let c=u,method=0;
    if(opt.deflate&&u.length>64){const d=await pfDeflate(u);if(d.length<u.length){c=d;method=8}}return W.raw(name,c,{method,crc,usize:u.length})},
-  raw(name,data,i){if(!pfNameOk(name))throw pfErr('name','bad entry name '+name);if(seen.has(name))throw pfErr('name','entry written twice '+name);seen.add(name);
+  raw(name,data,i){if(!NOK(name))throw pfErr('name','bad entry name '+name);if(seen.has(name))throw pfErr('name','entry written twice '+name);seen.add(name);
    const nb=te.encode(name),csize=data instanceof Uint8Array?data.length:data.size,usize=i.usize,big=F64||csize>=0xFFFFFFFF||usize>=0xFFFFFFFF,h=new Uint8Array(30+nb.length+(big?20:0));
-   pfPut(h,0,0x04034b50,4);pfPut(h,4,big?45:20,2);pfPut(h,6,0,2);pfPut(h,8,i.method,2);pfPut(h,10,tm,2);pfPut(h,12,dd,2);pfPut(h,14,i.crc>>>0,4);
+   pfPut(h,0,0x04034b50,4);pfPut(h,4,big?45:20,2);pfPut(h,6,nb.length>name.length?0x800:0,2);pfPut(h,8,i.method,2);pfPut(h,10,tm,2);pfPut(h,12,dd,2);pfPut(h,14,i.crc>>>0,4);
    pfPut(h,18,big?0xFFFFFFFF:csize,4);pfPut(h,22,big?0xFFFFFFFF:usize,4);pfPut(h,26,nb.length,2);pfPut(h,28,big?20:0,2);h.set(nb,30);
    if(big){const x=30+nb.length;pfPut(h,x,1,2);pfPut(h,x+2,16,2);pfPut(h,x+4,usize,8);pfPut(h,x+12,csize,8)}
-   const e={name,nb,method:i.method,crc:i.crc>>>0,csize,usize,off,big};E.push(e);parts.push(h,data);off+=h.length+csize;return e},
+   const e={name,nb,utf:nb.length>name.length,method:i.method,crc:i.crc>>>0,csize,usize,off,big};E.push(e);parts.push(h,data);off+=h.length+csize;return e},
   finish(){const cd=[],cdOff=off;let cdSize=0;
    for(const e of E){const z=F64||e.big||e.off>=0xFFFFFFFF,h=new Uint8Array(46+e.nb.length+(z?28:0));
-    pfPut(h,0,0x02014b50,4);pfPut(h,4,45,2);pfPut(h,6,z?45:20,2);pfPut(h,8,0,2);pfPut(h,10,e.method,2);pfPut(h,12,tm,2);pfPut(h,14,dd,2);pfPut(h,16,e.crc,4);
+    pfPut(h,0,0x02014b50,4);pfPut(h,4,45,2);pfPut(h,6,z?45:20,2);pfPut(h,8,e.utf?0x800:0,2);pfPut(h,10,e.method,2);pfPut(h,12,tm,2);pfPut(h,14,dd,2);pfPut(h,16,e.crc,4);
     pfPut(h,20,z?0xFFFFFFFF:e.csize,4);pfPut(h,24,z?0xFFFFFFFF:e.usize,4);pfPut(h,28,e.nb.length,2);pfPut(h,30,z?28:0,2);pfPut(h,42,z?0xFFFFFFFF:e.off,4);h.set(e.nb,46);
     if(z){const x=46+e.nb.length;pfPut(h,x,1,2);pfPut(h,x+2,24,2);pfPut(h,x+4,e.usize,8);pfPut(h,x+12,e.csize,8);pfPut(h,x+20,e.off,8)}cd.push(h);cdSize+=h.length}
    const z=F64||E.length>=0xFFFF||cdOff>=0xFFFFFFFF||cdSize>=0xFFFFFFFF,tail=[];
@@ -10102,7 +10105,7 @@ function pfZipW(o){o=o||{};const base=o.base||0,F64=!!o.force64,parts=[],E=[],se
 function pfZip64x(x,need){/* the zip64 extra field: values present only for the fields that were 0xFFFFFFFF, in the order usize, csize, offset */
  const r={};for(let i=0;i+4<=x.length;){const id=pfU16(x,i),n=pfU16(x,i+2);if(id===1){let k=i+4;for(const f of need){if(k+8>i+4+n)break;r[f]=pfU64(x,k);k+=8}}i+=4+n}return r}
 /* the reader: end record, zip64, central directory, all checked against the limits before anything big is read */
-async function pfZipOpen(src){const N=src.size;if(N>PF_LIM.fileMax)throw pfErr('size','is bigger than 64 GB');if(N<22)throw pfErr('end','is too short to be a song file');
+async function pfZipOpen(src,o){const NOK=o&&o.loose?pfNameLoose:pfNameOk;const N=src.size;if(N>PF_LIM.fileMax)throw pfErr('size','is bigger than 64 GB');if(N<22)throw pfErr('end','is too short to be a song file');
  const tl=Math.min(N,65557+20),tb=N-tl,t=await src.read(tb,tl);let at=-1;
  for(let i=t.length-22;i>=0;i--)if(t[i]===0x50&&t[i+1]===0x4b&&t[i+2]===5&&t[i+3]===6){const cl=pfU16(t,i+20);if(i+22+cl<=t.length){const co=pfU32(t,i+16),cs=pfU32(t,i+12);if(co===0xFFFFFFFF||cs===0xFFFFFFFF||co+cs<=tb+i){at=i;break}}}
  if(at<0)throw pfErr('end','has no end record');let n=pfU16(t,at+10),cs=pfU32(t,at+12),co=pfU32(t,at+16),z64=false;const eocd=tb+at;
@@ -10114,7 +10117,7 @@ async function pfZipOpen(src){const N=src.size;if(N>PF_LIM.fileMax)throw pfErr('
   const nl=pfU16(c,p+28),xl=pfU16(c,p+30),cl=pfU16(c,p+32);if(p+46+nl+xl+cl>c.length)throw pfErr('end','table of parts damaged');const name=td.decode(c.subarray(p+46,p+46+nl));
   const need=[];if(usize===0xFFFFFFFF)need.push('usize');if(csize===0xFFFFFFFF)need.push('csize');if(off===0xFFFFFFFF)need.push('off');
   if(need.length){const x=pfZip64x(c.subarray(p+46+nl,p+46+nl+xl),need);if(need.some(f=>x[f]==null))throw pfErr('end','zip64 sizes missing');if(x.usize!=null)usize=x.usize;if(x.csize!=null)csize=x.csize;if(x.off!=null)off=x.off}
-  p+=46+nl+xl+cl;if(!pfNameOk(name)){skipped++;continue}if(E.has(name))throw pfErr('name','has two parts with the same name');
+  p+=46+nl+xl+cl;if(!NOK(name)){skipped++;continue}if(E.has(name))throw pfErr('name','has two parts with the same name');
   E.set(name,{name,method,crc,csize,usize,off,enc:!!(fl&1)})}
  const L=[...E.values()].sort((a,b)=>a.off-b.off);for(let i=0;i<L.length;i++){L[i].lim=i+1<L.length?L[i+1].off:co;if(L[i].off+30>L[i].lim)L[i].bad='overlap'}
  return{src,E,cdOff:co,n,z64,skipped}}
@@ -10131,16 +10134,16 @@ async function pfZipGet(Z,name,max){const e=Z.E.get(name);if(!e)throw pfErr('mis
  const u=e.method===8?await pfInflate(c,e.usize,name):c;if(u.length!==e.usize)throw pfErr('damaged','has the wrong size',name);if(pfCrc(u)!==e.crc)throw pfErr('damaged','checksum does not match',name);return u}
 /* the repair scan: when the end of the file or its table is damaged, walk the local headers from the start and rebuild the table.
    Our writer always puts the sizes in the local header; a part cut off by a short file is left out. A later part of the same name wins. */
-async function pfZipScan(src){const N=src.size,E=new Map(),td=new TextDecoder();let p=0,count=0,lost=0;
+async function pfZipScan(src,o){const NOK=o&&o.loose?pfNameLoose:pfNameOk;const N=src.size,E=new Map(),td=new TextDecoder();let p=0,count=0,lost=0;
  const seek=async from=>{for(let o=from;o<N;o+=(1<<20)-3){const b=await src.read(o,Math.min(1<<20,N-o));for(let i=0;i+4<=b.length;i++)if(b[i]===0x50&&b[i+1]===0x4b&&b[i+2]===3&&b[i+3]===4)return o+i;if(b.length<4)break}return -1};
  while(p+30<=N&&count<PF_LIM.entries){const h=await src.read(p,30);if(pfU32(h,0)!==0x04034b50){const q=await seek(p+1);if(q<0)break;p=q;continue}
   const fl=pfU16(h,6),method=pfU16(h,8),crc=pfU32(h,14),nl=pfU16(h,26),xl=pfU16(h,28);let csize=pfU32(h,18),usize=pfU32(h,22);const nx=await src.read(p+30,nl+xl),name=td.decode(nx.subarray(0,nl)),ds=p+30+nl+xl;
   if(csize===0xFFFFFFFF||usize===0xFFFFFFFF){const need=[];if(usize===0xFFFFFFFF)need.push('usize');if(csize===0xFFFFFFFF)need.push('csize');const x=pfZip64x(nx.subarray(nl),need);if(x.usize!=null)usize=x.usize;if(x.csize!=null)csize=x.csize}
   if(fl&8){const q=await seek(ds);lost++;p=q<0?N:q;continue}/* sizes in a data descriptor: not written by us, skipped */
-  count++;if(ds+csize>N){lost++;break}if(pfNameOk(name))E.set(name,{name,method,crc,csize,usize,off:p,lim:ds+csize,enc:!!(fl&1)});else lost++;p=ds+csize}
+  count++;if(ds+csize>N){lost++;break}if(NOK(name))E.set(name,{name,method,crc,csize,usize,off:p,lim:ds+csize,enc:!!(fl&1)});else lost++;p=ds+csize}
  return{src,E,cdOff:N,n:E.size,z64:false,skipped:0,scanned:true,lost}}
 /* open for reading: the table if it is sound, else the repair scan (the caller sees Z.scanned and offers "Save a repaired copy") */
-async function pfZipRead(src){try{return await pfZipOpen(src)}catch(e){if(e.pf==='size'||e.pf==='name')throw e;const Z=await pfZipScan(src);if(!Z.E.size)throw e;Z.why=e.message;return Z}}
+async function pfZipRead(src,o){try{return await pfZipOpen(src,o)}catch(e){if(e.pf==='size'||e.pf==='name')throw e;const Z=await pfZipScan(src,o);if(!Z.E.size)throw e;Z.why=e.message;return Z}}
 /* the desktop opens a double-clicked or dropped file by its path (no base64 through executeJavaScript, Opus review 6) */
 async function pfOpenPath(p,name){const F=window.audiolabDesktop&&window.audiolabDesktop.files;if(!F||!F.stat)return false;const st=await F.stat(p),src=pfSrcHost(p,st.size),parts=[];
  name=name||String(p).split(/[\\/]/).pop();const h4=await src.read(0,4);/* task PF P1: a .421 is read in ranges, never whole */
@@ -11021,6 +11024,98 @@ function pfP7UI(){const D=window.audiolabDesktop,desk=!!(D&&D.files&&D.files.sav
  if(c){c.checked=!!UI.pfPngNext;c.onchange=e=>{UI.pfPngNext=e.target.checked;saveUI()}}}
 setTimeout(()=>{try{pfP7UI()}catch(e){}},470);
 /* pf-p7 end */
+/* pf-p8 begin */
+/* ===================== task PF P8 (H37, lane O): the shared ZIP and audio doors for DAWproject and stems =====================
+   Spec section 14 and part P8. Lane C builds the DAWproject export and import (card FT-F32a) and the stems export (FT-F32b); this block only
+   gives them the pieces the spec names, all on the song file's own ZIP code (pfZip*), so nothing touches the .421 container:
+   PF_HOOKS.zipWriter(o)         a ZIP writer (names with spaces and any language allowed; UTF-8 flag set when needed; zip64 when big)
+   PF_HOOKS.zipReader(file, o)   a ZIP from another app, read in ranges with the limits of spec 15 (never a path outside, never a bomb)
+   PF_HOOKS.xml(bytes, max)      XML read safely (no DOCTYPE or entities, size and element caps)
+   PF_HOOKS.audioOf(id, o)       a song recording as {sr, ch, len, F} (waits while it is still loading; null when missing)
+   PF_HOOKS.encodeAudio(F, sr, fmt)   'wav16' | 'wav24' | 'wav32f' (exact float) | 'flac16' | 'flac24'  -> Uint8Array
+   PF_HOOKS.decodeAudio(bytes, name)  WAV (PCM 8 to 32, float 32/64, extensible, RF64) and FLAC exactly; other formats through the browser
+   PF_HOOKS.addAudio(F, sr, name)     a decoded file becomes a song recording (an id the Save keeps inside the song)
+   PF_HOOKS.packStems(list, o)   the stems ZIP: one file per track, bus and master, all padded to one length from the same start, stems.json
+   PF_HOOKS.songInfo(), coverOf()     title, artist, album, key, tags, notes and the cover bytes for metadata.xml
+   PF_HOOKS.quantize(x, bits)    the float to integer step of wav16/24 and flac16/24 (lane N may replace it with dither) */
+const PF_FOREIGN={entries:20000,xml:64*2**20,text:16*2**20,elements:2000000,audio:4*2**30,frames:2**31,channels:32};
+function pfQuant(x,bits){const m=2**(bits-1),o=new Int32Array(x.length);for(let i=0;i<x.length;i++){let v=Math.round(x[i]*m);if(!(v===v))v=0;o[i]=v>m-1?m-1:v<-m?-m:v}return o}
+/* a path written inside another app's project.xml: backslashes, ./ and case differences forgiven, never a step outside the ZIP */
+function pfZipPath(p){p=String(p==null?'':p).replace(/\\/g,'/');
+ const out=[];for(const s of p.split('/')){if(!s||s==='.')continue;if(s==='..')return null;out.push(s)}return out.length?out.join('/'):null}
+function pfZipWriter(o){return pfZipW(Object.assign({loose:true},o||{}))}
+async function pfZipReader(f,o){o=o||{};if(!f)throw pfErr('missing','no file');const src=typeof f.read==='function'&&f.size!=null?f:pfSrcBlob(f instanceof Blob?f:new Blob([f]));
+ const Z=await pfZipRead(src,{loose:true});if(Z.E.size>(o.entries||PF_FOREIGN.entries))throw pfErr('size','has too many parts');
+ const low=new Map();for(const n of Z.E.keys()){const k=n.toLowerCase();if(!low.has(k))low.set(k,n)}
+ const find=p=>{const q=pfZipPath(p);if(!q)return null;return Z.E.has(q)?q:low.get(q.toLowerCase())||null};
+ return{names:[...Z.E.keys()],scanned:!!Z.scanned,skipped:Z.skipped||0,find,has:p=>!!find(p),size:p=>{const n=find(p);return n?Z.E.get(n).usize:-1},
+  get:async(p,max)=>{const n=find(p);if(!n)throw pfErr('missing','is missing',String(p));return pfZipGet(Z,n,Math.min(max||PF_FOREIGN.audio,PF_FOREIGN.audio))},
+  text:async(p,max)=>{const n=find(p);if(!n)throw pfErr('missing','is missing',String(p));return new TextDecoder('utf-8').decode(await pfZipGet(Z,n,max||PF_FOREIGN.text))}}}
+function pfXml(u,max){max=max||PF_FOREIGN.xml;const t=typeof u==='string'?u:new TextDecoder('utf-8').decode(u);if(t.length>max)throw pfErr('size','is too big');
+ if(/<!DOCTYPE|<!ENTITY/i.test(t))throw pfErr('damaged','uses a DOCTYPE, which is not allowed');const d=new DOMParser().parseFromString(t,'application/xml');
+ if(d.getElementsByTagName('parsererror').length)throw pfErr('damaged','is not valid XML');if(d.getElementsByTagName('*').length>PF_FOREIGN.elements)throw pfErr('size','has too many elements');return d}
+async function pfAudioOf(id,o){o=o||{};const t0=Date.now(),wait=o.wait==null?120000:o.wait;
+ for(;;){const e=typeof BUFS!=='undefined'&&BUFS.get(id);if(!e)return null;if(e.pfMissing)return null;const b=pfBuf(id);
+  if(b){const F=[];for(let c=0;c<b.numberOfChannels;c++)F.push(b.getChannelData(c));return{id,sr:b.sampleRate,ch:b.numberOfChannels,len:b.length,F}}
+  if(Date.now()-t0>wait)return null;await new Promise(r=>setTimeout(r,100))}}
+/* WAV: a plain 44-byte header for up to 2 channels at 16 or 32-bit float, WAVE_FORMAT_EXTENSIBLE for 24-bit or more channels; float keeps every bit */
+function pfWavEnc(F,sr,fmt){const ch=F.length,len=F[0].length,fl=fmt==='wav32f',bits=fl?32:fmt==='wav24'?24:16,by=bits/8,data=len*ch*by;
+ if(data>0xFFFFFFFF-80)throw pfErr('size','is too long for a WAV file: choose FLAC');const ext=!fl&&(bits>16||ch>2),hl=ext?68:fl?58:44,u=new Uint8Array(hl+data),v=new DataView(u.buffer);
+ const str=(o,s)=>{for(let i=0;i<s.length;i++)u[o+i]=s.charCodeAt(i)};str(0,'RIFF');v.setUint32(4,hl-8+data,true);str(8,'WAVE');str(12,'fmt ');
+ const fs=ext?40:fl?18:16;v.setUint32(16,fs,true);v.setUint16(20,ext?0xFFFE:fl?3:1,true);v.setUint16(22,ch,true);v.setUint32(24,sr,true);v.setUint32(28,sr*ch*by,true);v.setUint16(32,ch*by,true);v.setUint16(34,bits,true);
+ let o=20+fs;if(ext){v.setUint16(36,22,true);v.setUint16(38,bits,true);v.setUint32(40,ch===1?4:ch===2?3:0,true);u.set([1,0,0,0,0,0,16,0,128,0,0,170,0,56,155,113],44)}
+ else if(fl){v.setUint16(36,0,true);str(38,'fact');v.setUint32(42,4,true);v.setUint32(46,len,true);o=50}
+ str(o,'data');v.setUint32(o+4,data,true);o+=8;
+ if(fl){const W=F.map(f=>new Uint32Array(f.buffer,f.byteOffset,len));for(let i=0;i<len;i++)for(let c=0;c<ch;c++){v.setUint32(o,W[c][i],true);o+=4}return u}
+ const Q=F.map(f=>PF_HOOKS.quantize(f,bits));for(let i=0;i<len;i++)for(let c=0;c<ch;c++){const s=Q[c][i];u[o]=s&255;u[o+1]=s>>8&255;if(by===3)u[o+2]=s>>16&255;o+=by}return u}
+async function pfEncodeAudio(F,sr,fmt){if(!F||!F.length||F.length>PF_FOREIGN.channels)throw pfErr('size','needs 1 to 32 channels');F=F.map(f=>f instanceof Float32Array?f:Float32Array.from(f));
+ if(fmt==='wav16'||fmt==='wav24'||fmt==='wav32f')return pfWavEnc(F,sr,fmt);
+ if(fmt==='flac16'||fmt==='flac24'){const bits=fmt==='flac16'?16:24,m=1/2**(bits-1),Q=F.map(f=>PF_HOOKS.quantize(f,bits));
+  if(F.length>8)throw pfErr('size','FLAC holds at most 8 channels');
+  const Fq=Q.map(q=>{const f=new Float32Array(q.length);for(let i=0;i<q.length;i++)f[i]=q[i]*m;return f});
+  const r=await pfPoolRun(()=>({msg:{op:'enc',F:Fq,sr,o:{flac:true}},tr:Fq.map(f=>f.buffer)}));
+  if(r.enc==='flac'+bits)return r.bytes instanceof Uint8Array?r.bytes:new Uint8Array(r.bytes);
+  return pfLib().flacEnc(Q,sr,bits)}/* the ladder chose 16 bits for a 24-bit request (all samples fit) or f32z: write the asked depth directly */
+ throw pfErr('damaged','unknown audio format '+fmt)}
+function pfWavDec(u){const v=new DataView(u.buffer,u.byteOffset,u.byteLength),tag=String.fromCharCode(u[0],u[1],u[2],u[3]);if(u.length<12||(tag!=='RIFF'&&tag!=='RF64')||String.fromCharCode(u[8],u[9],u[10],u[11])!=='WAVE')return null;
+ let p=12,fmt=null,ds64=0,data=null;while(p+8<=u.length){const id=String.fromCharCode(u[p],u[p+1],u[p+2],u[p+3]);let n=v.getUint32(p+4,true);
+  if(id==='ds64'&&n>=24)ds64=v.getUint32(p+16,true)+v.getUint32(p+20,true)*4294967296;
+  else if(id==='fmt '&&n>=16){let t=v.getUint16(p+8,true);if(t===0xFFFE&&n>=26)t=v.getUint16(p+32,true);fmt={t,ch:v.getUint16(p+10,true),sr:v.getUint32(p+12,true),bits:v.getUint16(p+22,true)}}
+  else if(id==='data'){if(n===0xFFFFFFFF&&ds64)n=ds64;data={at:p+8,n:Math.min(n,u.length-p-8),short:n>u.length-p-8};break}
+  p+=8+n+(n&1)}
+ if(!fmt||!data)throw pfErr('damaged','is not a complete WAV file');const{t,ch,sr,bits}=fmt,by=bits>>3;
+ if(ch<1||ch>PF_FOREIGN.channels||sr<1||sr>768000||!(t===1&&[8,16,24,32].includes(bits)||t===3&&(bits===32||bits===64)))throw pfErr('damaged','uses a WAV format this app does not read');
+ const len=Math.floor(data.n/(ch*by));if(len*ch>PF_FOREIGN.frames)throw pfErr('size','is too long');const F=[];for(let c=0;c<ch;c++)F.push(new Float32Array(len));let o=data.at;
+ for(let i=0;i<len;i++)for(let c=0;c<ch;c++){let s;
+  if(t===3)s=bits===32?v.getFloat32(o,true):v.getFloat64(o,true);else if(bits===8)s=(u[o]-128)/128;else if(bits===16)s=v.getInt16(o,true)/32768;
+  else if(bits===24)s=((u[o]|u[o+1]<<8|u[o+2]<<16)<<8>>8)/8388608;else s=v.getInt32(o,true)/2147483648;F[c][i]=s;o+=by}
+ if(t===3&&bits===32){/* exact: copy the bit patterns (NaN payloads survive) */for(let c=0;c<ch;c++){const w=new Uint32Array(F[c].buffer);let q=data.at+c*4;for(let i=0;i<len;i++){w[i]=v.getUint32(q,true);q+=ch*4}}}
+ return{sr,ch,len,F,bits,float:t===3,short:data.short}}
+async function pfDecodeAudio(u,name){u=u instanceof Uint8Array?u:new Uint8Array(u);if(u.length>PF_FOREIGN.audio)throw pfErr('size','is too big',name);
+ const w=pfWavDec(u);if(w)return w;
+ if(u.length>=42&&u[0]===0x66&&u[1]===0x4c&&u[2]===0x61&&u[3]===0x43){try{const D=pfLib().flacDec(u,PF_FOREIGN.frames),m=1/2**(D.bps-1);
+   return{sr:D.sr,ch:D.ch,len:D.len,bits:D.bps,float:false,F:D.C.map(x=>{const f=new Float32Array(D.len);for(let i=0;i<D.len;i++)f[i]=x[i]*m;return f})}}catch(e){/* an unusual FLAC: the browser below */}}
+ const sr=typeof ctx!=='undefined'&&ctx&&ctx.sampleRate||48000;let b;try{b=await new OfflineAudioContext(1,1,sr).decodeAudioData(u.slice().buffer)}catch(e){throw pfErr('damaged','is not audio this app can read',name)}
+ const F=[];for(let c=0;c<b.numberOfChannels;c++)F.push(b.getChannelData(c));return{sr:b.sampleRate,ch:b.numberOfChannels,len:b.length,F,resampled:true}}
+function pfAddAudio(F,sr,name){const b=new AudioBuffer({numberOfChannels:F.length,length:Math.max(1,F[0].length),sampleRate:sr});F.forEach((f,c)=>b.copyToChannel(f,c));const id=addBuf(b);
+ const e=BUFS.get(id);if(e&&name)e.name=String(name).slice(0,200);return id}
+/* stems: every list item {name, F, sr, kind}; all must share the sample rate; shorter ones are padded with silence at the end, so every stem
+   starts at the same sample (the caller renders them all from bar 1) and has the same length. Stored, not deflated (audio barely shrinks). */
+async function pfPackStems(list,o){o=o||{};const fmt=o.fmt||'wav24';if(!Array.isArray(list)||!list.length)throw pfErr('missing','no stems');
+ const sr=list[0].sr;if(list.some(s=>s.sr!==sr))throw pfErr('damaged','stems with different sample rates');const len=Math.max(...list.map(s=>s.F[0].length));
+ const ext=fmt.startsWith('flac')?'.flac':'.wav',W=pfZipWriter(),used=new Set(),rows=[];
+ for(let k=0;k<list.length;k++){const s=list[k];let nm=String(s.name||'Stem').replace(/[\x00-\x1f\x7f\\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,80)||'Stem';
+  let file=String(k+1).padStart(2,'0')+' '+nm+ext;for(let j=2;used.has(file.toLowerCase());j++)file=String(k+1).padStart(2,'0')+' '+nm+' '+j+ext;used.add(file.toLowerCase());
+  const F=s.F.map(f=>{if(f.length===len)return f;const g=new Float32Array(len);g.set(f);return g});let pk=0;for(const f of F)for(let i=0;i<f.length;i++){const a=Math.abs(f[i]);if(a>pk)pk=a}
+  const u=await pfEncodeAudio(F,sr,fmt);W.raw(file,new Blob([u]),{method:0,crc:pfCrc(u),usize:u.length});
+  rows.push({name:nm,file,kind:s.kind||'track',ch:F.length,peak:+pk.toFixed(6)});if(o.onProgress)try{o.onProgress(k+1,list.length)}catch(e){}}
+ const J={format:'fortuan-stems',v:1,app:'Fortuan 4:2:1',sr,len,seconds:+(len/sr).toFixed(6),fmt,start:o.start||'bar 1',bpm:o.bpm??null,sig:o.sig||null,markers:o.markers||[],title:o.title||'',stems:rows};
+ await W.add('stems.json',pfTe.encode(JSON.stringify(J,null,1)),{deflate:true});return W.finish()}
+async function pfCoverOf(PS){const i=pfInfoOf(PS||S);const c=i.coverId?await pfCovGet(i.coverId):null;return c?{bytes:c.u8,type:c.type||'image/png'}:null}
+Object.assign(PF_HOOKS,{zipWriter:pfZipWriter,zipReader:pfZipReader,zipPath:pfZipPath,xml:pfXml,audioOf:pfAudioOf,encodeAudio:pfEncodeAudio,decodeAudio:pfDecodeAudio,
+ addAudio:pfAddAudio,packStems:pfPackStems,songInfo:PS=>pfInfoOf(PS||S),coverOf:pfCoverOf,limits:PF_FOREIGN});
+if(!PF_HOOKS.quantize)PF_HOOKS.quantize=pfQuant;
+/* pf-p8 end */
 const fileSafe=n=>(n||'Untitled').replace(/[\\/:*?"<>|]+/g,'-').trim().slice(0,80)||'Untitled';
 function projOf(p){return p.id===PJ.cur?{S,view:{...V}}:{S:p.S,view:p.view}}
 async function packProject(p){const{S:PS,view}=projOf(p),ids=new Set();(function walk(o){if(!o||typeof o!=='object')return;if(Array.isArray(o)){for(const x of o)walk(x);return}for(const k in o){const v=o[k];if(k==='buf'&&typeof v==='string'&&BUFS.has(v))ids.add(v);else if(v&&typeof v==='object')walk(v)}})(PS);

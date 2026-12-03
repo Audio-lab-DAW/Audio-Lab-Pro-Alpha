@@ -30,8 +30,10 @@ lint needs `npm i --prefix tools/release-gate/.deps acorn@8.14.0`. UI tests: run
 - P7 v0.565 (p7_page.js, p7_edit.py refreshes p1): desktop/native/pf-thumb (pf_zip.h, mac/*.swift, win/pf_thumb.cpp), scripts/build-mac-thumb.sh,
   afterPack adds appex/DLL when built, build/installer.nsh, desktop/pf-thumb.js (Finder icon fallback, <song>.png), UI.pfFicon/pfPngNext;
   pf-files.js + pf-thumb.js now in build.files (were missing). Tests taskPF_P7.py 10/10 + p7_thumb_node.js 20/20; workflow pf-thumb.yml (Mac, Windows).
+- P8 v0.567 (p8_page.js, p8_edit.py refreshes p0): PF_HOOKS zipWriter/zipReader/zipPath/xml/audioOf/encodeAudio/decodeAudio/addAudio/packStems/
+  songInfo/coverOf/quantize; pfNameLoose for other apps' ZIPs. Test taskPF_P8.py 27/27.
 ## Next
-- P8 hooks for lane I (DAWproject, stems on pfZip: spec section 14). Then log 'project file v2 complete'.
+- project file v2 complete (logged 3 Dec). Lane O has nothing left: only fix a regression of mine if one is logged.
 
 ## Anchors
 packProject, unpackProject, writeProject, openProjectFile, openProjectBlob, autosaveOne (index.html ~10040-10330); audiolabHost (~10990);
