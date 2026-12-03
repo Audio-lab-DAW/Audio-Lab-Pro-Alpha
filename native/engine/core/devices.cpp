@@ -21,6 +21,7 @@
 #include "dev_conv.h"   // task NB FX run 44
 #include "dev_stft.h"   // task NB FX run 45
 #include "dev_voice.h"  // task NB FX run 46
+#include "dev_tap.h"    // task NB FX run 47
 
 namespace al {
 template <class T> static ProcessorFactory mk() { return [](RenderContext& c) { return std::unique_ptr<Processor>(new T(c)); }; }
@@ -92,5 +93,10 @@ void registerCoreDevices() {
     deviceRegistry()["pshift"] = mk<stft::PitchShifter>();
     deviceRegistry()["pcorr"] = mk<stft::PitchCorrect>();
     deviceRegistry()["voice"] = mk<vox::Voice>();   // task NB FX run 46: the Voice (PSOLA; D frames late, as the page's vxLat)
+    // task NB FX run 47: the analysis devices: the sound passes untouched, the meter thread sends their readings and samples
+    deviceRegistry()["loud"] = mk<tap::Loud>();
+    deviceRegistry()["spec"] = mk<tap::Spec>();
+    deviceRegistry()["tuner"] = mk<tap::Tuner>();
+    deviceRegistry()["measure"] = mk<tap::Measure>();
 }
 }  // namespace al

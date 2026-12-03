@@ -8033,7 +8033,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.550',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.551',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -41506,6 +41506,41 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 #fxin .etdev .ettray .etg>*{flex:none;margin:0!important}#fxin .etdev .ettray .hb{width:150px!important}
 #fxin .etdev .ettray .etsel label{display:flex;align-items:center;gap:4px;font-size:11px;color:#a3a7b4;white-space:nowrap}#fxin .etdev .ettray select{height:20px;font-size:11px;padding:0 4px}
 #fxin .etdev .etmore{height:22px;min-height:22px;padding:0 9px;font-size:11px;flex:none}`;document.head.append(st)}
+/* task NB FX run 47: the analysis devices in 421Brain (alengine 0.43, core/dev_tap.h). Loudness, Spectrum, Tuner and Meter play
+   in the engine (the sound passes untouched); the page sends each one's id (p._nbid) and the engine's meter lines carry, per
+   device, the readings its 'al-meter' would post every 100 ms (Loudness, Meter) and the frames that passed (Spectrum, Tuner,
+   Meter). While the engine sounds, the device's own analysers answer from those frames (as the master's do, page side of
+   'meters from the engine') and its meter worklet's readings come from the engine (the web worklet's, of silence, are held
+   back), so each display draws with its own code, unchanged. Reset (Loudness, Meter) also restarts the engine's readings.
+   An engine before 0.43 leaves these devices out (the sound passes) and nothing changes here. */
+const NBTP={d:new Map(),an:new WeakMap(),types:new Set(['loud','spec','tuner','measure'])};
+{const _p=nbFxP;nbFxP=function(f){const p=_p.apply(this,arguments);return f&&f.id!=null&&NBTP.types.has(f.type)?Object.assign({},p,{_nbid:String(f.id)}):p}}
+function nbTpLive(id){const D=NBTP.d.get(id);return!!(NBE.on&&D&&performance.now()-D.at<600)}
+function nbTpX(id){try{if(typeof MFXM!=='undefined'&&MFXM.get(id))return MFXM.get(id);for(const N of NODES.values()){const x=N&&N.fxm&&N.fxm.get(id);if(x)return x}}catch(e){}return null}
+function nbTpWire(X,id,k){if(!X||X._nbTp===id)return;X._nbTp=id;
+  const A=(an,c)=>{if(an&&typeof an.getFloatTimeDomainData==='function')NBTP.an.set(an,{id,c})};
+  if(k===2||k===3)A(X.an,-1);if(k===4){A(X.anM,-1);A(X.anW,-1);A(X.anS,-3);A(X.anL,0);A(X.anR,1)}
+  const W=k===1?X:k===4?X.w:null;if(!W||W._nbTpW)return;W._nbTpW=1;W._nbK=k;
+  const o=W.onmsg;W.onmsg=function(m){if(m&&m._nb)return o&&o.apply(this,arguments);if(nbTpLive(id)){if(k===1&&W._nbLast)Object.assign(W.m,W._nbLast);return}return o&&o.apply(this,arguments)};
+  const oc=W.cmd;W.cmd=function(c){if(c==='reset'&&NBE.on){const Ap=nbApi();if(Ap&&Ap.cmd)Ap.cmd('tap',{id,reset:true}).catch(()=>{})}return oc.apply(this,arguments)}}
+function nbTpIn(e){const now=performance.now();
+  for(const id in e.tap){const v=e.tap[id];let D=NBTP.d.get(id);if(!D){D={L:new Float32Array(32768),R:new Float32Array(32768),w:0,at:0,tick:0};NBTP.d.set(id,D)}D.at=now;D.tick++;
+    if(v.s){const b=atob(v.s),f=b.length>>2,L=D.L,R=D.R;let w=D.w;for(let i=0,o=0;i<f;i++,o+=4){let l=b.charCodeAt(o)|b.charCodeAt(o+1)<<8,r=b.charCodeAt(o+2)|b.charCodeAt(o+3)<<8;if(l&32768)l-=65536;if(r&32768)r-=65536;L[w&32767]=l/32767;R[w&32767]=r/32767;w++}D.w=w}
+    const X=nbTpX(id);if(!X)continue;nbTpWire(X,id,+v.k);
+    if(v.m&&v.m.length){const W=+v.k===1?X:+v.k===4?X.w:null;if(W)for(const m of v.m){m._nb=1;Object.assign(W.m,m);W._nbLast=m;try{if(W.onmsg)W.onmsg(m)}catch(er){}}}}}
+function nbTpUse(an){const s=NBTP.an.get(an);if(!s||!nbTpLive(s.id))return null;return{D:NBTP.d.get(s.id),c:s.c}}
+function nbTpTD(an,s,a){const n=Math.min(a.length,an.fftSize),D=s.D,w=D.w;for(let i=0;i<n;i++){const k=(w-n+i)&32767,l=D.L[k],r=D.R[k];a[i]=s.c===0?l:s.c===1?r:s.c===-3?(l-r)/2:(l+r)/2}return n}
+function nbTpSpec(an,s){const n=an.fftSize,D=s.D;if(an._nbTt===D.tick&&an._nbTd&&an._nbTd.length===n/2)return an._nbTd;
+  const re=new Float64Array(n),im=new Float64Array(n),x=new Float32Array(n);nbTpTD(an,s,x);for(let i=0;i<n;i++){const t=i/n;re[i]=x[i]*(.42-.5*Math.cos(2*Math.PI*t)+.08*Math.cos(4*Math.PI*t))}
+  nbMFFT(re,im);const h=n/2,tau=an.smoothingTimeConstant;let sm=an._nbTs;if(!sm||sm.length!==h)sm=an._nbTs=new Float32Array(h);const d=an._nbTd&&an._nbTd.length===h?an._nbTd:(an._nbTd=new Float32Array(h));
+  for(let k=0;k<h;k++){const m=Math.hypot(re[k],im[k])/n;sm[k]=tau*sm[k]+(1-tau)*m;d[k]=sm[k]>0?20*Math.log10(sm[k]):-Infinity}an._nbTt=D.tick;return d}
+try{const P=AnalyserNode.prototype,oF=P.getFloatTimeDomainData,oB=P.getByteTimeDomainData,oFF=P.getFloatFrequencyData,oBF=P.getByteFrequencyData;
+  P.getFloatTimeDomainData=function(a){const s=nbTpUse(this);if(!s)return oF.call(this,a);nbTpTD(this,s,a)};
+  P.getByteTimeDomainData=function(a){const s=nbTpUse(this);if(!s)return oB.call(this,a);const t=new Float32Array(Math.min(a.length,this.fftSize));nbTpTD(this,s,t);for(let i=0;i<t.length;i++)a[i]=Math.max(0,Math.min(255,Math.floor(128*(1+t[i]))))};
+  P.getFloatFrequencyData=function(a){const s=nbTpUse(this);if(!s)return oFF.call(this,a);const d=nbTpSpec(this,s),n=Math.min(a.length,d.length);for(let i=0;i<n;i++)a[i]=d[i]};
+  P.getByteFrequencyData=function(a){const s=nbTpUse(this);if(!s)return oBF.call(this,a);const d=nbTpSpec(this,s),n=Math.min(a.length,d.length),lo=this.minDecibels,k=255/(this.maxDecibels-lo);for(let i=0;i<n;i++)a[i]=Math.max(0,Math.min(255,Math.floor((d[i]-lo)*k)))}}catch(e){console.warn('421Brain analysis devices',e)}
+try{const A=nbApi();if(A&&A.on)A.on(e=>{if(e&&e.ev==='meters'&&e.tap)try{nbTpIn(e)}catch(er){console.warn('421Brain analysis devices',er)}})}catch(e){}
+/* end task NB FX run 47 */
 /* ===== end of task NB's block ===== */
 
 }

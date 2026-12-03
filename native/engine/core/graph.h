@@ -57,6 +57,7 @@ public:
         s.dev.reset(new WorkletShell(it->second(ctx_), ctx_));
         // processorOptions.p: the settings the worklet is created with
         if (params.t == JValue::Object) s.dev->proc().init(params);
+        s.dev->proc().ready();   // task NB FX run 47
         slots_.push_back(std::move(s));
         return true;
     }

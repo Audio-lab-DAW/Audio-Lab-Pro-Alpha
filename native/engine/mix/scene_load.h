@@ -27,6 +27,7 @@ struct SceneOpts {
     std::vector<std::string>* skipped = nullptr; // lenient: what was left out, as text
     struct Buf { std::shared_ptr<const std::vector<float>> L, R; };
     std::map<std::string, Buf>* cache = nullptr; // decoded audio files by path and rate, kept between loads
+    bool taps = false;                           // task NB FX run 47: the analysis devices report to the meter thread (the playing project only)
 };
 
 inline bool loadAudioFile(const std::string& path, double sr, SceneOpts& o, SceneOpts::Buf& out, std::string& err) {
@@ -65,7 +66,7 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
     JValue s; if (!parseJson(ss.str(), s, err)) return false;
     std::string dir = path.find('/') == std::string::npos ? "." : path.substr(0, path.rfind('/'));
     g.sr = opt.sr > 0 ? opt.sr : s["sr"].num(48000); g.quantum = opt.quantum > 0 ? opt.quantum : (int)s["quantum"].num(512); g.master = (float)s["master"].num(1); frames = (size_t)s["frames"].num(0);
-    g.ctx.sampleRate = g.sr; g.ctx.quantum = g.quantum;
+    g.ctx.sampleRate = g.sr; g.ctx.quantum = g.quantum; g.ctx.taps = opt.taps;   // task NB FX run 47
     g.ctx.bpm = s["bpm"].num(120); g.ctx.beat0 = s["beat0"].num(0);   // the song's tempo (task NB-N3g)
     std::function<bool(const JValue&, std::unique_ptr<Chain>&)> chainOne = [&](const JValue& d, std::unique_ptr<Chain>& ch) -> bool {
         static std::vector<std::unique_ptr<AppRandom>> rnds;   // the app's RND() as the reference seeded it per device (task NB-N3i)

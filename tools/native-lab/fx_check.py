@@ -498,6 +498,13 @@ for nm, ch in VOICE_PRE.items():
     good = all(math.isfinite(v) for v in L + R) and rms(L) > 1e-3 and -20 < lv < 6 and pk < 3.0 and info["timesRealTime"] > AL_RT and wet > 0.01
     check("voice_%s_preset_works (level dB vs dry)" % nm, good, lv)
 
+# task NB FX run 47: the analysis devices (dev_tap.h; their own checks: build/altapcheck and nb_tap_check.py) pass the
+# sound bit for bit on a track and on the master, with and without the page's id
+L0, R0, _ = render([track("a", "mix.wav", [])], SR)
+for ty in ("loud", "spec", "tuner", "measure"):
+    L, R, info = render([track("a", "mix.wav", [{"type": ty, "p": {"_nbid": "fx" + ty, "target": -14}}])], SR, master_fx=[{"type": ty, "p": {}}])
+    check("%s_passes_the_sound_bit_for_bit (max difference)" % ty, L == L0 and R == R0 and not info.get("skipped"), max(abs(a - b) for a, b in zip(L + R, L0 + R0)))
+
 ok = all(c["ok"] for c in checks)
 print(json.dumps({"tool": "fx_check", "ok": ok, "passed": sum(c["ok"] for c in checks), "of": len(checks), "checks": checks}, indent=1))
 sys.exit(0 if ok else 1)

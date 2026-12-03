@@ -113,6 +113,8 @@
 // alengine 0.40 (task NB FX run 44): the Convolution reverb with True stereo (core/dev_conv.h on convolver.h, its tails at FFT 32768);
 //   the engine's visible name is 421Brain (task NB 421Brain step 1: only what the user reads; this program keeps its file name).
 // alengine 0.41 (task NB FX run 45): the Resonance Suppressor, Pitch Shifter and Pitch Correction on one STFT base (core/dev_stft.h).
+// alengine 0.43 (task NB FX run 47): the analysis devices Loudness, Spectrum, Tuner and Meter (core/dev_tap.h): the sound passes,
+//   the meter lines carry each one's readings and samples ("tap":{id:{k,m,s}}); {"cmd":"tap","id":..,"reset":true}.
 // alengine 0.42 (task NB FX run 46): the Voice (core/dev_voice.h: YIN pitch, PSOLA voices, correction, characters, choir, doubler).
 // alengine 0.38 (task NB FX run 42): the Bounce Delay and the Vector Delay (core/dev_dly2.h, written fresh on the toolkit).
 #include "../common/json.h"
@@ -134,6 +136,7 @@
 #include <thread>
 #include "mix/scene_load.h"   // task NB: the engine plays the project (the bridge)
 #include "mix/meters.h"       // task NB, meters from the engine
+#include "core/dev_tap.h"     // task NB FX run 47, the analysis devices
 #include "core/dev_md.h"   // task MD native: the headroom guard's read-out
 #ifdef AL_WITH_VST3
 #include "plug/vst3_nodes.h"   // task NB, N4
@@ -777,6 +780,58 @@ static void render(void*, float** out, int, int frames) {
     E.inRender.store(0);
 }
 
+// task NB FX run 47: the analysis devices' part of a meter line. Per device of the playing project (by the page's id): the
+// Loudness and Meter readings of every 100 ms hop that ended since the last line ("m", the page's al-meter messages), and
+// for the Spectrum, Tuner and Meter the frames that passed (16-bit, base64, at most 8192 frames a line). The readings'
+// state is kept by id, so reloading the project (a knob that rebuilds, another device added) does not restart them.
+struct TapRead {
+    struct St { std::shared_ptr<tap::Ring> ring; uint64_t rd = 0; tap::Meter met; double rate = 0; int kind = 0; std::chrono::steady_clock::time_point seen; };
+    std::map<std::string, St> st; std::vector<int16_t> pcm;
+    std::string line(double rate) {
+        std::vector<std::shared_ptr<tap::Ring>> live; std::vector<std::string> resets;
+        { auto& g = tap::registry(); std::lock_guard<std::mutex> l(g.m);
+          for (auto& w : g.list) if (auto r = w.lock()) live.push_back(r);
+          resets.swap(g.resets); }
+        if (live.empty() && st.empty()) return "";
+        const auto now = std::chrono::steady_clock::now();
+        for (auto& r : live) {   // newest last: a project being loaded takes over its ids
+            St& s = st[r->id];
+            if (s.ring != r) { s.ring = r; s.rd = r->w.load(std::memory_order_acquire); }
+            if (s.kind != r->kind) { s.kind = r->kind; s.rate = 0; }
+            s.seen = now;
+        }
+        for (auto& id : resets) { auto it = st.find(id); if (it != st.end()) it->second.met.reset(); }
+        std::string out;
+        for (auto it = st.begin(); it != st.end();) {
+            St& s = it->second;
+            if (now - s.seen > std::chrono::seconds(10)) { it = st.erase(it); continue; }   // the device was removed
+            if (!s.ring) { ++it; continue; }
+            tap::Ring& r = *s.ring; const uint64_t w = r.w.load(std::memory_order_acquire);
+            if (w - s.rd > tap::Ring::N / 2) s.rd = w - tap::Ring::N / 2;
+            const uint64_t n = w - s.rd;
+            const bool meas = s.kind == tap::LOUD || s.kind == tap::MEASURE, smp = s.kind != tap::LOUD;
+            if (meas && s.rate != rate) { s.met.setRate(rate); s.rate = rate; }
+            s.met.out.clear();
+            const uint64_t from = n > 8192 ? w - 8192 : s.rd;
+            pcm.clear();
+            for (uint64_t f = s.rd; f < w; f++) {
+                const size_t k = (size_t)f & (tap::Ring::N - 1); const float l = r.L[k], rr = r.R[k];
+                if (meas) s.met.push(l, rr);
+                if (smp && f >= from) { pcm.push_back((int16_t)std::lrint(std::max(-1.f, std::min(1.f, l)) * 32767.f)); pcm.push_back((int16_t)std::lrint(std::max(-1.f, std::min(1.f, rr)) * 32767.f)); }
+            }
+            s.rd = w;
+            if (n > 0 || !s.met.out.empty()) {
+                out += (out.empty() ? "" : ",") + jstr(it->first) + ":{\"k\":" + std::to_string(s.kind) + ",\"n\":" + std::to_string(n);
+                if (!s.met.out.empty()) out += ",\"m\":[" + s.met.out + "]";
+                if (!pcm.empty()) out += ",\"s\":\"" + base64((const uint8_t*)pcm.data(), pcm.size() * sizeof(int16_t)) + "\"";
+                out += "}";
+            }
+            ++it;
+        }
+        return out.empty() ? "" : ",\"tap\":{" + out + "}";
+    }
+};
+
 // task NB, meters (alengine 0.14): about 60 times a second one {"ev":"meters"} line: per node (the scene's order, ids sent
 // with each new project and every 2 s) peak and RMS per channel and correlation, after the fader and pan; on the master
 // the same plus the true peak (4x), momentary and short-term LUFS, and the samples played since the last line (16-bit,
@@ -786,6 +841,7 @@ static void meterLoop() {
     Loudness lu; TruePeak tp; double luRate = 0; uint64_t rd = 0, sentGen = UINT64_MAX; int quietN = 0;
     auto idT = std::chrono::steady_clock::now(); auto next = std::chrono::steady_clock::now();
     std::vector<int16_t> pcm; std::string line; line.reserve(16384);
+    TapRead taps;   // task NB FX run 47
     auto f4 = [](double v) { char b[24]; if (!(v > 1e-7)) return std::string("0"); snprintf(b, sizeof b, "%.4g", v); return std::string(b); };
     while (E.mtRun.load()) {
         next += std::chrono::microseconds(16667);
@@ -833,6 +889,7 @@ static void meterLoop() {
                ",\"m\":[" + f4(pkL) + "," + f4(pkR) + "," + f4(std::sqrt(el)) + "," + f4(std::sqrt(er)) + "," + jnum(el * er > 1e-14 ? std::round(slr * k / std::sqrt(el * er) * 1000) / 1000 : 0) + "," +
                f4(tpL) + "," + f4(tpR) + "," + jnum(std::round(lu.over(4) * 10) / 10) + "," + jnum(std::round(lu.over(30) * 10) / 10) + "]";
         if (!ids.empty()) { line += ",\"ids\":" + ids; sentGen = gen; idT = now; }
+        line += taps.line(rate);   // task NB FX run 47: the analysis devices
         // ==== task MD native: the headroom guard (H35) ====
         { static uint64_t hgSeen = 0; const md::HgOut& ho = md::hgOut(); const uint64_t lv = ho.live.load();
           if (lv != hgSeen) { hgSeen = lv; line += ",\"mdhg\":[" + jnum(std::round(ho.t.load() * 1000) / 1000) + "," + jnum(std::round(ho.g.load() * 1000) / 1000) + "," + std::to_string(ho.id.load()) + "]"; } }
@@ -1178,6 +1235,7 @@ static std::string loadProject(const std::string& path) {
     vst3BeginLoad();
 #endif
     SceneOpts o; o.lenient = true; o.sr = E.rate.load() > 0 ? E.rate.load() : 48000; o.quantum = 128; o.skipped = &skipped; o.cache = &E.audioCache;
+    o.taps = true;   // task NB FX run 47: the analysis devices of the playing project report (an export's do not)
     if (!loadScene(path, *g, frames, {}, err, o)) return "\"ok\":false,\"error\":" + jstr(err);
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     size_t devs = g->masterChain ? g->masterChain->size() : 0, insts = 0, aclips = 0;
@@ -1801,7 +1859,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.42\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.43\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut
@@ -2003,6 +2061,10 @@ static int run() {
         else if (c == "null") { double x = 0; std::string e; if (m.has("id") && !numArg(m, "id", 1, 4294967295.0, true, x, e)) { say(re + "\"ok\":false,\"error\":" + jstr(e) + "}"); continue; }
             e = nullExternal(m.str("change"), m.num("value", 0), m.has("id") ? (uint32_t)x : E.dev.load()); say(re + "\"ok\":" + tf(e.empty()) + ",\"error\":" + jstr(e) + "}"); }
 #endif
+        else if (c == "tap") {   // task NB FX run 47: a Loudness or Meter device's Reset (integrated loudness, range, maxima start again)
+            if (m.str("id").empty()) say(re + "\"ok\":false,\"error\":\"id is missing\"}");
+            else { { auto& tg = tap::registry(); std::lock_guard<std::mutex> l(tg.m); if (tg.resets.size() < 64) tg.resets.push_back(m.str("id")); } say(re + "\"ok\":true}"); }
+        }
         else if (c == "meters") { if (m.has("on")) E.mtWanted = m.flag("on"); say(re + "\"ok\":true,\"on\":" + tf(E.mtWanted.load()) + "}"); }   // task NB, meters
         else if (c == "quit") { say(re + "\"ok\":true}"); break; }
         else say(re + "\"ok\":false,\"error\":\"unknown command\"}");

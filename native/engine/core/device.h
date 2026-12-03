@@ -68,6 +68,8 @@ struct RenderContext {
     // random numbers when they are made (the Space reverb's impulse, task NB-N3i) draw the same ones in the same
     // order. Null: each such device uses a generator of its own (Math.random's role: any numbers).
     AppRandom* appRandom = nullptr;
+    // task NB FX run 47: the playing project's analysis devices hand what passes to the meter thread (dev_tap.h); an export's do not
+    bool taps = false;
     double currentTime() const { return currentFrame / sampleRate; }
 };
 
@@ -80,6 +82,8 @@ struct Processor {
     int pv = 0;  // this.pv: counts settings that arrived as messages after the device was made
     // processorOptions.p: the settings the worklet is made with (no message, pv stays)
     void init(const JValue& np) { p.assign(np); }
+    // task NB FX run 47: called once on the loading thread after init (Chain::add), before the first block
+    virtual void ready() {}
     // port.onmessage {p}: Object.assign(this.p, d.p); this.pv++
     virtual void set(const JValue& np) { p.assign(np); pv++; }
     virtual void process(const float* L, const float* R, float* oL, float* oR, int n) = 0;
