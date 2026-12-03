@@ -130,7 +130,7 @@ int main(int argc, char** argv) {
         else only.push_back(argv[i]);
     }
     // this week's five (the other names registered are the same instruments under the app's preset keys)
-    if (only.empty()) for (const char* k : {"kick", "drums", "psyb", "acid", "analog", "plant", "sfx", "zsnare", "zclap", "zhat", "ztom", "sbass", "perc", "sampler"}) if (makeInstrument(k)) only.push_back(k);
+    if (only.empty()) for (const char* k : {"kick", "drums", "psyb", "acid", "analog", "plant", "sfx", "zsnare", "zclap", "zhat", "ztom", "sbass", "perc", "sampler", "venom"}) if (makeInstrument(k)) only.push_back(k);
     int fails = 0;
     for (const std::string& name : only) {
         if (!makeInstrument(name)) { std::printf("%-8s FAIL not registered\n", name.c_str()); fails++; continue; }
@@ -192,6 +192,7 @@ int main(int argc, char** argv) {
             {"sbass", "{\"preset\":\"sbass\",\"wv\":\"s\",\"gm\":\"o\",\"rt\":false,\"oc\":-1,\"shp\":100,\"cut\":350,\"att\":0.002,\"dec\":0.1,\"sus\":0,\"rel\":0.015,\"vs\":0,\"og\":-3,\"ipk\":\"psys\"}"},
             {"perc", "{\"preset\":\"perc\",\"rt\":\"plate\",\"tune\":12,\"decay\":4,\"mat\":100,\"pos\":0.31,\"stiff\":90,\"noise\":2,\"inh\":30,\"bright\":18000,\"pk\":\"crystal\",\"gain\":0.6}"},
             {"sampler", "{\"preset\":\"sampler\",\"buf\":\"@glass\",\"mode\":\"grain\",\"pos\":0.4,\"size\":0.4,\"dens\":20,\"spray\":25,\"scan\":2,\"prand\":3,\"a\":0.05,\"r\":0.5,\"cut\":9000,\"ftype\":\"lowpass\",\"rev\":false,\"loop\":null,\"gain\":0.6}"},
+            {"venom", "{\"preset\":\"venom\",\"aw\":2,\"ap\":0.3,\"aun\":3,\"aud\":0.18,\"bw\":9,\"bl\":0.45,\"sl\":0.55,\"ft\":0,\"fc\":650,\"fr\":0.5,\"l1y\":1,\"l1i\":3,\"mono\":1,\"dt\":1,\"mb\":150,\"ms\":[1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],\"mt\":[1,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0],\"ma\":[0.55,0.35,0,0,0,0,0,0,0,0,0,0,0,0,0,0],\"vol\":0.5}"},
             {"zhat", "{\"preset\":\"zhat\",\"pitch\":11,\"tone\":11500,\"hp\":8000,\"noise\":25,\"dec\":0.6,\"drive\":25,\"gain\":0.7,\"vt\":0,\"rr\":0,\"ipk\":\"bopen\"}"},
             {"drums", "{\"preset\":\"drums\",\"gain\":0.5,\"pads\":[{\"type\":\"kd\",\"k\":{\"tune\":28,\"len\":0.6},\"tune\":0,\"dec\":1,\"tone\":0.5,\"lvl\":0.8,\"pan\":0},{\"type\":\"clap\",\"tune\":3,\"lvl\":1,\"pan\":-0.5,\"mute\":false}]}"}};
         for (auto& c : cases) {
@@ -226,7 +227,7 @@ int main(int argc, char** argv) {
             pN++;
             auto I = fresh(in); I->setJson(v);
             const double t0 = .05, d = .6, t1 = 1.2;
-            const Render r = render(*I, {{t0, d, 48, .9}, {t1, d, 60, .7}}, 128, 2.0, std::max({4.5, 3 + 1.8 * v["r"].num(0), 1.3 * v["decay"].num(0)}));   // a long release or ring: its own time
+            const Render r = render(*I, {{t0, d, 48, .9}, {t1, d, 60, .7}}, 128, 2.0, std::max({4.5, 3 + 1.8 * v["r"].num(0), 1.3 * v["decay"].num(0), 2 + 3.2 * v["r1"].num(0)}));   // a long release or ring: its own time
             const double pk = peakOf(r), endPk = peakOf(r, (long)r.L.size() - (long)(.1 * SR));
             auto step = [&](double x, double y) { double m = 0; for (long i = std::max(1L, (long)(x * SR)); i < (long)(y * SR); i++) m = std::max(m, (double)std::max(std::fabs(r.L[i] - r.L[i - 1]), std::fabs(r.R[i] - r.R[i - 1]))); return m; };
             const double body = std::max(step(t0 + .003, t0 + d), 1e-4);
@@ -285,7 +286,13 @@ int main(int argc, char** argv) {
             // task NI run 3: the Sampler (Classic, the choir looped while held)
             {"sampler", "a=.005", "tune", 7}, {"sampler", "a=.005", "cut", 500}, {"sampler", "a=.005;cut=2000", "res", 15},
             {"sampler", "a=.005;cut=1000;d=4", "fenv", 80}, {"sampler", "a=.005;cut=2000", "lfoa", 60}, {"sampler", "a=.005;s=.5", "s", 1},
-            {"sampler", "a=.005", "gain", .2}};
+            {"sampler", "a=.005", "gain", .2},
+            // task NI run 4: Venom (the default patch, a held note; Unison and B level fade their voices in)
+            {"venom", "", "ap", 1}, {"venom", "", "al", .2}, {"venom", "", "fc", 500}, {"venom", "", "fr", .9}, {"venom", "", "fd", .8},
+            {"venom", "s2=.8", "fe", .8}, {"venom", "", "s1", .2}, {"venom", "", "sl", .8}, {"venom", "", "nl", .5}, {"venom", "", "cm", .8},
+            {"venom", "", "vol", .1}, {"venom", "", "og", -12}, {"venom", "", "fma", .6}, {"venom", "", "bl", .7}, {"venom", "", "aun", 7},
+            {"venom", "aun=5", "aud", 1}, {"venom", "aun=5", "abl", 0}, {"venom", "awm=2", "awa", .7}, {"venom", "dt=1", "dd", 1},
+            {"venom", "dt=1", "dm", 0}, {"venom", "aun=5", "wd", 0}, {"venom", "aun=5", "mb", 250}, {"venom", "", "afi", 50}};
         // (the Kick's Click sounds only at the hit's start: it reaches the next hit; a drum pad's own knobs too)
         int gOk = 0, gN = 0;
         for (const G& c : cases) {
@@ -344,7 +351,7 @@ int main(int argc, char** argv) {
             return SR / (bl + d);
         };
         int bOk = 0, bN = 0;
-        const char* insts[] = {"analog", "acid", "psyb", "plant", "sbass"};
+        const char* insts[] = {"analog", "acid", "psyb", "plant", "sbass", "venom"};
         for (const char* in : insts) {
             if (!makeInstrument(in)) continue;
             const long blk = 128, t0 = (long)(.5 * SR) / blk * blk, total = (long)(1.4 * SR);
