@@ -10323,3 +10323,10 @@ Summary line: v0.540 FT-S4 released: draw fades, swells, dips and holds over a t
 3. With the plug-in window clicked press Space: the song plays and stops. Command-W closes the plug-in window.
 4. Click into a plug-in's text field (a preset name, if it has a real text box) and type: the letters go to the plug-in, no notes.
 - Summary line: task NB N1 part 1: QWERTY, transport and shortcuts work while a plug-in window is clicked (alengine 0.49, v0.580); plan for plug-in windows inside the app written; ci_local PASS 11/11 + app 3/3; native build requested.
+
+## 4 December 2026, v0.581: task UF1 (Performance screen)
+- Built: a click on the CPU or the latency read-out (top bar, right end) opens the Performance screen again instead of Settings (right-click still opens Settings › Performance; the screen has a Settings… button). 421Brain (audio thread load, worst block, overloads, ran empty, dropped, device, rate, buffer, latency device + ring) and the web engine side by side, the 5 heaviest tracks and devices of the last 10 s, frame time, memory, recent dropouts with the presses and keys of the 6 s before. Copy report copies one plain-text report for a chat. Refreshes only while open; nothing per frame. Command "Performance…".
+- Code: block "(task UF1" after task NB's block, `tools/feature-lab/uf/uf_edit.py 1` + `uf1_block.js`, `UFP`, `ufp*`, `UF_HOOKS.perf`, `UF_HOOKS.costs`. Test `taskUF_1.py` 15/15 (`# for: task UF1`).
+- NB needs: per-track and per-device render time in `status` (e.g. `costs:[{track,device,us}]`), so the heaviest lists come from 421Brain; until then they show the web engine's times. FT-F37 can fill `UF_HOOKS.costs`.
+- Test: 1) Click the CPU number at the right of the top bar: the Performance screen opens. 2) Close it, click the latency (ms) next to it: the same screen, not Settings. 3) Play a few seconds with 421Brain on: both engine cards move, the heaviest tracks fill. 4) Press Copy report and paste it into the chat. 5) Settings… opens Settings at Performance.
+- Summary: task UF1 released v0.581 (Performance screen back on the CPU/latency click, both engines, Copy report); next UF2 scaling.

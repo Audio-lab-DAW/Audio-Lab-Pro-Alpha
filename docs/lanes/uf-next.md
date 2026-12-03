@@ -1,0 +1,22 @@
+# Lane U, task UF (UI fixes, the user 3 Dec 22:51/22:55): cheat sheet
+Prefix `uf` / `UF_`. Steps UF1 to UF4, one per run, each its own release. Everything must work with 421Brain on.
+Edit: `python3 tools/feature-lab/uf/uf_edit.py <n> [index.html] [version]` puts `uf<n>_block.js` after task NB's block
+(and after earlier UF blocks), before the main block's `}`; re-runnable, replaces its own block, bumps VERSION (+0.001).
+Test: tools/ui-tests/taskUF_<n>.py ('# for: task UF<n>'), viewport 2194x1139 at 1.75x, screenshots dark + Light
+(light: `lfTmPick(TM_HOOKS.list().find(x=>x.modes.includes('light')).id,'light')`).
+Note: the main script is one `{ }` block: code after its `}` cannot see its consts (CPU, NBE...).
+Smoke: npm i electron@45.4.1 in a scratch dir, then
+`NODE_PATH=... ELECTRON=.../dist/electron xvfb-run -a -s "-screen 0 4000x2200x24" node tools/release-gate/smoke_electron.js --secs 20 --scen none,keyboard`.
+Lint: `npm i --prefix tools/release-gate/.deps acorn@8.14.0; node tools/release-gate/lint.js index.html`. `cd desktop && node scripts/sync-app.js` after update-notes.
+
+## Done
+- UF1 v0.581 Performance screen (#ufPerf): window-capture click on #cpu (incl. #latV) before ST16; UFP, ufpOpen/ufpClose/ufpReportText,
+  UF_HOOKS.perf {open,close,report,costs,drops}, UF_HOOKS.costs, command view.performance. Native numbers from NBE.st.
+  NB needs per-track/device costs in status.
+
+## Next
+- UF2 scaling: user's size 2194x1139 @1.75; every app zoom step and track height; which header/mixer controls appear/vanish
+  wrongly; why pan becomes the large pan when zoomed out; one rule. Screens before/after, dark + Light.
+- UF3 pan stereoscope in track headers, same data as the mixer strips' scope, drawn only while playing and visible.
+- UF4 Track controls grid: square cells, any control in any cell, empty cells allowed; existing setting, old layouts unchanged.
+- After UF4: log 'UI fixes complete' and stop.
