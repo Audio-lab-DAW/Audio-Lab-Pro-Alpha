@@ -52,7 +52,9 @@ struct AClip { long at = 0, off = 0, len = 0; float gain = 1; std::shared_ptr<co
 // task NB, live knobs: a gain that moves from a to b over n frames (a straight line, reaching b on the last frame)
 inline void gainGlide(float a, float b, const float* in, float* out, int n) { for (int i = 0; i < n; i++) out[i] = in[i] * (a + (b - a) * (float)(i + 1) / n); }
 
-struct BusConn { int from = -1; bool send = false; float level = 1; };   // a node's pan, directly or through a send gain
+struct BusConn { int from = -1; bool send = false; float level = 1; mutable float levelNow = -1.f; };   // a node's pan, directly or through a send gain
+// task NB send lanes (alengine 0.45): a send's level changed by the page or a lane glides over one quantum (levelNow: the level the
+// last quantum ended on, -1 before the first), so a throw or a drawn step never clicks
 
 struct BusNode {
     std::string id, kind;                    // kind: "audio", "group", "return"
@@ -246,7 +248,9 @@ struct BusGraph {
         if (in.empty()) { for (int i = 0; i < Q; i++) L[i] = R[i] = 0.f; return true; }
         auto connOut = [&](const BusConn& c, const float*& cl, const float*& cr) {
             if (!c.send) { cl = srcL[c.from]; cr = srcR[c.from]; return; }
-            gainFixed(c.level, srcL[c.from], tmpL, Q); gainFixed(c.level, srcR[c.from], tmpR, Q);
+            if (c.levelNow < 0.f || c.levelNow == c.level) { gainFixed(c.level, srcL[c.from], tmpL, Q); gainFixed(c.level, srcR[c.from], tmpR, Q); }
+            else { gainGlide(c.levelNow, c.level, srcL[c.from], tmpL, Q); gainGlide(c.levelNow, c.level, srcR[c.from], tmpR, Q); }
+            c.levelNow = c.level;
             cl = tmpL; cr = tmpR;
         };
         if (in.size() == 1) { const float *cl, *cr; connOut(in[0], cl, cr); for (int i = 0; i < Q; i++) { L[i] = cl[i]; R[i] = cr[i]; } return false; }

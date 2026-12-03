@@ -27,3 +27,4 @@ v0.555: task NB: every built-in effect now plays in 421Brain: Chord, Arpeggiator
 v0.556: task PF P4: the song file keeps your undo history and the Time Machine's versions (also undone steps you branched away from); after reopening a song, Undo and Redo work as before you closed it
 v0.557: task SND-18b: Growl with Hi-Fi on renders at 4x with ADAA drive and fold: far fewer aliases on high notes, level the same
 v0.558: task PF P5a: Song info (title, artist, key, tags, notes, a cover picture) saved in the song; the file carries a picture with BPM, key, length and tracks; File, Check file; a damaged recording is put back from a backup or replaced
+v0.559: task NB: send automation and FX throws play in 421Brain (alengine 0.45), gliding with no clicks; moving a send no longer reloads the song in the engine

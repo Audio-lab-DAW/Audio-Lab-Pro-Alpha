@@ -21,8 +21,10 @@ ci_local.sh breaks. index.html: only marked NB blocks (source native/bridge/page
   sound, the page sends clip notes after them = mfxNotes, block nbMfx), comb (lane L's SND-18a, dev_cmb.h), shaper (LFO Shaper, dev_lfosh.h,
   had been missed in the count) and ftrot (lane C's Phase Rotate, dev_lfosh.h). 'native effects complete' logged.
 - New effects from lane L (or any lane): port in the next run (check: FXDEF keys from the page minus devices.cpp's registry).
+- Run 49 (0.45): send lanes (lane C's FX throws, t:<track>:sd-<return>) play in the engine ('send' in params and auto, BusConn::levelNow
+  glide); a send's level is a value, not structure (nbVals/nbSkel), so a throw no longer reloads the song. Check: nb_auto_check 21/21.
 ## Next
-0. Each run: git ls-remote --tags origin 'native-app-*' (newest native-app-56); no new tag and the last request > 60 min old: ci_local.sh --app,
+0. Each run: git ls-remote --tags origin 'native-app-*' (newest native-app-57); no new tag and the last request > 60 min old: ci_local.sh --app,
    then the retry rules (three retries per version, then one line for the scheduling chat).
 1. Before a build request: bash tools/native-lab/ci_local.sh --app (engine 9/9 + packaged app 3/3); write its result line in the log.
 2. Fix what the user reports from native-app-44 or later (RL1 first, Mac list items 1-35).

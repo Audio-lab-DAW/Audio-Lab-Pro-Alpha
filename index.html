@@ -8037,7 +8037,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.558',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.559',BUILD='3 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -41251,6 +41251,11 @@ function nbFx(list){return(list||[]).filter(f=>f&&f.on!==false&&f.type).map(f=>(
    patterns are the same note for note); the Chord is the engine's own (dev_midi.h), for clips and keys alike */
 function nbMfx(t,ns){try{return typeof mfxNotes==='function'?mfxNotes(t,ns):ns}catch(e){return ns}}
 function nbFxP(f){const p=f.p||{};let q=null;try{q=typeof sqOf==='function'?sqOf(f):(p._sq||null)}catch(e){}return q?Object.assign({},p,{_sq:q}):p}
+/* task NB send lanes (alengine 0.45): a send whose lane has points (t:<track>:sd-<return>, lane C's FX throws) is in the scene even at
+   level 0, and a send's level is a value like a volume (nbVals, 'params' with k 'send'), not structure: a throw or a playing send lane no
+   longer sends the whole song again; the lane itself plays in the engine (nbAutoList, k 'send'). */
+function nbSdLane(t,rid){const L=(S.pauto||{})['t:'+t.id+':sd-'+rid];return!!(L&&L.length)}
+function nbSdRids(t){const o=new Set(Object.keys(t.sends||{})),A=S.pauto||{},p='t:'+t.id+':sd-';for(const k in A)if(k.startsWith(p)&&A[k]&&A[k].length)o.add(k.slice(p.length));return[...o]}
 function nbScene(lite){   /* lite (the knob check every 25 ms): no clips, no sounds */
   const solo=S.tracks.some(t=>t.solo),ids=new Set(S.tracks.map(t=>String(t.id))),nodes=[],inputs={'@master':[]},bufs=[],add=(to,c)=>{(inputs[to]=inputs[to]||[]).push(c)};
   let NG=null;if(!lite&&typeof ltNgPlan==='function'){try{const P=ltNgPlan(1e6,false);if(P&&P.any)NG=P}catch(e){NG=null}}   /* task NB H29: lane J's timing nudge, its plan at 1 MHz = microseconds (alengine 0.24) */
@@ -41266,7 +41271,7 @@ function nbScene(lite){   /* lite (the knob check every 25 ms): no clips, no sou
       if(!NBE.sentKeys.has(key)&&!bufs.some(b=>b.key===key)){const ch=[];for(let i=0;i<Math.min(2,B.buf.numberOfChannels);i++)ch.push(B.buf.getChannelData(i));bufs.push({key,sr:B.buf.sampleRate,ch})}}}
     nodes.push(n);
     const d=mxDestT(t),to=d&&ids.has(String(d.id))&&String(d.id)!==id?String(d.id):'@master';add(to,{from:id});
-    if(t.kind!=='return')for(const rid in t.sends||{}){const lv=t.sends[rid];if(!(lv>0)||!ids.has(String(rid))||String(rid)===id)continue;add(String(rid),{from:id,send:+lv})}}
+    if(t.kind!=='return')for(const rid of nbSdRids(t)){const lv=+(t.sends||{})[rid]||0;if((!(lv>0)&&!nbSdLane(t,rid))||!ids.has(String(rid))||String(rid)===id)continue;add(String(rid),{from:id,send:Math.max(0,lv)})}}
   const scene={sr:ctx?ctx.sampleRate:48000,quantum:128,bpm:S.bpm,master:masterGain(),masterFx:nbFx(S.mfx),nodes,inputs};if(NG&&NG.sh>0)scene.nudgeLeadUs=NG.sh;
   return{scene,bufs};
 }
@@ -41303,16 +41308,17 @@ function nbRun(f){NBE.q=NBE.q.then(f).catch(e=>console.warn('421Brain',e));retur
    and reloaded the project. */
 const NBP={vals:{},sk:'',skLite:'',seq:0,busy:false};
 function nbVals(sc){const P={},J=JSON.stringify,num=o=>{const r={};for(const k in o){const v=o[k];if(typeof v==='number'||typeof v==='boolean')r[k]=v}return r};
-  P['@master|gain']=J(sc.master);(sc.masterFx||[]).forEach((f,i)=>{if(f.type!=='vst3')P['@master|fx|'+i]=J(f.p||{})});
+  P['@master|gain']=J(sc.master);for(const to in sc.inputs||{})for(const c of sc.inputs[to])if(typeof c.send==='number')P[to+'|send|'+c.from]=J(c.send);(sc.masterFx||[]).forEach((f,i)=>{if(f.type!=='vst3')P['@master|fx|'+i]=J(f.p||{})});
   for(const n of sc.nodes){P[n.id+'|vol']=J(n.vol);P[n.id+'|pan']=J(n.pan);(n.fx||[]).forEach((f,i)=>{if(f.type!=='vst3')P[n.id+'|fx|'+i]=J(f.p||{})});
     if(n.inst&&n.inst.preset!=='vst3')P[n.id+'|inst']=J(num(n.inst))}
   return P}
 function nbSkel(sc){const fx=l=>(l||[]).map(f=>f.type==='vst3'?{type:'vst3',p:Object.assign({},f.p,{state:0})}:{type:f.type,src:f.p&&f.p.src});
   const inst=o=>{if(!o)return o;if(o.preset==='vst3')return{preset:'vst3',byp:!!o.byp,vst3:Object.assign({},o.vst3,{state:0})};const r={};for(const k in o){const v=o[k];if(typeof v!=='number'&&typeof v!=='boolean')r[k]=v}return r};
-  return JSON.stringify(Object.assign({},sc,{master:0,masterFx:fx(sc.masterFx),nodes:sc.nodes.map(n=>Object.assign({},n,{vol:0,pan:0,fx:fx(n.fx),inst:inst(n.inst)}))}))}
+  return JSON.stringify(Object.assign({},sc,{master:0,masterFx:fx(sc.masterFx),nodes:sc.nodes.map(n=>Object.assign({},n,{vol:0,pan:0,fx:fx(n.fx),inst:inst(n.inst)})),inputs:Object.fromEntries(Object.entries(sc.inputs||{}).map(([k,a])=>[k,a.map(c=>typeof c.send==='number'?{from:c.from,send:0}:c)]))}))}
 /* the values that changed since the engine last got them, as the engine's list; the instruments' knobs one key at a time */
 function nbDiff(P){const L=[];for(const k in P){if(NBP.vals[k]===P[k])continue;const [n,w,i]=k.split('|'),v=JSON.parse(P[k]);
     if(w==='vol'||w==='pan'||w==='gain')L.push({n,k:w,v});
+    else if(w==='send')L.push({n,k:'send',from:i,v});
     else if(w==='fx')L.push({n,k:'fx',i:+i,p:v});
     else if(w==='inst'){const o=NBP.vals[k]?JSON.parse(NBP.vals[k]):{},d={};for(const x in v)if(o[x]!==v[x])d[x]=v[x];if(Object.keys(d).length)L.push({n,k:'inst',p:d})}}
   return L}
@@ -41340,6 +41346,7 @@ function nbAutoList(){const L=[],solo=S.tracks.some(t=>t.solo),pa=S.pauto||{},M=
     else{const t=S.tracks.find(x=>String(x.id)===sp[1]);if(!t)continue;const bus=t.kind==='group'||t.kind==='return';
       if(sp[0]==='t'&&sp[2]==='vol'){if(!trkAudible(t,solo))continue;o={n:String(t.id),k:'vol',map:map(SPEC_VOL.v)}}
       else if(sp[0]==='t'&&sp[2]==='pan')o={n:String(t.id),k:'pan',map:map(SPEC_PAN.v)};
+      else if(sp[0]==='t'&&sp[2]&&sp[2].startsWith('sd-')){const rid=sp[2].slice(3);if(t.kind==='return'||rid===String(t.id)||!S.tracks.some(x=>String(x.id)===rid))continue;o={n:rid,k:'send',from:String(t.id),map:map(SPEC_SEND.v)}}   /* task NB send lanes */
       else if(sp[0]==='f'){const fl=(t.fx||[]).filter(f=>f&&f.on!==false&&f.type),i=fl.findIndex(f=>String(f.id)===sp[2]),k=sp.slice(3).join(':'),m=fl[i];
         if(i<0||m.type==='vst3'||!FXDEF[m.type]||!FXDEF[m.type].p||!FXDEF[m.type].p[k])continue;o={n:String(t.id),k:'fx',i,key:k,map:map(specD(FXDEF[m.type].p[k]).v)}}
       else if((sp[0]==='i'||(sp[0]==='c'&&sp.length===4&&NBA_INST.has(sp[2])))&&!bus&&t.inst&&t.inst.preset!=='vst3'&&e&&e.spec&&/^\w+$/.test(sp[sp.length-1]))

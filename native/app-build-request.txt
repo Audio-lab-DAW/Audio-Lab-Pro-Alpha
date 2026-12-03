@@ -32,3 +32,4 @@ v0.545: task NB FX run 45: the Resonance Suppressor, Pitch Shifter and Pitch Cor
 v0.547: task NB FX run 46: the Voice in the native engine (alengine 0.42, shown as 421Brain 0.42); task NB 3 Dec run 46
 v0.551: task NB FX run 47: Loudness, Spectrum, Tuner and Meter in the native engine (alengine 0.43, shown as 421Brain 0.43), with task NI run 11 (the Grid); task NB 3 Dec run 47
 v0.555: task NB FX run 48: the MIDI devices, Comb and Resonator, LFO Shaper and Phase Rotate in the native engine (alengine 0.44, shown as 421Brain 0.44): native effects complete, with task NI run 12 (FM6: native instruments complete); task NB 3 Dec run 48
+v0.559: task NB run 49: send automation lanes and FX throws in the native engine (alengine 0.45, shown as 421Brain 0.45); task NB 3 Dec run 49

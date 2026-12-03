@@ -35,7 +35,7 @@ const res = []; const check = (ok, what, x) => { res.push(!!ok); console.log((ok
     check(wins.length === 2 && /Fake Synth/.test(wins.join()) && /Fake Verb/.test(wins.join()), 'the sheet lists the project\'s two plug-ins with "Open its window"', wins);
     await R("(()=>{window.__nbCalls=[];window.__nbSave={d:window.audiolabDesktop,on:NBE.on,ready:NBE.ready};window.audiolabDesktop={nativeEngine:{cmd:async(n,o)=>{__nbCalls.push([n,o]);return {ok:true,open:true}},on:()=>()=>{}}};NBE.on=true;NBE.ready=true})()");
     await page.click('#nbVst .nbvl button[data-w="0"]'); await sleep(300);
-    const calls = JSON.parse(await R("JSON.stringify(__nbCalls.filter(c=>c[0]!=='status'))"));
+    const calls = JSON.parse(await R("JSON.stringify(__nbCalls.filter(c=>!['status','twobuf','played'].includes(c[0])))"));   // the background timers (status every 2 s, then twobuf and played) may land in this window
     check(calls.length === 1 && calls[0][0] === 'editor' && calls[0][1].action === 'open' && calls[0][1].key === t.inst.vst3.key, 'Open its window asks the engine for that instance\'s window', calls);
     await R("(()=>{const s=__nbSave;window.audiolabDesktop=s.d;NBE.on=s.on;NBE.ready=s.ready;document.getElementById('nbVst')&&document.getElementById('nbVst').remove()})()");
     const rnd = await R("(()=>{S.tracks.forEach(x=>x.mute=x.id!==selT);return renderMix(44100,0,4,0.5,false,null).then(b=>{let m=0;for(let c=0;c<b.numberOfChannels;c++)for(const x of b.getChannelData(c))m=Math.max(m,Math.abs(x));return m},e=>String(e))})()");

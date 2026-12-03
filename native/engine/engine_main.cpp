@@ -119,6 +119,8 @@
 // alengine 0.44 (task NB FX run 48): the MIDI devices (core/dev_midi.h): the Chord turns clip notes and played keys into its chord in
 //   the engine (BusNode::nOn/nOff, strummed notes wait on the node's own clock); Arpeggiator, MIDI Toolkit, Bouncy Notes pass the sound
 //   (the page sends the clips' notes after them, mfxNotes).
+// alengine 0.45 (task NB, send lanes): a send's level is a live value ({"k":"send","from":..} in "params" and "auto"), gliding over
+//   the quantum; the page keeps a send whose lane has points (lane C's FX throws, t:<track>:sd-<return>) even at level 0.
 // alengine 0.38 (task NB FX run 42): the Bounce Delay and the Vector Delay (core/dev_dly2.h, written fresh on the toolkit).
 #include "../common/json.h"
 #include "../common/wav.h"
@@ -435,7 +437,14 @@ static inline bool cbOwns(int i) { const int st = E.tbState.load(std::memory_ord
 
 // task NB, live knobs: the queued values into the playing project (on the device's thread; try_lock, so a command
 // that is queueing never makes the sound wait: the values then come one callback later)
-enum { PK_VOL, PK_PAN, PK_FX, PK_INST, PK_MASTER };
+enum { PK_VOL, PK_PAN, PK_FX, PK_INST, PK_MASTER, PK_SEND };
+// task NB send lanes: the send from node "from" into node t (its place in t's inputs), -1 when the project has none
+static int sendSlot(const BusGraph* g, int t, const std::string& from) {
+    if (!g || t < 0 || t >= (int)g->nodes.size()) return -1;
+    const int f = g->find(from); if (f < 0) return -1;
+    const auto& in = g->nodes[t].in; for (size_t i = 0; i < in.size(); i++) if (in[i].send && in[i].from == f) return (int)i;
+    return -1;
+}
 // task NB H26: each path applies the values of its own nodes (owns); the others stay queued for the other path
 static void applyParamsOwn(BusGraph* g, bool playbackPath, const uint8_t* live);
 static void applyParams(BusGraph* g) { applyParamsOwn(g, false, nullptr); }
@@ -458,6 +467,7 @@ static void applyParamsOwn(BusGraph* g, bool playbackPath, const uint8_t* live) 
         BusNode& nd = g->nodes[m.node];
         if (m.kind == PK_VOL) nd.vol = (float)m.v;
         else if (m.kind == PK_PAN) nd.pan = (float)m.v;
+        else if (m.kind == PK_SEND) { if (m.slot >= 0 && m.slot < (int)nd.in.size()) nd.in[m.slot].level = (float)m.v; else continue; }
         else if (m.kind == PK_FX) { Chain* c = nd.chain.get(); if (c && m.slot >= 0 && m.slot < (int)c->size()) c->slot(m.slot).dev->proc().set(m.p); else continue; }
         else if (m.kind == PK_INST && nd.inst) {   // numbers and on/off by key: the instruments' own set(), as automation does
             for (auto& kv : m.p.o) { if (kv.second.t == JValue::Number) nd.inst->set(kv.first, kv.second.n); else if (kv.second.t == JValue::Bool) nd.inst->set(kv.first, kv.second.b ? 1 : 0); }
@@ -1037,6 +1047,11 @@ static std::string queueParams(const std::string& list, uint64_t seq) {
             pm.kind = PK_FX; pm.slot = mp[i]; pm.p = e["p"];
         }
         else if (k == "inst" && !mst && g->nodes[pm.node].inst && e["p"].t == JValue::Object) { pm.kind = PK_INST; pm.p = e["p"]; }
+        else if (k == "send" && !mst) {   // task NB send lanes: {"n":"<return>","k":"send","from":"<track>","v":level}
+            const int s = sendSlot(g, pm.node, e["from"].str()); const double v = e["v"].num(0);
+            if (s < 0 || !std::isfinite(v)) { miss += (miss.empty() ? "" : ",") + jstr(id + " send " + e["from"].str()); continue; }
+            pm.kind = PK_SEND; pm.slot = s; pm.v = std::max(0.0, std::min(4.0, v));
+        }
         else { miss += (miss.empty() ? "" : ",") + jstr(id + " " + k); continue; }
         q.push_back(std::move(pm));
     }
@@ -1049,7 +1064,7 @@ static std::string queueParams(const std::string& list, uint64_t seq) {
 }
 
 // task NB, automation in the engine: {"cmd":"auto","list":"[...]"} replaces every lane. A lane:
-// {"n":"<node id>"|"@master","k":"vol"|"pan"|"gain"|"fx"|"inst","i":<the scene's fx index>,"key":"<knob>",
+// {"n":"<node id>"|"@master","k":"vol"|"pan"|"gain"|"fx"|"inst"|"send"(0.45: "n" the return, "from" the sending track),"i":<the scene's fx index>,"key":"<knob>",
 //  "pts":[beat,value,curve, ...] (values 0..1 as the page draws them, curve as the page's crvF), "map":[raw at 0, ..., raw at 1]
 // (the knob's own scale sampled evenly: the page's spec.v, so the engine needs no table of scales)}.
 struct Eng::AutoSet {
@@ -1103,6 +1118,10 @@ static Eng::AutoSet* resolveAuto(const std::string& list, const BusGraph* g, std
             L.obj.t = JValue::Object; JValue num; num.t = JValue::Number; num.n = 0; L.obj.o.push_back({L.key, num});   // made here: the device's thread only changes the number
         }
         else if (k == "inst" && !mst && !L.key.empty() && g->nodes[L.node].inst) L.kind = PK_INST;
+        else if (k == "send" && !mst) {   // task NB send lanes: {"n":"<return>","k":"send","from":"<track>",...}, the page's t:<track>:sd-<return>
+            const int s = sendSlot(g, L.node, e["from"].str()); if (s < 0) { bad(id + " send " + e["from"].str()); continue; }
+            L.kind = PK_SEND; L.slot = s;
+        }
         else { bad(id + " " + k); continue; }
         S->lanes.push_back(std::move(L));
     }
@@ -1140,6 +1159,7 @@ static void applyAutoSet(Eng::AutoSet* S, BusGraph* g, long long frame, bool for
         else if (L.kind == PK_PAN) nd.pan = (float)std::max(-1.0, std::min(1.0, v));
         else if (L.kind == PK_FX) { Chain* c = nd.chain.get(); if (c && L.slot < (int)c->size()) { L.obj.o[0].second.n = v; c->slot(L.slot).dev->proc().set(L.obj); } }
         else if (L.kind == PK_INST && nd.inst) nd.inst->set(L.key, v);
+        else if (L.kind == PK_SEND) { if (L.slot >= 0 && L.slot < (int)nd.in.size()) nd.in[L.slot].level = (float)std::max(0.0, std::min(4.0, v)); }   // glides over the quantum (BusConn::levelNow)
     }
 }
 // task NB H26 step 3: one quantum of node k ahead, for queue slot a, into the catch-up ring (device's thread). Its inputs and
@@ -1863,7 +1883,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.44\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.45\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut
