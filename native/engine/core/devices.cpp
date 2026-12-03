@@ -16,6 +16,7 @@
 #include "dev_filt.h"
 #include "dev_hall.h"
 #include "dev_crk.h"
+#include "dev_dly2.h"
 
 namespace al {
 template <class T> static ProcessorFactory mk() { return [](RenderContext& c) { return std::unique_ptr<Processor>(new T(c)); }; }
@@ -76,5 +77,8 @@ void registerCoreDevices() {
     deviceRegistry()["hall"] = mk<hall::Hall>();
     // task NB FX run 41 (3 Dec): Fractal, the pulse-pattern effect (dev_crk.h, ported from crkCore / CrkFx; the instrument is lane J's)
     deviceRegistry()["crk"] = mk<crk::Fractal>();
+    // task NB FX run 42 (3 Dec): the Bounce Delay and the Vector Delay (dev_dly2.h, written fresh on the toolkit)
+    deviceRegistry()["bdelay"] = mk<dly2::BounceDelay>();
+    deviceRegistry()["vdelay"] = mk<dly2::VectorDelay>();
 }
 }  // namespace al

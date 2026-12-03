@@ -406,6 +406,46 @@ for nm, pp in (("pump4", CRK(md='s', ns=4, spd=15, len=70, shp=45, sm=2)), ("tg1
     good = all(math.isfinite(v) for v in L + R) and rms(L) > 1e-3 and -30 < lv < 6 and pk < 3.0 and info["timesRealTime"] > AL_RT and max(abs(a - b) for a, b in zip(L, mixL)) > 0.05
     check("crk_preset_%s_works (level dB vs dry)" % nm, good, lv)
 
+# task NB FX run 42: the Bounce Delay and the Vector Delay (dev_dly2.h), every preset of the page on the drum-and-chord mix
+BD0 = dict(time=500, sync='1/4', fit='first', shape='faster', bounce=70, taps=10, decay=22, pan=60, fb=0, tone=9000, mix=35)
+BD_PRE = {"ball": {}, "bar": dict(sync='1 bar', fit='round', taps=12, bounce=78), "ratchet": dict(bounce=50, taps=6, decay=15), "rise": dict(shape='slower', sync='1/2', fit='round', taps=10, decay=30),
+          "ping": dict(pan=100, taps=8, bounce=80, sync='1/8 dotted'), "even": dict(shape='steady', taps=3, sync='1/8', fb=45, decay=35, pan=40), "marble": dict(sync='free', time=140, bounce=82, taps=16, decay=18, tone=6000)}
+VD0 = dict(num=6, sc=100, spd=100, mix=35, time=250, sync='1/8 dotted', glide=0, fb=45, damp=True, pitch=0, fine=0, rec=False, rev=False, pan=0, gain=80, cut=7000, q=.7, ft='lp', ax=100, ay=50, ad=35, as_=0, am=0,
+           tx='pan', ty='cut', td='time', ts='off', tm='off', psc='free', mot='f', grav=30, mag=0, cen=40, drag=0, flow=50, det=30, dri=30, mass=1, rm=30, chg=50, kick=50, seed=1, em=False, erate='1/4',
+           burst=1, life=2, skip=0, fade=50, fsh=0, ea=90, ew=60, ex=0, ey=0, x0=0, x1=1, y0=0, y1=1)
+VD0['as'] = VD0.pop('as_')
+VD_PRE = {"cloud": {}, "orbit": dict(num=3, sync='1/8', fb=55, ad=15, cen=60, grav=10, ay=35), "wide": dict(num=4, sync='free', time=95, fb=15, mix=40, ad=25, ay=20, spd=60),
+          "still": dict(num=8, spd=0, sync='1/4', ad=100, fb=30, ay=40, seed=7), "river": dict(mot='w', num=7, glide=120, sync='1/8', fb=50, ad=20, **{'as': 15}, ts='pitch', flow=60, dri=45),
+          "rise": dict(pitch=12, rec=True, fb=62, num=5, sync='1/4', cut=9000, ad=20, mix=40), "fall": dict(pitch=-5, rec=True, fb=60, num=4, sync='1/8 dotted', ad=10),
+          "fifth": dict(pitch=7, rec=False, fb=40, num=5, sync='1/8', ad=30), "chime": dict(num=8, ay=50, ty='pitch', psc='major pentatonic', tx='pan', td='time', ad=45, fb=35, sync='1/8', cut=12000),
+          "back": dict(rev=True, num=6, sync='1/4', fb=35, ad=20, mix=45), "burst": dict(em=True, erate='1/4', burst=2, life=2, fade=60, num=8, kick=60, ew=120, sync='1/8', fb=40, ad=40, cen=20, grav=0),
+          "sprink": dict(em=True, erate='1/8', burst=1, life=1.5, fade=70, fsh=-40, num=10, kick=70, ew=300, sync='1/16', fb=30, ad=60, cen=0, grav=0, drag=20),
+          "comb": dict(num=10, sync='free', time=14, fb=78, damp=False, ad=60, am=50, tm='gain', cut=14000, mix=45, spd=40), "chorus": dict(num=8, sync='free', time=22, glide=60, fb=10, ad=25, mix=50, cut=16000, spd=140, ay=0, ty='off')}
+for kind, base, pres in (("bdelay", BD0, BD_PRE), ("vdelay", VD0, VD_PRE)):
+    for nm, o in pres.items():
+        L, R, info = render([track("a", "mix.wav", [{"type": kind, "p": dict(base, **o)}])], 3 * SR)
+        lv = db(rms(L[:2 * SR])) - mix_db; pk = max(abs(v) for v in L + R); wet = max(abs(a - b) for a, b in zip(L, mixL))
+        good = all(math.isfinite(v) for v in L + R) and rms(L) > 1e-3 and -12 < lv < 12 and pk < 3.0 and clicks(L[:2 * SR], mixL) < 4 and info["timesRealTime"] > AL_RT and wet > 0.01
+        check("%s_preset_%s_works (level dB vs dry)" % (kind, nm), good, lv)
+# the knobs act as named: a click in, the repeats come out where the taps say; feedback 100 % stays bounded for 10 s
+imp = [0.0] * (2 * SR); imp[100] = 0.8; wav_write(os.path.join(OUT, 'imp.wav'), imp)
+L, _, _ = render([track("a", "imp.wav", [{"type": "bdelay", "p": dict(BD0, sync='free', time=250, shape='steady', taps=3, decay=0, pan=0, mix=100)}])], 2 * SR)
+hits = [100 + k * int(0.25 * SR) for k in (1, 2, 3)]
+check("bdelay_steady_250ms_taps_land_on_time (smallest peak)", min(peak_near(L, h - 200, 20) for h in hits) > 0.2 and abs(L[100]) < 0.05, min(peak_near(L, h - 200, 20) for h in hits))
+L1, _, _ = render([track("a", "mix.wav", [{"type": "bdelay", "p": dict(BD0, sync='1/16', bounce=95, taps=24, fb=80, decay=0, mix=100)}])], 10 * SR)
+check("bdelay_feedback_80_stays_bounded_10s (peak)", max(abs(v) for v in L1) < 4 and all(math.isfinite(v) for v in L1), max(abs(v) for v in L1))
+V1, _, _ = render([track("a", "mix.wav", [{"type": "vdelay", "p": dict(VD0, fb=100, num=16, rec=True, pitch=12, damp=False, mix=100)}])], 10 * SR)
+check("vdelay_feedback_100_recycle_16_voices_stays_bounded_10s (peak)", max(abs(v) for v in V1) < 4 and all(math.isfinite(v) for v in V1), max(abs(v) for v in V1))
+Va, _, _ = render([track("a", "n900.wav", [{"type": "vdelay", "p": dict(VD0, num=1, spd=0, fb=0, mix=100, pitch=0, ft='off', ax=0, ay=0, ad=0)}])], 2 * SR)
+Vb, _, _ = render([track("a", "n900.wav", [{"type": "vdelay", "p": dict(VD0, num=1, spd=0, fb=0, mix=100, pitch=12, ft='off', ax=0, ay=0, ad=0)}])], 2 * SR)
+def zc(x, a, b): return sum(1 for i in range(a, b) if (x[i - 1] < 0) != (x[i] < 0)) / ((b - a) / SR) / 2
+check("vdelay_pitch_12_doubles_a_900Hz_tone (Hz)", abs(zc(Va, SR, 2 * SR) - 900) < 30 and abs(zc(Vb, SR, 2 * SR) - 1800) < 60, zc(Vb, SR, 2 * SR))
+Vm, _, _ = render([track("a", "mix.wav", [{"type": "vdelay", "p": dict(VD0, mix=0)}])], 2 * SR)
+check("vdelay_mix_0_is_the_dry_sound (max diff)", max(abs(a - b) for a, b in zip(Vm, mixL)) < 1e-5, max(abs(a - b) for a, b in zip(Vm, mixL)))
+X1, _, _ = render([track("a", "mix.wav", [{"type": "vdelay", "p": dict(VD0, em=True, erate='1/8', burst=2)}])], 3 * SR)
+X2, _, _ = render([track("a", "mix.wav", [{"type": "vdelay", "p": dict(VD0, em=True, erate='1/8', burst=2)}])], 3 * SR)
+check("vdelay_emitter_renders_identically_twice (max diff)", max(abs(a - b) for a, b in zip(X1, X2)) == 0, max(abs(a - b) for a, b in zip(X1, X2)))
+
 ok = all(c["ok"] for c in checks)
 print(json.dumps({"tool": "fx_check", "ok": ok, "passed": sum(c["ok"] for c in checks), "of": len(checks), "checks": checks}, indent=1))
 sys.exit(0 if ok else 1)

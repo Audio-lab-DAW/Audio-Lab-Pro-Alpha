@@ -12,21 +12,23 @@ ci_local.sh breaks. index.html: only marked NB blocks (source native/bridge/page
 - Run 41 (0.37): Timeless delay SND-14 (diff, duck, tape, Hi-Fi ADAA drive), Space reverb SND-15 (duck, psync, Hi-Fi tail), Fractal 'crk'
   (dev_crk.h, build/alcrkcheck); the page sends each device's Hi-Fi as p._sq (nbFxP). NOT nb_page_insert.py (lane O's block sits inside):
   patch index.html's NB lines directly.
+- Run 42 (0.38): Bounce Delay + Vector Delay (dev_dly2.h; particles simulated per 64 frames from the seed, two-head lines); fx_check 243/243.
 
-## The effects list (2 Dec run 39): FXDEF minus vst3 ftvs ftrot = 45 (lane L's SND-13 added hall)
-Native (30 of 45): crk hall chorus clip comp crush deess delay drive duck eq etape filter fshift gate imager limit reverb side tdelay trans tstop vocoder
+## The effects list (3 Dec run 42): FXDEF minus vst3 ftvs ftrot = 46 (lane L: SND-13 hall, SND-16a sat)
+Native (32 of 46): bdelay vdelay crk hall chorus clip comp crush deess delay drive duck eq etape filter fshift gate imager limit reverb side tdelay trans tstop vocoder
 ott mband phaser blur filter2 afilt ftvs (lane O's Volume Shaper). (util is native too, but it is the track's own trim, not an FXDEF effect.)
 Missing, IN THIS ORDER (two or three per run, one if big):
 1. (done: phaser, blur run 38; filter2, afilt run 39)
 2. (done run 41: tdelay SND-14, reverb SND-15, crk)
-3. NEXT: bdelay, vdelay, conv (Convolution reverb, with SND-15 True stereo), reson (Resonance suppressor), pshift, pcorr, voice (big: one per run)
+2b. NEXT (lane L's SND-16a, v0.535): sat (Saturate, new: 3 bands, 10 curves) and Drive's new Model/Tone/Bias (one core, al-snd-sat)
+3. (done run 42: bdelay, vdelay) then conv (Convolution reverb, with SND-15 True stereo), reson (Resonance suppressor), pshift, pcorr, voice (big: one per run)
 4. analysis, audio passes through: loud, measure, spec, tuner (their displays need the engine's meters)
 5. MIDI devices (notes before the instrument): chord, arp, mutil, bnotes
 6. lane O's four are done (MD native run 3: 'MD devices native 4 of 4').
-When all 44 (and lane O's) are native: log 'native effects complete'.
+When all 46 (and lane O's) are native: log 'native effects complete'.
 
 ## Next
-0. Each run: git ls-remote --tags origin 'native-app-*' (newest native-app-49); no new tag and the last request > 60 min old: ci_local.sh --app,
+0. Each run: git ls-remote --tags origin 'native-app-*' (newest native-app-50); no new tag and the last request > 60 min old: ci_local.sh --app,
    then the retry rules (three retries per version, then one line for the scheduling chat).
 1. Before a build request: bash tools/native-lab/ci_local.sh --app (engine 9/9 + packaged app 3/3); write its result line in the log.
 2. Fix what the user reports from native-app-44 or later (RL1 first, Mac list items 1-35).
