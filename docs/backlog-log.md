@@ -9723,3 +9723,13 @@ Summary line: SC-J released v0.505: ruler scale bar and held-key grid coordinate
 4. Wavetable, Sweep riser: hold one note for 4 bars: it slowly opens and rises in brightness; a short tap still swells up to full level, as in the web engine.
 5. Your own table: open the Wavetable editor (the "★" button), Import audio… any short sound, Use on this device, play a note: you hear your table natively too. Same on Venom with "Use on A".
 - Summary line: NI run 5: the Wavetable is native (12 tables, all 48 presets within 0.4 dB of the web) and your own wavetables play natively in Wavetable and Venom (v0.537 page block); 24 of 32 instruments native; next Growl, then Fractal and Orbit.
+
+## 3 December 2026, v0.538: task FT-F3 curve shapes per segment
+- Built: right-click the line between two points of a parameter lane (not on a point) and a menu lists seven shapes: straight, slow start, slower start, fast start, faster start, hold then jump, jump then hold. When both ends of the clicked segment are selected, every segment between selected points gets the shape. One click is one undo step. A shape is the curve number `c` the lane already stored (drag handle, clip envelope editor), so playback, export and the engine read it unchanged; no saved-format change. The S-curve is not built (one `c` cannot hold it; it would need a second number in the engine). Edit script tools/feature-lab/ft/ftF3.py; test taskFT_F3.py (12 checks, for: task FT-F3). Hook FT_HOOKS.curveShapes. Lint clean. The gate's quick smoke cannot run in the cloud (no reference release commit); the test's own start-up was clean.
+### Test: task FT-F3
+- Open a song, show a parameter lane under a track (the automation button on a track) and draw three or more points.
+- Right-click on the line between two points: a menu names the shapes.
+- Pick "Hold, then jump": the segment becomes a step. Play: the parameter keeps its value, then jumps at the next point.
+- Select two points, right-click the line between them, pick "Slow start": one undo step brings it back.
+- Summary line: task FT-F3: v0.538, curve shapes per segment in the automation lanes; next S4 (automation over a time range with shapes).
+

@@ -15,6 +15,8 @@ Plan: docs/features-build.md (table in section 4, log entries 'task FT' in docs/
 
 - S1 Time verbs (v0.526): `ftTv*`, `FT_HOOKS.timeVerbs`, commands time.loop (L), time.duplicate (Mod+Shift+D), time.insert, time.delete; range = SELR, else selected clips, else loop
 
+- F3 Curve shapes (v0.538): `ftc*`, `FT_SHAPES`, `FT_HOOKS.curveShapes`; shape = point.c (crvF); right-click a segment; S4 reuses `ftcApply`
+
 - PART 2 H36 Fit to headroom (task FH): part 1 v0.529 done (scan, window, moments, causes; `FHW`, `fh*`, `FH_HOOKS`, tools/feature-lab/ft/fhH36a*). Group S done (F36 gated), Clipper H34 + guard H35 done.
   part 3 v0.535 done (apply, Hear before/after, undo: `fhAp*`, tools/feature-lab/ft/fhH36c*). PART 2 COMPLETE.
   part 2 v0.533 done (`fhSuggest`, `fhSugHtml`, `fhRole`, tools/feature-lab/ft/fhH36b*). 
@@ -23,7 +25,7 @@ Plan: docs/features-build.md (table in section 4, log entries 'task FT' in docs/
 ## Next (in this order)
 - (F25b done) Reference A/B part 2 (spectra overlaid, listening modes mono/side/sub/small speaker on one monitor stage for mix and reference, X21 difference line, X22 target curve; build on `FTR` and `FT_HOOKS.reference`; reference audio goes MON.out -> mixG -> destination, reference path bypasses MON today)
 - F36 is gated on the native track.
-- Then the rest in table order: F3, S4, F4, S2, F21, F5, F6; F11, F10, F13, F15, F12, F14; F17, F19, F23, F24, F22; X20, X8, F26, X10, F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
+- Then the rest in table order: S4, F4, S2, F21, F5, F6; F11, F10, F13, F15, F12, F14; F17, F19, F23, F24, F22; X20, X8, F26, X10, F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
 - A card that needs the user's pick first: publish its pick page, write the link and the line to paste in the log, go on.
 
 ## Rules of the lane
