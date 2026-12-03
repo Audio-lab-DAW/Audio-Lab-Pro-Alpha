@@ -99,7 +99,7 @@ Status column: open, **done vX.XXX**, or gated (waits for something outside lane
 | FT-F11 | Project key that the piano roll, Push's pads, Chord, Arpeggiator and generators follow (in the project; hook for lane B's Project page). | open |
 | FT-F10 | Note chance, ratchets and conditions per note. | **done v0.572** |
 | FT-F13 | MIDI file import (drop or Import: tracks, tempo, signature). | **done v0.575** |
-| FT-F15 | Generators: Euclidean, seeded melodies, rhythm transforms. | open |
+| FT-F15 | Generators: Euclidean, seeded melodies, rhythm transforms. | **done v0.576** |
 | FT-F12 | Chord track and progression tool. | open |
 | FT-F14a/b | Per-note slides and MPE: a, per-note pitch and pressure in clips and the piano roll; b, MPE input and the instruments that follow it. | open |
 

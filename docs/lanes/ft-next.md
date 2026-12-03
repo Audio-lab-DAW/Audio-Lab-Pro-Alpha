@@ -24,10 +24,11 @@ Plan: docs/features-build.md (table in section 4, log entries 'task FT' in docs/
 - F11 Project key (v0.569): `FT_HOOKS.projectKey/setProjectKey/keyName`, `ftKeyTk(p)`; Toolkit scale 'project'; key already in S.prKey
 - F10 Note chance, ratchets, conditions (v0.572): `FTN`, `ftn*`, `FT_HOOKS.noteChance`, command note.chance; roll seeded (S.chSeed + note + play.pass), replaces the old random roll of step clips; test taskFT_F10.py
 - F13 MIDI file import (v0.575): `FTM`, `ftm*`, `FT_HOOKS.midiImport`, command file.importMidi; wraps importFiles for .mid; test taskFT_F13.py
+- F15 Generators (v0.576): `FTG`, `ftg*`, `FT_HOOKS.generators`, command note.generate; button prGen in the piano roll header; euclid/seeded melody/transforms act on the open clip (prClip)
 ## Next (in this order)
 - (F25b done) Reference A/B part 2 (spectra overlaid, listening modes mono/side/sub/small speaker on one monitor stage for mix and reference, X21 difference line, X22 target curve; build on `FTR` and `FT_HOOKS.reference`; reference audio goes MON.out -> mixG -> destination, reference path bypasses MON today)
 - F36 is gated on the native track.
-- Then the rest in table order: F15, F12, F14; F17, F19, F23, F24, F22; X20, X8, F26, X10, F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
+- Then the rest in table order: F12, F14; F17, F19, F23, F24, F22; X20, X8, F26, X10, F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
 - A card that needs the user's pick first: publish its pick page, write the link and the line to paste in the log, go on.
 
 ## Rules of the lane
