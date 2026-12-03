@@ -11,10 +11,12 @@ Prefix `pf` / `PF_`. Lane O's UV and MD work is finished: do not touch it.
 
 ## Done
 - Review (3 Dec): written into the spec, 15 changes.
+- P0 v0.545: pfZip block in index.html between `/* pf-p0 begin */` and `/* pf-p0 end */` (source tools/engine-lab/pf/p0_page.js, script p0_edit.py);
+  desktop/pf-files.js (al:file-stat, al:file-read, grant()); main.js openFileInApp -> audiolabHost.openPath. Tests taskPF_P0.py, p0_electron_open.js.
 
 ## Next
-- P0: pfZip reader and writer (stored, deflate-raw, CRC-32, zip64, repair scan), Source (File, desktop IPC), pfLimits,
-  desktop open by path (desktop/pf-files.js: al:file-stat, al:file-read with granted paths; no base64).
+- P1 next: container v2 with f32z; save (desktop: al:save-* in pf-files.js, temp `.~name.hex.nosync`, fsync, verify, backup copy, rename);
+  open .421 in openProjectBlob by first bytes; Save dialogs grant paths; re-save test songs (R0); round trip Fractals + 50-track song.
 - P1 container v2 with f32z, P2 FLAC + peaks + lazy loader, P3 journal, P4 history, P5 info/picture/samples/repair,
   P6 dialogs and associations, P7 thumbnails, P8 hooks for lane I (DAWproject, stems).
 

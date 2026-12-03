@@ -3,6 +3,7 @@ contextBridge.exposeInMainWorld('audiolabDesktop', {
   isDesktop: true,
   platform: process.platform,
   version: () => ipcRenderer.invoke('al:version'),
+  files: { stat: (p) => ipcRenderer.invoke('al:file-stat', String(p)), read: (p, off, len) => ipcRenderer.invoke('al:file-read', String(p), +off || 0, +len || 0) },   // task PF: read granted song files in ranges
   appName: () => ipcRenderer.invoke('al:app-name'),   // task NB: 'AudioLab Pro Developer Release' or 'AudioLab Pro Native Test'
   checkForUpdates: () => ipcRenderer.invoke('al:check-updates'),
   applyUpdate: () => ipcRenderer.invoke('al:apply-update'),

@@ -367,10 +367,25 @@ function revertContent() {
 
 /* ---------- opening .audiolab files ---------- */
 function findAudiolabArg(argv) {
-  return argv.find((a) => /\.audiolab$/i.test(a) && fs.existsSync(a));
+  return argv.find((a) => /\.(421|audiolab)$/i.test(a) && fs.existsSync(a));   // task PF: .421 songs and old .audiolab projects
 }
+// task PF (H37) P0: the page reads the file in ranges through desktop/pf-files.js (al:file-stat, al:file-read); an older page gets base64 as before
+let pfFiles = null; try { pfFiles = require('./pf-files'); } catch (e) { console.warn('pf-files', e); }
 function openFileInApp(file) {
   if (!win || win.isDestroyed() || !appReady) { pendingFile = file; return; }
+  if (pfFiles) {
+    pfFiles.grant(file);
+    const w = win;
+    w.webContents.executeJavaScript('!!(window.audiolabHost&&window.audiolabHost.openPath&&window.audiolabDesktop&&window.audiolabDesktop.files)', true)
+      .then((has) => has ? w.webContents.executeJavaScript(`window.audiolabHost.openPath(${JSON.stringify(file)},${JSON.stringify(path.basename(file))})`, true) : openFileB64(file))
+      .catch((e) => dialog.showErrorBox('Could not open project', String(e)));
+    if (w.isMinimized()) w.restore();
+    w.focus();
+    return;
+  }
+  openFileB64(file);
+}
+function openFileB64(file) {
   try {
     const b64 = fs.readFileSync(file).toString('base64');
     const name = JSON.stringify(path.basename(file));
@@ -610,6 +625,7 @@ ipcMain.handle('al:update-status', () => { let nat = null; try { nat = NM ? NM.s
 ipcMain.handle('al:install-app', () => { if (!autoUpdater) return false; askQuit(() => { quitOK = true; autoUpdater.quitAndInstall(); }); return true; });   // v0.207: "Restart and install" in the page's update window
 ipcMain.handle('al:update-app', () => { if (autoUpdater) { autoUpdater.checkForUpdates().catch(() => {}); return 'auto'; } shell.openExternal(RELEASES); return 'page'; });
 ipcMain.handle('al:version', () => app.getVersion());
+try { if (pfFiles) pfFiles.setup({ ipcMain }); } catch (e) { console.warn('pf-files', e); }   // task PF: al:file-stat, al:file-read
 // task NB, the names: the page shows "<name> <VERSION>" (index.html, task NB's block); the Mac About panel follows the page's title
 ipcMain.handle('al:app-name', () => relName());
 const aboutFor = (v) => { try { if (isMac) app.setAboutPanelOptions({ applicationName: relName() + ' ' + v, applicationVersion: v, version: '' }); } catch (e) { /* older Electron */ } };
