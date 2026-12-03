@@ -35,3 +35,4 @@ Plan: docs/design-round-2.md section 6, picks at its end (`A5 P4 B3 T3 | AC3 AW3
 - Tools: tools/design-lab/ds/release.sh (bump, sync, lint, smoke); screenshots via a Playwright script using tools/test-songs/alsong.py and AudioLab.run('...').
 
 - 2 Dec gate repairs run: fix 1 and 2 logged (tests/docs only). Next runs: only act on a NEW 'task RG' entry after v0.494/v0.479; smoke-4 (mackie-loop, mackie-loop-on, noise) needs its Actions log.
+- 3 Dec: gate fix 3 logged (stale Bass pin, two commands.md rows, SC_C2 timing). Next: only a NEW task RG entry after it.

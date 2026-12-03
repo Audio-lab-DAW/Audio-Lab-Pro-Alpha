@@ -175,3 +175,5 @@ macros (DL8), toolbars, scripts (DL13) and the Assistant (DL15); docs/extensions
 | `lt.nudgeReset` | Timing nudge: reset the selected channel (lane J, task LT H29) |  |  | 0.471 |
 | `mix.guardToggle` | Headroom guard on the master: on or off (task MD H35) |  |  | 0.522 |
 | `mix.guardReset` | Headroom guard: reset to 0 dB (task MD H35) |  |  | 0.522 |
+| `auto.range` | Draw automation over the range (fade, swell, dip, hold) (lane C, task FT-S4) |  |  | 0.540 |
+| `mix.mfit` | Fit to headroom (the song's loudest moments and the tracks that make them) (task FH H36) |  |  | 0.529 |

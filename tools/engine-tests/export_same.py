@@ -9,7 +9,7 @@ al = AudioLab(sys.argv[1] if len(sys.argv) > 1 else 'index.html'); al.start()
 rms = lambda x: float(np.sqrt(np.mean(x.astype(np.float64) ** 2))); db = lambda v: 20 * np.log10(max(v, 1e-12))
 al.tracks = json.loads(al.run("JSON.stringify(Object.fromEntries(S.tracks.map(t=>[t.name,t.id])))"))
 # From v0.220 (task AI) the Fractals song opens with its master at -10 dB, and the master fader sits before the master effects:
-# as it opens Kick -18.46250 dB (5012fda08cac), Bass -36.72472 dB (532cad6ae6eb); with the master at 0 dB the old reference
+# as it opens Kick -18.46250 dB (5012fda08cac), Bass -36.73441 dB (b9e5ac9bb21a; -36.72472 before v0.523, SND-12 on purpose); with the master at 0 dB the old reference
 # Kick -9.75669 dB (0496bb147f6c), Bass -25.48699 dB (09e0415bec5e). Both are printed.
 m0 = al.run("S.master")
 for nm in ('Kick', 'Bass'):

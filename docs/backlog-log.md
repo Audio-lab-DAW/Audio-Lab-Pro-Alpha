@@ -9882,3 +9882,10 @@ Summary line: v0.540 FT-S4 released: draw fades, swells, dips and holds over a t
 4. Emit, Rain bursts: hold any key: a rhythmic crackle, four bursts a second.
 5. Emit with your own sample: drop a WAV on Emit, hold a note: the particles play your sound (until now only the Sampler sent its own sample to the native engine).
 - Summary line: NI run 9: Emit is native (all 17 presets, every knob, your own sample too; Vector Grain's own sample reaches the engine already); 30 of 32 instruments; next Vector Grain.
+
+## 3 December 2026, task DS gate fix 3 (lane A, repairs of the v0.539 nightly report; tests, pins and docs only, no page change, no new version)
+- (a) Fractals levels: the report said "changed" with identical lines. Cause: the pins were stale. v0.523 (SND-12, on purpose, already named in audio-changes.json) moved the Fractals Bass from -36.72472 to -36.73441 dB (b9e5ac9bb21a), so the gate's "pinned" and 0.001 dB "near" tests could not match. Pins updated in gate.py, docs/release-gate.md, export_same.py, taskMX_2 to 5 and taskAO. The Kick hash differs per CPU (fa17e9cde879 on the runner, 5012fda08cac here), level the same, still covered by the "equal to the reference on the same machine" rule. Local `gate.py --only e`: PASS.
+- (b) taskXT_DL2: the app was right, docs/commands.md lacked two commands: `auto.range` (v0.540) and `mix.mfit` (v0.529); rows added. 24/24.
+- (c) taskSC_C2: passes 13/13 locally every time; the check "playing: 15 to 32 pictures a second" is timing on a busy runner. Now up to three one-second measurements with the same limits (like gate fix 2's LT_5a); no assertion changed.
+- Not done: taskMX_5's Dual Path lines fail on current main (impulse 223/226 vs 221 and a Settings card check), also on the reference, so not in this report; lane K should look.
+- Summary for the scheduling chat: v0.539 nightly items all repaired (stale Bass pin from SND-12, two missing command rows, a timing check); H37 research stays complete; lane K: taskMX_5 Dual Path checks fail on main.
