@@ -7263,7 +7263,7 @@ function recStart(){const armed=S.tracks.filter(t=>t.arm);if(!armed.length){toas
   const _ltFs=!play.on;if(!play.on)start();ltRecGo(_ltFs);const wait=()=>{if(!REC.on)return;if(play.counting){setTimeout(wait,20);return}for(const a of REC.audio){a.b0=curDisp();a.mr.start()}};wait()}
 async function recStop(){if(!REC.on)return;REC.on=false;$('#bRec').classList.remove('on');for(const k of[...LIVE.keys()])noteOff(k);let made=0;pushUndo();
   for(const[id,ns]of REC.notes){const t=S.tracks.find(x=>x.id===id);if(!t||!ns.length)continue;const a=Math.floor(Math.min(...ns.map(n=>n.s))/4)*4,b=Math.ceil(Math.max(...ns.map(n=>n.s+n.l))/4)*4||a+4;
-    const c=mkClip({start:a,len:Math.max(4,b-a),name:t.name+' take',notes:ns.map(n=>({id:rid(),p:n.p,s:Math.max(0,n.s-a-((UI.recOff||0)/1000+ltRecSec(t))*S.bpm/60),l:n.l,v:n.v}))});t.clips.push(c);if(REC.cc&&REC.cc.length){c.cc=c.cc||{};for(const q of REC.cc){const bb=q.b-a;if(bb<0||bb>c.len)continue;(c.cc[q.k]=c.cc[q.k]||[]).push({b:bb,v:q.v})}}made++}
+    const c=mkClip({start:a,len:Math.max(4,b-a),name:t.name+' take',notes:ns.map(n=>({id:rid(),p:n.p,s:Math.max(0,n.s-a-((UI.recOff||0)/1000+ltRecSec(t))*S.bpm/60),l:n.l,v:n.v,...(n.nex?{nex:n.nex}:{})}))});t.clips.push(c);if(REC.cc&&REC.cc.length){c.cc=c.cc||{};for(const q of REC.cc){const bb=q.b-a;if(bb<0||bb>c.len)continue;(c.cc[q.k]=c.cc[q.k]||[]).push({b:bb,v:q.v})}}made++}
   REC.cc=null;
   made+=await ltRecEnd();
   for(const r of REC.audio){if(r.mr.state==='inactive')continue;await new Promise(res=>{r.mr.onstop=res;r.mr.stop()});try{const buf=await ctx.decodeAudioData(await new Blob(r.ch).arrayBuffer()),id=addBuf(buf);r.t.clips.push(mkClip({start:r.b0||0,len:buf.duration*S.bpm/60,name:r.t.name+' take',buf:id,dur:buf.duration,gain:0,fi:0,fo:0}));made++}catch(e){}}
@@ -8051,7 +8051,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.585',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.586',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -12166,11 +12166,11 @@ function midiBytes(tracks,bpm){const PPQ=480,vlq=n=>{n=Math.max(0,Math.round(n))
     const P=tmapSegs();P.forEach((p,i)=>{const n=P[i+1];if(p.ramp&&n){for(let b=p.b;b<n.b-1e-9;b+=.25)tp(b,bpmAt(b))}else tp(p.b,p.bpm)});if(!P.length)tp(0,bpm);
     for(const g of sigList()){const dd=Math.round(Math.log2(g.d));ev.push([Math.round(g.b*PPQ),[0xFF,0x58,4,g.n,dd,24,8]])}
     ev.sort((a,b)=>a[0]-b[0]);const d=[];let last=0;for(const[t,m] of ev){d.push(...vlq(t-last),...m);last=t}d.push(0,0xFF,0x2F,0);out.push(...chunk('MTrk',d))}
-  tracks.forEach((T,ti)=>{const ch=T.drum?9:ti%16===9?10:ti%16,ev=[];for(const n of T.notes){const a=Math.round(n.s*PPQ),z=Math.max(a+1,Math.round((n.s+n.l)*PPQ));ev.push([a,1,[0x90|ch,n.p&127,clamp(Math.round(n.v*127),1,127)]],[z,0,[0x80|ch,n.p&127,0]])}
+  tracks.forEach((T,ti)=>{const ch=T.drum?9:ti%16===9?10:ti%16,ev=[],mp=!T.drum&&T.notes.some(n=>n.nex&&ftxHas(n)),mc=[0];if(mp)ftmpHead(ev);for(const n of T.notes){const a=Math.round(n.s*PPQ),z=Math.max(a+1,Math.round((n.s+n.l)*PPQ));if(mp)ftmpNote(ev,n,a,z,mc,PPQ);else ev.push([a,1,[0x90|ch,n.p&127,clamp(Math.round(n.v*127),1,127)]],[z,0,[0x80|ch,n.p&127,0]])}
     for(const[k,pts] of Object.entries(T.cc||{}))for(const q of pts){const t=Math.round(q.b*PPQ);if(k==='pb'){const v=clamp(Math.round(q.v*16383),0,16383);ev.push([t,2,[0xE0|ch,v&127,v>>7&127]])}else ev.push([t,2,[0xB0|ch,(+k)&127,clamp(Math.round(q.v*127),0,127)]])}
     ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const nm=str(T.name.slice(0,60)),d=[0,0xFF,0x03,...vlq(nm.length),...nm];let last=0;for(const[t,,m] of ev){d.push(...vlq(t-last),...m);last=t}d.push(0,0xFF,0x2F,0);out.push(...chunk('MTrk',d))});
   return new Uint8Array(out)}
-function midiOfClip(t,c,abs){const s0=abs?c.start-c.off:-c.off,inW=n=>!n.m&&n.s>=c.off&&n.s<c.off+c.len;return{name:t.name,drum:t.inst&&(t.inst.preset==='drums'||/^z/.test(t.inst.preset||'')),notes:c.notes.filter(inW).map(n=>({p:n.p,v:n.v,s:n.s+s0,l:Math.min(n.l,c.off+c.len-n.s)})),cc:Object.fromEntries(Object.entries(c.cc||{}).map(([k,P])=>[k,P.filter(q=>q.b>=c.off&&q.b<=c.off+c.len).map(q=>({b:q.b+s0,v:q.v}))]))}}
+function midiOfClip(t,c,abs){const s0=abs?c.start-c.off:-c.off,inW=n=>!n.m&&n.s>=c.off&&n.s<c.off+c.len;return{name:t.name,drum:t.inst&&(t.inst.preset==='drums'||/^z/.test(t.inst.preset||'')),notes:c.notes.filter(inW).map(n=>({p:n.p,v:n.v,s:n.s+s0,l:Math.min(n.l,c.off+c.len-n.s),...(n.nex?{nex:n.nex}:{})})),cc:Object.fromEntries(Object.entries(c.cc||{}).map(([k,P])=>[k,P.filter(q=>q.b>=c.off&&q.b<=c.off+c.len).map(q=>({b:q.b+s0,v:q.v}))]))}}
 async function midiExport(what,t,c){let tracks=[],name='Fortuan Pro';if(what==='clip'){tracks=[midiOfClip(t,c,false)];name=c.name}else{const list=what==='track'?[t]:S.tracks.filter(x=>x.kind==='inst'&&!x.mute);for(const tr of list){const T={name:tr.name,drum:false,notes:[],cc:{}};for(const cl of tr.clips){if(!cl.notes||cl.mute)continue;const m=midiOfClip(tr,cl,true);T.drum=m.drum;T.notes.push(...m.notes);for(const k in m.cc)(T.cc[k]=T.cc[k]||[]).push(...m.cc[k])}if(T.notes.length)tracks.push(T)}name=what==='track'?t.name:(curP()&&curP().name)||'Fortuan Pro song'}
   if(!tracks.length||!tracks.some(x=>x.notes.length)){toast('No MIDI notes to export here.');return}const r=await saveOut(fileSafe(name)+'.mid',new Blob([midiBytes(tracks,S.bpm)],{type:'audio/midi'}));if(r&&r.ok!==false)toast('MIDI file saved: '+tracks.length+' track'+(tracks.length>1?'s':'')+'.')}
 /* ===== presets change held notes =====
@@ -37252,6 +37252,7 @@ const SCA=[
  {id:'file.importMidi',g:'project',l:'Import MIDI file…',d:'',ic:'M4 3h8l4 4v10H4zM12 3v4h4',run:()=>ftmPick()},
  {id:'note.generate',g:'edit',l:'Generate notes (Euclid, melody, transforms)…',d:'',ic:'M10 3a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM10 3v.01M16 13v.01M4 13v.01',run:()=>{if(typeof PR==='object'&&PR.open)ftgOpen();else toast('Open a MIDI clip in the piano roll first.')}},
  {id:'note.expr',g:'edit',l:'Note slide and pressure…',d:'',ic:'M3 14c4 0 6-9 12-9',run:()=>ftxOpen()},
+ {id:'midi.mpe',g:'edit',l:'MPE input on or off',d:'',ic:'M3 14c4 0 6-9 12-9',run:()=>ftmpSet(!ftmpOn())},
  {id:'chord.track',g:'edit',l:'Chord track and progressions…',d:'',ic:'M3 14h14M5 14V8M9 14V5M13 14V9',run:()=>{ftcOpen()}},
  {id:'ses.panel',g:'edit',l:'Clip launcher (clip slots and scenes)…',d:'',ic:'M3 4h4v4H3zM8 4h4v4H8zM13 4h4v4h-4zM3 12h4v4H3zM8 12h4v4H8z',run:()=>ftF8Toggle()},
  {id:'ses.fromSections',g:'edit',l:'Clip launcher: scenes from the sections',d:'',ic:'M3 5h14M3 10h14M3 15h14',run:()=>{ftF8Open();ftF8FromSections()}},
@@ -38688,6 +38689,44 @@ function ftxClose(){if(FTX.el)FTX.el.hidden=true;FTX.open=false;const b=document
       if(n.nex.pp&&n.nex.pp.length){g.fillStyle='rgba(0,0,0,.45)';for(let i=0;i<Math.max(1,Math.floor(nw/3));i++){const t=(i+.5)/Math.max(1,Math.floor(nw/3)),hh=ftxAt(n.nex.pp,t,1)*(PR.rh-3);g.fillRect(x+i*3,y+PR.rh-1-hh,2,hh)}}}
     g.restore()}}}catch(e){}return r}}
 FT_HOOKS.noteExpr={open:ftxOpen,close:ftxClose,set:ftxSet,slide:ftxSlide,pressure:ftxPress,at:ftxAt,has:ftxHas,apply:ftxApply};
+/* v0.586 (task FT-F14b): MPE input and MIDI export of per-note slides and pressure.
+   MPE on (command "MPE input", or a controller that sends the MPE zone message): notes on channels 2 to 16 carry their own pitch bend (range 48 semitones unless the controller sets it) and channel pressure.
+   The held voice follows both while you play (oscillator voices; worklet voices play pressure only), and a recorded note keeps the gesture as note.nex (ps pitch path, pp pressure path).
+   Export: a track with such notes writes each note on its own member channel with pitch bend and channel pressure, plus the MPE zone and range set-up. Plain tracks export as before. */
+const FTMP={rpn:{},ch:{},rng:{},last:null,n:0};
+const ftmpOn=()=>!!(UI&&UI.ftMpe);
+function ftmpSet(on,auto){const was=ftmpOn();UI.ftMpe=on?1:0;if(was!==!!on){try{saveUI()}catch(e){}toast(on?(auto?'Your controller asked for MPE: ':'')+'MPE input is on. Every finger bends and presses its own note (channels 2 to 16).':'MPE input is off.')}return ftmpOn()}
+function ftmpRange(ch){return FTMP.rng[ch]!=null?FTMP.rng[ch]:(ch===0?2:48)}
+function ftmpVoices(L){const o=[];for(const h of LIVEK)if(h.p===L.p&&L.hs.some(x=>x.t===h.t))o.push(h);return o}
+function ftmpPitch(L,st){const now=ctx.currentTime;for(const h of ftmpVoices(L))for(const s of h.L||[]){if(!s||!s.detune||typeof s.detune.setTargetAtTime!=='function')continue;if(s._ftb==null)s._ftb=s.detune.value;s.detune.setTargetAtTime(s._ftb+st*100,now,.012)}}
+function ftmpPress(L,q){const now=ctx.currentTime;for(const h of ftmpVoices(L))if(h.g&&h.g.gain)h.g.gain.setTargetAtTime(q*q,now,.012)}
+function ftmpThin(P,eps){const o=[];let lt=-1,lv=null;for(let i=0;i<P.length;i++){const[t,v]=P[i];if(i===P.length-1||lv===null||(Math.abs(v-lv)>=eps&&t-lt>=.01)){o.push([ftxR(t),ftxR(v)]);lt=t;lv=v}}
+  if(o.length>40){const r=[];for(let i=0;i<40;i++)r.push(o[Math.round(i*(o.length-1)/39)]);return r}return o}
+function ftmpNex(m){const tot=Math.max(30,performance.now()-m.t0),nx={},nt=P=>P.map(([t,v])=>[Math.max(0,Math.min(1,t/tot)),v]);
+  if(m.pb.length){const P=nt(m.pb).map(([t,v])=>[t,Math.max(-48,Math.min(48,v))]);if(P[0][0]>.02)P.unshift([0,0]);if(P.some(q=>Math.abs(q[1])>=.05))nx.ps=ftmpThin(P,.05)}
+  if(m.pr.length){const P=nt(m.pr).map(([t,v])=>[t,Math.max(0,Math.min(1,v))]);if(P[0][0]>.02)P.unshift([0,P[0][1]]);nx.pp=ftmpThin(P,.02)}
+  return nx.ps||nx.pp?nx:null}
+function ftmpMsg(d,a){const c=a[0]&0xf0,ch=a[0]&15;
+  if(c===0xB0){const R=FTMP.rpn[ch]||(FTMP.rpn[ch]={});if(a[1]===101)R.m=a[2];else if(a[1]===100)R.l=a[2];else if(a[1]===6&&R.m===0){if(R.l===0)FTMP.rng[ch]=a[2];else if(R.l===6&&(ch===0||ch===15))ftmpSet(a[2]>0,true)}return false}
+  if(!ftmpOn()||ch===0)return false;
+  if(c===0x90&&a[2]>0){FTMP.ch[ch]={p:a[1],k:'m'+a[1],t0:performance.now(),pb:[],pr:[]};return false}
+  if(c===0xE0||c===0xD0||c===0xA0){const m=FTMP.ch[ch];if(!m)return true;const t=performance.now()-m.t0,L=LIVE.get(m.k);
+    if(c===0xE0){const st=(((a[2]<<7)|a[1])-8192)/8192*ftmpRange(ch);m.pb.push([t,st]);if(L)try{ftmpPitch(L,st)}catch(e){}}
+    else{const q=(c===0xD0?a[1]:a[2])/127;m.pr.push([t,q]);if(L)try{ftmpPress(L,q)}catch(e){}}return true}
+  return false}
+{const G=CTL.profs.find(x=>x.id==='generic');if(G){const _m=G.msg;G.msg=function(d,a){if(a[0]<0xF0){let h=false;try{h=ftmpMsg(d,a)}catch(e){}if(h)return}
+  const r=_m.apply(this,arguments);if(a[0]<0xF0&&(a[0]&0xf0)===0x90&&a[2]>0&&ftmpOn()&&(a[0]&15)>0){const m=FTMP.ch[a[0]&15],L=m&&LIVE.get(m.k);if(L)L.mpe=m}return r}}}
+{const _no=noteOff;noteOff=function(key){const L=LIVE.get(key),m=L&&L.mpe;_no.apply(this,arguments);if(!m||LIVE.has(key))return;
+  try{const nx=ftmpNex(m);FTMP.last=nx;FTMP.n++;if(nx&&REC.on&&L.b!=null&&play.on)for(const x of L.hs){const arr=REC.notes.get(x.t.id),n=arr&&arr[arr.length-1];if(n&&n.p===L.p&&n.s===L.b)n.nex=JSON.parse(JSON.stringify(nx))}}catch(e){}}}
+/* export: MPE zone and range set-up, then one member channel per note */
+function ftmpHead(ev){const rp=(c,l,v)=>[[0,-1,[0xB0|c,101,0]],[0,-1,[0xB0|c,100,l]],[0,-1,[0xB0|c,6,v]],[0,-1,[0xB0|c,38,0]]];ev.push(...rp(0,6,15));for(let c=1;c<=15;c++)ev.push(...rp(c,0,48))}
+function ftmpNote(ev,n,a,z,mc,PPQ){const ch=1+(mc[0]++%15),len=z-a,pb=st=>{const v=Math.max(0,Math.min(16383,Math.round(8192+st/48*8192)));return[0xE0|ch,v&127,v>>7&127]},ps=n.nex&&n.nex.ps,pp=n.nex&&n.nex.pp;
+  ev.push([a,.5,[0xE0|ch,0,64]]);if(pp&&pp.length)ev.push([a,.55,[0xD0|ch,Math.max(0,Math.min(127,Math.round(ftxAt(pp,0,1)*127)))]]);
+  ev.push([a,1,[0x90|ch,n.p&127,Math.max(1,Math.min(127,Math.round(n.v*127)))]],[z,0,[0x80|ch,n.p&127,0]]);
+  if(ps)for(const[t,st]of ps){const k=a+Math.round(Math.max(0,Math.min(1,t))*len);ev.push([k,k===a?.6:2,pb(st)])}
+  if(pp)for(const[t,q]of pp){const k=a+Math.round(Math.max(0,Math.min(1,t))*len);if(k>a)ev.push([k,2,[0xD0|ch,Math.max(0,Math.min(127,Math.round(q*127)))]])}
+  if(ps||pp)ev.push([z,.1,[0xE0|ch,0,64]])}
+FT_HOOKS.mpe={on:ftmpOn,set:ftmpSet,nex:ftmpNex,state:FTMP,range:ftmpRange};
 /* v0.575 (task FT-F13): MIDI file import. Drop a .mid file on the arrangement (or use Import MIDI file…): a small sheet lists the tracks
    (channel 10 becomes a Drum kit, low parts a Sub bass, the rest a Saw lead), the file's tempo changes and time signatures can be taken over,
    one undo step. Format 0 and 1 (and 2 as one), running status, note-on with velocity 0, pitch bend and a few controllers; SMPTE timing is refused.

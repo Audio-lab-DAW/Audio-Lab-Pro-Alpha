@@ -14,7 +14,6 @@ Plan: docs/features-build.md (table in section 4, log entries 'task FT' in docs/
 - PART 2 H36 Fit to headroom (task FH): part 1 v0.529 done (scan, window, moments, causes; `FHW`, `fh*`, `FH_HOOKS`, tools/feature-lab/ft/fhH36a*). Group S done (F36 gated), Clipper H34 + guard H35 done.
   part 3 v0.535 done (apply, Hear before/after, undo: `fhAp*`, tools/feature-lab/ft/fhH36c*). PART 2 COMPLETE.
   part 2 v0.533 done (`fhSuggest`, `fhSugHtml`, `fhRole`, tools/feature-lab/ft/fhH36b*). 
-  Old plan: part 2 = suggestions per cause by fixed rules (lower track N dB from moment.causes amp/share; kick+bass both low>.6 and within 6 dB = duck bass with Volume Shaper ftvs, see Kick and bass lab Lock; crest>12 dB on one track = Clipper H34; 3+ tracks in one group within 6 dB = compressor on group; else lower master). Part 3 = apply (one undo step each) + before/after listen. Then Part 3 extensions (xt-next.md), F3 etc. after.
 - S4 Range automation (v0.540): `fts4*`, `FTS4`, `FT_HOOKS.rangeDraw`, command auto.range; block before F3's
 - F4 Automation pieces (v0.544): `ftf4*`, `FTF4`, `FT_HOOKS.autoPiece`, command auto.piece; menu items added to S4's range menu (`fts4Menu` calls `ftf4Items`); writes plain S.pauto points via `uvAGrab`/`uvAPut`. S2 (corner-notch looping) can reuse `ftf4Repeat`.
 - S2 Loop by corner notch (v0.549): `FTS2`, `ftS2*`, zone 'loopn' in arrHit, `FT_HOOKS.clipLoop`; makes linked copies (F1), no playback change; test taskFT_S2.py
@@ -27,11 +26,10 @@ Plan: docs/features-build.md (table in section 4, log entries 'task FT' in docs/
 - F15 Generators (v0.576): `FTG`, `ftg*`, `FT_HOOKS.generators`, command note.generate; button prGen in the piano roll header; euclid/seeded melody/transforms act on the open clip (prClip)
 - F12 Chord track (v0.577): `FTC`, `ftc*`, `S.chords` [{b,l,r,q}], `FT_HOOKS.chords.at(beat)`, command chord.track; writes via `ftgPlace`/`ftgClip` (F15); no chord lane in the arrangement yet (lane A)
 - P1F Push 1 fixes 1 to 7 (v0.578): `P1F`, `p1f*`, `FT_HOOKS.push1Use`, block after HF1's page block; test taskP1F.py
-- F14a Per-note slide and pressure (v0.582): `FTX`, `ftx*`, `FT_HOOKS.noteExpr`, note.nex, command note.expr, button prNx; test taskFT_F14a.py. F14b (MPE input, `FT_HOOKS.pressure` live, MIDI export) open
-## Next (in this order)
-- Lane I2 (task FT2) builds F8, F7, F33, F28, F22, F39 from the end of the list: lane I skips them.
+- F14a Per-note slide and pressure (v0.582): `FTX`, `ftx*`, `FT_HOOKS.noteExpr`, note.nex, command note.expr, button prNx; test taskFT_F14a.py. F14b MPE input + MIDI export (v0.586): `FTMP`, `ftmp*`, `FT_HOOKS.mpe`, command midi.mpe, UI.ftMpe; wraps generic profile msg and noteOff; recStop keeps n.nex; midiBytes/midiOfClip carry nex; test taskFT_F14b.py
+## Next (in this order; lane I2 (FT2) does F8, F7, F33, F28, F22, F39: skip)
 - (F25b done) Reference A/B part 2 (spectra overlaid, listening modes mono/side/sub/small speaker on one monitor stage for mix and reference, X21 difference line, X22 target curve; build on `FTR` and `FT_HOOKS.reference`; reference audio goes MON.out -> mixG -> destination, reference path bypasses MON today)
-- F36 is gated on the native track. Then the rest in table order: F14b; F17, F19, F23, F24, F22; X20, X8, F26, X10, F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
+- F36 is gated on the native track. Then the rest in table order: F17, F19, F23, F24, F22; X20, X8, F26, X10, F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
 - A card that needs the user's pick first: publish its pick page, write the link and the line to paste in the log, go on.
 
 ## Rules of the lane

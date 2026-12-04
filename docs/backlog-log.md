@@ -10367,3 +10367,10 @@ Summary line: v0.540 FT-S4 released: draw fades, swells, dips and holds over a t
 4. Unplug the Zoom while it is chosen: one sentence says 421Brain could not open it; nothing comes from the speakers; plug it in again: it plays there.
 5. If one does not work, press Copy report on the Performance screen and paste it into the chat.
 - Summary line: task NB N0: 421Brain plays on exactly the output chosen in Settings (the Zoom, the Gryphon, any), follows every change, never the default instead (alengine 0.50, v0.585); ci_local PASS 12/12 + app 3/3; native build requested.
+
+## 4 December 2026, v0.586: task FT-F14b (MPE input and MIDI export of note slides)
+- MPE controllers now work. Command "MPE input on or off" (or a controller that sends the MPE zone message, which turns it on by itself): each finger on channels 2 to 16 bends and presses its own note (pitch bend range 48 semitones unless the controller sets another). The held note follows both while you play, and a recorded note keeps the gesture as its slide and pressure (F14a's Slide panel shows it). MIDI export: a track with slides or pressure writes each note on its own channel with pitch bend, channel pressure and the MPE set-up; tracks without them export exactly as before. MPE off (the default) changes nothing.
+- Limits: worklet instruments follow live pressure but not live bend; no setting row yet (lane B can add one on `FT_HOOKS.mpe.set`); MPE import in MIDI files and the native engine are later.
+- Code: `tools/feature-lab/ft/ftF14b.py` + `ftF14b_block.js`, test `taskFT_F14b.py` 19/19 (`# for: task FT-F14b`). Lint clean.
+- Test: (1) Press Ctrl/Cmd+K, run "MPE input on or off": a note says it is on. (2) With an MPE keyboard, arm a synth track and play with slide and pressure: the sound bends and swells per note. (3) Record a take, open it in the piano roll: notes show a pitch line and pressure bar. (4) Export the track as MIDI and open it elsewhere: notes sit on separate channels.
+- Summary: task FT-F14b released v0.586 (MPE input, live and recorded, plus MIDI export); next F17 Multi-shaper.
