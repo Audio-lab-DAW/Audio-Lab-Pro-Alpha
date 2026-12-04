@@ -148,6 +148,7 @@
 #include "core/dev_tap.h"     // task NB FX run 47, the analysis devices
 #include "core/dev_md.h"   // task MD native: the headroom guard's read-out
 #include "plug/plug_keys.h"   // task NB N1: keys from a plug-in window
+#include "../host/ctl_params.h"   // task NB P1F: pitch bend and mod wheel by title
 #ifdef AL_WITH_VST3
 #include "plug/vst3_nodes.h"   // task NB, N4
 #include "plug/plug_ui.h"      // task NB, VST3 part 3: the plug-ins' windows
@@ -290,6 +291,14 @@ static int selftest() {
               plugKeyName(0x7E, up.chars) == "ArrowUp" && plugKeyName(0x06, de.chars) == "y" && plugKeyCode(0x06) == std::string("KeyZ") && plugKeyName(0x37, "") == "Meta" &&
               plugKeyName(0x24, "\r") == "Enter" && plugKeyName(0x7A, "\xef\x9c\x84") == "F1" && plugKeyName(0x33, "\x7f") == "Backspace" && plugKeyCode(0x12) == std::string("Digit1"),
               "keys from a plug-in window: Mac key numbers to the page's code and key (task NB N1)");
+    }
+    {   // task NB P1F: a plug-in's pitch bend and mod wheel parameters by title when IMidiMapping gives none (Serum 2)
+        using al::ctlTitleScore;
+        check(ctlTitleScore(129, "MIDI CC 1|129") == 100 && ctlTitleScore(129, "MIDI CC 3|129") == 90 && ctlTitleScore(129, "MIDI CC 1|1") == 0 && ctlTitleScore(1, "MIDI CC 1|1") == 100 &&
+              ctlTitleScore(129, "Pitch Bend") == 80 && ctlTitleScore(129, "PitchWheel") == 80 && ctlTitleScore(129, "Pitch Bend Range") == 0 && ctlTitleScore(129, "Bend Up") == 0 &&
+              ctlTitleScore(129, "Osc A Pitch") == 0 && ctlTitleScore(1, "Mod Wheel") == 80 && ctlTitleScore(1, "Modulation") == 80 && ctlTitleScore(1, "Mod Wheel Amount") == 0 &&
+              ctlTitleScore(1, "LFO 1 Mod Depth") == 0 && ctlTitleScore(128, "Aftertouch") == 80 && ctlTitleScore(129, "") == 0,
+              "live pitch bend and mod wheel to a VST3 by the parameter's title when it maps none (task NB P1F)");
     }
     { Msg m; check(parseMsg("{\"uid\":\"caf\\u00e9 \\ud83d\\ude00\\n\"}", m) && m.str("uid") == "caf\xc3\xa9 \xf0\x9f\x98\x80\n", "message reader: \\u escapes to UTF-8 (task NB-R4)"); }
     say(std::string("{\"re\":\"selftest\",\"ok\":") + tf(bad == 0) + ",\"failed\":" + std::to_string(bad) + ",\"notes\":" + jstr(notes) + ",\"measured\":" + jstr(notesInfo) + "}");
@@ -1914,7 +1923,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.50\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.51\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut

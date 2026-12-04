@@ -10389,3 +10389,12 @@ Summary line: v0.540 FT-S4 released: draw fades, swells, dips and holds over a t
 - NB needs: a native launch command (switch at the quantise point, sample-exact, without reloading the scene); today the scene is sent again on each launch and switch, so in 421Brain a switch can land a little late.
 - Test: (1) Open "Clip launcher" from the command palette and press From sections. (2) Press Play, then ▶ on a scene: at the next bar its clips play and those tracks leave their arrangement clips. (3) Right-click a clip, Follow action Next, After 1 loop: after one loop the next clip starts. (4) Press ■ on a track, then Back to arrangement: the arrangement plays again. (5) Set Launch to None and launch a clip: it starts at once.
 - Summary: task FT-F8b (lane I2) released v0.588 (clip and scene launching with quantise, stop, Back to arrangement, follow actions; 421Brain plays them by resending the scene); next F8c recording the session into the arrangement.
+
+## 4 December 2026: task NB P1F (pitch bend and mod wheel into VST3 instruments, P1F's 'NB needs')
+- native-app-64 (v0.585, 421Brain 0.50, N0's exact output) is out.
+- Built (alengine 0.51, engine only, page v0.588 unchanged): when a VST3 gives no IMidiMapping entry for pitch bend, the mod wheel or pressure on channel 1, 421Brain asks the other 15 channels, then takes the plug-in's parameter with that title ("Pitch Bend", "Mod Wheel", JUCE's hidden "MIDI CC 1|129"; never a "range", "amount" or "up/down" setting). The engine's log (vst3 log lines) now says per plug-in "live controllers: pitch bend by ...; mod wheel by ...", so a plug-in that still does not bend names itself. Code: native/host/ctl_params.h (`ctlTitleScore`), vst3_format.cpp prepare; selftest checks the title rules.
+### Test on your Mac: task NB P1F (in the next native test build, 421Brain 0.51)
+1. RL1 first: add a VST3 instrument into an open song, play a key: it sounds.
+2. Load Serum 2 on a track with 421Brain playing, select it, slide on the Push's touch strip: the pitch bends; set Touch strip to Modulation: the mod wheel moves in Serum 2.
+3. The same with another VST3 synth (Vital, Pigments): bend and mod wheel still work as before.
+- Summary line: task NB P1F: Push touch strip and mod wheel reach VST3 instruments that map no MIDI controllers (Serum 2) through their bend or mod parameter (alengine 0.51); ci_local PASS 12/12 + app 3/3; native build requested.

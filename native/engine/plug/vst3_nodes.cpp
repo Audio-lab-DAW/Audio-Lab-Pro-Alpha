@@ -85,6 +85,7 @@ std::shared_ptr<PluginInstance> obtain(const JValue& spec, double sr, bool instr
         Entry e; e.p = std::shared_ptr<PluginInstance>(p.release()); e.path = path; e.uid = uid; e.sr = sr; e.instrument = instrument; e.serial = ++gSerial;
         it = gCache.emplace(key, e).first;
         gLog.push_back("loaded " + plugLabel(spec) + " (" + key + ")");
+        for (const std::string& l : e.p->diag().setup) if (l.rfind("live controllers:", 0) == 0) gLog.push_back(plugLabel(spec) + ": " + l);   // task NB P1F
     }
     Entry& e = it->second;
     if (!st.empty() && st != e.stateApplied) {

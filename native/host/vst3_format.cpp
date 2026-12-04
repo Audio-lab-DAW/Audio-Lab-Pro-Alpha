@@ -2,6 +2,7 @@
 // Built on Steinberg's VST 3 SDK (MIT licence since 3.8) and its hosting helpers.
 #include "plugin_api.h"
 #include "live_tools.h"
+#include "ctl_params.h"   // task NB P1F: bend and mod wheel by title when IMidiMapping gives none
 
 #include "pluginterfaces/gui/iplugview.h"
 #include "pluginterfaces/vst/ivstaudioprocessor.h"
@@ -166,6 +167,7 @@ public:
     // (not on the audio thread): index 0..127 the controllers, 128 channel pressure, 129 pitch bend; kNoParamId: none
     ParamID midiMap[130];
     bool midiMapped = false;
+    std::string ctlHow[3];   // task NB P1F: how pitch bend, the mod wheel and pressure reach the plug-in
     ParameterChangeTransfer transfer{512};
     std::mutex transferLock;
     Vst::ProcessContext pctx{};
@@ -254,13 +256,34 @@ public:
     bool mapsController(int c) const override { return c >= 0 && c < 130 && midiMap[c] != kNoParamId; }
     bool prepare(double sr, int block, bool offline, std::string& err) override {
         std::vector<std::string>& L = prepareLines; L.clear();
+        for (auto& h : ctlHow) h = "no edit controller";
         char b[600];
         for (auto& x : midiMap) x = kNoParamId;
         midiMapped = false;
         if (controller) {   // task NB, live notes
             FUnknownPtr<IMidiMapping> mm(controller);
             if (mm) for (int16 c = 0; c < 130; c++) { ParamID id = kNoParamId; if (mm->getMidiControllerAssignment(0, 0, (CtrlNumber)c, id) == kResultTrue) { midiMap[c] = id; midiMapped = true; } }
+            // task NB P1F: pitch bend, mod wheel and pressure when channel 1 gives none: another channel's mapping, else the
+            // plug-in's parameter with that title ("Pitch Bend", JUCE's "MIDI CC 1|129"); the line says which, for the diagnosis
+            static const int kCtl[3] = {129, 1, 128}; static const char* kCtlName[3] = {"pitch bend", "mod wheel", "pressure"};
+            for (int j = 0; j < 3; j++) {
+                const int c = kCtl[j];
+                std::string how;
+                if (midiMap[c] != kNoParamId) how = "IMidiMapping";
+                if (midiMap[c] == kNoParamId && mm) for (int16 ch = 1; ch < 16; ch++) { ParamID id = kNoParamId; if (mm->getMidiControllerAssignment(0, ch, (CtrlNumber)c, id) == kResultTrue && id != kNoParamId) { midiMap[c] = id; midiMapped = true; how = "IMidiMapping on channel " + std::to_string(ch + 1); break; } }
+                if (midiMap[c] == kNoParamId) {
+                    int best = 0; ParamID bid = kNoParamId; std::string bt;
+                    for (int i = 0, n = controller->getParameterCount(); i < n; i++) {
+                        ParameterInfo pi{}; if (controller->getParameterInfo(i, pi) != kResultOk || (pi.flags & ParameterInfo::kIsReadOnly)) continue;
+                        const std::string t = VST3::StringConvert::convert(pi.title);
+                        const int sc = ctlTitleScore(c, t); if (sc > best) { best = sc; bid = pi.id; bt = t; }
+                    }
+                    if (bid != kNoParamId) { midiMap[c] = bid; midiMapped = true; how = "the parameter \"" + asciiClean(bt) + "\""; }
+                }
+                ctlHow[j] = how.empty() ? "none (live " + std::string(kCtlName[j]) + " cannot reach this plug-in)" : how;
+            }
         }
+        L.push_back("live controllers: pitch bend by " + ctlHow[0] + "; mod wheel by " + ctlHow[1] + "; pressure by " + ctlHow[2]);   // task NB P1F
         if (active) { processor->setProcessing(false); component->setActive(false); active = false; }
         processingOn = false; runWhy = "being set up"; lastNs = 0;
         int nIn = component->getBusCount(kAudio, kInput), nOut = component->getBusCount(kAudio, kOutput);

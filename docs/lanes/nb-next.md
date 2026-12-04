@@ -10,7 +10,8 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
 - 0.45 send lanes; 0.46 Clouds; 0.47 EQ dynamic bands + sidechains; 0.48 EQ Linear (native-app-62 = v0.574).
 - N0 (0.50, v0.585): exactly the chosen output: AK's block (akNbDev, akNbOut) matches and follows; block 'task NB N0' wraps them:
   strict open, nbOutSure, missing = plays nowhere + one sentence, Mac default only when chosen. Check nb_output_check (12).
-- native-app-63 = v0.580.
+- native-app-63 = v0.580; native-app-64 = v0.585 (0.50).
+- P1F (0.51, page v0.588): bend/mod/pressure to VST3 without IMidiMapping: other channels, then by title (host/ctl_params.h).
 - N1 part 1 (0.49, v0.580): keys from a plug-in window to the page (plug/plug_keys.h, plug_ui_mac.mm key monitor + ALPlugWindow,
   {ev:'key'} in desktop/native-engine.js EVENTS, page block 'task NB N1 part 1' nbKeyIn); selftest checks the key map.
 
@@ -23,7 +24,8 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
 2. N2 native by default in the Native Test app (no switch; web engine only when 421Brain cannot start: one sentence + Retry); plan
    "Native only" in native-mac-build.md with the user's choices (main app? name, bundle id, feed: never without his yes).
 3. N3 Windows: docs/native-windows-build.md, then CMake on Windows, WASAPI/ASIO back end, engine checks on a windows runner.
-4. Then: new effects from lanes, fixes from the user's Mac tests (RL1 first), builds. P1F's log 'NB needs' -> next run.
+4. Then: new effects from lanes, fixes from the user's Mac tests (RL1 first), builds. FT-F8b needs a native launch command
+   (switch at the quantise point, no scene resend); UF needs costs:[{track,device,us}] in status.
 5. NOT the Quick Look extensions in the Native Test app (ids are the Developer Release's).
 
 ## Anchors
