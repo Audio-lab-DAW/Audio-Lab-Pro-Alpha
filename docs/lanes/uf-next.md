@@ -28,8 +28,7 @@ Lint: `npm i --prefix tools/release-gate/.deps acorn@8.14.0; node tools/release-
 - H31 (track header editor, replaces UF4's follow-up; brief 4 Dec 03:11): steps 1+2 met by UF4. Step 3 v0.600 (UF5): UI.hcz.mside/tcol via hczGet,
   classes ufmL/uftcH on #hdrin and hczCls, CSS #ufHoCss, editor rows data-zo mside/tcol. Step 4 v0.601 (UF6): chips .zt.ufchip, CSS #ufChipCss.
   Test tools/ui-tests/taskH31_3.py. uf_edit.py now accepts other lanes' blocks after the last UF block (task UPD sits there).
+- H31 step 5 v0.607 (UF7): class ufsm on #hdrin when ufSmRows(--th,zp)<=1 (under 69 px, 77 with large M/S); small set CSS #ufSmCss; wraps drawArr/renderHeaders/hczCls. Test taskH31_5.py.
+- H31 step 6 v0.608 (UF8): ufSetMirror adds Meter + Colour strip selects to lane B's Track controls row (Settings > Appearance > Layout). Test taskH31_6.py.
 
-## Next
-- H31 step 5: shrink rules by row count (bottom row first, down to 2 rows, then tiny set: small slider >= 6x40 px, optional 7 px number); check H24 mini + UF2 rule first.
-- H31 step 6: Settings mirror (Settings > Layout already has the Track controls card opening the same editor via hczGet/hczSet: verify, mention new options).
-- Then log 'H31 complete' and 'UI fixes complete'.
+## Status: H31 complete, UI fixes complete (4 Dec). Later runs end at once.
