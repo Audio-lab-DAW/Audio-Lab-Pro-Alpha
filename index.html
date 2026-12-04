@@ -8107,7 +8107,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.601',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.602',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -43369,14 +43369,14 @@ try{const _sN=start;start=function(){const r=_sN.apply(this,arguments);NBE.start
 async function nbSet(want){const A=nbApi();if(NBE.busy)return;
   if(want&&!A){toast('421Brain is in the Mac desktop app only.',{settings:'audio'});return}
   NBE.busy=true;try{
-  if(want&&!NBE.on){NBE.failed=false;ensureCtx();const r=await A.start();if(!r||!r.ok){NBE.failed=true;toast('421Brain did not start: '+((r&&r.error)||'no answer'),{settings:'audio'});return}
-    const o=await A.cmd('open',Object.assign({rate:ctx.sampleRate},typeof akNbDev==='function'?await akNbDev(A):{}));/* task AK hook: the chosen output, not the system default */if(!o||!o.ok){toast('421Brain could not open the output: '+((o&&o.error)||'no answer'),{settings:'audio'});NBE.failed=true;await A.stop();return}
-    if(!NBE.off)NBE.off=A.on(e=>{if(!e)return;if(e.ev==='gave-up'){toast('421Brain stopped; the web engine plays again.',{settings:'audio'});nbSet(false)}else if(e.ev==='restarted'||e.ev==='rate'){NBE.sent='';NBA.pre=NBA.sent='';NBE.last={on:false,pass:-1}}});
+  if(want&&!NBE.on){NBE.failed=false;ensureCtx();const r=await A.start();if(!r||!r.ok){NBE.failed=true;if(typeof nbN2Nt==='function'&&nbN2Nt())nbN2Fail((r&&r.error)||'no answer');else toast('421Brain did not start: '+((r&&r.error)||'no answer'),{settings:'audio'});return}   /* task NB N2: the card with Retry in the Native Test app */
+    const o=await A.cmd('open',Object.assign({rate:ctx.sampleRate},typeof akNbDev==='function'?await akNbDev(A):{}));/* task AK hook: the chosen output, not the system default */if(!o||!o.ok){if(typeof nbN2Nt==='function'&&nbN2Nt())nbN2Out(o);else{toast('421Brain could not open the output: '+((o&&o.error)||'no answer'),{settings:'audio'});NBE.failed=true;await A.stop();return}}   /* task NB N2: in the Native Test app 421Brain stays on and plays nowhere (N0: never another device) */
+    if(!NBE.off)NBE.off=A.on(e=>{if(!e)return;if(e.ev==='gave-up'){if(typeof nbN2Nt==='function'&&nbN2Nt()){NBN2.quiet=true;nbSet(false).then(()=>nbN2Fail('it stopped and could not restart'+(e.error?': '+e.error:'')))}else{toast('421Brain stopped; the web engine plays again.',{settings:'audio'});nbSet(false)}}else if(e.ev==='restarted'||e.ev==='rate'){NBE.sent='';NBA.pre=NBA.sent='';NBE.last={on:false,pass:-1}}});
     NBE.on=NBE.ready=true;NBE.sent='';NBE.info=null;NBE.loop='\u0000';NBE.last={on:false,pass:NBE.starts};await nbSend(true);
     NBE.timer=setInterval(nbTick,30);NBE.knobT=setInterval(nbKnobs,25);NBE.idle=setInterval(()=>{if(NBE.on&&NBE.ready){nbRun(()=>nbSend(false));nbAutoSync(false)}},1000);UI.nbNative=true;try{saveUI()}catch(e){}}
-  else if(!want&&NBE.on){NBE.on=NBE.ready=false;clearInterval(NBE.timer);clearInterval(NBE.knobT);NBP.sk=NBP.skLite='';NBP.vals={};NBA.pre=NBA.sent='';clearInterval(NBE.idle);try{await A.cmd('stop')}catch(e){}try{await A.stop()}catch(e){}nbMute(false);NBE.sentKeys.clear();UI.nbNative=false;try{saveUI()}catch(e){}toast('The web engine plays again.')}
+  else if(!want&&NBE.on){NBE.on=NBE.ready=false;clearInterval(NBE.timer);clearInterval(NBE.knobT);NBP.sk=NBP.skLite='';NBP.vals={};NBA.pre=NBA.sent='';clearInterval(NBE.idle);try{await A.cmd('stop')}catch(e){}try{await A.stop()}catch(e){}nbMute(false);NBE.sentKeys.clear();UI.nbNative=false;try{saveUI()}catch(e){}if(typeof NBN2==='object'&&NBN2.quiet)NBN2.quiet=false;else toast('The web engine plays again.')}
   }finally{NBE.busy=false}}
-function nbToggle(){return nbSet(!NBE.on)}
+function nbToggle(){if(typeof nbN2Nt==='function'&&nbN2Nt()){if(NBE.on){toast('In this app 421Brain always plays; the web engine takes over only when 421Brain cannot start.');return Promise.resolve()}return NBE.busy?Promise.resolve():nbN2Retry()}return nbSet(!NBE.on)}   /* task NB N2: no switch in the Native Test app */
 window.nbToggle=nbToggle;
 /* the command palette: "Play through 421Brain, the native engine" (desktop app on the Mac) */
 try{if(nbApi()&&typeof SCA!=='undefined'&&typeof SCM!=='undefined'&&!SCM.has('nb.native')){SCA.push({id:'nb.native',g:'help',l:'Play through 421Brain, the native engine (on/off)',d:'test: 421Brain plays the song, the web engine stays as the way back',ic:'M5 4l10 6-10 6z',run:()=>nbToggle()});SCM.set('nb.native',SCA[SCA.length-1])}}catch(e){}
@@ -43712,7 +43712,7 @@ try{window.NB_HOOKS=window.NB_HOOKS||{};window.NB_HOOKS.meters=()=>{if(!nbMLive(
 const NBVB={inst:[],fx:[],pl:new Map(),grp:'VST3 plug-ins',col:'#8fa6c4',
   logo:['#5d7391','#2a3446','<rect x="9" y="12" width="30" height="24" rx="3" stroke-width="2.6"/><path d="M17 12V6M31 12V6M24 36v6" stroke-width="2.6"/><path d="M16 24h4l2-5 4 10 2-5h4" stroke-width="2.2"/>','VST3']};
 function nbVbKey(pl){const s=(pl.path||'')+'|'+(pl.uid||pl.name||'');let h=5381;for(let i=0;i<s.length;i++)h=(((h*33)>>>0)^s.charCodeAt(i))>>>0;return'nbv'+h.toString(36)}
-function nbVbEng(){return NBE.on?'Plays in 421Brain.':'VST3 plug-ins play only through 421Brain: turn it on in View > Play Through 421Brain.'}
+function nbVbEng(){return NBE.on?'Plays in 421Brain.':(typeof nbN2Nt==='function'&&nbN2Nt())?'VST3 plug-ins play only through 421Brain: it is not running, View > Start 421Brain Again.':'VST3 plug-ins play only through 421Brain: turn it on in View > Play Through 421Brain.'}
 function nbVbSync(){const L=(NBV.list&&NBV.list.plugins)||[];
   for(const k of NBVB.inst){delete PRESETS[k];try{delete LOGO[k]}catch(e){}}
   for(const k of NBVB.fx){for(const o of[FXDEF,NDN,VIZX,FXDESC,FXXTRA,vizHelp])try{delete o[k]}catch(e){}try{delete LOGO[k]}catch(e){}}
@@ -44240,6 +44240,27 @@ addEventListener('resize',()=>{for(const f of NBF.m.values())nbPfSend(f)});
 document.addEventListener('visibilitychange',()=>{for(const f of NBF.m.values())nbPfSend(f)});
 setInterval(()=>{if(NBF.m.size&&(!NBE.on||!NBE.ready))for(const k of[...NBF.m.keys()])nbPfDrop(k,false)},1000);   /* 421Brain stopped: its panels went with it */
 /* end task NB N1 parts 2 and 3 */
+/* ===== task NB N2 (the user, 3 Dec 22:51: "let's have the software be just straight up native ... Electron, I want it to be
+   just a UI from now on"): in the Native Test app 421Brain plays always, with no switch to press. It starts with the page's
+   sound (the first click or key) and stays on: export, recording, meters, live notes, VST3 and every device go through it.
+   The web engine plays only when 421Brain cannot start or stops for good: then ONE sentence why, with Retry (on the card, the
+   command palette's "Start 421Brain again", the View menu). A chosen output that cannot be opened keeps 421Brain on and
+   playing nowhere, in one sentence (task NB N0: never another device); it opens again when the device is back. The
+   Developer Release keeps its switch. ===== */
+const NBN2={nt:null,why:'',fails:0,quiet:false};
+function nbN2Nt(){if(NBN2.nt===null&&NBN.name)NBN2.nt=/Native Test/i.test(NBN.name);return NBN2.nt===true}
+function nbN2Fail(why){NBN2.why=String(why||'no answer');NBE.failed=true;NBN2.fails++;const t='421Brain could not start ('+NBN2.why+'), so the web engine plays for now.';
+  try{notify({id:'nb-n2',kind:'warn',keep:true,text:t,action:{label:'Retry',run:nbN2Retry}})}catch(e){toast(t,{settings:'audio'})}}
+function nbN2Out(o){const n=(typeof akSinkName==='function'&&akSinkName(UI.sink||''))||(UI.sink?'the chosen output':'the system output');
+  try{if(typeof AK==='object'){AK.failSink=UI.sink||'';AK.sent=null}}catch(e){}
+  const t='421Brain could not open '+n+((o&&o.error)?' ('+o.error+')':'')+', so it plays nowhere until that output is back or you choose another.';
+  try{notify({id:'nb-n2out',kind:'warn',keep:true,text:t,go:{settings:'audio'}})}catch(e){toast(t,{settings:'audio'})}}
+function nbN2Retry(){NBE.failed=false;NBN2.why='';try{const c=OVN.list.find(x=>x.id==='nb-n2');if(c)ovnDrop(c)}catch(e){}try{ensureCtx()}catch(e){}return nbSet(true)}
+window.nbN2Retry=nbN2Retry;
+try{nbAppName().then(()=>{if(!nbN2Nt())return;const c=typeof SCM!=='undefined'&&SCM.get('nb.native');if(c){c.l='Start 421Brain again (Retry)';c.d='421Brain always plays in this app; this starts it again after it could not start'}})}catch(e){}
+/* on at the page's first sound, and again after a reload; never again by itself after a failure (Retry does that) */
+setInterval(()=>{try{if(nbN2Nt()&&!NBE.on&&!NBE.busy&&!NBE.failed&&ctx&&nbApi())nbSet(true)}catch(e){}},700);
+/* end task NB N2 */
 /* ===== end of task NB's block ===== */
 /* ===== task AK (the user, 3 Dec 23:32): the chosen output goes to 421Brain every time =====
    Before: 421Brain was opened with {cmd:'open',rate} and no device, so it played through the system default (the Mac's speakers)

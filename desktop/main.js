@@ -450,7 +450,9 @@ function buildMenu() {
       submenu: [
         { role: 'togglefullscreen' },
         { label: 'Song Overview', click: () => runInApp("window.AudioLab&&window.AudioLab.run('ovwToggle()')") },
-        ...(isMac ? [{ label: 'Play Through 421Brain (the native engine, test, on/off)', click: () => runInApp('window.nbToggle&&window.nbToggle()') }] : []),   // task NB, the bridge (N2c)
+        ...(isMac ? [/native test/i.test(app.getName() || '')
+          ? { label: 'Start 421Brain Again', click: () => runInApp('window.nbN2Retry&&window.nbN2Retry()') }   // task NB N2: 421Brain always plays in the Native Test app; this is its Retry
+          : { label: 'Play Through 421Brain (the native engine, test, on/off)', click: () => runInApp('window.nbToggle&&window.nbToggle()') }] : []),   // task NB, the bridge (N2c)
         ...(isMac ? [{ label: 'VST3 Plug-ins…', click: () => runInApp('window.nbVstOpen&&window.nbVstOpen()') }] : []),   // task NB, N4 part 2
         ...(isMac ? [{ label: "Open the Plug-in's Window", click: () => runInApp('window.nbVstWinSel&&window.nbVstWinSel()') }] : []),   // task NB, VST3 part 3
         { type: 'separator' },

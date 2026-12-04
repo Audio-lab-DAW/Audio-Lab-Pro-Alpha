@@ -41,3 +41,4 @@ v0.580: task NB N1 part 1: keys from a plug-in window play the QWERTY piano and 
 v0.585: task NB N0: 421Brain opens exactly the chosen output, follows every change, never the default (alengine 0.50, shown as 421Brain 0.50); ci_local PASS 12/12 + app 3/3; task NB 4 Dec N0
 v0.588: task NB P1F: pitch bend, mod wheel and pressure to VST3 instruments without IMidiMapping (Serum 2) by their parameter's title (alengine 0.51, shown as 421Brain 0.51); ci_local PASS 12/12 + app 3/3; task NB 4 Dec P1F
 v0.592: task NB N1 parts 2 and 3: plug-in windows inside the app, mixer style (alengine 0.52, shown as 421Brain 0.52); ci_local PASS 12/12 + app 3/3; task NB 4 Dec N1b
+v0.602: task NB N2: 421Brain plays always in the Native Test app, web engine only when it cannot start (one sentence + Retry); retry 1 of v0.592; ci_local PASS 12/12 + app 3/3; task NB 4 Dec N2

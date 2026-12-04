@@ -42,6 +42,27 @@ The running list of the native Mac work (task NB). Plan: `docs/native-mac-plan.m
 - Rate: 421Brain sets the chosen device to the page's rate when it can; if not, the engine's own instruments, effects and VST3s still play, only sound made by the page is muted (rate contract). A device held exclusively by another program (the Gryphon, if eqMac or another player hogs it) can refuse 421Brain; the open answer and the Settings line then give the reason.
 - Check: tools/native-lab/nb_output_check.py in ci_local (two null outputs, a default change, a rate change, unplug, an unknown device, Chromium labels).
 
+## Native only (task NB N2, 4 December 2026; the user, 3 Dec 22:51: "Electron, I want it to be just a UI from now on")
+**Done in N2 (v0.595):** in the Native Test app 421Brain plays always; there is no switch. It starts with the page's sound (first click or key) and
+stays on: playback, export, recording, meters, live notes, VST3 and every device go through it. The web engine plays only when 421Brain cannot
+start or stops for good: one sentence why and Retry (on the card, the command palette, View > Start 421Brain Again). A chosen output that cannot be
+opened keeps 421Brain on and playing nowhere, in one sentence (N0). The Developer Release keeps its switch. Check: nb_electron_check (packaged).
+
+**The rest, in parts:**
+1. Live playing outside playback, the computer keyboard and MIDI already go to 421Brain; the page's AudioContext then only feeds the analysers it
+   still draws itself. Next: the page starts no worklets in the Native Test app once 421Brain runs (saves CPU), and the meters' last web sources
+   (header scopes: a sample snapshot per track, lane E's NB needs) come from the engine.
+2. New devices and features from other lanes keep their web version; task NB ports each to 421Brain as it lands (as for 50 effects and 33 instruments).
+3. Windows: docs/native-windows-build.md (task NB N3), the same engine on WASAPI and ASIO; then "native only" there too.
+4. The web engine stays in the browser version and as the fallback until the user decides to drop it.
+
+**Choices only the user can make (nothing changes without his yes):**
+- A. Whether the Native Test app becomes the main app, and when (it would replace the Developer Release on his Mac).
+- B. Its name ("Fortuan Pro Native Test" today; "Native Test" stays until VST3 is confirmed by him), bundle id, productName and file names.
+- C. Its update feed (native-test-manifest.json, the native-feed branch) and whether the Developer Release's feed ends or points to it.
+- D. Whether the browser version keeps a web engine at all, or becomes a UI-only demo.
+- E. Whether the web fallback stays in the desktop app for good, or the app simply says 421Brain could not start and offers Retry only.
+
 ## Plug-in windows inside the app (task NB N1, 3 December 2026; the user, 22:51 to 22:55 Brussels: "Inside the app, mixer style")
 
 The user: with a VST3 window clicked, the QWERTY keyboard stops playing; he wants the plug-in inside the app, like the mixer's floating

@@ -14,6 +14,8 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
 - P1F (0.51, page v0.588): bend/mod/pressure to VST3 without IMidiMapping: other channels, then by title (host/ctl_params.h).
 - N1 parts 2+3 (0.52, v0.592): in-app panel (plug_ui_mac.mm ALPlugPanel, plug/plug_frame.h, editor open inapp / frame / app),
   shell nbPageToScreen + follow (desktop/native-engine.js), page block 'task NB N1 parts 2 and 3' (nbPfShow, NBF).
+- N2 (page v0.602): Native Test app: 421Brain always on (block 'task NB N2', nbN2*), web engine only on a failed start + Retry;
+  plan + user's choices A-E in native-mac-build.md "Native only". Build requested 4 Dec ~03:35 UTC (= retry 1 of v0.592).
 - N1 part 1 (0.49, v0.580): keys from a plug-in window to the page (plug/plug_keys.h, plug_ui_mac.mm key monitor + ALPlugWindow,
   {ev:'key'} in desktop/native-engine.js EVENTS, page block 'task NB N1 part 1' nbKeyIn); selftest checks the key map.
 
@@ -22,8 +24,8 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
    ci_local.sh --app, then the retry rules (3 retries per version, then one line for the scheduling chat).
 1. N1 part 4 (after the user's test of 0.52): page overlays over a frame hide its panel, overlapping panels raise with their
    frame, resizable plug-ins (corner grip), Spaces/full screen checks; then drop the old floating window.
-2. N2 native by default in the Native Test app (no switch; web engine only when 421Brain cannot start: one sentence + Retry); plan
-   "Native only" in native-mac-build.md with the user's choices (main app? name, bundle id, feed: never without his yes).
+2. N2 rest: no worklets in the page once 421Brain runs (Native Test); header scopes' sample snapshot per track (lane E's NB needs).
+   Port FT-F17 Multi Shaper ('ftms', v0.594) to 421Brain.
 3. N3 Windows: docs/native-windows-build.md, then CMake on Windows, WASAPI/ASIO back end, engine checks on a windows runner.
 4. Then: new effects from lanes, fixes from the user's Mac tests (RL1 first), builds. FT-F8b needs a native launch command
    (switch at the quantise point, no scene resend); UF needs costs:[{track,device,us}] in status.

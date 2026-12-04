@@ -198,8 +198,25 @@ const res = []; const check = (ok, what, x) => { res.push(!!ok); console.log((ok
       check(m1.hook && m1.ms > 0 && s1 && s1.monitor && s1.monitor.live && !m2.hook && s2 && s2.monitor && !s2.monitor.live, 'Monitoring (R3): a track set to In hears its input through the engine; Off ends it', { on: m1, live1: s1 && s1.monitor, off: m2, live2: s2 && s2.monitor });
       await R("(()=>{S.tracks=S.tracks.filter(t=>t.id!==window.__nbMon);changed(true);return 1})()");
     }
-    await page.evaluate(() => window.nbToggle()); await sleep(1500);
-    check(!(await R('NBE.on?1:0')) && !(await R('UI.nbNative?1:0')), 'the switch off: the web engine plays again');
+    if (await R('nbN2Nt()?1:0')) {
+      // task NB N2: the Native Test app has no switch: 421Brain stays on; it falls back to the web engine only when it
+      // cannot start (one sentence + Retry), and Retry starts it again
+      await page.evaluate(() => window.nbToggle()); await sleep(800);
+      check(await R('NBE.on?1:0'), 'N2: in the Native Test app the old switch does not turn 421Brain off');
+      const f = JSON.parse(await R("(()=>{const na=nbApi,A=Object.assign({},na());A.start=async()=>({ok:false,error:'test: no engine'});const o={};return nbSet(false).then(()=>{nbApi=()=>A;return nbN2Retry()}).then(()=>{nbApi=na;o.on=NBE.on;o.failed=NBE.failed;o.mute=MON.out.gain.value;const c=OVN.list.find(x=>x.id==='nb-n2');o.card=c&&c.text;o.retry=!!(c&&c.el&&[...c.el.querySelectorAll('button')].some(b=>b.textContent==='Retry'));return JSON.stringify(o)})})()"));
+      check(!f.on && f.failed && /^421Brain could not start \(test: no engine\), so the web engine plays for now\.$/.test(f.card || '') && f.retry && f.mute > 0.01, 'N2: 421Brain cannot start: the web engine plays, one sentence why and a Retry', f);
+      await sleep(1600);
+      check(!(await R('NBE.on?1:0')), 'N2: after a failure it does not start again by itself');
+      await R("(()=>{const c=OVN.list.find(x=>x.id==='nb-n2');const b=c&&[...c.el.querySelectorAll('button')].find(b=>b.textContent==='Retry');if(b)b.click();return 1})()");
+      for (let i = 0; i < 40 && !(await R('NBE.on&&NBE.ready?1:0')); i++) await sleep(250);
+      check(await R('NBE.on&&NBE.ready?1:0'), 'N2: Retry starts 421Brain again');
+      for (let i = 0; i < 40 && (await R('NBE.busy?1:0')); i++) await sleep(250);
+      await R("(()=>{NBN2.quiet=true;return nbSet(false).then(()=>{NBE.failed=true;return 1})})()"); await sleep(800);   // off for the browser checks below
+      check(!(await R('NBE.on?1:0')), 'N2: off for the checks below');
+    } else {
+      await page.evaluate(() => window.nbToggle()); await sleep(1500);
+      check(!(await R('NBE.on?1:0')) && !(await R('UI.nbNative?1:0')), 'the switch off: the web engine plays again');
+    }
     // task NB, items 4 and 5 (engine off here): the last scan's VST3 plug-ins are entries of the instrument and effects
     // browsers, added like the built-in ones; their device panel shows name, maker, Open window and Bypass, no stand-in knobs
     {
