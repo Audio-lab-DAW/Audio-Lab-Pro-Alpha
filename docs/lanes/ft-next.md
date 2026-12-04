@@ -4,9 +4,7 @@ Plan: docs/features-build.md (table in section 4, log entries 'task FT' in docs/
 
 ## Done
 - Controllers C1a to C3c; F1 linked clips, F2 arranger moves, F9a/b step clips, F16a/b Volume Shaper, F18a/b kick and bass lab
-- F25a Reference A/B part 1 (v0.510): block "v0.510 (task FT-F25a)", `FTR`, `ftr*`, command `ref.flip` (Shift+X), `ref.panel`; old REF functions call it; references not saved in the project
 - F20 Build designer (v0.503): `FT_HOOKS.buildDesigner`, command `arr.build`, block "v0.503 (task FT-F20)" before the F18b block
-- F25b Reference A/B part 2 (v0.514): `ftr2*` functions, `FTR.stage` monitor stage, command `ref.mode`; X21 needle and loop later
 - F31a Sample browser part 1 (v0.518): `FTSB`, `ftsb*`, `FT_HOOKS.sampleBrowser`, command `smp.panel`; entries {k,d,p,n,x}; F31b adds `a` (tempo, key, kind) and preview
 - F31b Sample browser part 2 (v0.524): `FTA`, `FTP`, `ftsbAn*`, `ftsbPv*`; entry.a = {v,d,b,bs,k,t}; preview by speed (tempo match for loops, key match for non-loops)
 - S1 Time verbs (v0.526): `ftTv*`, `FT_HOOKS.timeVerbs`, commands time.loop (L), time.duplicate (Mod+Shift+D), time.insert, time.delete; range = SELR, else selected clips, else loop
@@ -27,6 +25,7 @@ Plan: docs/features-build.md (table in section 4, log entries 'task FT' in docs/
 - F12 Chord track (v0.577): `FTC`, `ftc*`, `S.chords` [{b,l,r,q}], `FT_HOOKS.chords.at(beat)`, command chord.track; writes via `ftgPlace`/`ftgClip` (F15); no chord lane in the arrangement yet (lane A)
 - P1F Push 1 fixes 1 to 7 (v0.578): `P1F`, `p1f*`, `FT_HOOKS.push1Use`, block after HF1's page block; test taskP1F.py
 - F14a Per-note slide and pressure (v0.582): `FTX`, `ftx*`, `FT_HOOKS.noteExpr`, note.nex, command note.expr, button prNx; test taskFT_F14a.py. F14b MPE input + MIDI export (v0.586): `FTMP`, `ftmp*`, `FT_HOOKS.mpe`, command midi.mpe, UI.ftMpe; wraps generic profile msg and noteOff; recStop keeps n.nex; midiBytes/midiOfClip carry nex; test taskFT_F14b.py
+- F41 Sing to notes (user request 4 Dec): `FTVC`, `ftvc*`, worklet al-vc, `FT_HOOKS.singToNotes`, command note.sing, button prVc; research docs/voice-to-notes-research.md; test taskFT_F41.py
 ## Next (in this order; lane I2 (FT2) does F8, F7, F33, F28, F22, F39: skip)
 - (F25b done) Reference A/B part 2 (spectra overlaid, listening modes mono/side/sub/small speaker on one monitor stage for mix and reference, X21 difference line, X22 target curve; build on `FTR` and `FT_HOOKS.reference`; reference audio goes MON.out -> mixG -> destination, reference path bypasses MON today)
 - F36 is gated on the native track. Then the rest in table order: F17, F19, F23, F24, F22; X20, X8, F26, X10, F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
