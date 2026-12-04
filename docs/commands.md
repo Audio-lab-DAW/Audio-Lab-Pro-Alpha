@@ -118,6 +118,7 @@ macros (DL8), toolbars, scripts (DL13) and the Assistant (DL15); docs/extensions
 | `view.mapHide` | Hide the map (it comes up at its edge) or put it back (lane P, task CF-1) |  |  | 0.301 |
 | `view.workshop` | Workshop: advanced settings by id |  |  | 0.295 |
 | `view.whatIsChanged` | What is changed: every customisation, with reset |  |  | 0.328 |
+| `view.controlsPicker` | Workshop: pick a control to hide, rename or move |  |  | 0.643 |
 | `view.themeNext` | Next theme (lane S, task TM1) |  |  | 0.342 |
 | `view.themePick` | Choose a theme… (opens Settings, Appearance, at the Theme block) (lane S, task TM1) |  |  | 0.342 |
 | `help.safeMode` | Restart in safe mode (or leave it) |  |  | 0.328 |
@@ -186,3 +187,41 @@ macros (DL8), toolbars, scripts (DL13) and the Assistant (DL15); docs/extensions
 | `smp.slice` | Slice the selected audio clip… (to drum pads or the Sampler) (task FT-F23) |  |  | 0.606 |
 | `smp.zones` | Sampler zones and round robin… (task FT-F24) |  |  | 0.611 |
 | `mix.snaps` | Mix snapshots (keep the mixer under a name and flip back) (lane C, task FT-F29) |  |  | 0.630 |
+
+## Added by feature cards, listed at v0.643 (task XT-DL6 repaired taskXT_DL2)
+
+| Id | Command | Default key | Old id | Since |
+|---|---|---|---|---|
+| `midi.mpe` | MPE input on or off |  |  | 0.643 |
+| `note.sing` | Sing to notes… |  |  | 0.643 |
+| `ses.panel` | Clip launcher (clip slots and scenes)… |  |  | 0.643 |
+| `ses.fromSections` | Clip launcher: scenes from the sections |  |  | 0.643 |
+| `ses.capture` | Clip launcher: capture the selection as a scene |  |  | 0.643 |
+| `ses.stopAll` | Clip launcher: stop all clips |  |  | 0.643 |
+| `ses.back` | Clip launcher: back to arrangement |  |  | 0.643 |
+| `ses.record` | Clip launcher: record to arrangement (on or off) |  |  | 0.643 |
+| `rec.midiTakes` | Loop recording of notes: take lanes or one take |  |  | 0.643 |
+| `fx.rack` | Put the track’s effects in a rack |  |  | 0.643 |
+| `fx.rackPreset` | Add a saved rack |  |  | 0.643 |
+| `album.page` | Mastering page (album sequence)… |  |  | 0.643 |
+| `album.export` | Export the album… |  |  | 0.643 |
+| `audio.spectral` | Spectral editor… |  |  | 0.643 |
+| `audio.spectralDelete` | Spectral editor: delete the selection |  |  | 0.643 |
+| `audio.spectralHeal` | Spectral editor: heal the selection |  |  | 0.643 |
+| `audio.spectralExtract` | Spectral editor: extract the selection |  |  | 0.643 |
+| `midi.sync` | MIDI clock and time code… |  |  | 0.643 |
+| `osc.panel` | OSC remote control… |  |  | 0.643 |
+| `file.genreStarter` | New project from a genre starter… |  |  | 0.643 |
+| `file.exportDawproject` | Export as DAWproject (for Bitwig, Studio One, Cubase and other apps)… |  |  | 0.643 |
+| `view.cpuPer` | CPU per track and device |  |  | 0.643 |
+| `snap.menu` | Snap and grid menu |  |  | 0.643 |
+| `snap.next` | Snap: next step |  |  | 0.643 |
+| `clip.xfade` | Crossfade selected clips |  |  | 0.643 |
+| `clip.glue` | Glue selected clips into one |  |  | 0.643 |
+| `fx.fairOff` | End fair compare: switch the compared device back on |  |  | 0.643 |
+| `export.preset` | Export presets… |  |  | 0.643 |
+| `file.bundle` | Send bundle and notes per bar (the song with all its audio in one file, plus notes pinned to bars) |  |  | 0.643 |
+| `arr.phrases` | Phrases and DJ check (phrase lines of 8, 16 or 32 bars, is the intro and outro mixable) |  |  | 0.643 |
+| `mix.vca` | VCA faders (move several tracks together without moving their faders) |  |  | 0.643 |
+| `export.groupStems` | Export stems by group… |  |  | 0.643 |
+| `view.performance` | Performance… |  |  | 0.643 |

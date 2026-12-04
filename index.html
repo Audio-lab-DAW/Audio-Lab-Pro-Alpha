@@ -3047,6 +3047,17 @@ html.tm-caps #setBody h4{text-transform:uppercase;letter-spacing:.08em;font-size
 /* v0.417 display-first devices, step 9 (task DV-9): nothing new in CSS */
 /* v0.431 display-first devices, step 10 (task DV-10): nothing new in CSS */
 /* v0.445 display-first devices, step 11 (task DV-11): nothing new in CSS */
+#xtWs .xtctl{display:none}#xtWs .xtwb.xtctlon>.xtfirst,#xtWs .xtwb.xtctlon>.xtbar,#xtWs .xtwb.xtctlon>.xtmain,#xtWs .xtwb.xtctlon>.xtchg{display:none!important}
+#xtWs .xtwb.xtctlon>.xtctl{display:flex;flex:1;min-height:0;flex-direction:column}
+#xtWs .xtkmain{display:flex;gap:12px;flex:1;min-height:0;padding:10px 12px}#xtWs .xtkl{flex:0 0 300px;display:flex;flex-direction:column;gap:10px;overflow:auto}#xtWs .xtkr{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+#xtWs .xtkcard{border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:10px;background:rgba(255,255,255,.04);display:flex;flex-direction:column;gap:8px}#xtWs .xtkno{color:var(--mut);font-size:var(--fs2)}
+#xtWs .xtkh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}#xtWs .xtkh code{font:var(--fs1) var(--ffm,monospace);color:var(--mut)}#xtWs .xtks{color:var(--mut);font-size:var(--fs2)}
+#xtWs .xtksc{display:flex;flex-direction:column;gap:3px;font-size:var(--fs2)}#xtWs .xtkb{display:flex;gap:6px;flex-wrap:wrap}
+#xtWs .xtkb button,#xtWs .xtcbar button[data-xk]{font:var(--fw6) var(--fs2) var(--ffu);padding:5px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:var(--ink)}#xtWs .xtkb button:disabled{opacity:.4}
+#xtWs .xtcbar button.pri.on{outline:2px solid var(--acc,#ffb340)}#xtWs .xtkg{font-size:var(--fs2);color:var(--mut);display:flex;gap:6px;align-items:center}
+#xtWs .xtkta{flex:1;min-height:140px;resize:none;font:var(--fs2) var(--ffm,monospace);background:rgba(0,0,0,.25);color:var(--ink);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:8px}
+#xtWs .xtkmsg{min-height:1.4em;font-size:var(--fs2);color:var(--mut)}#xtWs .xtkmsg.ok{color:#3ecf8e}#xtWs .xtkmsg.no{color:#ff8a7a}
+html.xtpicking,html.xtpicking *{cursor:crosshair!important}html.xtpicking [data-al]:hover{outline:1px dashed #ffb340;outline-offset:1px}
 .dacv{display:flex;flex-direction:column;gap:3px;padding:6px 6px 5px;border-radius:7px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
 .dacv .dvh{display:flex;align-items:center;justify-content:space-between;font:var(--fw6) var(--fs1) var(--ffu);letter-spacing:.05em;color:#9aa0ad}.dacv .dvh output{font:var(--fw6) var(--fs1) var(--ffu);color:#e6e8ee}
 .dacv input{width:100%;height:14px;margin:0;accent-color:#4cc9f0;cursor:pointer}.dacv small{font-size:var(--fs1);color:#7d8292;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -8136,7 +8147,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.642',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.643',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -34626,25 +34637,34 @@ const INX={lp:120,sm:null,
    rename pass inside the id pass of an area that was rebuilt. */
 const XT_RULE_PROTECT=new Set(['transport.logo','transport.record','transport.masterMeter','transport.clipWarning','transport.peak','transport.loudness','transport.performance',
   'mixer.close','mixer.master.volume','mixer.master.display','track.master.volume']);
-const XT_RL={hid:new Set(),ren:new Map(),bad:[],css:null,cm:null,cmT:0,MAX:24,IC:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>'};
-function xtRulesAll(){const r=UI.xtRules;return r&&r.layouts&&Array.isArray(r.layouts.all)?r.layouts.all:[]}
+const XT_RL={hid:new Set(),ren:new Map(),mov:new Map(),mp:new Map(),movBad:new Map(),lay:'arrange',ghost:false,bad:[],css:null,cm:null,cmT:0,MAX:24,IC:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>'};
+function xtRulesIn(lay){const r=UI.xtRules;return r&&r.layouts&&Array.isArray(r.layouts[lay])?r.layouts[lay]:[]}
+function xtLayNow(){const m=document.getElementById('mixWin');return m&&!m.hidden?'mix':'arrange'}
+function xtRulesAll(){return xtRulesIn('all').concat(xtRulesIn(xtLayNow()))}
+function xtRulesStore(lay,L){const src=UI.xtRules&&UI.xtRules.layouts||{},o={};for(const k in src)if(k!==lay&&Array.isArray(src[k])&&src[k].length)o[k]=src[k];if(L.length)o[lay]=L;
+  if(Object.keys(o).length)UI.xtRules={audiolab:'ui-rules',version:1,layouts:o};else delete UI.xtRules}
 function xtRuleId(id){let i=String(id||'');for(let n=0;n<8&&CONTROL_ALIAS[i];n++)i=CONTROL_ALIAS[i];return i}
 /* one rule checked: {ok, why}; the same check for the menu, the dialog and (DL9) the file */
 function xtRuleCheck(o){if(!o||typeof o!=='object')return{ok:false,why:'not a rule'};const id=xtRuleId(o.id);if(!XTCI.has(id))return{ok:false,why:'no control has the id '+String(o.id).slice(0,60)};
   if(o.hide!==undefined&&typeof o.hide!=='boolean')return{ok:false,why:'hide is true or false'};
   if(o.hide&&XT_RULE_PROTECT.has(id))return{ok:false,why:'the '+XTCI.get(id)[2]+' is protected: Fortuan 4:2:1 always shows it'};
+  if(o.before!==undefined||o.after!==undefined){if(o.before!==undefined&&o.after!==undefined)return{ok:false,why:'use before or after, not both'};const raw=o.before!==undefined?o.before:o.after,t=xtRuleId(raw);
+    if(typeof raw!=='string'||!XTCI.has(t))return{ok:false,why:'no control has the id '+String(raw).slice(0,60)};if(t===id)return{ok:false,why:'a control cannot be moved next to itself'};
+    if(t.split('.')[0]!==id.split('.')[0])return{ok:false,why:'a control moves only inside its own area (transport bar, track headers or mixer)'}}
   if(o.rename!==undefined){if(typeof o.rename!=='string'||!o.rename.trim())return{ok:false,why:'a name is some plain text'};if(o.rename.trim().length>XT_RL.MAX)return{ok:false,why:'a name is '+XT_RL.MAX+' characters at most'}}
   return{ok:true,why:''}}
 function xtRuleClean(s){return String(s||'').replace(/[\u0000-\u001f\u007f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,XT_RL.MAX)}
 /* apply every rule: the hide stylesheet, the renames; nothing at all when there are none */
-function xtRulesApply(){const H=new Set(),R=new Map(),bad=[];
+function xtRulesApply(){const H=new Set(),R=new Map(),M=new Map(),bad=[];
   for(const o of xtRulesAll()){const c=xtRuleCheck(o);if(!c.ok){bad.push({o,why:c.why});continue}const id=xtRuleId(o.id);
-    if(o.hide===true)H.add(id);else if(o.hide===false)H.delete(id);if(o.rename!==undefined)R.set(id,xtRuleClean(o.rename))}
-  const old=XT_RL.ren;XT_RL.hid=H;XT_RL.ren=R;XT_RL.bad=bad;
+    if(o.hide===true)H.add(id);else if(o.hide===false)H.delete(id);if(o.rename!==undefined)R.set(id,xtRuleClean(o.rename));
+    if(o.before!==undefined)M.set(id,{b:xtRuleId(o.before)});else if(o.after!==undefined)M.set(id,{a:xtRuleId(o.after)})}
+  const old=XT_RL.ren,oldM=XT_RL.mov;XT_RL.hid=H;XT_RL.ren=R;XT_RL.mov=M;XT_RL.bad=bad;XT_RL.movBad=new Map();
   if(H.size){if(!XT_RL.css){XT_RL.css=document.createElement('style');XT_RL.css.id='xtRulesCss';document.head.appendChild(XT_RL.css)}
-    XT_RL.css.textContent=[...H].map(id=>`[data-al="${id}"]`).join(',')+'{display:none!important}'}
+    XT_RL.css.textContent=[...H].map(id=>`[data-al="${id}"]`).join(',')+(XT_RL.ghost?'{opacity:.35!important;outline:1px dashed currentColor!important}':'{display:none!important}')}
   else if(XT_RL.css){XT_RL.css.remove();XT_RL.css=null}
-  if(R.size||old.size)for(const a in CONTROL_AREAS)xtRenArea(a);return{hidden:H.size,renamed:R.size,bad:bad.length}}
+  if(R.size||old.size)for(const a in CONTROL_AREAS)xtRenArea(a);
+  if(M.size||oldM.size)for(const a in CONTROL_AREAS)xtMovArea(a,true);return{hidden:H.size,renamed:R.size,bad:bad.length}}
 /* the renames in one area (after its id pass); a control whose rename was removed gets its own words back */
 function xtRenArea(area){const r=document.querySelector(CONTROL_AREAS[area]);if(!r)return;
   for(const e of r.querySelectorAll('[data-xtren]')){const id=e.dataset.al;if(XT_RL.ren.has(id)&&e.dataset.xtren===XT_RL.ren.get(id))continue;xtRenOff(e)}
@@ -34654,12 +34674,14 @@ function xtRenOn(e,nm){if(e.dataset.xtren===undefined){e.dataset.xtrT=e.title||'
   if(e.dataset.xtrX!=='\u0000')e.textContent=nm;const t=e.dataset.xtrT;e.title=nm+(t?': '+t:'');e.setAttribute('aria-label',nm);e.dataset.xtren=nm}
 function xtRenOff(e){if(e.dataset.xtrX!==undefined&&e.dataset.xtrX!=='\u0000')e.textContent=e.dataset.xtrX;e.title=e.dataset.xtrT||'';
   if(e.dataset.xtrA)e.setAttribute('aria-label',e.dataset.xtrA);else e.removeAttribute('aria-label');for(const k of['xtren','xtrT','xtrA','xtrX'])delete e.dataset[k]}
-{const _xt=xtTag;xtTag=function(area){const n=_xt.apply(this,arguments);if(XT_RL.ren.size||(document.querySelector(CONTROL_AREAS[area]+' [data-xtren]')))try{xtRenArea(area)}catch(e){console.error('AudioLab rules',e)}return n}}
+{const _xt=xtTag;xtTag=function(area){const n=_xt.apply(this,arguments);if(XT_RL.ren.size||(document.querySelector(CONTROL_AREAS[area]+' [data-xtren]')))try{xtRenArea(area)}catch(e){console.error('AudioLab rules',e)}if(XT_RL.mov.size)try{xtMovArea(area)}catch(e){console.error('AudioLab rules',e)}return n}}
 /* change the rules: one rule per control (hide and rename merged), stored, applied */
-function xtRuleSet(id,ch){id=xtRuleId(id);const L=xtRulesAll().filter(o=>xtRuleId(o.id)!==id),cur=xtRulesAll().filter(o=>xtRuleId(o.id)===id).reduce((a,o)=>Object.assign(a,o),{});
-  if(typeof ch.rename==='string'&&ch.rename.trim().length>XT_RL.MAX)return{ok:false,why:'a name is '+XT_RL.MAX+' characters at most'};const n=Object.assign({},cur,ch,{id});for(const k of Object.keys(n))if(n[k]===null||n[k]===false&&k==='hide')delete n[k];if(n.rename!==undefined)n.rename=xtRuleClean(n.rename);if(n.rename==='')delete n.rename;
+function xtRuleSet(id,ch,lay){lay=lay||'all';id=xtRuleId(id);const mine=xtRulesIn(lay),L=mine.filter(o=>xtRuleId(o.id)!==id),cur=mine.filter(o=>xtRuleId(o.id)===id).reduce((a,o)=>Object.assign(a,o),{});
+  if(typeof ch.rename==='string'&&ch.rename.trim().length>XT_RL.MAX)return{ok:false,why:'a name is '+XT_RL.MAX+' characters at most'};const n=Object.assign({},cur,ch,{id});
+  if(ch.before!=null)delete n.after;if(ch.after!=null)delete n.before;
+  for(const k of Object.keys(n))if(n[k]===null||n[k]===false&&k==='hide')delete n[k];if(n.rename!==undefined)n.rename=xtRuleClean(n.rename);if(n.rename==='')delete n.rename;
   const c=xtRuleCheck(n);if(!c.ok&&Object.keys(n).length>1)return c;if(Object.keys(n).length>1)L.push(n);
-  if(L.length)UI.xtRules={audiolab:'ui-rules',version:1,layouts:{all:L}};else delete UI.xtRules;saveUI();xtRulesApply();try{xtChgDraw()}catch(e){}return{ok:true,why:''}}
+  xtRulesStore(lay,L);saveUI();xtRulesApply();try{xtChgDraw()}catch(e){}try{xtCtlDraw()}catch(e){}return{ok:true,why:''}}
 function xtRuleOf(id){id=xtRuleId(id);return xtRulesAll().filter(o=>xtRuleId(o.id)===id).reduce((a,o)=>Object.assign(a,o),{})}
 function xtRuleWhere(c){const id=c[0];return id.startsWith('mixer.strip.')?' on every channel':id.startsWith('track.lane.')?' on every automation lane':/^track\.(?!add\.|master\.|recordAutomation|showAutomation)/.test(id)?' on every track':''}
 function xtRuleArea(c){const a=c[0].split('.')[0];return a==='transport'?'the transport bar':a==='mixer'?'the mixer':'the track headers'}
@@ -34692,15 +34714,107 @@ if(!CHILD){addEventListener('contextmenu',e=>{const c=xtControlOf(e.target);XT_R
 /* What is changed (DL4): one row per rule, ✕ removes it; reset and safe mode cover the key xtRules */
 XT_SAFE.K.push('xtRules');if(XT_SAFE.on)delete UI.xtRules;
 {const _l=xtChgList;xtChgList=function(stored){const out=_l.apply(this,arguments);if(stored){try{if(Array.isArray(JSON.parse(sessionStorage.getItem('al-safe-list')||'null')))return out}catch(e){}}
-  const U=stored?(XT_SAFE.stored||{}):UI,A=U.xtRules&&U.xtRules.layouts&&Array.isArray(U.xtRules.layouts.all)?U.xtRules.layouts.all:[],seen=new Set();
-  for(let i=A.length-1;i>=0;i--){const o=A[i];if(!o||seen.has(xtRuleId(o.id)))continue;seen.add(xtRuleId(o.id));const ck=xtRuleCheck(o),c=XTCI.get(xtRuleId(o.id));
-    const v=ck.ok?[o.hide?'hidden':'',o.rename?'named “'+xtRuleClean(o.rename)+'”':''].filter(Boolean).join(', '):'not used: '+ck.why;
-    out.push({kind:'lay',id:'xtr:'+String(o.id),l:c?c[2].charAt(0).toUpperCase()+c[2].slice(1):String(o.id).slice(0,60),v,d:'as it came',x:!stored,why:'a control rule'+(c?xtRuleWhere(c):'')})}
+  const U=stored?(XT_SAFE.stored||{}):UI,LY=U.xtRules&&U.xtRules.layouts&&typeof U.xtRules.layouts==='object'?U.xtRules.layouts:{},LN={all:'',mix:' (with the mixer open)',arrange:' (with the mixer closed)'};
+  for(const lay of Object.keys(LY)){const A=Array.isArray(LY[lay])?LY[lay]:[],seen=new Set();
+    for(let i=A.length-1;i>=0;i--){const o=A[i];if(!o||seen.has(xtRuleId(o.id)))continue;seen.add(xtRuleId(o.id));const ck=xtRuleCheck(o),c=XTCI.get(xtRuleId(o.id));
+      const nb=o.before!==undefined?o.before:o.after,nn=(XTCI.get(xtRuleId(nb))||[])[2]||String(nb).slice(0,40);
+      const bd=ck.ok&&!stored&&lay in LN&&XT_RL.movBad.get(xtRuleId(o.id));
+      const v=!(lay in LN)?'not used: no layout is called '+lay.slice(0,30):ck.ok?[o.hide?'hidden':'',o.rename?'named “'+xtRuleClean(o.rename)+'”':'',o.before!==undefined?'moved before '+nn:'',o.after!==undefined?'moved after '+nn:'',bd?'not used: '+bd:''].filter(Boolean).join(', '):'not used: '+ck.why;
+      out.push({kind:'lay',id:'xtr:'+(lay==='all'?'':lay+'|')+String(o.id),l:(c?c[2].charAt(0).toUpperCase()+c[2].slice(1):String(o.id).slice(0,60))+(lay in LN?LN[lay]:' ('+lay.slice(0,20)+')'),v,d:'as it came',x:!stored,why:'a control rule'+(c?xtRuleWhere(c):'')})}}
   return out}}
-{const _u=xtChgUndo;xtChgUndo=function(kind,id){if(kind==='lay'&&String(id).startsWith('xtr:')){const rid=String(id).slice(4),L=xtRulesAll().filter(o=>o&&String(o.id)!==rid&&xtRuleId(o.id)!==xtRuleId(rid));
-    if(L.length)UI.xtRules={audiolab:'ui-rules',version:1,layouts:{all:L}};else delete UI.xtRules;saveUI();xtRulesApply();return true}return _u.apply(this,arguments)}}
+{const _u=xtChgUndo;xtChgUndo=function(kind,id){if(kind==='lay'&&String(id).startsWith('xtr:')){let sid=String(id).slice(4),lay='all';const q=sid.indexOf('|');if(q>0){lay=sid.slice(0,q);sid=sid.slice(q+1)}
+    xtRulesStore(lay,xtRulesIn(lay).filter(o=>o&&String(o.id)!==sid&&xtRuleId(o.id)!==xtRuleId(sid)));saveUI();xtRulesApply();return true}return _u.apply(this,arguments)}}
 XT_HOOKS.rules={items:xtAdvItems,set:xtRuleSet,of:xtRuleOf,check:xtRuleCheck,apply:xtRulesApply,hidden:id=>XT_RL.hid.has(xtRuleId(id)),protected:id=>XT_RULE_PROTECT.has(xtRuleId(id))};
 if(xtRulesAll().length)xtRulesApply();
+/* ===================== MOVING CONTROLS, PER LAYOUT, THE PICKER AND THE FILE VIEW (v0.643, task XT-DL6) =====================
+   docs/extensions-plan.md 9.6 b and 9.7 DL6. Builds on DL5's rules (UI.xtRules): a rule may now also say before:<id> or after:<id>
+   (move a control next to another one in the same container; it never leaves its area), and the file has a list per layout:
+   layouts:{all:[...], mix:[...], arrange:[...]}. 'all' always applies; 'mix' applies while the mixer window is open, 'arrange' while it
+   is closed (xtLayNow). Later rules win. A move with no neighbour in the same container is kept and listed as 'not used'.
+   - Moves are DOM moves inside the control's own parent, made after the area's id pass (xtTag), idempotent; a removed rule puts the
+     parent's children back in their first order (XT_RL.mp keeps the first order of a parent that was rearranged).
+   - The Workshop gets a third tab, Controls: Pick an element (the next click on a control with an id chooses it; nothing under the
+     click acts; Esc cancels), its card (Hide or Show, Rename, Earlier, Later, Reset; every layout or only this one), Show hidden
+     ones faintly (this session only), and the rules file as text with a message line (valid or the reason; Apply keeps unknown ids).
+   Cost: nothing while no rule moves anything; the picker listeners exist only while picking. */
+function xtCtlNeighbour(id,dir){id=xtRuleId(id);const c=XTCI.get(id);if(!c)return null;const r=document.querySelector(CONTROL_AREAS[id.split('.')[0]]);const e=r&&r.querySelector('[data-al="'+id+'"]');if(!e)return null;
+  let n=dir<0?e.previousElementSibling:e.nextElementSibling;while(n&&!(n.dataset&&n.dataset.al&&n.dataset.al!==id))n=dir<0?n.previousElementSibling:n.nextElementSibling;return n?n.dataset.al:null}
+function xtCtlMove(id,dir,lay){const nb=xtCtlNeighbour(id,dir);if(!nb)return{ok:false,why:dir<0?'It is already first where it sits.':'It is already last where it sits.'};
+  return xtRuleSet(id,dir<0?{before:nb,after:null}:{after:nb,before:null},lay)}
+/* make the moves of one area; restore first when the rules just changed (the parents go back to their first order) */
+function xtMovArea(area,restore){const r=document.querySelector(CONTROL_AREAS[area]);if(!r)return;
+  if(restore)for(const[p,o]of[...XT_RL.mp]){if(!p.isConnected){XT_RL.mp.delete(p);continue}if(p!==r&&!r.contains(p))continue;const cur=[...p.children];
+    if(cur.length!==o.length||!o.every(x=>cur.includes(x))){XT_RL.mp.delete(p);continue}for(let i=0;i<o.length;i++)if(p.children[i]!==o[i])p.insertBefore(o[i],p.children[i]||null)}
+  for(const[id,m]of XT_RL.mov){if(!id.startsWith(area+'.'))continue;const tid=m.b||m.a;let found=0,seen=0;
+    for(const e of r.querySelectorAll('[data-al="'+id+'"]')){seen++;const p=e.parentElement;let t=null;for(const x of p.children)if(x!==e&&x.dataset&&x.dataset.al===tid){t=x;break}
+      if(!t)continue;found++;if(!XT_RL.mp.has(p))XT_RL.mp.set(p,[...p.children]);
+      if(m.b){if(t.previousElementSibling!==e)p.insertBefore(e,t)}else if(t.nextElementSibling!==e)p.insertBefore(e,t.nextSibling)}
+    if(seen&&!found)XT_RL.movBad.set(id,'it is not in the same container as '+(XTCI.get(tid)?XTCI.get(tid)[2]:tid));else if(found)XT_RL.movBad.delete(id)}}
+/* the layout watch: opening or closing the mixer can change which rules apply */
+function xtLayWatch(){const l=xtLayNow();if(l===XT_RL.lay)return;XT_RL.lay=l;if(xtRulesIn('mix').length||xtRulesIn('arrange').length)xtRulesApply()}
+{const _om=openMixer;openMixer=function(){const r=_om.apply(this,arguments);setTimeout(xtLayWatch,30);return r}}
+addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#mixWin .fwc,[data-al="mixer.close"]'))setTimeout(xtLayWatch,60)},true);
+/* ---------- the Controls tab: the picker and the file view ---------- */
+const XT_PK={on:false,sel:null,scope:'all',msg:'',dirty:false};
+function xtPkLay(){return XT_PK.scope==='all'?'all':xtLayNow()}
+function xtPkLabel(){return xtLayNow()==='mix'?'Only with the mixer open':'Only with the mixer closed'}
+function xtCtlFileText(){return JSON.stringify(UI.xtRules||{audiolab:'ui-rules',version:1,layouts:{}},null,1)}
+/* a text of the rules file checked: {ok, why, rules, notUsed:[...]} (the same check as the menu and the picker) */
+function xtCtlParse(t){let o;try{o=JSON.parse(t)}catch(e){return{ok:false,why:'Not valid JSON: '+String(e.message).slice(0,120)+'. Nothing is changed.'}}
+  if(!o||typeof o!=='object'||Array.isArray(o)||o.audiolab!=='ui-rules')return{ok:false,why:'This is not a rules file: it should start with {"audiolab": "ui-rules", "version": 1, "layouts": {...}}. Nothing is changed.'};
+  if(o.version!==1)return{ok:false,why:'This file has version '+String(o.version).slice(0,20)+'; this Fortuan 4:2:1 reads version 1. Nothing is changed.'};
+  if(!o.layouts||typeof o.layouts!=='object'||Array.isArray(o.layouts))return{ok:false,why:'The file has no "layouts" list. Nothing is changed.'};
+  const out={},bad=[];let n=0;for(const lay of Object.keys(o.layouts)){const A=o.layouts[lay];if(!Array.isArray(A))return{ok:false,why:'Layout "'+lay.slice(0,30)+'" is not a list. Nothing is changed.'};
+    if(n+A.length>500)return{ok:false,why:'More than 500 rules. Nothing is changed.'};n+=A.length;if(!A.length)continue;out[lay]=A;
+    if(!['all','mix','arrange'].includes(lay))bad.push('layout "'+lay.slice(0,30)+'" is not known (all, mix or arrange)');
+    for(const r of A){const c=xtRuleCheck(r);if(!c.ok)bad.push(c.why)}}
+  return{ok:true,why:'',rules:Object.keys(out).length?{audiolab:'ui-rules',version:1,layouts:out}:null,n,bad}}
+function xtCtlApplyFile(t){const p=xtCtlParse(t);if(!p.ok){XT_PK.msg=p.why;return p}
+  if(p.rules)UI.xtRules=p.rules;else delete UI.xtRules;saveUI();xtRulesApply();try{xtChgDraw()}catch(e){}
+  XT_PK.msg='Applied: '+p.n+' rule'+(p.n===1?'':'s')+(p.bad.length?'. Kept but not used ('+p.bad.length+'): '+p.bad.slice(0,3).join('; ')+(p.bad.length>3?'…':''):'. All used.');return p}
+function xtCtlMount(){const w=XT_WS.el;if(!w||w.querySelector('.xtctl'))return;xtChgMount();const tabs=w.querySelector('.xttabs');
+  const b=document.createElement('button');b.setAttribute('role','tab');b.setAttribute('aria-selected','false');b.dataset.xt='ctl';b.textContent='Controls';
+  b.title='Pick any control, then hide, rename or move it; the rules file as text';b.addEventListener('click',()=>xtChgTab('ctl'));tabs.appendChild(b);
+  const p=document.createElement('div');p.className='xtctl';p.setAttribute('role','tabpanel');p.setAttribute('aria-label','Controls');w.querySelector('.xtwb').appendChild(p);
+  p.addEventListener('click',e=>{const k=e.target.closest('button[data-xk]');if(k)xtCtlAct(k.dataset.xk)});
+  p.addEventListener('change',e=>{const s=e.target.closest('[data-xksc]');if(s){XT_PK.scope=s.value;xtCtlDraw();return}if(e.target.id==='xtkGhost'){XT_RL.ghost=e.target.checked;xtRulesApply();xtCtlDraw()}});
+  p.addEventListener('input',e=>{if(!e.target.classList.contains('xtkta'))return;XT_PK.dirty=true;const c=xtCtlParse(e.target.value),m=p.querySelector('.xtkmsg');
+    m.textContent=c.ok?'Valid. '+c.n+' rule'+(c.n===1?'':'s')+(c.bad.length?', '+c.bad.length+' not usable (kept): '+c.bad[0]:'')+'. Press Apply the file to use it.':c.why;m.className='xtkmsg '+(c.ok?'ok':'no')})}
+async function xtCtlAct(a){const id=XT_PK.sel,c=id&&XTCI.get(id),lay=xtPkLay();let r=null;
+  if(a==='pick')return xtPkStart();
+  if(a==='apply'){const t=XT_WS.el.querySelector('.xtkta'),q=xtCtlApplyFile(t?t.value:'');return xtCtlDraw(q.ok)}
+  if(a==='reload'){XT_PK.msg='Showing what is stored.';return xtCtlDraw(true)}
+  if(!c)return;
+  if(a==='hide')r=XT_RULE_PROTECT.has(id)?{ok:false,why:'the '+c[2]+' is protected: Fortuan 4:2:1 always shows it'}:xtRuleSet(id,{hide:true},lay);
+  else if(a==='show')r=xtRuleSet(id,{hide:null},lay);
+  else if(a==='ren'){const cur=xtRuleOf(id).rename||'',t=await askText('New name for the '+c[2]+' ('+XT_RL.MAX+' characters at most; empty puts back its own)',cur);if(t===null||t===undefined)return;r=xtRuleSet(id,{rename:t.trim()?t:null},lay)}
+  else if(a==='up')r=xtCtlMove(id,-1,lay);else if(a==='down')r=xtCtlMove(id,1,lay);
+  else if(a==='reset')r=xtRuleSet(id,{hide:null,rename:null,before:null,after:null},lay);
+  XT_PK.msg=r&&!r.ok?r.why:r?'Done. It is listed in What is changed.':'';xtCtlDraw()}
+function xtCtlDraw(fileToo){const w=XT_WS.el;if(!w||w.hidden)return;const p=w.querySelector('.xtctl');if(!p)return;const id=XT_PK.sel,c=id&&XTCI.get(id),r=c?xtRuleOf(id):{};
+  const ta=p.querySelector('.xtkta');if(fileToo)XT_PK.dirty=false;const keep=ta&&XT_PK.dirty?ta.value:null;
+  const st=c?[r.hide?'hidden':'',r.rename?'named “'+r.rename+'”':'',r.before?'moved before '+((XTCI.get(xtRuleId(r.before))||[])[2]||r.before):'',r.after?'moved after '+((XTCI.get(xtRuleId(r.after))||[])[2]||r.after):''].filter(Boolean).join(', ')||'as it came':'';
+  const card=c?`<div class="xtkcard"><div class="xtkh"><b>${esc(c[2].charAt(0).toUpperCase()+c[2].slice(1))}</b><code>${esc(id)}</code></div><div class="xtks">${esc(st)}${XT_RULE_PROTECT.has(id)?' · protected, cannot be hidden':''}${xtRuleWhere(c)?' · '+esc(xtRuleWhere(c).trim()):''}</div>
+    <div class="xtksc" role="group" aria-label="Where the change applies"><label><input type="radio" name="xtksc" data-xksc value="all"${XT_PK.scope==='all'?' checked':''}> Every layout</label><label><input type="radio" name="xtksc" data-xksc value="cur"${XT_PK.scope==='cur'?' checked':''}> ${esc(xtPkLabel())}</label></div>
+    <div class="xtkb"><button data-xk="${r.hide?'show':'hide'}"${XT_RULE_PROTECT.has(id)&&!r.hide?' disabled':''} title="${r.hide?'Show it again':'Take it out of the way; its key and command keep working'}">${r.hide?'Show':'Hide'}</button><button data-xk="ren" title="Give it another name (24 characters at most)">Rename…</button>
+    <button data-xk="up" title="Move it one place earlier in its row">Earlier</button><button data-xk="down" title="Move it one place later in its row">Later</button><button data-xk="reset" title="Put it back as it came in this scope">Reset</button></div></div>`
+    :`<div class="xtkcard xtkno">Press Pick an element, then click any control of the transport bar, the track headers or the mixer. Controls without an id say so.</div>`;
+  p.innerHTML=`<div class="xtcbar"><span>Advanced: pick a control and change it. Changes take effect at once, are listed in What is changed, and never touch your projects.</span><button data-xk="pick" class="pri${XT_PK.on?' on':''}" title="The next click on a control chooses it; nothing under the click acts. Esc cancels">${XT_PK.on?'Click a control… (Esc cancels)':'Pick an element'}</button></div>
+    <div class="xtkmain"><div class="xtkl">${card}<label class="xtkg" title="Hidden controls show faintly with a dashed outline, so you can pick them and bring them back. This session only"><input type="checkbox" id="xtkGhost"${XT_RL.ghost?' checked':''}> Show hidden ones faintly</label></div>
+    <div class="xtkr"><div class="xtfh" title="The rules as text: what Apply the file keeps is exactly this">The rules file (ui-rules.json)</div><textarea class="xtkta" spellcheck="false" aria-label="The rules file as text">${esc(keep!==null?keep:xtCtlFileText())}</textarea>
+    <div class="xtkmsg ${/^Applied|^Done|^Showing/.test(XT_PK.msg)?'ok':XT_PK.msg?'no':''}" role="status">${esc(XT_PK.msg)}</div><div class="xtkb"><button data-xk="apply" class="pri" title="Use the text above as the rules; a broken file changes nothing">Apply the file</button><button data-xk="reload" title="Show what is stored now">Show what is stored</button></div></div></div>`}
+function xtPkStart(){if(XT_PK.on)return xtPkStop();XT_PK.on=true;document.documentElement.classList.add('xtpicking');XT_PK.msg='';
+  const sw=e=>{if(XT_WS.el&&XT_WS.el.contains(e.target))return;e.preventDefault();e.stopImmediatePropagation()};
+  XT_PK.h={sw,click:e=>{if(XT_WS.el&&XT_WS.el.contains(e.target))return;sw(e);const c=xtControlOf(e.target);if(!c){toast('That has no id yet. Pick a control of the transport bar, the track headers or the mixer.');return}
+      XT_PK.sel=c[0];xtPkStop();xtCtlDraw()},key:e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();xtPkStop()}}};
+  for(const t of['pointerdown','mousedown','mouseup','pointerup'])document.addEventListener(t,sw,true);document.addEventListener('click',XT_PK.h.click,true);document.addEventListener('keydown',XT_PK.h.key,true);xtCtlDraw()}
+function xtPkStop(){if(!XT_PK.on)return;XT_PK.on=false;document.documentElement.classList.remove('xtpicking');const h=XT_PK.h;if(h){for(const t of['pointerdown','mousedown','mouseup','pointerup'])document.removeEventListener(t,h.sw,true);document.removeEventListener('click',h.click,true);document.removeEventListener('keydown',h.key,true)}XT_PK.h=null;xtCtlDraw()}
+{const _t=xtChgTab;xtChgTab=function(t){const w=XT_WS.el;if(t!=='ctl'){if(w)w.querySelector('.xtwb')&&w.querySelector('.xtwb').classList.remove('xtctlon');if(XT_PK.on)xtPkStop();return _t.apply(this,arguments)}
+  if(!w)return;xtCtlMount();XT_SFM.tab='ctl';const wb=w.querySelector('.xtwb');wb.classList.remove('xtchgon');wb.classList.add('xtctlon');
+  for(const b of w.querySelectorAll('.xttabs [data-xt]')){const on=b.dataset.xt==='ctl';b.classList.toggle('on',on);b.setAttribute('aria-selected',on)}xtCtlDraw(true)}}
+function xtCtlOpen(){const w=xtWsOpen();xtChgTab('ctl');return w}
+XT_CMD_EXTRA.push({id:'view.controlsPicker',g:'view',l:'Workshop: pick a control to hide, rename or move',run:()=>xtCtlOpen()});
+XT_HOOKS.rules.move=xtCtlMove;XT_HOOKS.rules.layout=xtLayNow;XT_HOOKS.rules.parse=xtCtlParse;XT_HOOKS.rules.openPicker=xtCtlOpen;
 /* task DS-B1a (lane A, design round 2, B3 with BR2 and BP1): the Instrument and Effects browsers as a catalogue with a
    measured preview, behind the same entry points. Only the AudioLab look; UI.ibView==='cards' keeps today's plane.
    The catalogue is #ibPlane with .ibc[data-k] rows (the Change code, double-click and Enter work as before); the
@@ -42257,7 +42371,7 @@ function ftcoOpen(){ftcoCss();const z=ZOOM,vw=innerWidth/z,vh=innerHeight/z;
     x.addEventListener('focusout',e=>{const t=e.target.closest&&e.target.closest('.ftct');if(t){const row=t.closest('.ftcn');if(!ftcoEdit(row.dataset.id,t.textContent))ftcoPaint()}});
   }
   w.hidden=false;ftcoPaint();return w}
-try{SCA.push({id:'file.bundle',g:'files',l:'Send bundle and notes per bar (the song with all its audio in one file, plus notes pinned to bars)',d:'',ic:'M4 4h12v12H4zM4 8h12M8 4v4',run:()=>{ftcoOpen();return true}});SCM.set('file.bundle',SCA[SCA.length-1])}catch(e){}
+try{SCA.push({id:'file.bundle',g:'project',l:'Send bundle and notes per bar (the song with all its audio in one file, plus notes pinned to bars)',d:'',ic:'M4 4h12v12H4zM4 8h12M8 4v4',run:()=>{ftcoOpen();return true}});SCM.set('file.bundle',SCA[SCA.length-1])}catch(e){}
 FT_HOOKS.bundle={list:ftcoList,add:ftcoAdd,edit:ftcoEdit,done:ftcoDone,del:ftcoDel,text:ftcoText,open:ftcoOpen,make:ftcoMake};
 /* v0.631 (task FT-F30): Phrase markers and the DJ check. Phrases are 8, 16 or 32 bars counted from bar 1 (or from S.phrase.off bars in). The Phrases window (command arr.phrases) draws the song as a strip of phrases
    (darker = more tracks playing), lists each phrase with its track count and whether the kick plays, and runs the DJ check on the intro and the outro: starts on bar 1, ends on a phrase, a steady beat

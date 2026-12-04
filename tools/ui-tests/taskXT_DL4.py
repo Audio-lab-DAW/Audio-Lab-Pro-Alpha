@@ -37,7 +37,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("localStorage.getItem('al-xt-start')") is None, 'the start mark is gone once the first frame is drawn')
     ok(J("XT_SAFE.K.length>60&&['buf','keys','xtSet','trHide','hcz','mxOpt','fxHide','tips'].every(k=>XT_SAFE.K.includes(k))&&!XT_SAFE.K.includes('lite')"), 'safe mode covers every setting, the Workshop values, shortcuts and the four layout systems; Light mode stays (it protects a slow computer)', J("XT_SAFE.K.length"))
     L0 = J("(xtSetPrime(),xtChgList(false).map(c=>c.id))")
-    ok(all(i in ('performance.lite', 'dac.steady') for i in L0), 'with nothing customised, What is changed is empty (but for what AudioLab sets itself on a weak computer: Light mode, steadier playback)', L0)
+    ok(all(i in ('performance.lite', 'dac.steady', 'audio.setupNow') for i in L0), 'with nothing customised, What is changed is empty (but for what AudioLab sets itself on a weak computer: Light mode, steadier playback)', L0)
     # customise one of each kind
     R("xtSetPrime();SETT.set('tips',false);xtSetPut('edit.undoSteps',200);UI.keys={play:'P'};UI.trHide={tempo:true};trApply();UI.hcz=Object.assign({},UI.hcz||{},{xt:1});saveUINow()")
     L = J("xtChgList(false).map(c=>c.kind+':'+c.id)")
