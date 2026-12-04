@@ -33,3 +33,4 @@ v0.611: task FT-F24: Sampler zones: samples on key and velocity ranges, same ran
 v0.612: task SM: the Settings mark: the 4:2:1 logo orbits slowly at the left of the transport bar, tilts and spins on hover, lights up and zooms when Settings opens; Cmd+, / Ctrl+, opens and closes Settings
 v0.613: task FT-F33b: Rack macros (four knobs that move knobs inside the chains) and saved rack presets
 v0.614: gate fix 4: the shut Pro EQ's side strip stacks the mini-device button so it no longer covers the graph's right edge
+v0.615: Sing Synth: hum or sing and a synth plays your voice live, kept in key (Listen on the device; presets Psy lead, Acid line, Rolling bass, Pad, Pluck, Screech)
