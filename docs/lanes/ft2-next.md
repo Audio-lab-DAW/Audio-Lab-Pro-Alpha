@@ -29,8 +29,10 @@ Not ours: Push 1 and controllers (hooks only), F35, F40, F36, extensions. Never 
   {k:'r'|'h'|'b',op:'a'|'s',...}; `ftF22MaskGrid(T,Fq,sel)`, `ftF22Process(kind 'keep'|'cut')` -> {F per channel, a, b samples, sr} (b renders through it). View uses Hann, editing sqrt-Hann. Hook FT_HOOKS.spectral; command audio.spectral. Test taskFT_F22a.py.
 - F22b (v0.624): `FT22B`, `ftF22b*` right after F22a's hook line; edits del, gain, heal, ext ('keep' into a silent full-length copy on a new track below); full-length new recording via PF_HOOKS.addAudio, pushUndo, c.buf swap.
   Wraps ftF22Build (Edit row data-a="ed", buttons data-e, input data-a="gd"; capture keydown: Delete key, Ctrl+Z undoes the last edit while FT22B.last.u===UNDO.length), ftF22Paint, ftF22SetSel. Commands audio.spectralDelete/Heal/Extract. Test taskFT_F22b.py. F22 COMPLETE.
+- F39a (v0.627): `FT39`, `ftF39*` at the END of the main block (after F22b). UI.ftSync {co,mo,so,fr,mh,ofs,ik,id,ft,fp} (per computer, no song data). Wraps ctlMsg (system msgs F1..FF and MTC full frame
+  taken first), ctlScan (ev.timeStamp into FT39.evT), tick (ftF39Run sends ahead when FT39.o), start, stop, ctlPagePaint (MIDI sync… button). Own anchors per cursor (o.c beats, o.m frames) wrap at loopB. Hook FT_HOOKS.midiSync; command midi.sync. Test taskFT_F39a.py (fake MIDI with timeStamp).
 ## Next
-- F39a MIDI clock in and out and MIDI time code (desktop/ MIDI is lane J's: hooks only there); then F39b OSC only if a is done; then log 'lane I2 cards complete'.
+- F39b: OSC only (in the desktop app; Ableton Link logged as left unless cheap); desktop/ MIDI and main process are lane J's: write 'NB needs' / hooks. Then log 'lane I2 cards complete'.
 
 ## Rules (with lane I's in ft-next.md)
 - Lint: `node tools/release-gate/lint.js index.html` (acorn in tools/release-gate/.deps). Smoke: `python3 tools/release-gate/gate.py --here --quick --skip-ui --only c --scen none,keyboard --ref <installed>` (about 3 min; the full --quick is too long).

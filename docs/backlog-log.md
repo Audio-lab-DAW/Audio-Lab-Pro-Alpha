@@ -10880,3 +10880,17 @@ Summary line: FT-X8 v0.621: bounce tap points (before/after effects, fader, a de
 - Summary: task VX-5 released v0.626 (Sing Synth and Mouth Kit play in 421Brain; tracker stays in the page); voice instruments complete. NB: please request a build.
 
 voice instruments complete (task VX, lane V, 4 Dec): Sing Synth (v0.615, v0.618) and Mouth Kit (v0.620, v0.623) in the page, both in 421Brain (v0.626). Later VX runs end at once.
+
+## 4 December 2026, v0.627: task FT-F39a (lane I2): MIDI clock and MIDI time code, in and out
+- Code: block "v0.627 (task FT-F39a, lane I2)" at the end of the main block (after F22b); tools/feature-lab/ft2/ftF39a.py + ftF39a_block.js. Window "MIDI clock and time code" (command midi.sync, a MIDI sync… button in Controllers, hook FT_HOOKS.midiSync with page(host) for lane B's Settings).
+- Send: MIDI clock to the outputs picked (24 a beat on beats, so the tempo map is followed; Start from bar 1, else Song position + Continue; Stop then the stop position; Song position again when the loop jumps back). MIDI time code: full frame on Play, Stop and loop jumps, quarter frames while playing, 24, 25, 29.97 drop frame or 30 fps, song start 00:00:00:00 or 01:00:00:00. Everything goes out ahead with Web MIDI time stamps taken from the audio output time (smoothed), plus a timing offset in ms; the scheduler's worker tick drives it, so a background tab keeps its clock; a late tick is still sent (none lost).
+- Follow: MIDI clock (tempo to whole BPM, Start, Continue, Stop, Song position, re-sync when more than a quarter beat off) or MIDI time code (full frame locates, running quarter frames start and chase, 0.3 s without them stops). Starts ahead by the head start and output latency. A device we send to is not followed (a loop). System messages are taken before the profiles and the loop guard; notes and controllers work as before.
+- Settings per computer in UI.ftSync; no song data, nothing runs while stopped. Test tools/ui-tests/taskFT_F39a.py 26/26 (fake MIDI with time stamps), lint clean, smoke none+keyboard clean.
+- NB needs: clock and time code out placed by 421Brain's render clock, sample exact, sent by the shell's MIDI (desktop/, lane J); input time stamps from the shell's MIDI. With 421Brain on the page's transport times them today (the engine follows the same transport).
+### Test: task FT-F39a (lane I2)
+1. Connect a drum machine or synth by MIDI, open MIDI clock and time code (command palette: "MIDI clock"), tick it under Send MIDI clock, press Play: it starts with Fortuan 4:2:1 and keeps the tempo; Stop stops it.
+2. Play from bar 5 and with a loop: the device starts at bar 5 and jumps back with the loop.
+3. Set Follow to MIDI clock from the device and press Play on the device: Fortuan 4:2:1 starts with it and takes its tempo; Stop on the device stops it.
+4. With a video or tape app sending time code, pick MIDI time code from it: Fortuan 4:2:1 jumps to its time and plays along; if it sounds early or late, move Timing offset.
+- Summary: task FT-F39a (lane I2) released v0.627 (MIDI clock and time code, sent with time stamps and followed: tempo, start, stop, position, chase). Next F39b (OSC), then lane I2 cards complete.
+
