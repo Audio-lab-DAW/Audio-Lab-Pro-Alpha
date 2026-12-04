@@ -105,7 +105,11 @@ publish job. A Windows failure never blocks the Mac build (separate job; publish
   keeps the installer; the publish job adds it to the pre-release as a second asset and one line in its notes. A failed
   Windows job never holds up the Mac release (published with the zip alone); the updater's feed stays the Mac's until W7.
   native-ci's `windows` job runs the same check for information. W5 (ASIO) waits for the user's yes on the SDK licence (below).
-- **W7** The updater's `win` entry and a full update by installer.
+- **W7** The updater's `win` entry and a full update by installer. Done 4 Dec: the publish job adds `win` ({ platform, file, size,
+  sha256, url } of the Setup.exe) to native-test-manifest.json (`native_manifest.js --win`); desktop/native-update.js on Windows reads
+  only `win`, skips up to four newest releases without a Windows build, checks size and sha256, and after the click and the app's quit
+  runs the installer silently (`/S --updated --force-run`, per user, PowerShell script `swap.ps1` in `<userData>/native-update`), which
+  starts the new app. No Go back on Windows (the installer replaces the app in place). Tests: native_feed_test.js, native_install_test.js.
 - **W8** The user's real install on his friend's PC: a short 'Test on Windows' list (install, play a song, pick the output, a VST3,
   record, export, update).
 

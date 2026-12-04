@@ -4,9 +4,27 @@
 //   node tools/native-lab/native_manifest.js <zip> <tag> <run number> [out file]
 // Fields: kind, version (= the page's VERSION), page, engine ("alengine X"), engineVersion, protocol, shell, tag, build, file,
 // size, sha256, url, notes, released, complete:true (written last; a manifest without it is "still being published").
+// task NB N3 W7 (4 Dec): node native_manifest.js --win <manifest> <Setup.exe> adds the Windows installer as the field 'win'
+// ({ platform: 'win32-x64', file, size, sha256, url }) to a manifest written above; no existing field changes (the Mac app ignores
+// 'win', a Windows app reads only 'win'). Run by the publish job when that run's windows job made an installer.
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const ROOT = path.join(__dirname, '..', '..');
+if (process.argv[2] === '--win') {
+  const [mf, exe] = process.argv.slice(3);
+  if (!mf || !exe) { console.error('usage: native_manifest.js --win <manifest> <Setup.exe>'); process.exit(2); }
+  const m = JSON.parse(fs.readFileSync(mf, 'utf8'));
+  if (m.kind !== 'native-test' || !m.complete || !m.tag) { console.error('not a complete native-test manifest: ' + mf); process.exit(1); }
+  const b = fs.readFileSync(exe), f = path.basename(exe);
+  if (!/Native-Test.*Setup.*\.exe$/i.test(f)) { console.error('not a Native Test installer: ' + f); process.exit(1); }
+  const repo = process.env.GITHUB_REPOSITORY || 'Audio-lab-DAW/Audio-Lab-Pro-Alpha';
+  m.win = { platform: 'win32-x64', file: f, size: b.length, sha256: crypto.createHash('sha256').update(b).digest('hex'),
+    url: 'https://github.com/' + repo + '/releases/download/' + m.tag + '/' + encodeURIComponent(f) };
+  delete m.complete; m.complete = true;   // stays the last field
+  fs.writeFileSync(mf, JSON.stringify(m, null, 1) + '\n');
+  console.log('manifest ' + mf + ': win ' + f + ', ' + b.length + ' bytes');
+  process.exit(0);
+}
 const [zip, tag, run, out] = process.argv.slice(2);
 if (!zip || !tag) { console.error('usage: native_manifest.js <zip> <tag> <run> [out]'); process.exit(2); }
 const page = (/const VERSION='([\d.]+)'/.exec(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')) || [])[1];

@@ -65,6 +65,30 @@ srv.listen(0, '127.0.0.1', async () => {
   await t('three lines: page, engine with protocol, shell', async () => {
     const L = NU.lines(inst, man(), null); assert.deepStrictEqual(L.map((x) => x[0]), ['Page (index.html)', 'Engine (421Brain)', 'App shell']); assert.strictEqual(L[1][1], '0.21, protocol 1'); assert.strictEqual(L[1][2], '0.22, protocol 1');
   });
+  // task NB N3 W7: the Windows app reads only the manifest's 'win' entry
+  const W = { platform: 'win32-x64', file: 'AudioLab-Pro-Native-Test-Setup-0.450.exe', size: 999, sha256: 'b'.repeat(64), url: 'https://github.com/x/y/releases/download/native-app-30/s.exe' };
+  await t('Windows: the win entry is offered (file, size, sha256, url of the installer); the Mac ignores it', async () => {
+    routes = { 'releases.json': [rel(30, ['b.zip', 's.exe', NU.MANIFEST])], 'native-app-30/native-test-manifest.json': man({ win: W }) };
+    const fm = await NU.feed(); assert.strictEqual(fm.build.size, 1234); assert.ok(/zip$/.test(fm.build.file));
+    process.env.AL_NU_PLATFORM = 'win32';
+    try { const f = await NU.feed(); assert.strictEqual(f.status, 'ok'); assert.strictEqual(f.build.size, 999); assert.strictEqual(f.build.sha256, 'b'.repeat(64)); assert.ok(/Setup-0\.450\.exe$/.test(f.build.file)); assert.strictEqual(f.build.engineVersion, '0.22'); }
+    finally { delete process.env.AL_NU_PLATFORM; }
+  });
+  await t('Windows: a newest release without a Windows build is skipped; a half-made win entry is still being published', async () => {
+    routes = { 'releases.json': [rel(30, ['b.zip', 's.exe', NU.MANIFEST]), rel(31, ['c.zip', NU.MANIFEST])], 'native-app-30/native-test-manifest.json': man({ win: W }), 'native-app-31/native-test-manifest.json': man({ tag: 'native-app-31', engineVersion: '0.23' }) };
+    process.env.AL_NU_PLATFORM = 'win32';
+    try {
+      const f = await NU.feed(); assert.strictEqual(f.status, 'ok'); assert.strictEqual(f.build.tag, 'native-app-30');
+      routes['releases.json'] = [rel(30, ['b.zip', 's.exe', NU.MANIFEST]), rel(31, ['c.zip', 'x-Setup.exe', NU.MANIFEST])];
+      assert.strictEqual((await NU.feed()).status, 'publishing');
+      routes['native-app-31/native-test-manifest.json'] = man({ tag: 'native-app-31', win: Object.assign({}, W, { sha256: 'zz' }) });
+      assert.strictEqual((await NU.feed()).status, 'publishing');
+      routes = { 'releases.json': [rel(31, ['c.zip', NU.MANIFEST])], 'native-app-31/native-test-manifest.json': man() };
+      assert.strictEqual((await NU.feed()).status, 'none');
+      routes = { 'releases.json': 500, 'native-feed/native-test.json': man({ win: W }) };
+      const r = await NU.feed(); assert.strictEqual(r.via, 'raw'); assert.strictEqual(r.build.size, 999);
+    } finally { delete process.env.AL_NU_PLATFORM; }
+  });
   await t('15 s limit on every request (here a server that never answers)', async () => {
     routes = { 'native-feed/native-test.json': man() }; slow = new Set(['releases.json']);
     const t0 = Date.now(); const f = await NU.feed(); const dt = Date.now() - t0;

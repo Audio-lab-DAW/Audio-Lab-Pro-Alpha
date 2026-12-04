@@ -81,6 +81,25 @@ srv.listen(0, '127.0.0.1', async () => {
     const H3 = {}; NU.setup({ ipcMain: { handle: (k, f) => { H3[k] = f; } }, app: { getVersion: () => '0.447.0', getPath: () => T }, name: () => 'AudioLab Pro Developer Release' });
     const r = await H3['al:nu-install']({ sender: { send() {} } }, {}); assert.strictEqual(r.ok, false);
   });
+  // task NB N3 W7: Windows: the checked installer is kept as is and run silently by a PowerShell script after the app has quit
+  await t('Windows: download and check the Setup.exe, then the install script runs it with /S after the quit', async () => {
+    const exe = Buffer.from('MZ fake installer ' + 'x'.repeat(5000)); files['AudioLab-Pro-Native-Test-Setup-0.460.exe'] = exe; files['other.exe'] = exe;
+    const wsha = crypto.createHash('sha256').update(exe).digest('hex');
+    process.env.AL_NU_PLATFORM = 'win32'; process.env.AL_NU_PS = 'true'; NU._t.reset();
+    NU._t.setH({ app: { getVersion: () => '0.447.0', getPath: () => T }, quit: () => { quits++; } });
+    try {
+      offer({ tag: 'native-app-40', file: 'other.exe', size: exe.length, sha256: wsha, url: B + 'other.exe' });
+      const bad = await NU._t.install({ prepare: true }, send); assert.strictEqual(bad.why, 'bundle', JSON.stringify(bad));
+      offer({ tag: 'native-app-41', file: 'AudioLab-Pro-Native-Test-Setup-0.460.exe', size: exe.length, sha256: wsha, url: B + 'AudioLab-Pro-Native-Test-Setup-0.460.exe' });
+      const r = await NU._t.install({ prepare: true }, send); assert.strictEqual(r.stage, 'ready', JSON.stringify(r)); assert.strictEqual(r.previous, '');
+      const q0 = quits; const rs = NU._t.restart({}); assert.ok(rs.ok, JSON.stringify(rs)); assert.ok(/swap\.ps1$/.test(rs.script));
+      const ps = fs.readFileSync(rs.script, 'utf8');
+      assert.ok(ps.includes('Wait-Process -Id ' + process.pid) && ps.includes('"/S", "--updated"') && ps.includes('Setup-0.460.exe') && !ps.includes('--force-run'), ps);
+      assert.strictEqual(NU._t.previous(), null);
+      await new Promise((res) => setTimeout(res, 50)); assert.ok(quits > q0, 'the app quits for the install');
+      assert.ok(fs.existsSync(path.join(T, 'work', 'AudioLab-Pro-Native-Test-Setup-0.460.exe')));
+    } finally { delete process.env.AL_NU_PLATFORM; delete process.env.AL_NU_PS; NU._t.reset(); }
+  });
   console.log('\nnative install: ' + pass + '/' + (pass + fail) + ' passed');
   srv.close(); fs.rmSync(T, { recursive: true, force: true }); process.exit(fail ? 1 : 0);
 });

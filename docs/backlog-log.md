@@ -10997,3 +10997,10 @@ voice instruments complete (task VX, lane V, 4 Dec): Sing Synth (v0.615, v0.618)
 3. Select a track: its instrument and devices show their own share in their title strips.
 4. Click the CPU number (top right), then Show on tracks: it toggles the read-outs; Copy report lists the heaviest tracks by name.
 - Summary: task FT-F37 (lane I2) released v0.635 (CPU per track and per device, Performance screen fed per track; NB needs per-node costs in status); F23 already built, skipped; next F34 genre starter projects.
+
+## 4 December 2026: task NB N3 W7 (the Windows app updates itself from the same feed)
+- Tag check: native-app-71 (the W6 part 1 request of 12:55 UTC) is the newest; no request of mine was open.
+- Built: the publish job adds the Windows installer to native-test-manifest.json as a new field 'win' (file, size, sha256, url; `native_manifest.js --win`); no existing field changes, the Mac app ignores it. desktop/native-update.js on Windows reads only 'win', skips up to four newest releases whose Windows job failed, downloads the Setup.exe and checks size and sha256, and after the click and the app's quit runs it silently per user (no admin prompt; `/S --updated --force-run`), which starts the new app. No Go back on Windows (the installer replaces the app in place). The H25 rules stay (opt-in, never while playing, recording or exporting; only Native Test builds). Mac behaviour unchanged.
+- Checks: native_feed_test 15/15 (2 new), native_install_test 13/13 (1 new), upd_full_test 9/9, workflow YAML parses. ci_local: PASS 12/12 checks + the packaged app 3/3 runs on 2 cores. Native build requested (W6 part 2's Windows job and W7 not yet in a build).
+- Test on Windows (later, W8): install an older Native Test build on the PC, then Check for updates: FULL UPDATE, Update, Restart: the app closes, installs and opens as the new version.
+- Summary line: task NB N3 W7: the Windows Native Test app gets full updates from the same feed (the installer runs silently after a click and restarts the app); next W8, the 'Test on Windows' list.

@@ -20,6 +20,20 @@ const HEX64 = /^[0-9a-f]{64}$/;
 
 const cmpV = (a, b) => { const x = String(a || '').split('.').map((n) => parseInt(n, 10) || 0), y = String(b || '').split('.').map((n) => parseInt(n, 10) || 0); for (let i = 0; i < Math.max(x.length, y.length, 3); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0 ? 1 : -1; } return 0; };
 const base = () => process.env.AL_UPDATE_BASE || '';
+/* task NB N3 W7 (4 Dec): the Windows Native Test app updates from the same feed. The manifest's field 'win' ({ platform, file, size,
+   sha256, url }: the Setup.exe of the same build, added by the publish job) is the only part a Windows app reads; the Mac app ignores it.
+   A release whose Windows job failed (no 'win', no Setup.exe) is skipped on Windows and the newest one that has it is offered.
+   A full update on Windows downloads the installer, checks its size and sha256, and after the user's click and the app's quit runs it
+   silently (per user, no admin prompt), then the installer starts the new app. No 'Go back' on Windows (the installer replaces the app
+   in place). Tests: AL_NU_PLATFORM=win32. */
+const isWin = () => (process.env.AL_NU_PLATFORM || process.platform) === 'win32';
+function forPlat(m) {
+  if (!isWin() || !m || typeof m !== 'object') return m;
+  const w = m.win;
+  if (!w || typeof w !== 'object') return null;
+  return Object.assign({}, m, { platform: String(w.platform || 'win32-x64'), file: w.file, size: w.size, sha256: w.sha256, url: w.url });
+}
+const hasWinSetup = (rel) => (rel.assets || []).some((x) => x && /Setup.*\.exe$/i.test(x.name || ''));
 
 async function get(url, ms, json) {
   const ac = new AbortController(); let tm = null;
@@ -53,24 +67,32 @@ async function feed() {
   let list = null, err = null;
   try { const t = await get(B ? B + 'releases.json' : API, LIMIT_MS, true); list = t ? JSON.parse(t) : null; } catch (e) { err = e; }
   if (Array.isArray(list)) {
-    const rel = list.filter((r) => r && !r.draft && /^native-app-\d+$/.test(r.tag_name || ''))
-      .sort((a, b) => (+b.tag_name.slice(11)) - (+a.tag_name.slice(11)))[0];
-    if (!rel) return { status: 'none' };
-    const a = (rel.assets || []).find((x) => x && x.name === MANIFEST);
-    if (!a) return { status: 'publishing', tag: rel.tag_name };
-    try {
-      const t = await get(B ? B + rel.tag_name + '/' + MANIFEST : a.browser_download_url, LIMIT_MS, false);
-      const m = t ? JSON.parse(t) : null;
-      if (!valid(m)) return { status: 'publishing', tag: rel.tag_name };
-      return { status: 'ok', build: clean(m, rel.tag_name), via: 'releases' };
-    } catch (e) { if (e && e.timeout) return { status: 'error', reason: 'timeout' }; return { status: 'publishing', tag: rel.tag_name }; }
+    const rels = list.filter((r) => r && !r.draft && /^native-app-\d+$/.test(r.tag_name || ''))
+      .sort((a, b) => (+b.tag_name.slice(11)) - (+a.tag_name.slice(11)));
+    if (!rels.length) return { status: 'none' };
+    // the Mac looks only at the newest release (as always); Windows skips up to four finished releases that have no Windows build
+    for (let i = 0; i < (isWin() ? Math.min(5, rels.length) : 1); i++) {
+      const rel = rels[i], first = i === 0;
+      const a = (rel.assets || []).find((x) => x && x.name === MANIFEST);
+      if (!a) { if (first) return { status: 'publishing', tag: rel.tag_name }; continue; }
+      try {
+        const t = await get(B ? B + rel.tag_name + '/' + MANIFEST : a.browser_download_url, LIMIT_MS, false);
+        const raw = t ? JSON.parse(t) : null, m = forPlat(raw);
+        if (valid(m)) return { status: 'ok', build: clean(m, rel.tag_name), via: 'releases' };
+        // Windows: a finished manifest without a Windows build (that run's windows job failed): look at the release before it
+        if (isWin() && raw && raw.kind === 'native-test' && raw.complete && !raw.win && !hasWinSetup(rel)) continue;
+        if (first) return { status: 'publishing', tag: rel.tag_name };
+      } catch (e) { if (e && e.timeout) return { status: 'error', reason: 'timeout' }; if (first) return { status: 'publishing', tag: rel.tag_name }; }
+    }
+    return isWin() ? { status: 'none' } : { status: 'publishing', tag: rels[0].tag_name };
   }
   // the raw fallback (the releases list could not be read: rate limit, a proxy, GitHub down)
   try {
     const t = await get(B ? B + 'native-feed/native-test.json' : RAW + '?t=' + Date.now(), LIMIT_MS, false);
-    const m = t ? JSON.parse(t) : null;
+    const raw = t ? JSON.parse(t) : null, m = forPlat(raw);
     if (m && valid(m)) return { status: 'ok', build: clean(m), via: 'raw' };
-    if (m) return { status: 'publishing', tag: String(m.tag || '') };
+    if (raw && isWin() && raw.kind === 'native-test' && raw.complete && !raw.win) return { status: 'none' };
+    if (raw) return { status: 'publishing', tag: String(raw.tag || '') };
     return { status: 'error', reason: err && err.timeout ? 'timeout' : 'unreachable' };
   } catch (e) { return { status: 'error', reason: (e && e.timeout) || (err && err.timeout) ? 'timeout' : 'unreachable' }; }
 }
@@ -126,7 +148,10 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto'), cp
 let job = null, H = null, lastInstall = null;
 const env = (k) => process.env[k] || '';
 function nuDir() { return env('AL_NU_DIR') || path.join(H.app.getPath('userData'), 'native-update'); }
-function ownBundle() { if (env('AL_NU_SELF')) return env('AL_NU_SELF'); const m = /^(.*?\.app)(\/|$)/.exec(process.execPath); return m ? m[1] : ''; }
+function ownBundle() {
+  if (env('AL_NU_SELF')) return env('AL_NU_SELF');
+  if (isWin()) return H && H.app && H.app.isPackaged ? path.dirname(process.execPath) : '';   // task NB W7: the installed app's folder
+  const m = /^(.*?\.app)(\/|$)/.exec(process.execPath); return m ? m[1] : ''; }
 function prevOf(own) { return path.join(path.dirname(own), path.basename(own).replace(/\.app$/i, '') + ' (previous).app'); }
 function freeBytes(dir) { if (env('AL_NU_FREE')) return +env('AL_NU_FREE'); try { const s = fs.statfsSync(dir); return s.bavail * s.bsize; } catch (e) { return Infinity; } }
 const err = (why, msg) => Object.assign(new Error(msg), { why });
@@ -202,12 +227,29 @@ function swapScript(own, next, keepAs, log) {
     'echo "ok" > "$LOG"',
     env('AL_NU_NOLAUNCH') ? 'exit 0' : '[ -x /usr/bin/open ] && /usr/bin/open -n "$OWN"', ''].join('\n');
 }
+// task NB W7: Windows: after this app has quit, run the checked installer silently (per user, no admin prompt); it starts the new app
+function winScript(setup, log) {
+  const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
+  return ['$ErrorActionPreference = "Continue"', '$Setup = ' + q(setup), '$Log = ' + q(log), '$Lock = Join-Path (Split-Path $Log) "swap.lock"',
+    // waits until the app has quit (30 min at most)
+    'try { Wait-Process -Id ' + process.pid + ' -Timeout 1800 -ErrorAction Stop } catch { if (Get-Process -Id ' + process.pid + ' -ErrorAction SilentlyContinue) { exit 1 } }',
+    'Start-Sleep -Milliseconds 800',
+    // only one install at a time; a lock left by a script that died is taken over after 35 minutes
+    'if ((Test-Path $Lock) -and ((Get-Item $Lock).LastWriteTime -lt (Get-Date).AddMinutes(-35))) { Remove-Item $Lock -Recurse -Force -ErrorAction SilentlyContinue }',
+    'try { New-Item -ItemType Directory -Path $Lock -ErrorAction Stop | Out-Null } catch { exit 0 }',
+    'try {',
+    '  if (-not (Test-Path -LiteralPath $Setup)) { Set-Content -Path $Log -Value "fail: nothing to install" -Encoding ASCII; exit 1 }',
+    '  $p = Start-Process -FilePath $Setup -ArgumentList @(' + (env('AL_NU_NOLAUNCH') ? '"/S", "--updated"' : '"/S", "--updated", "--force-run"') + ') -Wait -PassThru',
+    '  if ($p.ExitCode -eq 0) { Set-Content -Path $Log -Value "ok" -Encoding ASCII } else { Set-Content -Path $Log -Value ("fail: the installer stopped with code " + $p.ExitCode) -Encoding ASCII }',
+    '} finally { Remove-Item $Lock -Recurse -Force -ErrorAction SilentlyContinue }', ''].join('\r\n');
+}
 function startSwap(own, next, keepAs, kind, b) {
-  const dir = nuDir(), log = path.join(dir, 'swap.log'), sh = path.join(dir, 'swap.sh');
+  const dir = nuDir(), log = path.join(dir, 'swap.log'), win = isWin(), sh = path.join(dir, win ? 'swap.ps1' : 'swap.sh');
   fs.mkdirSync(dir, { recursive: true }); fs.rmSync(log, { force: true });
-  fs.writeFileSync(sh, swapScript(own, next, keepAs, log), { mode: 0o755 });
+  fs.writeFileSync(sh, win ? winScript(next, log) : swapScript(own, next, keepAs, log), { mode: 0o755 });
   fs.writeFileSync(path.join(dir, 'state.json'), JSON.stringify({ kind, from: { shell: H.app.getVersion(), engine: engineInstalled().engineVersion }, to: b || null, own, at: Date.now(), pid: process.pid }));
-  const p = cp.spawn('/bin/sh', [sh], { detached: true, stdio: 'ignore' }); p.unref();
+  const p = win ? cp.spawn(env('AL_NU_PS') || 'powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', sh], { detached: true, stdio: 'ignore', windowsHide: true })
+    : cp.spawn('/bin/sh', [sh], { detached: true, stdio: 'ignore' }); p.unref();
   const r = { script: sh, log, done: false }; p.on('exit', () => { r.done = true; }); p.on('error', () => { r.done = true; });
   return r;
 }
@@ -237,7 +279,7 @@ function restart(o) {
   swapOnce(p.own, p.next, prevOf(p.own), 'full', p.to);
   const q = H.quitNow || H.quit;
   if (q) setTimeout(() => { try { q(); } catch (e) { /* ignore */ } }, env('AL_NU_QUIT_MS') ? +env('AL_NU_QUIT_MS') : 300);
-  return { ok: true, stage: 'restart', target: p.own, previous: prevOf(p.own), script: swapped.script };
+  return { ok: true, stage: 'restart', target: p.own, previous: isWin() ? '' : prevOf(p.own), script: swapped.script };
 }
 async function install(o, send) {
   if (job) return { ok: false, why: 'busy', error: 'an update is already being prepared' };
@@ -261,6 +303,15 @@ async function install(o, send) {
     if (free < need) throw err('space', 'not enough free disk space: the update needs about ' + Math.ceil(need / 1048576) + ' MB, ' + Math.floor(free / 1048576) + ' MB are free');
     const file = path.join(dir, (b.file || path.basename(new URL(b.url).pathname) || 'native-test.zip').replace(/[^\w.+-]/g, '_'));
     await download(b, file, ac.signal, prog);
+    if (isWin()) {   // task NB W7: the checked installer itself is what gets run after the quit (nothing to unpack)
+      if (!/native.?test.*setup.*\.exe$/i.test(path.basename(file))) throw err('bundle', 'the download is "' + path.basename(file) + '", not a Native Test installer; nothing was installed');
+      prepared = { tag: b.tag, sha256: b.sha256, own, next: file, win: true, to: { version: b.version, engineVersion: b.engineVersion, shell: b.shell, tag: b.tag }, at: Date.now() };
+      try { fs.writeFileSync(prepFile(), JSON.stringify(prepared)); } catch (e) { /* kept in memory */ }
+      job = null;
+      if (o && o.prepare) { prog({ stage: 'ready' }); return { ok: true, stage: 'ready', target: own, previous: '' }; }
+      prog({ stage: 'restart' });
+      return restartOld();
+    }
     job.stage = 'unpack'; prog({ stage: 'unpack' });
     const app = await unpack(file, work);
     if (ac.signal.aborted) throw err('cancelled', 'cancelled');
@@ -289,10 +340,10 @@ function restartOld() {
   const p = prepared; if (!p) return { ok: false, why: 'none', error: 'nothing prepared' };
   swapOnce(p.own, p.next, prevOf(p.own), 'full', p.to);
   if (H.quit) setTimeout(() => { try { H.quit(); } catch (e) { /* ignore */ } }, env('AL_NU_QUIT_MS') ? +env('AL_NU_QUIT_MS') : 600);
-  return { ok: true, stage: 'restart', target: p.own, previous: prevOf(p.own), script: swapped.script };
+  return { ok: true, stage: 'restart', target: p.own, previous: isWin() ? '' : prevOf(p.own), script: swapped.script };
 }
 // Go back to the previous app (kept next to this one for one version)
-function previous() { const own = ownBundle(); if (!own) return null; const p = prevOf(own); return fs.existsSync(p) ? { path: p, engine: bundleEngine(p) } : null; }
+function previous() { if (isWin()) return null; const own = ownBundle(); if (!own) return null; const p = prevOf(own); return fs.existsSync(p) ? { path: p, engine: bundleEngine(p) } : null; }
 function rollback(o) {
   if (job) return { ok: false, why: 'busy' };
   if (o && o.busy) return { ok: false, why: 'playing', error: 'Stop playback, recording or the export first.' };
@@ -343,4 +394,4 @@ function setup(h) {
   h.ipcMain.handle('al:nu-restart', (e, o) => (ok() ? restart(o || {}) : { ok: false, why: 'none', error: 'only the Native Test app installs native builds' }));   // task UPD
 }
 
-module.exports = { feed, decide, lines, valid, cmpV, engineInstalled, setup, MANIFEST, LIMIT_MS, _t: { install, restart, rollback, previous, readLast, swapScript, prevOf, setLast: (x) => { last = x; }, setH: (x) => { H = x; }, reset: () => { prepared = null; swapped = null; job = null; } } };
+module.exports = { feed, decide, lines, valid, cmpV, engineInstalled, setup, MANIFEST, LIMIT_MS, _t: { install, restart, rollback, previous, readLast, swapScript, winScript, prevOf, setLast: (x) => { last = x; }, setH: (x) => { H = x; }, reset: () => { prepared = null; swapped = null; job = null; } } };
