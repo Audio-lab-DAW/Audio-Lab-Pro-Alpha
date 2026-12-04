@@ -16,8 +16,11 @@ Never: F35, F40, F36, Push or controllers, extensions. Never fire a scheduled ta
 - F34 (v0.639): `FT34`, `ftF34*` after F37's start-up line. FT34.G = psy/full/prog/techno specs; ftF34Make(g) builds S without touching
   the open one (S.ftGenre=g); start screen: wsBuild wrapped (Genre starters row, .ftg34, data-a="ftgen"), wsAct wrapped; command
   file.genreStarter; FT_HOOKS.genres. .421 files in templates/genre/ (taskFT_F34.py --write remakes them).
+- F32a (v0.642): `FT32`, `ftF32*` after F34's `FT_HOOKS.genres=` line. ftF32Build -> {xml,meta,files,report}; ftF32Pack (zip); ftF32Export;
+  command file.exportDawproject; FT_HOOKS.dawproject. Fortuan devices: BuiltinDevice deviceID 'fortuan.<type>' / 'fortuan.inst.<preset>', State devices/NNN.json
+  ({type,on,p} or {inst}). XSDs in tools/feature-lab/ft2/dawproject/ (lxml validates in taskFT_F32a.py).
 ## Next
-- F32 DAWproject export and import (PF's hooks, DAWproject 1.0 spec). Then the next card from the END of lane I's list.
+- F32b DAWproject import (PF_HOOKS.zipReader, xml, decodeAudio, addAudio; read our devices/*.json back; report unknown elements). Then the next card from the END of lane I's list.
 ## Rules (with lane I's in ft-next.md)
 - Lint: `NODE_PATH=tools/release-gate/.deps/node_modules node tools/release-gate/lint.js index.html`. Smoke: `python3 tools/release-gate/gate.py
   --here --quick --skip-ui --only c --scen none,keyboard --ref <desktop/app-version.json version>` (about 3 min; run with a long timeout).
