@@ -31,10 +31,10 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
    (native_manifest.js --win), native-update.js isWin/forPlat/winScript (silent installer after quit). W8 (4 Dec): 'Test on Windows' list
    in docs/native-windows-build.md. Then: page labels (Windows Sound settings for the rate, Exclusive (WASAPI)). W5 ASIO waits for his yes.
 4. Then: new effects from lanes ('NB needs'), fixes from the user's Mac tests (RL1 first), builds. FT-F8b needs a native launch command
-   (switch at the quantise point, no scene resend); UF needs costs:[{track,device,us}] in status. NOT Quick Look in Native Test.
+   (switch at the quantise point, no scene resend). Costs done (0.54, v0.644: status costs, nb_costs_check). NOT Quick Look in Native Test.
 ## Anchors
 - Devices: engine/core/devices.cpp, core/device.h. Keys: mix/scene_load.h keyNames. Plug-in windows: engine/plug/plug_ui* (mac, win).
-- Checks: tools/native-lab/ci_local.sh --app (11 checks + packaged app 3/3; run it in the background, it takes several minutes),
+- Checks: tools/native-lab/ci_local.sh --app (15 checks + packaged app 3/3; run it in the background, it takes several minutes),
   fx_check.py, alengine selftest. Smoke: node tools/release-gate/smoke_electron.js (scenario none).
 - Push: to https://github.com/Audio-lab-DAW/audio-lab-beta if the new name is refused. gh api refused (ls-remote works).
   Lint: npm i --prefix tools/release-gate/.deps acorn@8.14.0; node tools/release-gate/lint.js.

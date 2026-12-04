@@ -3,6 +3,8 @@
 // groups, returns) and the master come in the next parts; they are browser nodes in the web engine and are
 // ported from Chromium's arithmetic (plan section 4.2).
 #pragma once
+#include <chrono>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
@@ -73,14 +75,22 @@ public:
     // One block in place (n <= kMaxBlock). mono (optional): in, whether the block has one channel (L, with R a
     // copy); out, whether it still has one. A worklet device always gives two channels; a browser-node device (the
     // Pro EQ) keeps one channel one, as the web engine's nodes do.
-    void process(float* L, float* R, int n, bool* mono = nullptr) {
+    // task NB costs (UF, FT-F37): slotNs (optional, nSlotNs long): each slot's render time in ns is added to it; the
+    // samples are the same with or without it
+    void process(float* L, float* R, int n, bool* mono = nullptr, uint64_t* slotNs = nullptr, size_t nSlotNs = 0) {
         WebFloatState fp;
         float tL[kMaxBlock], tR[kMaxBlock];
         bool m = mono && *mono;
-        for (auto& s : slots_) {
+        for (size_t si = 0; si < slots_.size(); si++) {
+            auto& s = slots_[si];
             if (!s.on) continue;
             Processor& pr = s.dev->proc();
             pr.monoIn = m;
+            if (slotNs && si < nSlotNs) {
+                const auto a = std::chrono::steady_clock::now();
+                s.dev->process(L, R, tL, tR, n);
+                slotNs[si] += (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - a).count();
+            } else
             s.dev->process(L, R, tL, tR, n);
             m = pr.worklet() ? false : pr.monoOut;
             for (int i = 0; i < n; i++) { L[i] = tL[i]; R[i] = tR[i]; }

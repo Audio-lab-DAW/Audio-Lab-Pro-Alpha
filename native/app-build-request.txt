@@ -48,3 +48,4 @@ v0.620+: task NB N3 W1b part 1 (alengine and aldoc on Windows; Mac code unchange
 v0.630+: task NB N3 W6 part 1 (Windows Native Test installer, built for information only; Mac unchanged), VX-5's v0.626 voice instruments and FT-F39b's v0.629 (NB: please request a build); ci_local PASS 12/12 + app 3/3; task NB 4 Dec W6a
 v0.635+: task NB N3 W6 part 2 + W7 (Windows installer published and in the updater's feed; Mac unchanged); ci_local PASS 12/12 + app 3/3; task NB 4 Dec W7
 v0.639+: NP 2's v0.636 Sampler zones (NB: please request a build) and task NB N3 W8 (Windows test list, docs only); ci_local PASS 13/13 + app 3/3; task NB 4 Dec W8
+v0.644+: task NB costs (alengine 0.54: per-track and per-device CPU in status for FT-F37) and NP 3 slides and pressure (NB: please request a build); ci_local PASS 15/15 + app 3/3; task NB 4 Dec costs

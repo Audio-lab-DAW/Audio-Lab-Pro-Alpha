@@ -87,6 +87,9 @@
 // alengine 0.31 (task NB run 34): the Pro EQ on lane L's SND-4 matched filters and true Butterworth cuts (dev_eq.h, written fresh).
 // alengine 0.29 (task NB, Next 2): the playback thread joins the device's audio workgroup while it plays (macOS: real-time policy
 // and os_workgroup of kAudioDevicePropertyIOThreadOSWorkgroup); status twoBuf.workgroup {joined,device,realtime,joins,leaves,rejoins,fails,why}.
+// alengine 0.54 (task NB costs, UF and FT-F37's 'NB needs'): status "costs":[{track,device,us}]: per track the instrument
+//   ('instrument'), each device by the page's fx id (scene fx[k].id) and the rest ('track'), average render microseconds per
+//   device buffer since the previous status. Only the live graph times; the sound is the same bit for bit.
 // alengine 0.24 (task NB H29, lane J's timing nudge): a scene node's "nudgeUs" (the early shift plus its path's nudges,
 //   microseconds) is added to its delay where the delay compensation sits; "nudgeLeadUs" (the early shift) joins the lead
 //   (latencyFrames), so an export starts on the beat and a track nudged late stays late. Live and every render alike.
@@ -1322,6 +1325,7 @@ static std::string loadProject(const std::string& path) {
     const long long pf = E.playFrame.load();
     g->seek((size_t)std::max(0LL, pf));
     E.qL.assign(g->quantum, 0.f); E.qR.assign(g->quantum, 0.f); E.qRead = E.qFill = 0;
+    g->costsInit();   // task NB costs: the live graph times its nodes and devices
     E.graph = g.release(); E.projPath = path; E.loads++; E.graphLead = (double)lat;   // task NB, recording: takes are placed without the lead
     { std::lock_guard<std::mutex> pl(E.parM); E.gen++; for (auto& m : E.parQ) if (m.seq > E.parDone) E.parDone = m.seq; E.parQ.clear(); }   // the new project has every value already
     {   // task NB, meters: which node is which slot in this project
@@ -1806,6 +1810,36 @@ static std::string tbJson() {
            ",\"why\":" + [] { std::lock_guard<std::mutex> l(E.wgM); return jstr(E.wgWhy); }() + "}" +
            ",\"why\":" + jstr(!E.tbOn.load() ? "off" : (g && g->nodes.size() > (size_t)Eng::TBN) ? "over 512 tracks and buses: one path" : st == 1 ? "starts at the next Play or jump" : "") + "}";
 }
+// ---- task NB costs (UF, FT-F37 'NB needs'): costs:[{track,device,us}] for the status command: per track the instrument
+// ('instrument'), each device (the page's fx id) and the rest ('track'), as average render microseconds per device buffer
+// over the time since the previous status (the whole time since the project loaded on the first). The command thread
+// only (status holds cmdM, as loadProject does). Nothing timed in the window: an empty list. ----
+static std::string costsJson(uint32_t buffer) {
+    static uint64_t seenGen = ~0ull; static std::vector<uint64_t> prev;   // per node: inst, rest, frames, dev[kCostDevs]
+    BusGraph* g = E.graph;
+    if (!g || !g->timeCosts || !g->costs) return "[]";
+    constexpr size_t W = 3 + BusGraph::kCostDevs;
+    if (seenGen != E.gen || prev.size() != g->costN * W) { seenGen = E.gen; prev.assign(g->costN * W, 0); }
+    const double B = buffer > 0 ? (double)buffer : (double)g->quantum;
+    std::string o = "["; bool any = false;
+    auto one = [&](const std::string& tr, const std::string& dv, uint64_t ns, uint64_t fr) {
+        if (!fr) return; char b[48]; snprintf(b, sizeof b, "%.2f", (double)ns / 1000.0 * B / (double)fr);
+        o += std::string(any ? "," : "") + "{\"track\":" + jstr(tr) + ",\"device\":" + jstr(dv) + ",\"us\":" + b + "}"; any = true;
+    };
+    for (size_t i = 0; i < g->costN && i < g->nodes.size(); i++) {
+        BusGraph::CostAcc& c = g->costs[i]; uint64_t* p = prev.data() + i * W; const BusNode& nd = g->nodes[i];
+        const uint64_t ins = c.inst.load(std::memory_order_relaxed), rst = c.rest.load(std::memory_order_relaxed), fr = c.frames.load(std::memory_order_relaxed);
+        const uint64_t dfr = fr - p[2];
+        if (dfr) {
+            if (nd.inst) one(nd.id, "instrument", ins - p[0], dfr);
+            for (size_t k = 0; k < nd.slotNs.size(); k++) { const uint64_t d = c.dev[k].load(std::memory_order_relaxed);
+                if (d - p[3 + k]) one(nd.id, k < nd.slotIds.size() && !nd.slotIds[k].empty() ? nd.slotIds[k] : "slot" + std::to_string(k), d - p[3 + k], dfr); p[3 + k] = d; }
+            one(nd.id, "track", rst - p[1], dfr);
+        }
+        p[0] = ins; p[1] = rst; p[2] = fr;
+    }
+    return o + "]";
+}
 static std::string statusJson() {
     DeviceInfo d = E.dev ? deviceInfo(E.dev) : DeviceInfo();
     uint64_t cb = E.stream.callbacks.load();
@@ -1995,7 +2029,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.53\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.54\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut
@@ -2175,7 +2209,9 @@ static int run() {
             pl = ",\"plugins\":" + vst3ListJson() + ",\"pluginsKept\":" + tf(E.plugKeep.load()) + ",\"keepQuanta\":" + std::to_string(E.keepQuanta.load());   // task NB RL1: per plug-in: instance, active, processing, blocks, idleMs
 #endif
             pl += ",\"played\":" + std::to_string(E.plN.load());   // task NB H29: the page's played tracks found in the project
-            std::lock_guard<std::mutex> g(E.devLock); say(re + statusJson() + pl + "}");
+            std::lock_guard<std::mutex> g(E.devLock);
+            pl += ",\"costs\":" + costsJson(E.dev ? deviceInfo(E.dev).buffer : 0);   // task NB costs (UF, FT-F37)
+            say(re + statusJson() + pl + "}");
         }   // the stream's format text may be rewritten by the format worker (task NB-R4b)
         else if (c == "reset") { resetCounters(); say(re + "\"ok\":true}"); }
         else if (c == "selftest") selftest();

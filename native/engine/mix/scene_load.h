@@ -255,6 +255,11 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
             }
         }
         if (!chainOf(n["fx"], b.chain, &b.fxMap)) return false;
+        if (n["fx"].t == JValue::Array) {   // task NB costs: each slot's page id (fx[k].id; the status command's costs name it)
+            b.slotIds.assign(b.chain->size(), std::string());
+            for (size_t k = 0; k < b.fxMap.size() && k < n["fx"].a.size(); k++) { const int sl = b.fxMap[k]; const JValue& v = n["fx"].a[k]["id"];
+                if (sl >= 0 && (size_t)sl < b.slotIds.size()) b.slotIds[sl] = v.t == JValue::String ? v.s : v.t == JValue::Number ? (std::floor(v.num(0)) == v.num(0) && std::fabs(v.num(0)) < 9e15 ? std::to_string((long long)v.num(0)) : std::to_string(v.num(0))) : std::string(); }
+        }
         if (n["fx"].t == JValue::Array)        // the Ducker's trigger track (f.p.src), by its slot in the chain as built
             for (size_t k = 0; k < b.chain->size(); k++) { const JValue& d = b.chain->slot(k).params; if (b.chain->slot(k).type == "duck" && d["src"].t == JValue::String) b.keyNames.push_back({k, d["src"].s});
                 // task NB FX run 37: OTT and Multiband read lane K's sidechain row (f.p.sc.src) the same way; run 53: the EQ (dynamic bands), Compressor and Gate

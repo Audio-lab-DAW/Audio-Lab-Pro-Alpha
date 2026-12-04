@@ -17,6 +17,7 @@
 // Chromium keeps them in a hash set and its order changes between renders (N3b): `order` per bus reproduces one.
 #pragma once
 #include <atomic>
+#include <chrono>
 #include "../../dsp/al_mix.h"
 #include "../core/graph.h"
 #include "../core/dev_midi.h"   // task NB FX run 48: the Chord device
@@ -110,6 +111,9 @@ struct BusNode {
     // track's mode; the input's channels monC0/monC1 replace the track's source, crossfaded over 64 frames (monG)
     bool monOn = false; int monC0 = 0, monC1 = 0; float monG = 0;
     bool fresh = true;                       // task NB H26: this node's first quantum since prepare() (pans set, not glided)
+    // ---- task NB costs (UF, FT-F37 'NB needs'): the scene's id of each chain slot's device (the page's fx id, '' when not
+    // sent), and this quantum's per-slot times (scratch, sized in prepare(); never allocated on the device's thread) ----
+    std::vector<std::string> slotIds; std::vector<uint64_t> slotNs;
     // ---- task NB FX run 48: the Chord device (dev_midi.h). Every note the instrument gets goes through nOn/nOff: with an
     // on Chord in the track's chain each note becomes the chord (strummed, the added notes at the device's velocity); a
     // note-off ends exactly the notes its note-on made (chs.held), even if the chord changed in between. A strummed note
@@ -175,6 +179,19 @@ struct BusGraph {
     // task NB H29, the played-track rule: the engine's flags by node index (null in every render: exports never see them)
     const std::atomic<uint8_t>* played = nullptr; int playedN = 0;
     std::vector<int> topo;                   // nodes in an order where every input is ready
+    // ---- task NB costs (UF, FT-F37 'NB needs': costs:[{track,device,us}] in status). Only the live engine's graph times
+    // (timeCosts, set by loadProject; exports and checks never do); the times never touch a sample. Per node, one writer at a
+    // time (the device's thread or the playback path's thread), read by the command thread's status. ----
+    static constexpr size_t kCostDevs = 48;
+    struct CostAcc { std::atomic<uint64_t> inst{0}, rest{0}, frames{0}; std::atomic<uint64_t> dev[kCostDevs]; CostAcc() { for (auto& d : dev) d.store(0, std::memory_order_relaxed); } };
+    bool timeCosts = false; std::unique_ptr<CostAcc[]> costs; size_t costN = 0;
+    static uint64_t costNow() { return (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+    static void costAdd(std::atomic<uint64_t>& a, uint64_t v) { a.store(a.load(std::memory_order_relaxed) + v, std::memory_order_relaxed); }
+    void costsInit() {   // after prepare(), before the graph plays (loadProject)
+        costN = nodes.size(); costs.reset(new CostAcc[costN ? costN : 1]);
+        for (auto& n : nodes) n.slotNs.assign(std::min(kCostDevs, n.chain ? n.chain->size() : (size_t)0), 0);
+        timeCosts = true;
+    }
 
     int find(const std::string& id) const { for (size_t i = 0; i < nodes.size(); i++) if (nodes[i].id == id) return (int)i; return -1; }
 
@@ -316,6 +333,8 @@ struct BusGraph {
         (void)tL; (void)tR;
         BusNode& nd = nodes[ni];
         const bool first = nd.fresh; nd.fresh = false;
+        const bool tc = timeCosts && (size_t)ni < costN;   // task NB costs
+        const uint64_t tc0 = tc ? costNow() : 0; uint64_t tcI = 0, tcD = 0;
         bool mono;
         if (nd.inst) {                   // an instrument: this quantum's notes at their frames, then its block
             while (!liveOnly && nd.notePos < nd.notes.size() && nd.notes[nd.notePos].frame < (long)(pos + Q)) {
@@ -346,6 +365,7 @@ struct BusGraph {
                 }
             }
             mono = false;
+            if (tc) tcI = costNow() - tc0;   // task NB costs: the instrument (and its expression lanes)
         } else if (liveOnly && (nd.hasSrc || !nd.aclips.empty())) {   // task NB, live notes: sources stand still
             for (int i = 0; i < Q; i++) L[i] = R[i] = 0.f;
             mono = false;
@@ -382,7 +402,16 @@ struct BusGraph {
         for (auto& k : nd.keys) { Processor& pr = nd.chain->slot(k.first).dev->proc(); pr.keyL = srcL[k.second]; pr.keyR = srcR[k.second]; }
         if (nd.chain && nd.chain->size()) {
             bool anyOn = false; for (size_t k = 0; k < nd.chain->size(); k++) anyOn |= nd.chain->slot(k).on;
-            if (anyOn) nd.chain->process(L, R, Q, &mono);   // a worklet device gives two channels, the Pro EQ keeps one
+            if (anyOn) {
+                if (tc && !nd.slotNs.empty()) {   // task NB costs: each device's time
+                    uint64_t* ns = nd.slotNs.data(); const size_t m = nd.slotNs.size();
+                    for (size_t k = 0; k < m; k++) ns[k] = 0;
+                    nd.chain->process(L, R, Q, &mono, ns, m);
+                    CostAcc& ca = costs[ni];
+                    for (size_t k = 0; k < m; k++) if (ns[k]) { costAdd(ca.dev[k], ns[k]); tcD += ns[k]; }
+                } else
+                nd.chain->process(L, R, Q, &mono);   // a worklet device gives two channels, the Pro EQ keeps one
+            }
         }
         if (nd.delay > 0 && !liveOnly) {              // an exact whole-sample delay (DelayNode at d/sr, measured)
             const size_t D = (size_t)nd.delay;
@@ -424,6 +453,10 @@ struct BusGraph {
             for (int i = 0; i < Q; i++) { const float k = (float)(i + 1) / Q; nd.oL[i] = tL[i] + (nd.oL[i] - tL[i]) * k; nd.oR[i] = tR[i] + (nd.oR[i] - tR[i]) * k; }
         }
         nd.panNow = nd.pan;
+        if (tc) {   // task NB costs: the rest (source, sums, delay, fader, pan) and the frames timed
+            CostAcc& ca = costs[ni]; const uint64_t all = costNow() - tc0;
+            costAdd(ca.inst, tcI); costAdd(ca.rest, all > tcI + tcD ? all - tcI - tcD : 0); costAdd(ca.frames, (uint64_t)Q);
+        }
         if (meter) {   // task NB, meters: after the fader and the pan, where the page's track meters listen
             const float* a = nd.oL.data(); const float* b = nd.oR.data(); float pl = nd.mtPkL, pr = nd.mtPkR; double sl = 0, sr2 = 0, slr = 0;
             for (int i = 0; i < Q; i++) { const float x = a[i], y = b[i]; pl = std::max(pl, std::fabs(x)); pr = std::max(pr, std::fabs(y)); sl += (double)x * x; sr2 += (double)y * y; slr += (double)x * y; }

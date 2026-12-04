@@ -11117,3 +11117,15 @@ Parts 1 and 2 of task FX are released (starred cards, Fit to headroom H36), so e
 - Tested: taskXT_DL6 42/42, taskXT_DL5 32/32, taskXT_DL2 24/24, taskXT_DL4 43/43, lint clean (4720 functions). The Electron start-up smoke could not run here (too slow); the GitHub gate runs it.
 - Not mine, left for DL7 (control ids part 2): taskXT_DL1 fails on main for 7 buttons of other lanes without a control id (ltmon, ltngE/L, ftth, mdhgS/R, the .fhrow button) and taskXT_DL3 for 9 settings rows without a name in XT_SET_NS (delta, rings, scgrid, scbars, sclfo, scpm, scsun, scOrb, renderAhead); both fail the same on v0.642 without this step.
 - Summary line: task XT-DL6 done (v0.643: move controls, rules per layout, the Controls picker and file view in the Workshop; DL2 and DL4 tests repaired); next DL7.
+## 4 December 2026: task NB costs (UF and FT-F37's 'NB needs': CPU per track and per device from 421Brain), v0.644, alengine 0.54
+- Tag check: native-app-73 is out (the W8 request of 15:56 UTC, NP 2's Sampler zones). Build requested now for this step and NP 3's slides and pressure (v0.644+).
+- Built: 421Brain's `status` now has `costs:[{track,device,us}]`: per track the instrument ('instrument'), each device by the page's fx id and the rest ('track'), average render microseconds per device buffer since the previous status; FT-F37's badges (ftF37Nat) read it as they are, so with 421Brain on the tracks, devices and mixer strips show 421Brain's own CPU. Only the live graph times; exports and the sound are unchanged. Page: nbFx sends each device's id (block 'task NB costs', also native/bridge/page-nb.js).
+- For lane G: mdShNbFx rebuilds the Volume Shaper's scene entry without its id, so that device's time counts in its track's total only (add `id:f.id` there).
+- Code: engine/core/graph.h (Chain::process slotNs), mix/bus_graph.h (CostAcc, timeCosts, renderNode timing), mix/scene_load.h (slotIds), engine_main.cpp (costsJson, costsInit). Check tools/native-lab/nb_costs_check.py 15/15 (in ci_local.sh).
+- ci_local: PASS 15/15 checks + the packaged app 3/3 runs on 2 cores; lint clean; start-up smoke (none) clean.
+### Test on your Mac (after the next Native Test build)
+1. RL1 first (still untested): open a song, add a VST3 instrument, play notes: it sounds.
+2. Turn on the CPU badges (FT-F37), play a song: each track header, mixer strip and device shows a percentage; hover one: "measured by 421Brain".
+3. Add a heavy device (Clouds, Linear EQ) to one track: its badge and its track's go up; stop: the badges show "–".
+4. NP 2's and NP 3's lists above (Sampler zones, slides and pressure).
+- Summary line: task NB costs: 421Brain reports CPU per track and per device (alengine 0.54, v0.644), so FT-F37's badges work with the native engine; Native Test build requested with NP 3's slides; next FT-F8b's native launch command, then the Windows page labels.

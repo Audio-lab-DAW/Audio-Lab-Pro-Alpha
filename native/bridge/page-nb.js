@@ -11,7 +11,7 @@
 const NBE={failed:false,on:false,busy:false,ready:false,sent:'',keys:new WeakMap(),k:0,sentKeys:new Set(),last:{on:false,pass:-1},starts:0,loop:'',timer:null,q:Promise.resolve(),off:null,info:null};
 function nbApi(){return window.audiolabDesktop&&window.audiolabDesktop.nativeEngine||null}
 function nbKey(buf){let k=NBE.keys.get(buf);if(!k){k='nb'+Date.now().toString(36)+'_'+(++NBE.k);NBE.keys.set(buf,k)}return k}
-function nbFx(list){return(list||[]).filter(f=>f&&f.on!==false&&f.type).map(f=>({type:f.type,p:f.type==='vst3'?(f.p||{}):nbFxP(f)}))}   /* a VST3 effect: {type:'vst3',p:{path,uid,name,key,state}} as the engine reads it */
+function nbFx(list){return(list||[]).filter(f=>f&&f.on!==false&&f.type).map(f=>({type:f.type,id:f.id,p:f.type==='vst3'?(f.p||{}):nbFxP(f)}))}   /* task NB costs (alengine 0.54): id names the device in status costs (FT-F37's CPU badges); a VST3 effect: {type:'vst3',p:{path,uid,name,key,state}} as the engine reads it */
 /* task NB run 41: the device's Hi-Fi switch (sqOf, non-enumerable p._sq on the page) goes to the engine as p._sq */
 /* task NB FX run 48: a clip's notes after the track's Arpeggiator, MIDI Toolkit and Bouncy Notes (the web engine's own mfxNotes, so the
    patterns are the same note for note); the Chord is the engine's own (dev_midi.h), for clips and keys alike */
