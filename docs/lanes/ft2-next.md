@@ -13,9 +13,11 @@ Never: F35, F40, F36, Push or controllers, extensions. Never fire a scheduled ta
   mixer .mx absolute, device .devh before .x). Numbers: LTP.snd per worklet id -> ftF37Map {t,f|'i'|'u'}; 421Brain via NBE.st.costs (NB needs).
   UF_HOOKS.costs wrapped (ftF37Costs first). ufpBuild wrapped (Show on tracks). Command view.cpuPer. Test taskFT_F37.py.
 - F23: already built by lane I (v0.606, FTSL): skipped.
+- F34 (v0.639): `FT34`, `ftF34*` after F37's start-up line. FT34.G = psy/full/prog/techno specs; ftF34Make(g) builds S without touching
+  the open one (S.ftGenre=g); start screen: wsBuild wrapped (Genre starters row, .ftg34, data-a="ftgen"), wsAct wrapped; command
+  file.genreStarter; FT_HOOKS.genres. .421 files in templates/genre/ (taskFT_F34.py --write remakes them).
 ## Next
-- F34 genre starter projects (psytrance Electric Universe style first, then techno, progressive, full-on) as .421 templates the start screen
-  shows (lane Q's start screen reads templates: find its template list; PF_HOOKS for .421). Then F32 DAWproject (PF's hooks, DAWproject 1.0).
+- F32 DAWproject export and import (PF's hooks, DAWproject 1.0 spec). Then the next card from the END of lane I's list.
 ## Rules (with lane I's in ft-next.md)
 - Lint: `NODE_PATH=tools/release-gate/.deps/node_modules node tools/release-gate/lint.js index.html`. Smoke: `python3 tools/release-gate/gate.py
   --here --quick --skip-ui --only c --scen none,keyboard --ref <desktop/app-version.json version>` (about 3 min; run with a long timeout).

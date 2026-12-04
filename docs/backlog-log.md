@@ -11037,3 +11037,14 @@ voice instruments complete (task VX, lane V, 4 Dec): Sing Synth (v0.615, v0.618)
 2. Back in dark: an empty group or MIDI track's hint text reads clearly; the fold arrow of a group sits dark on its colour strip.
 3. Give a track a long name and hover it: the tooltip shows the whole name.
 - Summary: task UP released v0.638: polish pass area 2 (tracks and clips): Light clip names, empty-lane hint, fold arrow and cut-off names fixed; next area 3, the mixer.
+
+## task FT-F34 (lane I2): genre starter projects (v0.639)
+- Built: four starter songs on the start screen (new row "Genre starters") and as the command "New project from a genre starter…": Psytrance in the Electric Universe style (145 BPM, A minor, Fractals bass, twisting acid lead, pads, 32-bar DJ intro), Full-on (145, G minor, pluck arp), Progressive (138, F minor, offbeat bass, plucks with delay) and Techno (130, A minor, offbeat bass, acid line). Each has the whole form as sections with clips in every one, so Play sounds at once; the open project is not touched. The four are also .421 files in templates/genre/. `FT34`, `ftF34*`, `FT_HOOKS.genres`; test taskFT_F34.py 20/20 (form, notes, .421 round trip, start screen, plays).
+- Test:
+  1. Open the start screen (＋ next to the tabs, Start screen…). A row "Genre starters" shows Psytrance, Full-on, Progressive and Techno.
+  2. Click Psytrance: a new tab "Psytrance starter" opens at 145 BPM with sections Intro to Outro. Press Space: kick and hats play.
+  3. Jump to the Drop section: kick, rolling bass, hats with clap, lead, pad and arp play together.
+  4. Open the command palette, type "genre": pick Techno; a 130 BPM project opens in its own tab.
+  5. Open a file: templates/genre/Techno starter.421 opens the same song.
+- NB needs: nothing new; the starters use only Kick designer, Psy Bass, Acid, Drum kit, the basic synth (pad, pluck), Pro EQ, Echo delay and Space reverb.
+- Summary: task FT-F34 (lane I2) released v0.639 (genre starter projects on the start screen and as .421 files; psytrance EU style, full-on, progressive, techno); next F32 DAWproject.
