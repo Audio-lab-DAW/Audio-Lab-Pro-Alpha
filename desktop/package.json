@@ -50,7 +50,8 @@
       "lt-midi.js",
       "lt-rec.js",
       "as-assistant.js",
-      "as-key-preload.js"
+      "as-key-preload.js",
+      "ft-osc.js"
     ],
     "publish": [
       {

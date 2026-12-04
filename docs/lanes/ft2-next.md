@@ -1,6 +1,5 @@
 # Lane I2 / task FT2 (features from the end of the list, prefix ftF8, ftF7, ftF33, ftF28, ftF22, ftF39): cheat sheet
-Cards in order: F8 (a, b, c), F7, F33 (a, b), F28 (a, b), F22 (a, b), F39 (a; b OSC only if a done). Lane I builds the rest from the top (docs/lanes/ft-next.md).
-Not ours: Push 1 and controllers (hooks only), F35, F40, F36, extensions. Never fire a scheduled task. Native direction: write 'NB needs'.
+Cards in order: F8 (a, b, c), F7, F33 (a, b), F28 (a, b), F22 (a, b), F39 (a; b OSC only if a done). Lane I builds the rest from the top (docs/lanes/ft-next.md). Not ours: Push 1 and controllers (hooks only), F35, F40, F36, extensions. Never fire a scheduled task. Native direction: write 'NB needs'.
 
 ## Done
 - F8a (v0.583): clip slots and scenes. `S.ses={v:1,sc:[{id,n}],sl:{trackId:{sceneId:clip}}}` (slot clip = normal clip, start 0, len = loop length).
@@ -31,9 +30,10 @@ Not ours: Push 1 and controllers (hooks only), F35, F40, F36, extensions. Never 
   Wraps ftF22Build (Edit row data-a="ed", buttons data-e, input data-a="gd"; capture keydown: Delete key, Ctrl+Z undoes the last edit while FT22B.last.u===UNDO.length), ftF22Paint, ftF22SetSel. Commands audio.spectralDelete/Heal/Extract. Test taskFT_F22b.py. F22 COMPLETE.
 - F39a (v0.627): `FT39`, `ftF39*` at the END of the main block (after F22b). UI.ftSync {co,mo,so,fr,mh,ofs,ik,id,ft,fp} (per computer, no song data). Wraps ctlMsg (system msgs F1..FF and MTC full frame
   taken first), ctlScan (ev.timeStamp into FT39.evT), tick (ftF39Run sends ahead when FT39.o), start, stop, ctlPagePaint (MIDI sync… button). Own anchors per cursor (o.c beats, o.m frames) wrap at loopB. Hook FT_HOOKS.midiSync; command midi.sync. Test taskFT_F39a.py (fake MIDI with timeStamp).
+- F39b (v0.629): OSC. `FT39B`, `ftF39b*` after F39a's hook line; UI.ftOsc {on,port,host,out,fb}; shell desktop/ft-osc.js (al:osc-open/close/send, al:osc-in), preload `audiolabOsc`.
+  Wraps tick (/beat,/time), changed, start, stop (feedback diff), ftF39Build (OSC… button). Hook FT_HOOKS.osc; command osc.panel. Test taskFT_F39b.py. F39 COMPLETE. Link left (GPL).
 ## Next
-- F39b: OSC only (in the desktop app; Ableton Link logged as left unless cheap); desktop/ MIDI and main process are lane J's: write 'NB needs' / hooks. Then log 'lane I2 cards complete'.
-
+- lane I2 cards complete (F8, F7, F33, F28, F22, F39). Nothing left: stop.
 ## Rules (with lane I's in ft-next.md)
 - Lint: `node tools/release-gate/lint.js index.html` (acorn in tools/release-gate/.deps). Smoke: `python3 tools/release-gate/gate.py --here --quick --skip-ui --only c --scen none,keyboard --ref <installed>` (about 3 min; the full --quick is too long).
 - Light screenshots: emulate_media light + `UI.tmFollow=true;tmApply('blueprint')`. Test console filter: ignore 'Failed to load resource'.

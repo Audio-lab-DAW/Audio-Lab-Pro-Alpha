@@ -891,6 +891,7 @@ if (!gotLock) {
     try { require('./native-engine').setup({ ipcMain, app }); } catch (e) { console.warn('native engine', e); }  // task NB-N2b: idle until the page asks (desktop/native-engine.js)
     try { require('./lt-midi').setup({ ipcMain, app, BrowserWindow, session, scheme: SCHEME }); } catch (e) { console.warn('fast MIDI notes', e); }  // task LT-3a: notes past the page's main thread (desktop/lt-midi.js)
     try { require('./lt-rec').setup({ ipcMain, app }); } catch (e) { console.warn('takes on disk', e); }  // task LT H22 R1: web engine takes written to disk while they record (desktop/lt-rec.js)
+    try { require('./ft-osc').setup({ ipcMain }); } catch (e) { console.warn('OSC', e && e.message); }  // task FT-F39b: OSC remote control, idle until the page turns it on (desktop/ft-osc.js)
     try { require('./as-assistant').setup({ ipcMain, app, BrowserWindow, mainWin: () => win }); } catch (e) { console.warn('assistant', e && e.message); }  // task AS: the Assistant on the Claude API, key in the macOS Keychain (desktop/as-assistant.js)
     try { if (NM) NM.setup({ app, ipcMain, shell, getWin: () => win, dockAll, rebuildMenu: buildMenu, quitNow: () => { quitOK = true; quitting = true; app.quit(); } }); } catch (e) { console.warn('native migrate', e); }  // task MG1
     app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });

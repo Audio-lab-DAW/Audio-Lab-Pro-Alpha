@@ -10905,3 +10905,16 @@ voice instruments complete (task VX, lane V, 4 Dec): Sing Synth (v0.615, v0.618)
 - Code: block "v0.628 (task FT-X10)" before the F18b block, `tools/feature-lab/ft/ftX10.py` + `ftX10_block.js`, test `taskFT_X10.py` 9/9 (the stems add up to the mix to 1e-7 with a +3 dB return; a compressor on a return or the master can make the sum differ a little).
 - Test: 1) Open Settings, Export, tick "Stems by group". 2) With a project that has a group of tracks and a return with reverb, press Export stems. 3) The zip should have one file per group and per free track, named after them. 4) Put the stems on tracks in a new project: together they should sound like the mix, the reverb of each group inside its own stem. 5) Untick the box: back to one file per track.
 - Summary for the scheduling chat: FT-X10 done v0.628: optional group stems with their share of the returns, stems add up to the mix; F29 next.
+
+## 4 December 2026, v0.629: task FT-F39b (lane I2): OSC remote control
+- Built: OSC (Open Sound Control over the network) in the desktop app. Window "OSC remote control" (command osc.panel, an OSC… button in the MIDI clock and time code window, hook FT_HOOKS.osc). Listen port (9000), feedback to an address and port (9001). Addresses: /play /stop /toggle /record /home, /loop /metronome, /tempo, /bar, /beat, /track/N/volume pan mute solo arm, /master/volume, /scene/N, /clip/N/S, /stopall, /undo /redo, /cmd (any command id), /control (any control id, 0 to 1), /refresh. Feedback sends only changed values, plus /beat and /time while playing (at most 10 a second). Bundles are opened.
+- Code: block "v0.629 (task FT-F39b, lane I2)" right after F39a's hook line, `FT39B`, `ftF39b*`; shell desktop/ft-osc.js (one UDP socket, bytes only; one line in main.js, `audiolabOsc` at the end of preload.js, ft-osc.js in package.json's files). tools/feature-lab/ft2/ftF39b.py + ftF39b_block.js. Settings per computer in UI.ftOsc; no song data; nothing listens until OSC is turned on. In the browser the window says OSC needs the desktop app.
+- Ableton Link: left. Its SDK is GPL (or a paid licence) and the app takes no GPL code (N7).
+- Test tools/ui-tests/taskFT_F39b.py 26/26 (shell on the loopback with node, page with a fake bridge); taskFT_F39a 26/26; lint clean, smoke none+keyboard clean. The shell part needs the next desktop app build.
+- NB needs: nothing (OSC acts through the page's transport, track and command functions, which drive 421Brain too).
+### Test: task FT-F39b (lane I2)
+1. In the desktop app (a build after v0.629), open OSC remote control (command palette: "OSC"), tick OSC on: it shows this computer's address and port 9000.
+2. In TouchOSC (or a similar app) on a phone on the same network, send to that address, port 9000; press a button sending /play, then /stop: Fortuan 4:2:1 plays and stops.
+3. A fader sending /track/1/volume moves track 1's volume; a toggle sending /track/1/mute mutes it.
+4. Type the phone's address under Feedback (port 9001 in the app): change the tempo in Fortuan 4:2:1 and see /tempo arrive; while playing /time counts bars.
+- Summary: task FT-F39b (lane I2) released v0.629 (OSC remote control in the desktop app: transport, tracks, scenes, any command or control, feedback; Link left, GPL). F39 complete. lane I2 cards complete.

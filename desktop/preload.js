@@ -145,3 +145,10 @@ window.addEventListener('message', (e) => {
     onChunk: (cb) => { const f = (e, d) => { try { cb(d); } catch (x) { /* ignore */ } }; ipcRenderer.on('al:as-chunk', f); return () => ipcRenderer.removeListener('al:as-chunk', f); }
   }; } });
 }
+// task FT-F39b (lane I2): OSC remote control (desktop/ft-osc.js): the page codes OSC, the shell moves the bytes over UDP
+contextBridge.exposeInMainWorld('audiolabOsc', {
+  open: (o) => ipcRenderer.invoke('al:osc-open', o || {}),
+  close: () => ipcRenderer.invoke('al:osc-close'),
+  send: (h, p, b) => ipcRenderer.send('al:osc-send', { h: String(h || ''), p: +p || 0, b }),
+  onIn: (cb) => { const f = (e, x) => { try { cb(x); } catch (err) { /* ignore */ } }; ipcRenderer.on('al:osc-in', f); return () => ipcRenderer.removeListener('al:osc-in', f); }
+});
