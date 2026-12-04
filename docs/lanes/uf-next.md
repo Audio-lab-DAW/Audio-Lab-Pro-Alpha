@@ -24,6 +24,9 @@ takes, spectral; 6 Settings tabs; 7 About, start screen, update window, notifica
 - 4 v0.647 (UP4): all FXDEF effects + all PRESETS instruments swept (ex: sweep script = taskUP_4.py cases). Bass mono cut, blue seg .on 4.2:1
   (#fxin --blu1 #326cd4), drum pad notes 3.4:1, Sampler Loop 2.8:1, One-shot wrapped. CSS #upCss4. Devices stay dark in Light (fine).
 
+- 5 v0.651 (UP5): clip launcher scene names cut (arrow span got flex:1, now 14 px), columns 96 px fixed (now share free width up to 132),
+  clip second line cut / 4.3:1 on red. CSS #upCss5 + up5Cols after ftF8Paint (lane I2 code untouched). PR, Sing to notes, spectral clean.
+
 ## Left / for other lanes
 - Light theme: the top bar (#ptabs, tabs and status line) stays dark while the transport bar and ruler are cream (lane S tokens: --gtr2 not themed).
 - Idle arrangement redraws: only the first start's glass check (4 s) and the loudness map pieces (ends when the map is done): fine. rAF loops lfMvTick,
@@ -31,5 +34,6 @@ takes, spectral; 6 Settings tabs; 7 About, start screen, update window, notifica
 - Light: the bottom strip under the transport (meters, GRID/HEAT chips) stays dark; dark track colours (Light palette) get the dark strip ink.
 - Light: the mixer stays dark with see-through grey strips over the arrangement (lane K/S).
 - The group lane hint text runs across the group's summary bars (lane A, drawArr); small.
+- Light: take lanes are a dark band (ltTkDraw, lane J); the spectral editor's map is blue/brown on cream (lane I2).
 
-## Next: area 5 (piano roll, Sing to notes, clip launcher, take lanes, spectral editor).
+## Next: area 6 (Settings, every tab, MIDI controllers tab, Assistant).

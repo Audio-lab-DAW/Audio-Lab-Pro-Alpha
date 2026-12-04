@@ -19,3 +19,4 @@ v0.646: stems (File > Export > Stems) are rendered by 421Brain when the native e
 v0.647: polish pass, devices: Bass mono fits whole in the channel strip, blue on-buttons, Drum kit pad notes and the Sampler's Loop readable, One-shot on one line
 v0.649: task QA 3: settings rows of lane G (science switches), lane J (render ahead) and lane B (Safe volume) get stable ids, the Safe volume rows are in the settings table from start-up; 7 tests follow the gate's arguments
 v0.650: Bounce (with its tap point), Freeze and Bounce to new audio track are rendered by 421Brain when the native engine is on
+v0.651: polish pass, editors: the clip launcher's scene names and clip lines readable (wider columns, the arrow no longer takes half the name), clip lines readable on coloured clips

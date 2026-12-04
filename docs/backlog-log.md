@@ -11199,3 +11199,15 @@ Parts 1 and 2 of task FX are released (starred cards, Fit to headroom H36), so e
 3. Track menu > Bounce to new audio track: the new track plays the same sound; drag a MIDI clip onto an audio track: it becomes audio.
 
 - Summary: task NP 6 released v0.650: Bounce with its tap points, Freeze (also up to a device), Bounce to new track and MIDI dropped on audio now render in 421Brain (page only, no build needed); next NP 7 tempo maps in 421Brain, or NP 4 once NB has a launch command.
+
+## 4 December 2026, v0.651: task UP editors (lane U, polish pass area 5)
+- Checked at 2194x1139 at 1.75x, dark and Light: the piano roll (docked), Sing to notes, the clip launcher with 17 scenes from the demo's sections, take lanes (two loop takes on Lead), the spectral editor on the vocal; no AudioLab text, no page errors.
+- Fixed (marked overrides of lane I2's launcher, FT-F8): scene names cut to "Kic...", "Dro...", "Sh..." because the head's launch arrow took half the name's width (`.sh span{flex:1}` reached it); the columns stayed 96 px with half the window empty (now share the free width, 96 to 132 px); clip second lines cut mid-letter ("63 not") and at 4.3:1 on red clips.
+- Code: block 'task UP5' (#upCss5, up5Cols after ftF8Paint); test tools/ui-tests/taskUP_5.py (`# for: task UP`) all ok; lint clean; smoke none+keyboard clean.
+- For lane J/I2: in Light the take lanes are a dark band (ltTkDraw fills rgba(0,0,0,.34) with pale text) and the spectral editor's colour map is blue/brown on cream; dark mode fine.
+
+### Test: task UP editors
+1. Open the clip launcher (Mod+K, "Clip launcher") and press "Scenes from sections": the scene names read in full or end in "…", the arrow sits close to the name.
+2. The clips' second line ("16 bars, 63 notes") ends in "…" when long and reads clearly on red, blue and yellow clips.
+3. Make the window narrower: the columns shrink back to 96 px and the launcher scrolls sideways.
+- Summary: task UP released v0.651: polish pass area 5 (editors): clip launcher scene names and clip lines whole and AA, wider columns; piano roll, Sing to notes, spectral editor clean; next area 6, Settings tabs.
