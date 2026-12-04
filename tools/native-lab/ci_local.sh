@@ -34,6 +34,7 @@ CHECKS=(
   "nb_played_check:out-played"    # played-track rule: skips the hold and the early shift, no click, exports unchanged
   "nb_tap_check:out-tap"          # task NB FX run 47: the analysis devices' readings and frames on the meter lines, Reset, reloads
   "nb_midi_check:out-midi"        # task NB FX run 48: the Chord in the engine (clips and keys, bit for bit), the other MIDI devices pass
+  "nb_output_check:out-output"  # task NB N0: the chosen output exactly (strict uid), follows a change, never the default
 )
 n=0; ok=0; failed=()
 for c in "${CHECKS[@]}"; do

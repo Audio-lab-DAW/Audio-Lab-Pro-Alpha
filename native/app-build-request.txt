@@ -38,3 +38,4 @@ v0.568: task NB FX run 51: lane L's Clouds in the native engine (alengine 0.46, 
 v0.571: task NB FX run 53: the EQ's dynamic bands and the Compressor, Gate and EQ sidechain in the native engine (alengine 0.47, shown as 421Brain 0.47); ci_local PASS 11/11 + app 3/3; task NB 3 Dec run 53
 v0.574: task NB FX run 54: the Pro EQ's linear-phase mode in the native engine (alengine 0.48, shown as 421Brain 0.48); ci_local PASS 11/11 + app 3/3; task NB 3 Dec run 54
 v0.580: task NB N1 part 1: keys from a plug-in window play the QWERTY piano and reach the app (alengine 0.49, shown as 421Brain 0.49); ci_local PASS 11/11 + app 3/3; task NB 4 Dec N1
+v0.585: task NB N0: 421Brain opens exactly the chosen output, follows every change, never the default (alengine 0.50, shown as 421Brain 0.50); ci_local PASS 12/12 + app 3/3; task NB 4 Dec N0

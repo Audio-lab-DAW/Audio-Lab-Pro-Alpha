@@ -150,7 +150,7 @@ async function nbSet(want){const A=nbApi();if(NBE.busy)return;
   if(want&&!A){toast('421Brain is in the Mac desktop app only.');return}
   NBE.busy=true;try{
   if(want&&!NBE.on){NBE.failed=false;ensureCtx();const r=await A.start();if(!r||!r.ok){NBE.failed=true;toast('421Brain did not start: '+((r&&r.error)||'no answer'));return}
-    const o=await A.cmd('open',{rate:ctx.sampleRate});if(!o||!o.ok){toast('421Brain could not open the output: '+((o&&o.error)||'no answer'));NBE.failed=true;await A.stop();return}
+    const o=await A.cmd('open',Object.assign({rate:ctx.sampleRate},typeof akNbDev==='function'?await akNbDev(A):{}));/* task AK hook: the chosen output, not the system default */if(!o||!o.ok){toast('421Brain could not open the output: '+((o&&o.error)||'no answer'),{settings:'audio'});NBE.failed=true;await A.stop();return}
     if(!NBE.off)NBE.off=A.on(e=>{if(!e)return;if(e.ev==='gave-up'){toast('421Brain stopped; the web engine plays again.');nbSet(false)}else if(e.ev==='restarted'||e.ev==='rate'){NBE.sent='';NBA.pre=NBA.sent='';NBE.last={on:false,pass:-1}}});
     NBE.on=NBE.ready=true;NBE.sent='';NBE.info=null;NBE.loop='\u0000';NBE.last={on:false,pass:NBE.starts};await nbSend(true);
     NBE.timer=setInterval(nbTick,30);NBE.knobT=setInterval(nbKnobs,25);NBE.idle=setInterval(()=>{if(NBE.on&&NBE.ready){nbRun(()=>nbSend(false));nbAutoSync(false)}},1000);UI.nbNative=true;try{saveUI()}catch(e){}}
@@ -919,4 +919,31 @@ function nbKeyIn(e){if(!e||!e.code)return;const m=+e.mods||0,t=document.body;if(
   try{t.dispatchEvent(new KeyboardEvent(e.down?'keydown':'keyup',o))}catch(x){console.warn('421Brain plug-in key',x)}}
 try{const A=nbApi();if(A&&A.on)A.on(e=>{if(e&&e.ev==='key')nbKeyIn(e)})}catch(e){}
 /* end task NB N1 part 1 */
+/* ===== task NB N0 (the user, 3 Dec 23:26: "It plays through my main speakers when the Zoom is selected"): 421Brain plays on
+   exactly the chosen output. Task AK's block (after this one) matches the choice to 421Brain's list and reopens on every
+   change; this block makes every such open "strict" (alengine 0.50: that device or nowhere, never the default in its place;
+   a chosen device that is not found is sent by name, so the engine refuses it in one sentence and AK's line offers the
+   device before), follows the Mac's default when System default is the choice, opens the chosen device again when it comes
+   back, waits for the end of a recording or an export, sets the two buffers again on a new device, and shows under the
+   output choice where 421Brain really plays (UID in the tooltip). ===== */
+const NBO={wired:false,uid:''};
+/* a match by shared words alone (“Studio Display Speakers” to “MacBook Pro Speakers”) is not the chosen device: only the same name, or one name inside the other */
+function nbOutSure(name,match){const n=akNorm(name),m=akNorm(match);return!!(n&&m&&(n===m||n.includes(m)||m.includes(n)))}
+function nbN0Wire(){if(NBO.wired)return;try{if(typeof akNbDev!=='function'||typeof akNbOut!=='function'||typeof AK!=='object')return}catch(e){return}NBO.wired=true;
+  const dev=akNbDev;akNbDev=async function(A){const r=await dev.apply(this,arguments);const L=(typeof AK==='object'&&AK.last)||{};
+    if(r&&r.uid&&nbOutSure(L.name,L.match))return Object.assign({},r,{strict:true,name:L.match||L.name||''});
+    if(L.sink)return{strict:true,uid:'missing:'+(L.name||L.sink),name:L.name||'the chosen output'};   /* chosen but not in the list: refused, never the default */
+    return{strict:true}};
+  const out=akNbOut;akNbOut=function(){try{if(NBR.on||NBX.busy)return}catch(e){}return out.apply(this,arguments)}}
+setTimeout(nbN0Wire,0);setInterval(nbN0Wire,2000);
+setInterval(()=>{const A=nbApi();if(!A||!A.on||NBO.off)return;NBO.off=A.on(e=>{if(!e||!NBE.on||!NBE.ready||typeof akNbOut!=='function')return;
+  if(e.ev==='default-output'&&!(UI.sink||''))akNbOut();   /* System default is the choice: the Mac's new default */
+  else if(e.ev==='devices'&&typeof AK==='object'&&AK.failSink!==null&&AK.failSink===(UI.sink||'')){AK.failSink=null;setTimeout(akNbOut,300)}})},1000);   /* the chosen device is back */
+setInterval(()=>{try{const st=NBE.on&&NBE.st;if(st&&st.uid&&st.uid!==NBO.uid){if(NBO.uid&&typeof NBT==='object'){NBT.dev0=0;NBT.sig=''}NBO.uid=st.uid}   /* AK's (c): the two buffers again on a new device */
+  const sel=document.getElementById('outSel');let el=document.getElementById('nbOutLine');
+  if(!sel||!NBE.on||!st){if(el)el.remove();return}
+  if(!el){el=document.createElement('small');el.id='nbOutLine';el.style.cssText='display:block;opacity:.75;margin-top:4px';sel.insertAdjacentElement('afterend',el)}
+  const t=st.open?'421Brain plays through '+(st.device||'?')+(st.rate?' at '+st.rate+' Hz':'')+(st.onChosen===false?' (not the chosen output)':'')+'.':'421Brain plays nowhere: the chosen output is not open.';
+  if(el.textContent!==t)el.textContent=t;el.title=st.uid?'Device UID: '+st.uid:''}catch(e){}},1000);
+/* end task NB N0 */
 /* ===== end of task NB's block ===== */

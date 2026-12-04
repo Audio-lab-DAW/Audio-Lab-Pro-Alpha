@@ -56,7 +56,8 @@ void post(const char* what, uint32_t dev) {
 }
 }  // namespace
 
-uint32_t defaultOutputDevice() { std::lock_guard<std::mutex> g(gLock); return find(1) ? 1 : find(2) ? 2 : 0; }
+static uint32_t gDefault = 1;   // task NB N0: the system default output, changed by "null" change "default" (as the user in System Settings)
+uint32_t defaultOutputDevice() { std::lock_guard<std::mutex> g(gLock); return find(gDefault) ? gDefault : find(1) ? 1 : find(2) ? 2 : 0; }
 
 static DeviceInfo infoOf(const NullDev& d) {
     DeviceInfo i; i.id = d.id; i.name = d.name; i.uid = d.uid; i.transport = "virtual"; i.manufacturer = "AudioLab";
@@ -66,7 +67,7 @@ static DeviceInfo infoOf(const NullDev& d) {
     i.hogPid = d.hogPid; i.hogSettable = true;
     i.physicalFormat = std::to_string(d.bits) + "-bit " + (d.isFloat ? "float" : "integer") + ", 2 ch, " + jnum(d.rate) + " Hz, " + (d.mixable ? "mixable" : "not mixable");
     i.physicalFormats = (int)d.rates.size() * 2;
-    i.isDefaultOutput = d.id == 1 || !find(1);
+    i.isDefaultOutput = find(gDefault) ? d.id == gDefault : (d.id == 1 || !find(1));
     return i;
 }
 std::vector<DeviceInfo> listDevices() { std::lock_guard<std::mutex> g(gLock); std::vector<DeviceInfo> v; for (auto& d : devs()) if (d.present) v.push_back(infoOf(d)); return v; }
@@ -301,6 +302,7 @@ std::string nullExternal(const std::string& what, double value, uint32_t dev) {
       else if (what == "volume") { if (!d->volume) return "this device has no volume"; d->vol = value; ev = "volume"; }
       else if (what == "unplug") { d->present = false; if (d->hogPid != -1) d->hogPid = -1; ev = "devices"; }
       else if (what == "plug") { d->present = true; ev = "devices"; }
+      else if (what == "default") { gDefault = d->id; ev = "default-output"; }   // task NB N0
       else if (what == "hog") { d->hogPid = (int)value; ev = "exclusive"; }
       // task NB-R4: another program changes the device's format (32 float and mixable, or 24 or 16 integer and not mixable)
       else if (what == "format") { int b = (int)value; if (b != 32 && b != 24 && b != 16) return "32, 24 or 16"; d->bits = b; d->isFloat = b == 32; d->mixable = b == 32; ev = "format"; }

@@ -300,6 +300,7 @@ static int selftest() {
 // same code is tested on every push.
 struct Eng {
     OutputStream stream; Watcher watcher;
+    std::mutex chLock; std::string chosenUid, chosenName; bool chosenDefault = true; std::atomic<uint64_t> strictRefusals{0};   // task NB N0: the output the page chose ("" = the system default)
     std::atomic<uint32_t> dev{0}; std::atomic<bool> isOpen{false}; bool hog = false, fallback = true;   // isOpen: the format worker writes it (task NB-R4b, found by TSan)   // dev is read by the listener thread (review C5)
     std::atomic<int> source{0};     // 0 silence, 1 tone, 2 file, 3 socket, 4 the project (task NB)
     std::atomic<double> rate{48000};  // the device's rate; written by the listener thread, read by the device's thread (review C5)
@@ -1730,7 +1731,9 @@ static std::string statusJson() {
     DeviceInfo d = E.dev ? deviceInfo(E.dev) : DeviceInfo();
     uint64_t cb = E.stream.callbacks.load();
     double vol = -1; getVolume(E.dev, vol); bool mute = false; getMute(E.dev, mute);
-    std::string s = std::string("\"open\":") + tf(E.isOpen.load()) + ",\"device\":" + jstr(d.name) + ",\"uid\":" + jstr(d.uid) + ",\"rate\":" + jnum(d.rate) + ",\"buffer\":" + std::to_string(d.buffer) +
+    std::string ch; bool chDef; { std::lock_guard<std::mutex> g(E.chLock); ch = E.chosenUid; chDef = E.chosenDefault; }   // task NB N0
+    std::string s = std::string("\"open\":") + tf(E.isOpen.load()) + ",\"device\":" + jstr(d.name) + ",\"uid\":" + jstr(d.uid) +
+        ",\"chosenUid\":" + jstr(ch) + ",\"followsDefault\":" + tf(chDef) + ",\"onChosen\":" + tf(E.isOpen.load() && (chDef || ch == d.uid)) + ",\"strictRefusals\":" + std::to_string(E.strictRefusals.load()) + ",\"defaultUid\":" + jstr(deviceInfo(defaultOutputDevice()).uid) + ",\"rate\":" + jnum(d.rate) + ",\"buffer\":" + std::to_string(d.buffer) +
         ",\"exclusive\":" + tf(d.hogPid == (int)getpid()) + ",\"exclusiveOwner\":" + std::to_string(d.hogPid) + ",\"onTheWire\":" + jstr(d.physicalFormat) + ",\"handedToUs\":" + jstr(E.stream.formatText) +
         ",\"deepestIntegerBits\":" + std::to_string(E.deepBits.load()) + ",\"keepsDeepest\":" + tf(E.wantDeepest.load()) +
         "," + slowJson() + ",\"volume\":" + jnum(vol) + ",\"mute\":" + tf(mute) + ",\"latencyFrames\":" + std::to_string(d.latency + d.safetyOffset + d.streamLatency + d.buffer) +
@@ -1787,6 +1790,16 @@ static std::string openDevice(const Msg& m) {
     if (m.has("uid")) want = deviceByUid(m.str("uid"));
     else if (m.has("id")) want = (uint32_t)m.num("id");
     else want = defaultOutputDevice();
+    // task NB N0 (the user, 3 Dec: the Zoom chosen, 421Brain played through the Mac's speakers): with "strict" the engine
+    // plays on exactly the output named by uid or nowhere. A chosen output that is missing closes the old one (never a
+    // silent fallback to another device) and the answer says why in one sentence; "uid":"" (or none) is the system default.
+    const bool strict = m.flag("strict", false);
+    if (strict) { std::lock_guard<std::mutex> g(E.chLock); E.chosenUid = m.str("uid"); E.chosenDefault = !m.has("uid") || m.str("uid").empty(); E.chosenName = m.str("name"); }
+    if (strict && !want) {
+        E.strictRefusals++; stopRamp(); closeDeviceLocked(true); E.dev = 0;
+        const std::string nm = m.str("name").empty() ? m.str("uid") : m.str("name");
+        return "\"ok\":false,\"error\":" + jstr(m.has("uid") && !m.str("uid").empty() ? "the chosen output \u201c" + nm + "\u201d is not connected or is switched off, so 421Brain plays nowhere until it is back or another output is chosen" : "this computer has no output device") + "," + statusJson();
+    }
     if (!want) return "\"ok\":false,\"error\":\"no such device\"";
     std::string notes, err;
     if (want != E.dev) stopRamp();
@@ -1901,7 +1914,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.49\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.50\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut

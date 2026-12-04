@@ -8,10 +8,13 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
   clip fades, H25 updater, H26 two buffers, H29 nudge, Acid v2, Psy Bass v2, H31 b, H30 Echo Tape, workgroup, RL2, RL3, build machine
   (Mac mini runner), rename ready, every effect (50 of 50, 0.44), lane J's instruments (33 of 33), 421Brain step 1 (visible name).
 - 0.45 send lanes; 0.46 Clouds; 0.47 EQ dynamic bands + sidechains; 0.48 EQ Linear (native-app-62 = v0.574).
+- N0 (0.50, v0.585): exactly the chosen output: AK's block (akNbDev, akNbOut) matches and follows; block 'task NB N0' wraps them:
+  strict open, nbOutSure, missing = plays nowhere + one sentence, Mac default only when chosen. Check nb_output_check (12).
+- native-app-63 = v0.580.
 - N1 part 1 (0.49, v0.580): keys from a plug-in window to the page (plug/plug_keys.h, plug_ui_mac.mm key monitor + ALPlugWindow,
   {ev:'key'} in desktop/native-engine.js EVENTS, page block 'task NB N1 part 1' nbKeyIn); selftest checks the key map.
 
-## Next (the user's new direction, 3 Dec 22:51: fully native, Electron only the UI)
+## Next (the user's new direction, 3 Dec 22:51: fully native, Electron only the UI); N0 done 4 Dec, await his Zoom test
 0. Each run: git ls-remote --tags origin 'native-app-*'; no new tag and the last request (native/app-build-request.txt) > 60 min old:
    ci_local.sh --app, then the retry rules (3 retries per version, then one line for the scheduling chat).
 1. N1 plug-in windows inside the app: plan in docs/native-mac-build.md "Plug-in windows inside the app". Part 2 next: engine
