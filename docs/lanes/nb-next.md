@@ -28,8 +28,8 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
    (no wine; mingw: -D_USE_MATH_DEFINES -DNOMINMAX -include common/win_mathfix.h). W4 part 1 (4 Dec): VST3 host on Windows
    (host/proc_win.*, windows job 'W4' steps, for information). W4 part 2 (4 Dec): plug_ui_win.cpp (windows, panels, keys by scan
    code plugKeyFromWinScan; shell dipToScreenPoint). W6 part 1 (4 Dec): shell runs alengine.exe on win32, Native Test NSIS
-   (make_native_test_pkg.js b.win/b.nsis), native-ci windows job builds it (artifact native-windows-installer). Next: W6 part 2
-   (headless self-check on the runner, windows job in native-app.yml, release asset), W7 updater 'win'. W5 ASIO waits for his yes.
+   (make_native_test_pkg.js b.win/b.nsis), native-ci windows job builds it (artifact native-windows-installer). W6 part 2 (4 Dec):
+   win_app_check.sh (silent install, self-check, uninstall); native-app.yml 'windows' job + release asset. Next: W7 updater 'win'. W5 ASIO waits for his yes.
 4. Then: new effects from lanes ('NB needs'), fixes from the user's Mac tests (RL1 first), builds. FT-F8b needs a native launch command
    (switch at the quantise point, no scene resend); UF needs costs:[{track,device,us}] in status. NOT Quick Look in Native Test.
 ## Anchors

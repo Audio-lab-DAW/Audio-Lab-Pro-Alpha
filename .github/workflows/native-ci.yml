@@ -498,6 +498,15 @@ jobs:
           ls -la desktop/dist/*.exe | tee -a out/w6-pkg.txt
           test -f desktop/dist/win-unpacked/resources/bin/alengine.exe && echo "the engine is inside the app" | tee -a out/w6-pkg.txt
           echo "windows W6: installer $(ls desktop/dist/*Setup*.exe | xargs -n1 basename)" | tee -a "$GITHUB_STEP_SUMMARY"
+      # task NB N3 W6 part 2: the installer as the user's friend will use it: silent install, the installed app's headless
+      # self-check, 421Brain's selftest from the installed copy, silent uninstall (all inside this run's temporary folder)
+      - name: "W6: install, self-check and uninstall the Windows Native Test app (for information)"
+        continue-on-error: true
+        if: steps.w6npm.outcome == 'success'
+        run: |
+          set -o pipefail
+          bash tools/native-lab/win_app_check.sh "$(ls desktop/dist/*Setup*.exe | head -1)" out/winapp | tee out/winapp.txt
+          echo "windows W6 part 2: $(tail -1 out/winapp.txt)" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         continue-on-error: true

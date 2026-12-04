@@ -10948,3 +10948,10 @@ voice instruments complete (task VX, lane V, 4 Dec): Sing Synth (v0.615, v0.618)
 3. Press "Mark intro and outro": two sections appear; Undo removes both.
 4. Click the strip: the playhead jumps to that phrase (when stopped).
 - Summary: task FT-F30 released v0.631 (phrase strip of 8, 16 or 32 bars and a DJ check of the intro and outro with plain reasons, Mark intro and outro); next F27 VCA faders.
+
+## 4 December 2026: task NB N3 W6 part 2 (the Windows installer checked and published with each native build)
+- Tag check: native-app-71 is the newest; my last request (W6 part 1, 12:55 UTC) is under 60 minutes old: no new request this run.
+- tools/native-lab/win_app_check.sh: on GitHub's Windows machine, the Native Test installer is installed silently (per user, into a folder of the run), the installed app's headless self-check runs (temporary settings folder), 421Brain's selftest runs from the installed copy, then the silent uninstall; FAIL lines name the problem.
+- .github/workflows/native-app.yml: a new 'windows' job (windows-2025, GitHub-hosted, read access only, after linux-packaged and beside the Mac job) builds alengine.exe with VST3, packages the installer and runs that check; the publish job adds the installer to the pre-release as a second asset with one line in the notes (unsigned: SmartScreen, More info, Run anyway). A failed Windows job never holds up the Mac release; publish_from_run also takes the Windows installer of that run when there is one. The updater's feed, manifest, tags and names are unchanged (W7 adds 'win'). native-ci's windows job runs the same check for information. Mac job and its safety rules unchanged.
+- Checks: workflow YAML parses, bash -n, ci_retry selftest PASS 13/13; no native, desktop or index.html code changed.
+- Summary line: task NB N3 W6 part 2: from the next native build on, the Releases page also carries a Windows Native Test installer, installed and self-checked on GitHub's Windows machine first; the Mac build is unchanged.

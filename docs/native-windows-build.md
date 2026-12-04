@@ -97,9 +97,14 @@ publish job. A Windows failure never blocks the Mac build (separate job; publish
   Part 1 (4 Dec): the shell finds `alengine.exe` and lets 421Brain run on Windows (only the Windows Native Test build carries
   it); `make_native_test_pkg.js` adds the Native Test NSIS installer (per user, choose the folder, `bin/alengine.exe` and its
   version file in resources, `AudioLab-Pro-Native-Test-Setup-<version>.exe`); native-ci.yml's `windows` job builds it for
-  information and keeps it 7 days as the artifact `native-windows-installer`. Nothing published. Part 2: headless self-check
-  on the runner, the `windows` job in native-app.yml and the release asset. W5 (ASIO) waits for the user's yes on the SDK
-  licence (below).
+  information and keeps it 7 days as the artifact `native-windows-installer`. Nothing published.
+  Part 2 (4 Dec): `tools/native-lab/win_app_check.sh` installs the installer silently (per user, `/S /D=` a folder of the run),
+  runs the installed app's headless self-check (AL_NATIVE_SELFCHECK, a temporary settings folder), 421Brain's selftest from
+  the installed copy and the silent uninstall. native-app.yml has a `windows` job (GitHub's windows-2025, read access only,
+  after linux-packaged, beside the Mac job) that builds alengine.exe with VST3, packages the installer, runs that check and
+  keeps the installer; the publish job adds it to the pre-release as a second asset and one line in its notes. A failed
+  Windows job never holds up the Mac release (published with the zip alone); the updater's feed stays the Mac's until W7.
+  native-ci's `windows` job runs the same check for information. W5 (ASIO) waits for the user's yes on the SDK licence (below).
 - **W7** The updater's `win` entry and a full update by installer.
 - **W8** The user's real install on his friend's PC: a short 'Test on Windows' list (install, play a song, pick the output, a VST3,
   record, export, update).

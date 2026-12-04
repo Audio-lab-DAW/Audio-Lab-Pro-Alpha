@@ -263,14 +263,82 @@ jobs:
         if: always()
         run: rm -rf "$RUNNER_TEMP"/vst3sdk* "$RUNNER_TEMP/tmp" "$RUNNER_TEMP/appdata" desktop/dist
 
+  # task NB N3 W6 part 2 (4 Dec): the Windows Native Test installer next to the Mac app, on GitHub's own Windows machine
+  # (never a self-hosted one; read access only). It never holds up the Mac release: when it fails, the release comes out
+  # with the Mac zip alone. Its installer is installed, self-checked and uninstalled here first (win_app_check.sh).
+  # The updater's feed stays the Mac's (the 'win' entry is W7).
+  windows:
+    needs: linux-packaged
+    if: github.event_name != 'pull_request' && github.event_name != 'pull_request_target' && !inputs.publish_from_run
+    runs-on: windows-2025
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444   # v5
+        with:
+          node-version: 22
+      - name: "Get Steinberg's VST 3 SDK (MIT licence)"
+        run: |
+          . tools/native-lab/ci_retry.sh
+          al_retry_dl "VST3 SDK download" "rm -rf '$RUNNER_TEMP/vst3sdk'" git clone --quiet --depth 1 --branch v3.8.1_build_84 --recursive --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git "$RUNNER_TEMP/vst3sdk"
+      - name: Build 421Brain for Windows (alengine.exe with VST3, clang-cl, Release)
+        run: |
+          set -o pipefail
+          mkdir -p out
+          SDK=$(cygpath -m "$RUNNER_TEMP/vst3sdk")
+          cmake -S native -B build -G "Visual Studio 17 2022" -A x64 -T ClangCL -DVST3_SDK_ROOT="$SDK" > out/cmake.txt 2>&1 || { tail -60 out/cmake.txt; exit 1; }
+          cmake --build build --config Release --parallel 4 --target alengine -- -m > out/build.txt 2>&1 || { grep -E ' error |error:|LNK[0-9]+' out/build.txt | head -40; exit 1; }
+          build/Release/alengine.exe selftest > out/alengine-selftest.json; tail -c 300 out/alengine-selftest.json; echo
+          node -e 'process.exit(JSON.parse(require("fs").readFileSync("out/alengine-selftest.json","utf8")).ok?0:1)' || { echo "::error title=windows alengine::selftest failed"; exit 1; }
+          mkdir -p desktop/bin && cp build/Release/alengine.exe desktop/bin/alengine.exe
+      - name: "npm ci (task NB build retry: 3 tries, 20 s and 60 s pauses, node_modules cleared between tries)"
+        working-directory: desktop
+        run: |
+          . ../tools/native-lab/ci_retry.sh
+          al_retry_dl "npm ci" "rm -rf node_modules" npm ci
+      - name: Package the Windows Native Test installer (NSIS, 421Brain inside)
+        run: |
+          set -o pipefail
+          node tools/native-lab/make_native_test_pkg.js
+          (cd desktop && node scripts/sync-app.js && npx electron-builder --win nsis --x64 --publish never) > out/builder.txt 2>&1 || { tail -40 out/builder.txt; exit 1; }
+          ls -la desktop/dist/*Setup*.exe
+          test -f desktop/dist/win-unpacked/resources/bin/alengine.exe
+      - name: Install, self-check and uninstall it (silent, inside this run's temporary folder)
+        run: |
+          set -o pipefail
+          bash tools/native-lab/win_app_check.sh "$(ls desktop/dist/*Setup*.exe | head -1)" out/winapp | tee out/winapp.txt
+          echo "windows: $(tail -1 out/winapp.txt) ($(ls desktop/dist/*Setup*.exe | xargs -n1 basename))" >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the installer for the publish job
+        run: mkdir -p publish-win && cp desktop/dist/*Setup*.exe publish-win/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        with:
+          name: native-publish-win
+          path: publish-win/
+          retention-days: 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        if: always()
+        with:
+          name: native-windows-app-checks
+          path: out/
+          retention-days: 14
+
   # The release, the manifest and the feed exactly as before (H25), from GitHub's Linux machine: the write token never
   # reaches the Mac mini.
   # task NB build retry (4 Dec): it only downloads the Mac job's kept files, so it can run again on its own: "Re-run
   # failed jobs" re-runs just this job (the Mac job is not rebuilt), or Run workflow with publish_from_run = <run id>.
   # Every gh call retries on HTTP 5xx, 429 and network errors (tools/native-lab/ci_retry.sh), never on another 4xx;
   # a release half made by a failed try is completed (assets uploaded again), not made twice.
+  # task NB N3 W6 part 2: it also waits for the windows job and adds its installer when there is one; a failed or
+  # missing Windows installer never stops the Mac release.
   publish:
-    needs: mac
+    needs: [mac, windows]
     if: >-
       !cancelled() && github.event_name != 'pull_request' && github.event_name != 'pull_request_target' &&
       ((needs.mac.result == 'success' && (inputs.publish || github.event_name == 'push')) ||
@@ -303,6 +371,21 @@ jobs:
           path: publish
           run-id: ${{ inputs.publish_from_run }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
+      # task NB N3 W6 part 2: the Windows installer, when that run's windows job made one
+      - if: ${{ !inputs.publish_from_run && needs.windows.result == 'success' }}
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+        with:
+          name: native-publish-win
+          path: publish-win
+      - if: ${{ inputs.publish_from_run }}
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+        with:
+          name: native-publish-win
+          path: publish-win
+          run-id: ${{ inputs.publish_from_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish the pre-release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -311,14 +394,18 @@ jobs:
           . src/tools/native-lab/ci_retry.sh
           cd publish
           T=$(cat tag.txt); Z=$(ls *.zip | head -1)
+          # task NB N3 W6 part 2: the Windows Native Test installer as a second asset (unsigned; not in the updater's feed yet)
+          W=""; for f in ../publish-win/*Setup*.exe; do [ -f "$f" ] && cp "$f" . && W=$(basename "$f"); done
+          if [ -n "$W" ]; then printf 'Windows (test, unsigned): %s, a normal installer with 421Brain inside; Windows SmartScreen asks first: More info, then Run anyway.\n' "$W" >> notes.txt
+          else echo "no Windows installer in this build (its job failed or did not run): the Mac app is published alone"; fi
           S=$(cat sha.txt 2>/dev/null || echo "$GITHUB_SHA")
           # task NB, 30 Nov: every native test build is a pre-release that is never "Latest" (the normal app's updater
           # follows the latest FULL release), created last so it is the top entry of the Releases page.
           # task NB build retry: a release that already exists (a half-finished earlier try or run) is completed instead
-          finish() { al_gh release upload "$T" "$Z" native-test-manifest.json --clobber && al_gh release edit "$T" --draft=false --prerelease --latest=false --title "$(cat title.txt)" --notes-file notes.txt; }
+          finish() { al_gh release upload "$T" "$Z" native-test-manifest.json $W --clobber && al_gh release edit "$T" --draft=false --prerelease --latest=false --title "$(cat title.txt)" --notes-file notes.txt; }
           if al_gh release view "$T" --json tagName > /dev/null 2>&1; then
             echo "release $T exists already: uploading its files again"; finish
-          elif ! al_gh release create "$T" --prerelease --latest=false --title "$(cat title.txt)" --notes-file notes.txt --target "$S" "$Z" native-test-manifest.json; then
+          elif ! al_gh release create "$T" --prerelease --latest=false --title "$(cat title.txt)" --notes-file notes.txt --target "$S" "$Z" native-test-manifest.json $W; then
             sleep 10
             al_gh release view "$T" --json tagName > /dev/null 2>&1 || { echo "::error title=publish::the release $T could not be created (see the gh lines above)"; exit 1; }
             echo "release $T was half made by the failed try: completing it"; finish
