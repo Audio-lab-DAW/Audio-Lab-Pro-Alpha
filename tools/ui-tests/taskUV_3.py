@@ -8,6 +8,7 @@ import sys, os, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../test-songs')); from alsong import alsong
 from playwright.sync_api import sync_playwright
 ROOT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else '.')
+if os.path.isfile(ROOT): ROOT = os.path.dirname(ROOT)  # task QA 3: the gate passes index.html
 SRC = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 INIT = "if(!localStorage.getItem('audiolab-ui'))localStorage.setItem('audiolab-ui',JSON.stringify({splash:false,lat3:1}))"
 N = [0, 0]

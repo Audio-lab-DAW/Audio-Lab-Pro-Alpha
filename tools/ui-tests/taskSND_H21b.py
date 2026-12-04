@@ -8,7 +8,7 @@ Usage: python3 taskSND_H21b.py [index.html] [key ...]   (keys: kick drums perc g
 import sys, os, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../test-songs')); from alsong import alsong
 from playwright.sync_api import sync_playwright
-args = [a for a in sys.argv[1:]]
+args = [a for a in sys.argv[1:] if not os.path.isdir(a)]  # task QA 3: not the gate's out dir
 SRC = open(next((a for a in args if a.endswith('.html')), os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../index.html')), encoding='utf-8').read()
 KEYS = [a for a in args if not a.endswith('.html')] or ['kick', 'drums', 'perc', 'grid', 'sfx', 'plantnote', 'emit', 'vgrain', 'vfm', 'orb', 'heldgrid', 'heldkick']
 LV = 't.inst.gain*=.05;'

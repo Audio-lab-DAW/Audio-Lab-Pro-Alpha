@@ -70,7 +70,6 @@ From the full sweep of task QA 2 (4 Dec 2026, v0.631, 2 tests at a time on 2 cor
 - taskP1G.py: FAIL shown for the turn: bar.beat Morph Bloom Space Width Stereo FM FM ratioReso
 - taskPF_P4.py: playwright._impl._errors.Error: Page.evaluate: Target crashed
 - taskPF_P5.py: FAIL pictures drawn in 4237 ms (cloud), icon 36 KB, wide 62 KB; whole Save 9486 ms {'icon': 37565, 'wide': 637
-- taskPF_P7.py: IsADirectoryError: [Errno 21] Is a directory: '/tmp/claude-0/-home-claude-audio-lab-beta/a8351a3d-b303-5109-ac
 - taskSC_A.py: FAIL it sits on the Appearance page (Interface size, Density and motion) colors
 - taskSC_B.py: FAIL orbit: moving at 30 pictures a second at most while open 17
 - taskRG2_electron.js: FAIL crashed: electron.launch: Timeout 120000ms exceeded.
@@ -79,10 +78,7 @@ From the full sweep of task QA 2 (4 Dec 2026, v0.631, 2 tests at a time on 2 cor
 - taskSG2_3.py: playwright._impl._errors.TimeoutError: Page.click: Timeout 30000ms exceeded.
 - taskSG2_4.py: FAIL after the pop-up redraws its body the lanes are back, drawn so far {'a': 253, 'st': 340, 'n': 1}
 - taskSM.py: FAIL hover: tilt to S7 and one quick lap, landing on the logo clock again (1, 37.25, 37.25)
-- taskSND_9.py: IsADirectoryError: [Errno 21] Is a directory: '/tmp/claude-0/-home-claude-audio-lab-beta/a8351a3d-b303-5109-ac
-- taskSND_H21b.py: KeyError: '/tmp/claude-0/-home-claude-audio-lab-beta/a8351a3d-b303-5109-acd9-c1b366f808a3/scratchpad/qa1/taskS
-- taskSND_H21c.py: FAIL ['/tmp/claude-0/-home-claude-audio-lab-beta/a8351a3d-b303-5109-acd9-c1b366f808a3/scratchpad/qa1/taskSND_H
-- taskSND_R.py: if OUTJ: json.dump(dict(res=RES, passed=N[1], total=N[0], failed=FAIL), open(OUTJ, 'w'), indent=1)
+- taskSND_H21b.py: (QA 3: arguments fixed) late or not heard: a different instrument each run (kick, then drums and vgrain) with a second test running; retry alone
 - taskSQ1.py: FAIL Clean: DC under -90 dBFS (asymmetry 25 %; Classic -240.0) ({'dc': -240, 'ac': -7.4102999465156, 'h': -186
 - taskSP1.py: FAIL 1280x720 moons: forced picture shown, one canvas, drawn ['fg3', [382, 283], 5048]
 - taskSQ3b.py: FAIL light: live, the first note plays as before and asks the worker; the next one plays the copy ({'miss': 1,
@@ -98,15 +94,12 @@ From the full sweep of task QA 2 (4 Dec 2026, v0.631, 2 tests at a time on 2 cor
 - taskTM1.py: FAIL the Theme block is at the top of Settings, Appearance {'first': False, 'page': 'appearance', 'ids': ['set
 - taskU.py: playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
 - taskUF_3.py: FAIL one scope frame for all headers on screen stays cheap 6.85 ms
-- taskUV_3.py: NotADirectoryError: [Errno 20] Not a directory: '/home/claude/qa/index.html/index.html'
-- taskUV_4.py: NotADirectoryError: [Errno 20] Not a directory: '/home/claude/qa/index.html/index.html'
+- taskUV_3.py: (QA 3: arguments fixed) FAIL the left background drag flings on release, and the slow-down rate; seen with a second test running, retry alone
 - taskUV_1.py: FAIL at rest (dark) the arrangement is pixel for pixel a fresh drawing ('2544915102:3840x1754', '3463214887:38
 - taskVX_2.py: FAIL each note about as long as hummed (0.7 s = 1.4 beats at 120) [1.352, 1.713, 1.201, 1.532, 1.506, 0.872, 1
 - taskVX_4.py: FAIL the take holds the pattern as pad notes (kick 36, snare 38, hats 42 and 46) ('HSHKHSOKHSHKHSOKHSHKHSOKHSH
 - taskWS_2.py: FAIL the set: 22 drawings of WS-2, the Mandelbrot zoom among them, and the 4 of WS-3 (26) 34
 - taskWS_F.py: FAIL the file is under 5 MB (was 7.09 MB) 7.85 MB
-- taskXT_DL1.py: FAIL every control in the transport bar, the track headers and the mixer has an id ['track: button.ltmon in .z
+- taskXT_DL1.py: FAIL every control in the transport bar, the track headers and the mixer has an id ['track: button.ltmon in .z (QA 3: still; ltmon, ltngE/L, ftth, mdhgS/R, .fhrow buttons have no id: lanes J, C, G, F)
 - taskXT_DL12.py: FAIL the local server saw no request from the sandbox ['/tools/test-songs/fractals.json', '/tools/test-songs/f
-- taskXT_DL2.py: FAIL every command in the registry is listed in docs/commands.md ['midi.mpe', 'note.sing', 'ses.panel', 'ses.f
-- taskXT_DL3.py: FAIL every row of the settings table has a stable name in XT_SET_NS (a new row needs one, and a row in docs/se
 - taskXT_DL4.py: FAIL with nothing customised, What is changed is empty (but for what AudioLab sets itself on a weak computer: 

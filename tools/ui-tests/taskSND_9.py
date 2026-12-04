@@ -5,7 +5,7 @@ import sys, os, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../test-songs')); from alsong import alsong
 from playwright.sync_api import sync_playwright
 A = [a for a in sys.argv[1:] if not a.startswith('--')]
-NEW = A[0] if A else os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../index.html'); OLD = A[1] if len(A) > 1 else None
+NEW = A[0] if A else os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../index.html'); OLD = A[1] if len(A) > 1 and os.path.isfile(A[1]) else None  # task QA 3: not the gate's out dir
 N = [0, 0]; FAIL = []
 def ok(c, m, info=''):
     N[0] += 1

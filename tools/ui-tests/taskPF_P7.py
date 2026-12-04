@@ -11,7 +11,7 @@ import sys as _ws_sys, os as _ws_os; _ws_sys.path.insert(0, _ws_os.path.join(_ws
 from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 F = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'index.html')
-FIX = sys.argv[2] if len(sys.argv) > 2 else None
+FIX = sys.argv[2] if len(sys.argv) > 2 and not os.path.isdir(sys.argv[2]) else None  # task QA 3: the gate's 2nd argument is its out dir
 SRC = open(F, encoding='utf-8').read()
 FAIL = []; N = [0]
 def ok(c, m, d=''):

@@ -213,6 +213,7 @@ macros (DL8), toolbars, scripts (DL13) and the Assistant (DL15); docs/extensions
 | `osc.panel` | OSC remote control… |  |  | 0.643 |
 | `file.genreStarter` | New project from a genre starter… |  |  | 0.643 |
 | `file.exportDawproject` | Export as DAWproject (for Bitwig, Studio One, Cubase and other apps)… |  |  | 0.643 |
+| `file.importDawproject` | Open a DAWproject (from Bitwig, Studio One, Cubase and other apps)… |  |  | 0.648 |
 | `view.cpuPer` | CPU per track and device |  |  | 0.643 |
 | `snap.menu` | Snap and grid menu |  |  | 0.643 |
 | `snap.next` | Snap: next step |  |  | 0.643 |

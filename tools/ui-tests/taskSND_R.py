@@ -13,6 +13,7 @@ from playwright.sync_api import sync_playwright
 IDX = sys.argv[1] if len(sys.argv) > 1 else 'index.html'
 SRC = open(IDX, encoding='utf-8').read()
 OUTJ = sys.argv[2] if len(sys.argv) > 2 else None
+if OUTJ and os.path.isdir(OUTJ): OUTJ = os.path.join(OUTJ, 'taskSND_R.json')  # task QA 3: the gate passes its out dir
 N = [0, 0]; FAIL = []; RES = {}
 def ok(c, m, info=''):
     N[0] += 1

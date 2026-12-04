@@ -109,6 +109,13 @@ Every setting of AudioLab has one stable id, shown in the Workshop's settings li
 | `appearance.motion` | Motion | `motion` | 0.295 |
 | `appearance.caliper` | Caliper while dragging | `caliper` | 0.295 |
 | `appearance.delta` | Change while dragging | `delta` | 0.497 |
+| `appearance.scOrb` | Tempo orbit (lane G, task SC-C2) | `scOrb` | 0.426 |
+| `appearance.rings` | Scales and rings on controls (lane G, SC-I2; named in QA 3) | `rings` | 0.500 |
+| `appearance.scgrid` | Grid coordinates on a key (SC-J; named in QA 3) | `scgrid` | 0.505 |
+| `appearance.scbars` | Scale bars on waveforms (SC-K1; named in QA 3) | `scbars` | 0.511 |
+| `appearance.sclfo` | LFO orbit and stereo phase dot (SC-K2; named in QA 3) | `sclfo` | 0.516 |
+| `appearance.scpm` | Settling plus-minus on loudness (SC-L1; named in QA 3) | `scpm` | 0.519 |
+| `appearance.scsun` | Sunrise arc on long jobs (SC-L2; named in QA 3) | `scsun` | 0.520 |
 | `project.songLufs` | Loudness target of this song | `songLufs` | 0.295 |
 | `project.songRoot` | Key of this song: root | `songRoot` | 0.295 |
 | `project.songScale` | Key of this song: scale | `songScale` | 0.295 |
@@ -123,6 +130,10 @@ Every setting of AudioLab has one stable id, shown in the Workshop's settings li
 | `appearance.iconFollow` | Icon follows theme | `iconFollow` | 0.342 |
 | `audio.playBuf` | Playing buffer | `playBuf` | 0.295 |
 | `audio.outCheck` | Check the output device | `outCheck` | 0.295 |
+| `audio.renderAhead` | Render ahead (lane J, task LT-5c; named in QA 3) | `renderAhead` | 0.373 |
+| `audio.safeFade` | Safe volume: fade in over 1.5 s (lane B, task ST-S13; named in QA 3) | `safeFade` | 0.363 |
+| `audio.safeLow` | Safe volume: a new device starts at 20 % (ST-S13; named in QA 3) | `safeLow` | 0.363 |
+| `audio.unplugAct` | When the listening device is unplugged (ST-S13; named in QA 3) | `unplugAct` | 0.363 |
 | `audio.dualPath` | Dual Path Latency (lane K, task MX-5) | `mxDpl` | 0.352 |
 | `audio.setupNow` | Setup in use (Listening or Recording; task ST-S11) | `setupNow` | 0.339 |
 | `audio.armSwitch` | Switch to Recording when I arm (task ST-S11) | `armSwitch` | 0.339 |
