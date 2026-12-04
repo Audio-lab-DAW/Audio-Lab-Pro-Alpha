@@ -12,5 +12,5 @@ with sync_playwright() as p:
      const w=document.querySelector('.sheet.setw');const run=async(move)=>{const iv=[];let last=performance.now(),t0=last;await new Promise(res=>{const f=()=>{const n=performance.now();iv.push(n-last);last=n;if(move&&w){const t=(n-t0)/1000;w.style.translate=(Math.sin(t*3)*300).toFixed(1)+'px '+(Math.cos(t*2)*120).toFixed(1)+'px'}if(n-t0<4000)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});iv.sort((a,b)=>a-b);const m=iv.reduce((a,b)=>a+b,0)/iv.length;return {frames:iv.length,mean:+m.toFixed(2),p95:+iv[Math.floor(iv.length*.95)].toFixed(1)}};
      const idle=await run(false),drag=await run(true);const bf=getComputedStyle(document.getElementById('fx')).backdropFilter;if(w)w.style.translate='';return {v:JSON.parse(info).v,win:!!w,bf,idle,drag}}""")
     print(json.dumps(r));
-    if len(sys.argv)>2: pg.screenshot(path=sys.argv[2])
+    if len(sys.argv)>2: pg.screenshot(path=_ws_os.path.join(sys.argv[2],'glass.png') if _ws_os.path.isdir(sys.argv[2]) else sys.argv[2])  # task QA: the gate passes an out dir
     print(errs[:3]);b.close()

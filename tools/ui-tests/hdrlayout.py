@@ -43,7 +43,7 @@ with sync_playwright() as p:
     pg.screenshot(path=SP+'all_big.png',clip={'x':0,'y':40,'width':580,'height':500})
     # remove each / add each via click
     for k in ['vol','mute','solo','arm','edit','read','pan','write','lanes','freeze','byp','out','sends','color']:
-        pg.locator('#hczEd .zmain [data-zk="%s"]'%k).hover();pg.wait_for_timeout(60);pg.locator('#hczEd .zqx').click();pg.wait_for_timeout(120)
+        pg.locator('#hczEd .zmain [data-zk="%s"]'%k).filter(visible=True).first.hover();pg.wait_for_timeout(60);pg.locator('#hczEd .zqx').click();pg.wait_for_timeout(120)
         rs=json.loads(run(pg,SIG2));n=sum(1 for r in rs if (' '+r['ks']).find(' '+{'vol':'hd','pan':'hp','write':'aar'}.get(k,k)+'@')>=0)
         pg.locator('#hczEd .zt[data-za="%s"]'%k).click();pg.wait_for_timeout(120)
         rs=json.loads(run(pg,SIG2));m=sum(1 for r in rs if (' '+r['ks']).find(' '+{'vol':'hd','pan':'hp','write':'aar'}.get(k,k)+'@')>=0)
@@ -60,7 +60,7 @@ with sync_playwright() as p:
     real=lambda:pg.evaluate("()=>{const zw=hdrin.querySelectorAll('.hdr')[3].querySelector('.zw');return zw?[...zw.children].map(e=>e.dataset.z||e.dataset.a||(e.dataset.c||'').split(':')[0]).join(','):'legacy'}")
     run(pg,"hczOpen()");pg.wait_for_timeout(400)
     def ctr(sel):
-        r=pg.locator(sel).bounding_box();return r['x']+r['width']/2,r['y']+r['height']/2,r
+        r=pg.locator(sel).filter(visible=True).first.bounding_box()  # task QA 2: the pan item holds its dial with the same data-zk (live fix lfps), only one of them is shown;return r['x']+r['width']/2,r['y']+r['height']/2,r
     # 1 drag solo before volume (inside mini)
     x,y,_=ctr('#hczEd .zmain [data-zk=solo]');vx,vy,vr=ctr('#hczEd .zmain [data-zk=vol]')
     pg.mouse.move(x,y);pg.mouse.down();pg.mouse.move(x-10,y,steps=3);pg.mouse.move(vr['x']+6,vy,steps=6);pg.wait_for_timeout(150)
@@ -82,9 +82,9 @@ with sync_playwright() as p:
     o0=O();x,y,_=ctr('#hczEd .zmain [data-zk=mute]');pg.mouse.move(x,y);pg.mouse.down();pg.mouse.move(x+200,y+300,steps=5);pg.wait_for_timeout(100);o1=O();pg.keyboard.press('Escape');pg.wait_for_timeout(150);pg.mouse.up();pg.wait_for_timeout(150)
     print('5 esc cancel',o0==O(),'was changed mid',o1!=o0,'editor open',pg.evaluate("()=>!document.getElementById('hczEd').hidden"))
     # 6 a plain click on a mini control changes nothing
-    pg.locator('#hczEd .zmain [data-zk=mute]').click();print('6 click no change',o0==O())
+    pg.locator('#hczEd .zmain [data-zk=mute]').filter(visible=True).first.click();print('6 click no change',o0==O())
     # 7 keyboard
-    pg.locator('#hczEd .zmain [data-zk=mute]').focus();pg.keyboard.press('ArrowRight');pg.keyboard.press('ArrowRight');a=O();pg.keyboard.press('ArrowLeft');bb=O();print('7 keys',a,bb,'focus kept',pg.evaluate("()=>document.activeElement.dataset.zk"))
+    pg.locator('#hczEd .zmain [data-zk=mute]').filter(visible=True).first.focus();pg.keyboard.press('ArrowRight');pg.keyboard.press('ArrowRight');a=O();pg.keyboard.press('ArrowLeft');bb=O();print('7 keys',a,bb,'focus kept',pg.evaluate("()=>document.activeElement.dataset.zk"))
     pg.keyboard.press('Delete');print('  delete',O(),'focus',pg.evaluate("()=>document.activeElement.dataset.zk||document.activeElement.dataset.za"))
     pg.locator('#hczEd .zt[data-za=mute]').focus();pg.keyboard.press('Enter');pg.wait_for_timeout(100);print('  enter adds',O(),'focus',pg.evaluate("()=>document.activeElement.dataset.zk"))
     pg.locator('#hczEd [data-zp=mix]').focus();pg.keyboard.press(' ');pg.wait_for_timeout(150);print('  space on preset',O(),pg.evaluate("()=>document.activeElement.dataset.zp"))

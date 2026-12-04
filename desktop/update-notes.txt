@@ -14,3 +14,4 @@ v0.635: CPU per track and device: a small read-out on every track, mixer strip a
 v0.638: polish pass, tracks and clips: clip names readable in Light, the empty-lane hint and the group fold arrow readable, a cut-off track name shows in full in its tooltip
 v0.640: the Follow button's right-click menu works again (the ruler snap menu took it), the Sub's picture is drawn once instead of every frame
 v0.641: polish pass, mixer: the pinned Master strip sits flush with the edge, instrument names end in an ellipsis, Sends and the fader scale readable
+v0.645: task QA 2: delay compensation for Drive fixed (was 190 samples off since v0.535), render ahead and Sing Synth no longer warn when stopped mid-load; tests follow

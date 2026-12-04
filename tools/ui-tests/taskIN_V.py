@@ -27,7 +27,7 @@ def ck(name, ok, info=''):
 al = AudioLab(os.path.join(ROOT, 'index.html'), 2194, 1139); al.start(); pg = al.page
 R = al.run
 print('version', al.version)
-ck('IN-V is there: the Visualizer draws through INV', R("typeof INV==='object'&&VZD.spec===INV.mod&&VZD.fft===INV.fft&&VZD.lev===INV.lev"))
+ck('IN-V is there: the Visualizer draws through INV', R("typeof INV==='object'&&(VZD.spec.__sc||VZD.spec)===INV.mod&&(VZD.fft.__sc||VZD.fft)===INV.fft&&VZD.lev===INV.lev/* task QA 2: SC-E v0.459 wraps spec and fft, __sc is the drawer inside */"))
 ck('a project or settings without the new choices: viridis, 90 dB, tilt 4.5, max hold, normal speed', R("(()=>{const s=UI.vzO;delete UI.vzO;const o=INV.O();UI.vzO=s;return o.map==='viridis'&&o.range===90&&o.tilt===4.5&&o.hold&&o.speed==='normal'})()"))
 
 SR = int(R('ctx.sampleRate')); n = int(20 * SR); t = np.arange(n) / SR

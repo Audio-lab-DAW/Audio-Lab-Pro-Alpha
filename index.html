@@ -8147,7 +8147,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.644',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.645',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -12924,7 +12924,7 @@ if(typeof OfflineAudioContext!=='undefined'&&!OfflineAudioContext.prototype._pv)
    Some effects hand the sound on a little late: a compressor looks 6 ms ahead, a limiter by its look-ahead, oversampled drive by 192 samples, a pitch shifter by 2048 samples.
    A track with such an effect used to play that much behind the others. Now every source track is delayed by what it is missing compared with the slowest path (its own effects plus its groups' effects),
    so all tracks arrive at the master together. Values were measured in Chromium. Return tracks are not compensated. UI.pdc=false turns it off. */
-function fxLat(f,sr){if(!f||!f.on)return 0;const p=f.p||{};switch(f.type){case'eq':return p.lin?2048:0;/* task SND-5b: linear-phase Pro EQ, 4096 taps */case'comp':case'ott':return Math.floor(.006*sr+1e-6);case'mband':return Math.round(.0062*sr);case'drive':return 192;case'clip':return p.os==='none'?0:p.os==='2x'?128:192;
+function fxLat(f,sr){if(!f||!f.on)return 0;const p=f.p||{};switch(f.type){case'eq':return p.lin?2048:0;/* task SND-5b: linear-phase Pro EQ, 4096 taps */case'comp':case'ott':return Math.floor(.006*sr+1e-6);case'mband':return Math.round(.0062*sr);case'drive':return 0;/* task QA 2 (lane K's table): since SND-16a (v0.535) Drive runs on the Saturate core (IIR halfband, about 2 samples, like Saturate which reports 0); 192 was the old shaper's 4x delay and made delay compensation hold every other track 190 samples too long */case'clip':return p.os==='none'?0:p.os==='2x'?128:192;
   case'limit':{let l=Math.max(1,Math.round((p.look||2)*sr/1000));if(p.style==='aggressive')l=Math.max(1,l>>2);return l}
   case'gate':return Math.round((p.look||0)*sr/1000);case'vocoder':return Math.round(.00445*sr);case'pshift':case'pcorr':case'reson':return 2048}return 0}
 const trkLat=(t,sr)=>{if(t.fxByp)return 0;let n=0;for(const f of t.fx)n+=fxLat(f,sr);return n};
@@ -28911,7 +28911,7 @@ function scVzIdle(g,kind,w,h){try{if(typeof play==='object'&&play&&play.on)retur
   else if(kind==='wave'){if(h<40)return;const m=Math.round(h/2)+.5,a=h/2*.95;g.save();g.lineWidth=1;g.strokeStyle='rgba(255,255,255,'+(.3*k).toFixed(3)+')';g.setLineDash([3,4]);g.beginPath();g.moveTo(14,m);g.lineTo(w-4,m);g.stroke();g.setLineDash([]);
     g.beginPath();for(const s of[-1,0,1]){const yy=Math.round(h/2-s*a)+.5;g.moveTo(4,yy);g.lineTo(10,yy)}g.stroke();g.restore()}}catch(e){}}
 /* later lanes replace the panes further down this file: wrap them once the whole script has run */
-setTimeout(()=>{for(const k of['spec','fft','wave']){const f=VZD[k];VZD[k]=function(g,w,h){const r=f.apply(this,arguments);scVzIdle(g,k,w,h);return r}}},0)
+setTimeout(()=>{for(const k of['spec','fft','wave']){const f=VZD[k];VZD[k]=function(g,w,h){const r=f.apply(this,arguments);scVzIdle(g,k,w,h);return r};/* task QA 2: the wrapped drawer stays reachable (as ltpW's __ltp) */VZD[k].__sc=f}},0)
 /* W13 */
 const scDg={v:null,cv:null,ev:null,raf:0};
 function scDgOff(){scDg.ev=null;if(scDg.v){scDg.v.stop();scDg.v=null}if(scDg.cv){scDg.cv.remove();scDg.cv=null}}
@@ -30424,7 +30424,7 @@ function ltLpSegs(bs,e){const p=LTRA.lp,G=[];let u=bs;if(u<p.B){const z=Math.min
 /* one window [s,e) of unrolled beats, built as ltRaRender builds it (same chain, same 128-sample grid of the unrolled time) */
 async function ltLpRender(t,s,e,sr){const p=LTRA.lp,long=LTRA_LONG.has(t.inst.preset)||t.fx.some(f=>f.on&&LTRA_FXL.has(f.type)),sg=u=>u<p.B?u:p.A+(u-p.B)-Math.floor((u-p.B)/p.L)*p.L,
   pre=s>0?Math.min(s,64,Math.max(long?64:10,mapPre(sg(s)))):0,bs=s>0?ltBeatU(Math.floor(ltSecU(s-pre)*sr/128)*128/sr):s,S0=ltSecU(bs),len=ltSecU(e)-S0+.05;
- const oc=quietMeters(new OfflineAudioContext(2,Math.ceil(len*sr),sr));await wlLoad(oc);SIDE_B0=sg(bs);
+ const oc=quietMeters(new OfflineAudioContext(2,Math.ceil(len*sr),sr));await wlLoad(oc);/* task QA 2 (lane J's code): Stop or loop off during the await cleared LTRA.lp (and moved LTRA.ses, so the pump drops this window): end quietly instead of throwing a console warning */if(LTRA.lp!==p)return null;SIDE_B0=sg(bs);
  const tin=oc.createGain();let prev=tin;for(const f of t.fx){if(!f.on)continue;const x=mkFxNode(oc,f.type);x.set(f.p);prev.connect(x.in);prev=x.out}
  prev=mxBmOff(oc,t,mxUtilOff(oc,t,prev));prev.connect(oc.destination);
  for(const g of ltLpSegs(bs,e)){const off=ltSecU(g.u)-S0-secOf(g.a);/* render time of song beat x in this piece: off + secOf(x) */
@@ -43392,7 +43392,7 @@ const VXSWL='(()=>{const vxCore='+vxCore.toString()+';('+vxsWLF.toString()+')()}
 /* the worklet joins every context through a small wrapper of wlLoad (lane L's loader is unchanged): our module first, then the shared one */
 {const _wl=wlLoad;wlLoad=function(c){if(!c||c._wlp||!c.audioWorklet||c._vxsw)return _wl.apply(this,arguments);const p=vxsEnsure(c);c._wlp=p.then(()=>{c._wlp=null;return _wl.call(this,c)});return c._wlp}}
 const VXS={url:null,live:null};
-function vxsEnsure(c){if(!c||!c.audioWorklet)return Promise.resolve();if(!c._vxsp){c._vxsw=1;if(!VXS.url)VXS.url=URL.createObjectURL(new Blob([VXSWL],{type:'application/javascript'}));c._vxsp=c.audioWorklet.addModule(VXS.url).catch(e=>console.warn('Sing Synth worklet',e))}return c._vxsp}
+function vxsEnsure(c){if(!c||!c.audioWorklet)return Promise.resolve();if(!c._vxsp){c._vxsw=1;if(!VXS.url)VXS.url=URL.createObjectURL(new Blob([VXSWL],{type:'application/javascript'}));c._vxsp=c.audioWorklet.addModule(VXS.url).catch(e=>{/* task QA 2 (lane V's code): a context closed while the module loaded aborts the load; nothing to report then */if(c.state!=='closed')console.warn('Sing Synth worklet',e)})}return c._vxsp}
 const VXS_SC={chrom:null,major:[0,2,4,5,7,9,11],minor:[0,2,3,5,7,8,10],phryg:[0,1,3,5,7,8,10],phrdom:[0,1,4,5,7,8,10],harm:[0,2,3,5,7,8,11],dorian:[0,2,3,5,7,9,10],penta:[0,3,5,7,10]};
 const VXS_SCN=[['chrom','Chromatic'],['major','Major'],['minor','Minor'],['phryg','Phrygian'],['phrdom','Phrygian dominant'],['harm','Harmonic minor'],['dorian','Dorian'],['penta','Minor pentatonic']];
 const VXS_PK={'major':'major','minor':'minor','harmonic minor':'harm','dorian':'dorian','minor pentatonic':'penta'};

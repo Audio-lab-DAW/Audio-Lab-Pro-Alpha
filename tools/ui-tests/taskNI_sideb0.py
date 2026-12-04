@@ -15,7 +15,8 @@ al.page.wait_for_timeout(8000)  # let the overview map's background render finis
 al.tracks = json.loads(al.run("JSON.stringify(Object.fromEntries(S.tracks.map(t=>[t.name,t.id])))"))
 al.run("S.master=0;0")
 x, sr = al.render(b0=64, b1=96, only='Bass'); h0 = hashlib.md5(x.tobytes()).hexdigest()[:12]
-ok('Bass alone at 0 dB is the reference', h0 == '09e0415bec5e', '%.5f dB %s' % (db(rms(x)), h0))
+# task QA 2: new pin; the Bass changed on purpose with SND-12 (v0.523; at -10 dB it is the gate's -36.73441 dB b9e5ac9bb21a)
+ok('Bass alone at 0 dB is the reference', h0 == 'ac532b9570c0', '%.5f dB %s' % (db(rms(x)), h0))
 bid = al.tracks['Bass']
 # the race, forced: another render changes SIDE_B0 while this one waits for its worklets (as the overview map's background render
 # or a parallel export piece does); the start beats are off the beat grid, a whole-beat shift would not show (the pump repeats every beat)

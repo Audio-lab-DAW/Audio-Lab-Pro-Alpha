@@ -1,0 +1,112 @@
+# Task QA: failing UI tests still to look at
+
+From the full sweep of task QA 2 (4 Dec 2026, v0.631, 2 tests at a time on 2 cores, so timing checks may be load). One line each: the first failure seen. Remove a line when the test passes; add the cause when found.
+
+- appicon.py: playwright._impl._errors.TimeoutError: Page.click: Timeout 30000ms exceeded.
+- change_live_gap.py: playwright._impl._errors.Error: Page.evaluate: TypeError: Cannot read properties of undefined (reading 'getFlo
+- fxlevels.py: playwright._impl._errors.TimeoutError: Page.click: Timeout 30000ms exceeded.
+- glass_gs1.py: FAIL device panel: the middle is the same picture with and without the lens [82, 1]
+- hdrlayout.py: first part passes (QA 2); then the header editor items are not found (ctr returns None)
+- glass_gs2.py: FAIL displays go up as small copies (largest copy 25280 px, display 69300 px) 25280
+- loopbar.py: FAIL move: the first jump lands inside the loop, every later one goes from the loop end to the loop start [(79
+- mixright.py: playwright._impl._errors.TimeoutError: Page.click: Timeout 30000ms exceeded.
+- mixstrip.py: playwright._impl._errors.TimeoutError: Page.click: Timeout 30000ms exceeded.
+- particles_look.py: playwright._impl._errors.Error: Page.screenshot: Clipped area is either empty or outside the resulting image
+- pin.py: TypeError: 'NoneType' object is not subscriptable
+- preset_scroll.py: FAIL playing: Lead, instrument preset menu devices 0 > 0 > 0, tabs 0 > 0 > 0, DEVICE OUT OF VIEW
+- taskAB1.py: FAIL corner_1280x720@1: two canvases, picture and atom 3
+- taskAG.py: playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
+- taskAN.py: FAIL Fractals levels unchanged
+- taskAO.py: FAIL Full effects: mouse at rest for 130 s, Settings open: the button logo moved in 0 of 26 samples, the Setti
+- taskAO_electron.js: FAIL Play while hidden: sound on, drawing off, the power blocker is on
+- taskCF_1.py: FAIL the overlay is a glass face of the floating layer (glass engine, no backdrop-filter) False
+- taskDS_A3.py: FAIL dark: the 14 px top zone is kept (hit areas unchanged) 11.5
+- taskDS_B1a.py: FAIL Down chooses the first row and plays it {'sel': 'venom', 'first': 'venom', 'ph': False, 'live': True, 'na
+- taskDS_P2.py: FAIL dark: a lit top line [[76, 201, 240], [76, 201, 240]]
+- taskDV_1.py: FAIL open widths are the same as before (970, 982, 602, 602, 1116) [970, 1012, 705, 588, 1116]
+- taskDV_2.py: FAIL other effects keep today's state until their group step ['drive', False, None]
+- taskDV_5.py: FAIL the rule: the big synths start open, the basic ones closed
+- taskFT_C1b.py: FAIL while playing, a control moved without drawing (as automation does) is still sent back []
+- taskFT_C2b.py: FAIL nothing runs while the Push is still 28
+- taskFT_C2c.py: FAIL stopped: scene 3 plays from Break (beat 112) 116.25837490551777
+- taskFT_C3c.py: FAIL pressed again: the queue is cancelled
+- taskFT_F2.py: FAIL the toast says it moved with its clips
+- taskFT_F39a.py: FAIL ticks go out ahead with a time stamp (a late one goes out at once, none is lost) (8, 125)
+- taskFT_F7b.py: TypeError: the JSON object must be str, bytes or bytearray, not NoneType
+- taskGS4.py: FAIL rounded corners (12 px) on the device glass, the transport and the device row ['12px', '12px', '11px']
+- taskGS3.py: FAIL the only backdrop-filter declarations left are the guard rule that sets it to none ['backdrop-filter:none
+- taskIC4_electron.js: FAIL icons.json: the default is dipole-field (J3), the one before was ocean-yellow
+- taskIC6_electron.js: FAIL icon.icns: 128 pt and up are J3 as shipped in v0.270, byte for byte
+- taskIN_E.py: FAIL two calipers with their widths, the boost one above its bell, the cut one below []
+- taskIN_G.py: FAIL the drawn curve (Chromium's knee and ratio) equals Chromium's reduction within 2.29 dB at 3 settings and 
+- taskIN_L.py: FAIL top-bar graph: the band and the cyan short-term line None
+- taskIN_S.py: FAIL IN-S is there (INS.spec, INS.an; the overlay and the Visualizer draw through it)
+- taskLK.py: FAIL INS (lane E) reads LOOK #4c8dff
+- taskLT_1.py: FAIL defaults: 128 samples, the check on {'a': True, 'c': True, 'av': '-1', 'cc': True, 'at': 'Live buffer: th
+- taskLT_2.py: FAIL recording Fractals as built (compensation 6.0 ms): notes land -317.38 ms from what was heard (median), wo
+- taskLT_3a_electron.js: FAIL the armed Lead (plant) is played by the worklet {"on":true,"tracks":[{"id":"8971sy33","ready":false,"kind
+- taskLT_4.py: FAIL the Peak: no more dropouts (247 to 412), load 0.601 to 0.601
+- taskLT_3b_electron.js: FAIL Bouncing ball: left to the page, which plays it as before {"pk":0}
+- taskLT_5b.py: FAIL playing with automated tracks rendered ahead: windows 0, errors 0, automated tracks handed over 0
+- taskLT_H14.py: FAIL the two buttons in the Performance panel
+- taskLT_5b2.py: FAIL level per half beat with windows equals live (92 half beats, median 1.14 dB, worst 10.62 dB, gaps [])
+- taskMD1.py: FAIL a fine tick scale under the position read-outs (CSS only) ['""', '4px', False]
+- taskMX_2.py: FAIL playback follows the same automation: within 0.11 dB (median of 10 ms windows) when live is taken 150 ms 
+- taskMX_3.py: FAIL a dynamic EQ band keyed from the kick dips only while the kick plays (-9.0 dB during, 0.39 dB after)
+- taskMX_5.py: Dual Path: "on: the two paths follow Mix 50 %" needs a device with a real delay (Drive has about 0 since SND-16a); lane K
+- taskNI_2a.py: FAIL key from the piano roll: F# minor, the kick in key, G not in key ({'root': 6, 'scale': 'minor', 'from': '
+- taskNI_3.py: FAIL the analysis does not change the song
+- taskNI_31.py: FAIL the 440 Hz tone changes by under 0.6 dB (the Pro EQ high-pass rises a little above its corner, at its low
+- taskNI_5a.py: FAIL one magenta cable is drawn in the cable lane, labelled with both names and the band (1, [])
+- taskNI_5b.py: FAIL Duck: the clash cable is dimmed and labelled "Bass ducks under Kick", not counted {'cls': 'nicc nidk', 'l
+- taskNI_5c.py: FAIL its label says "take turns" []
+- taskNI_4.py: playwright._impl._errors.Error: Page.evaluate: Target crashed
+- taskNI_9.py: FAIL Light level: at most 3 times a second 6
+- taskOV1.py: FAIL motion tokens: 90 ms in, 60 ms out, 140 ms sheet, motion on {'row': '26px', 'r': '10px', 'tip': '8px', 'c
+- taskOV2a.py: FAIL track menu open call under 6.9 ms of JS (section 1, median of 15); clip menu and frames printed only (sof
+- taskOV2b.py: FAIL open calls in the range of the track menu limit (6.9 ms; printed, software renderer) [16.799999999813735,
+- taskOV6a.py: FAIL times from LOOK: 500 ms, warm 300 ms, 80 ms fade
+- taskOV8.py: FAIL the key sheet search finds keys ("shift" lists the Shift keys) 21
+- taskP1G.py: FAIL shown for the turn: bar.beat Morph Bloom Space Width Stereo FM FM ratioReso
+- taskPF_P4.py: playwright._impl._errors.Error: Page.evaluate: Target crashed
+- taskPF_P5.py: FAIL pictures drawn in 4237 ms (cloud), icon 36 KB, wide 62 KB; whole Save 9486 ms {'icon': 37565, 'wide': 637
+- taskPF_P7.py: IsADirectoryError: [Errno 21] Is a directory: '/tmp/claude-0/-home-claude-audio-lab-beta/a8351a3d-b303-5109-ac
+- taskSC_A.py: FAIL it sits on the Appearance page (Interface size, Density and motion) colors
+- taskSC_B.py: FAIL orbit: moving at 30 pictures a second at most while open 17
+- taskRG2_electron.js: FAIL crashed: electron.launch: Timeout 120000ms exceeded.
+- taskSG2_2.py: playwright._impl._errors.TimeoutError: Page.screenshot: Timeout 30000ms exceeded.
+- taskSG2_1.py: FAIL the idle page is quiet (no long task in 3 s) before the measurement None
+- taskSG2_3.py: playwright._impl._errors.TimeoutError: Page.click: Timeout 30000ms exceeded.
+- taskSG2_4.py: FAIL after the pop-up redraws its body the lanes are back, drawn so far {'a': 253, 'st': 340, 'n': 1}
+- taskSM.py: FAIL hover: tilt to S7 and one quick lap, landing on the logo clock again (1, 37.25, 37.25)
+- taskSND_9.py: IsADirectoryError: [Errno 21] Is a directory: '/tmp/claude-0/-home-claude-audio-lab-beta/a8351a3d-b303-5109-ac
+- taskSND_H21b.py: KeyError: '/tmp/claude-0/-home-claude-audio-lab-beta/a8351a3d-b303-5109-acd9-c1b366f808a3/scratchpad/qa1/taskS
+- taskSND_H21c.py: FAIL ['/tmp/claude-0/-home-claude-audio-lab-beta/a8351a3d-b303-5109-acd9-c1b366f808a3/scratchpad/qa1/taskSND_H
+- taskSND_R.py: if OUTJ: json.dump(dict(res=RES, passed=N[1], total=N[0], failed=FAIL), open(OUTJ, 'w'), indent=1)
+- taskSQ1.py: FAIL Clean: DC under -90 dBFS (asymmetry 25 %; Classic -240.0) ({'dc': -240, 'ac': -7.4102999465156, 'h': -186
+- taskSP1.py: FAIL 1280x720 moons: forced picture shown, one canvas, drawn ['fg3', [382, 283], 5048]
+- taskSQ3b.py: FAIL light: live, the first note plays as before and asks the worker; the next one plays the copy ({'miss': 1,
+- taskST_S10.py: FAIL dark: Audio shows device, buffer, larger buffer, rate, blocks, headroom, offset, keep awake on the page [
+- taskST_S1.py: FAIL dark: Save, Save as, Open appear once in Settings
+- taskST_S11.py: playwright._impl._errors.TimeoutError: Page.click: Timeout 30000ms exceeded.
+- taskST_S3.py: FAIL dark: the menu switch refreshes Settings False
+- taskST_S5.py: FAIL dark: 13 pages in four groups, in the audit order ['h:Program', 'b:general:General', 'b:appearance:Appear
+- taskST_S6.py: FAIL dark: "latency" finds Buffer size under Sound › Audio [{'t': 'Latency', 'p': 'Sound › Recording and metro
+- taskST_S4.py: FAIL dark: every stored control in the window is in the table ['lfOn', 'st18File', 'lfDualChk', 'st15On', 'st1
+- taskST_S7.py: FAIL dark: clipA is marked changed with a ↺ that names the default {'chg': False, 'rs': False, 'tip': ''}
+- taskST_S9.py: FAIL dark: every row of the settings table has a help line ['exPre']
+- taskTM1.py: FAIL the Theme block is at the top of Settings, Appearance {'first': False, 'page': 'appearance', 'ids': ['set
+- taskU.py: playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
+- taskUF_3.py: FAIL one scope frame for all headers on screen stays cheap 6.85 ms
+- taskUV_3.py: NotADirectoryError: [Errno 20] Not a directory: '/home/claude/qa/index.html/index.html'
+- taskUV_4.py: NotADirectoryError: [Errno 20] Not a directory: '/home/claude/qa/index.html/index.html'
+- taskUV_1.py: FAIL at rest (dark) the arrangement is pixel for pixel a fresh drawing ('2544915102:3840x1754', '3463214887:38
+- taskVX_2.py: FAIL each note about as long as hummed (0.7 s = 1.4 beats at 120) [1.352, 1.713, 1.201, 1.532, 1.506, 0.872, 1
+- taskVX_4.py: FAIL the take holds the pattern as pad notes (kick 36, snare 38, hats 42 and 46) ('HSHKHSOKHSHKHSOKHSHKHSOKHSH
+- taskWS_2.py: FAIL the set: 22 drawings of WS-2, the Mandelbrot zoom among them, and the 4 of WS-3 (26) 34
+- taskWS_F.py: FAIL the file is under 5 MB (was 7.09 MB) 7.85 MB
+- taskXT_DL1.py: FAIL every control in the transport bar, the track headers and the mixer has an id ['track: button.ltmon in .z
+- taskXT_DL12.py: FAIL the local server saw no request from the sandbox ['/tools/test-songs/fractals.json', '/tools/test-songs/f
+- taskXT_DL2.py: FAIL every command in the registry is listed in docs/commands.md ['midi.mpe', 'note.sing', 'ses.panel', 'ses.f
+- taskXT_DL3.py: FAIL every row of the settings table has a stable name in XT_SET_NS (a new row needs one, and a row in docs/se
+- taskXT_DL4.py: FAIL with nothing customised, What is changed is empty (but for what AudioLab sets itself on a weak computer: 

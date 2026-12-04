@@ -118,7 +118,7 @@ with sync_playwright() as p:
     run(pg, OPEN); pg.wait_for_timeout(500); run(pg, "closePR()")
     for st, nm in [(3, 'full'), (2, 'optimised'), (1, 'lighter'), (0, 'lightest')]:
         run(pg, "pmSetStop(%d)" % st); pg.wait_for_timeout(900)
-        info = run(pg, "(()=>{const b=document.getElementById('fxband'),cs=getComputedStyle(b);return JSON.stringify({cls:b.className,bf:cs.backdropFilter,bg:cs.backgroundColor,clip:arr.style.clipPath,abl:ABL.cv?ABL.cv.style.display+'|'+ABL.clip:'none'})})()")
+        info = run(pg, "(()=>{const b=document.getElementById('fxband'),cs=getComputedStyle(b);return JSON.stringify({cls:b.className,bf:cs.backdropFilter,bg:cs.backgroundColor,clip:arr.style.clipPath,abl:typeof ABL==='object'&&ABL.cv?ABL.cv.style.display+'|'+ABL.clip:'gone (v0.228, glass step 3)'})})()")
         print('glass', nm, info); shot(pg, 'g_' + nm)
         j = json.loads(info)
         if nm in ('lighter', 'lightest'): res.append(('glass ' + nm + ': solid, no filter', 'bsolid' in j['cls'] and j['bf'] in ('none', ''), j, '', ''))

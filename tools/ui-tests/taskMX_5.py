@@ -90,13 +90,13 @@ with sync_playwright() as p:
 
     # ---- live, with an impulse ----
     LIM_DRV = [['limit', {'look': 5}], ['drive', {'mix': 50}]]
-    a = meas(pg, R, LIM_DRV, True, False); sr = a['sr']; L5 = max(1, int(5 * sr / 1000 + .5)); exp_off = L5 + 192  # as the worklet rounds (Math.round)
+    a = meas(pg, R, LIM_DRV, True, False); sr = a['sr']; L5 = max(1, int(5 * sr / 1000 + .5)); DRV = J(R, "fxLat({on:true,type:'drive',p:mkFx('drive').p},%d)" % sr); IIR = 6 if DRV == 0 else 0; exp_off = L5 + DRV  # IIR: the Saturate core's 2x IIR halfband pair moves the peak a few samples (measured 2 to 5); as the worklet rounds (Math.round); task QA 2: Drive's delay is the app's own (0 since SND-16a v0.535 put Drive on the Saturate core; it was 192)
     print('live sample rate', sr, 'off:', a['out'])
-    ok(len(a['out']) == 3 and all(exp_off - 40 <= o[0] <= exp_off and near(o[1], exp_off, 3) for o in a['out']), 'off (the default): the played track waits for its Limiter (5 ms, %d samples) and Drive (192): impulse after %d samples' % (L5, exp_off), a['out'])
+    ok(len(a['out']) == 3 and all(exp_off - 40 <= o[0] <= exp_off + IIR and near(o[1], exp_off, 3 + IIR) for o in a['out']), 'off (the default): the played track waits for its Limiter (5 ms, %d samples) and Drive (%d): impulse after %d samples' % (L5, DRV, exp_off), a['out'])
     ok(J(R, "!NODES.get(M5.t.id).mxDS"), 'off: no extra nodes are built')
     c = meas(pg, R, LIM_DRV, True, True); print('on:', c['out'])
     ok(len(c['out']) == 3 and all(0 <= o[0] <= 2 for o in c['out']), 'on: the dry part arrives at once (%s samples: the Limiter\'s stand-in is 1 sample)' % [o[0] for o in c['out']], c['out'])
-    ok(len(c['out']) == 3 and all(abs(o[1] - (o[0] + 192)) <= 3 or o[1] <= 2 for o in c['out']), 'on: the wet part of Drive joins 192 samples later (largest peaks %s)' % [o[1] for o in c['out']], c['out'])
+    ok(len(c['out']) == 3 and all(abs(o[1] - (o[0] + DRV)) <= 3 or o[1] <= 2 for o in c['out']), 'on: the wet part of Drive joins %d samples later (largest peaks %s)' % (DRV, [o[1] for o in c['out']]), c['out'])
     late = J(R, r"""(()=>{const w=[];const N=NODES.get(M5.t.id),D=N.mxDS&&N.mxDS.get(M5.t.fx[1].id);return D?[+D.dg.gain.value.toFixed(3),+D.wg.gain.value.toFixed(3)]:null})()""")
     ok(late == [0.5, 0.5], 'on: the two paths follow Mix 50 %% (dry %s, wet %s)' % tuple(late or [None, None]))
     R("(()=>{const f=M5.t.fx[1];f.p.mix=20;NODES.get(M5.t.id).fxm.get(f.id).set(f.p);return 1})()"); pg.wait_for_timeout(150)

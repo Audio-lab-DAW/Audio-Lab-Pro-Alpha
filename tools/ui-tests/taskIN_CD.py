@@ -26,8 +26,9 @@ def R(c):
     return v.replace(' ', ' ') if isinstance(v, str) else v
 print('version', al.version)
 R("UI.lite=false;0")
-print('    parts', R("JSON.stringify([typeof INC,typeof IND,cpuFrame.toString().includes('INC.tick'),cpuFrame.toString().includes('INC.btn'),cpuPopFill.toString().includes('INC.pop'),VIZX.clip.toString().includes('IND.clip'),VIZX.crush.toString().includes('IND.crush')])"))
-ck('IN-C and IN-D are there', R("typeof INC==='object'&&typeof IND==='object'&&cpuFrame.toString().includes('INC.tick')&&cpuFrame.toString().includes('INC.btn')&&(cpuPopFill.toString().includes('INC.pop')||document.documentElement.innerHTML.includes('P.innerHTML=_ph}INC.pop(P)'))&&VIZX.clip.toString().includes('IND.clip')&&VIZX.crush.toString().includes('IND.crush')"))
+print('    parts', R("JSON.stringify([typeof INC,typeof IND,(cpuFrame.__ltp||cpuFrame).toString().includes('INC.tick'),(cpuFrame.__ltp||cpuFrame).toString().includes('INC.btn'),(cpuPopFill.__ltp||cpuPopFill).toString().includes('INC.pop'),(VIZX.clip.__ltp||VIZX.clip).toString().includes('IND.clip'),(VIZX.crush.__ltp||VIZX.crush).toString().includes('IND.crush')])"))
+# task QA 2: lane J's frame profiler (ltpW, v0.5xx) wraps cpuFrame and others; the check reads the original (__ltp)
+ck('IN-C and IN-D are there', R("typeof INC==='object'&&typeof IND==='object'&&(cpuFrame.__ltp||cpuFrame).toString().includes('INC.tick')&&(cpuFrame.__ltp||cpuFrame).toString().includes('INC.btn')&&((cpuPopFill.__ltp||cpuPopFill).toString().includes('INC.pop')||document.documentElement.innerHTML.includes('P.innerHTML=_ph}INC.pop(P)'))&&(VIZX.clip.__ltp||VIZX.clip).toString().includes('IND.clip')&&(VIZX.crush.__ltp||VIZX.crush).toString().includes('IND.crush')"))
 
 # ---------- C1: the button's graph ----------
 PIX = r"""(()=>{const sv=CPU.hist.slice(),si=CPU.i;CPU.hist.fill(%s);const c=document.createElement('canvas');c.width=72;c.height=36;const g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);try{INC.btn(g,36,18)}finally{CPU.hist.set(sv);CPU.i=si}

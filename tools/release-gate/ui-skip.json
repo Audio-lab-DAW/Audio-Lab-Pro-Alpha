@@ -7,5 +7,6 @@
   "taskD3_pins.py": "a helper of taskD3 (json in, json out)",
   "taskAO_cpu.py": "a CPU measurement (seconds per measurement as its 2nd argument), not pass/fail; frame times are step c",
   "loadtime.py": "a start-up time measurement (cpu slowdown as its 2nd argument), not pass/fail",
-  "taskAI.py": "compares the Fractals song with an older index.html given as its 2nd argument; the levels are step e"
+  "taskAI.py": "compares the Fractals song with an older index.html given as its 2nd argument; the levels are step e",
+  "frametime.py": "task QA: the GS3 frame-time harness (options --out, --scen, --parts), a measurement, not pass/fail; frame times are step c"
 }
