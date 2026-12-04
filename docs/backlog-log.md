@@ -10939,3 +10939,12 @@ voice instruments complete (task VX, lane V, 4 Dec): Sing Synth (v0.615, v0.618)
 - ci_local.sh --app: first run FAIL 11/12 (nb_record_check placement 1.28 ms against 1 ms on this 2-core machine, no native change), second run PASS 12/12 + the packaged app 3/3 on 2 cores.
 - Test on your Mac: nothing new for the Mac in this step (RL1 first as always: add a VST3 instrument into an open song, it plays).
 - Summary line: task NB N3 W6 part 1: the Windows Native Test app now has a normal installer with 421Brain inside, built on GitHub's Windows machine for checking (not released yet); a native build for the voice instruments and OSC is requested.
+
+## 4 December 2026, v0.631: task FT-F30 (phrase markers and the DJ check)
+- Code: block "v0.631 (task FT-F30)" before the F29 block, tools/feature-lab/ft/ftF30.py + ftF30_block.js, test taskFT_F30.py 16/16 (`# for: task FT-F30`). Lint clean; the gate's quick smoke times out in this cloud (as before), the test's own start-up was clean. `S.phrase={len,off}` optional, command arr.phrases, hook FT_HOOKS.phrases (lane A can draw phrase lines in the ruler from list/at; not drawn in the arrangement yet).
+### Test: task FT-F30
+1. Press the command palette and run "Phrases and DJ check"; pick 8, 16 or 32 bars: the strip redraws in phrases.
+2. Read the check lines (start on bar 1, ends on a phrase, beat in intro and outro, 16 bars or more, steady tempo, markers on phrase lines); a "!" line says what to change.
+3. Press "Mark intro and outro": two sections appear; Undo removes both.
+4. Click the strip: the playhead jumps to that phrase (when stopped).
+- Summary: task FT-F30 released v0.631 (phrase strip of 8, 16 or 32 bars and a DJ check of the intro and outro with plain reasons, Mark intro and outro); next F27 VCA faders.

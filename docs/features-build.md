@@ -121,7 +121,7 @@ Status column: open, **done vX.XXX**, or gated (waits for something outside lane
 | FT-F26 | Export normalised to LUFS and true peak, export presets (hook for lane B's Export page). | open |
 | FT-X10 | From AE3: group stems with their share of the returns, an option in the Advanced part of Export (hook for lane B's Export page; kept out of the way). | open |
 | FT-F29 | Mix snapshots to flip between. Folded in from AE3: X26 scenes with partial recall (choose what a snapshot recalls). | done v0.630 |
-| FT-F30 | Phrase markers (8/16/32 bars) and the DJ check of intro and outro. | open |
+| FT-F30 | Phrase markers (8/16/32 bars) and the DJ check of intro and outro. | done v0.631 |
 | FT-F27 | VCA faders. Folded in from AE3: X14 (VCA with the AE3 details). | open |
 | FT-F28a/b | Mastering page: a, the album sequence with gaps and fades; b, the export (DDP if feasible in the browser, otherwise a cue sheet with the WAV). | open |
 
