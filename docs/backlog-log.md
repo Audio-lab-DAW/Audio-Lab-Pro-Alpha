@@ -10966,3 +10966,13 @@ voice instruments complete (task VX, lane V, 4 Dec): Sing Synth (v0.615, v0.618)
 - Limit: a track whose volume is automated takes the lane's value in 421Brain (the lane wins, as before).
 - Test on your Mac: 1) Native Test app, play a loop with a Compressor or Saturate that adds level on a track. 2) Alt + click the device's on/off button: the toast says how much the track is lifted or lowered, and the level you hear stays about the same. 3) Click the device on again: back as it was.
 - Summary: task NP 1 released v0.632: fair compare's matched level now works in 421Brain too; next NP 2 Sampler zones in 421Brain.
+
+## 4 December 2026, v0.633: task FT-F27 (VCA faders)
+- Built: a VCA is a fader with no sound that sets the level of the tracks and groups given to it, without moving their own faders. Window "VCA faders" (button VCA on the master next to Snapshots, command mix.vca): New VCA, level in dB, Mute, member chips, add and take off. Level multiplies the member's fader live, in renders, in the volume automation curve and in 421Brain's scene; a bounce or freeze of one track leaves it out. Saved in S.vca and t.vca. Code: block before F29's, `ftF27*`, `FT27`, `FT_HOOKS.vca`, `tools/feature-lab/ft/ftF27.py`, test `taskFT_F27.py` (# for: task FT-F27). Not yet: VCA automation with the grey relative line and Merge (X14), next part. Known: 421Brain volume lanes of a member track replace the node level, so a VCA does not act on a member that has volume automation there.
+### Test: task FT-F27
+1. Open the mixer, press VCA on the master, type Drums, press New VCA.
+2. Add two tracks from Add track; pull the VCA slider down; both tracks get quieter, their own faders stay where they are.
+3. Press Mute on the VCA: both fall silent; Undo brings them back. Delete frees the tracks.
+4. Save and reopen the project: the VCA and its members are still there.
+- Summary: task FT-F27 released v0.633 (VCA faders: relative level and mute over several tracks, faders untouched, in every render and 421Brain); next F27b VCA automation, then F32.
+
