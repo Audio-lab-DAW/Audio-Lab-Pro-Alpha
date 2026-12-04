@@ -79,6 +79,7 @@ Every setting of AudioLab has one stable id, shown in the Workshop's settings li
 | `export.exNorm` | Normalize | `exNorm` | 0.295 |
 | `export.exLufs` | Loudness target | `exLufs` | 0.625 |
 | `export.exTp` | True-peak ceiling | `exTp` | 0.625 |
+| `export.exStG` | Stems by group | `exStG` | 0.628 |
 | `export.exPre` | Export preset | `exPre` | 0.625 |
 | `export.exRange` | Export range | `exRange` | 0.295 |
 | `export.exTail` | Export tail | `exTail` | 0.295 |

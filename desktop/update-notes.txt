@@ -41,3 +41,4 @@ v0.622: Spectral editor: see an audio clip as a spectrogram, select by time, fre
 v0.623: Mouth Kit records: arm its track and press Record to write your beatboxed hits as drum notes; it can also play another drum track
 v0.624: Spectral editor edits: Delete, Gain, Heal or Extract the selected sound; each edit is one Undo step
 v0.625: Export to a loudness target (-16 to -7 LUFS) with a true-peak ceiling, and export presets (streaming, club, CD, your own)
+v0.628: Export stems by group: a group with its tracks and their share of the returns in one file (optional, in Export).
