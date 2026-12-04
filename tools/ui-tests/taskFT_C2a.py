@@ -88,7 +88,7 @@ with sync_playwright() as p:
     # encoder touch and strip touch never play; strip as pitch bend
     R("VO.length=0;window.CCL=[];{const c=ccLive;ccLive=function(k,v){CCL.push([String(k),+(+v).toFixed(3)]);return c.apply(this,arguments)}};FAKEMIDI.msg('Ableton Push',[0x90,0,127]);FAKEMIDI.msg('Ableton Push',[0x90,12,127]);FAKEMIDI.msg('Ableton Push',[0xE0,0,96])")
     ok(J(R, "VO.length") == 0 and J(R, "CCL") == [['pb', round((96 << 7) / 16383, 3)]], 'encoder and strip touches do not play; the strip bends pitch', J(R, "CCL"))
-    R("CCL.length=0;FAKEMIDI.msg('Ableton Push',[0xB0,56,127]);FAKEMIDI.msg('Ableton Push',[0xB0,56,0])")
+    R("FAKEMIDI.msg('Ableton Push',[0x90,0,0]);CCL.length=0;FAKEMIDI.msg('Ableton Push',[0xB0,56,127]);FAKEMIDI.msg('Ableton Push',[0xB0,56,0])")  # task P1G: a touched knob holds its read-out until released
     ok(J(R, "CCL") == [], 'Push buttons are not recorded into controller lanes')
     # octave
     R("FAKEMIDI.sent.length=0;FAKEMIDI.msg('Ableton Push',[0xB0,55,127]);FAKEMIDI.msg('Ableton Push',[0xB0,55,0])")

@@ -66,7 +66,7 @@ with sync_playwright() as p:
     ok('>Bass' in L[3], 'line 4: the tracks over the upper row, the selected one marked', L.get(3))
     ok(all(len(L[k]) == 68 for k in L), 'all lines 68 characters')
     B = btns(R); bm = {x[1]: x[2] for x in B}
-    ok(bm.get(110) == 4 and bm.get(114) == 1 and bm.get(85) == 1 and bm.get(63) == 4 and bm.get(62) == 0, 'buttons: Device lit, Volume dim, Play dim, > lit (a second bank), < off', {k: bm.get(k) for k in (110, 114, 85, 62, 63)})
+    ok(bm.get(110) == 4 and bm.get(114) == 1 and bm.get(85) == 1 and bm.get(63) == 4 and bm.get(62) == 1, 'buttons: Device lit, Volume dim, Play dim, > lit (a second bank), < dim (task P1G: used buttons never go dark)', {k: bm.get(k) for k in (110, 114, 85, 62, 63)})
     k = J(R, "S.tracks.findIndex(t=>t.id===selT)")
     ok(bm.get(20 + k) == 10 and bm.get(20 + (k + 1) % 8) == 7 and bm.get(102 + k) == 7, 'upper row: selected track bright, others dim; lower row: not armed (dark red)', (bm.get(20 + k), bm.get(102 + k)))
     # encoder 1 turns Morph

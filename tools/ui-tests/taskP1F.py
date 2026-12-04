@@ -134,30 +134,29 @@ with sync_playwright() as p:
     # --- 6. tempo and master on the display ---
     R("FAKEMIDI.sent.length=0"); msg(R, [0x90, 10, 127]); L = lines(R)
     ok(L.get(0, '').startswith('Tempo  %.2f BPM' % J(R, "S.bpm")) and len(L[0]) == 68, 'touching the tempo knob: the tempo on the display, over the left cells', L.get(0))
-    msg(R, [0x90, 10, 0]); pg.wait_for_timeout(700); ok(lines(R).get(0, '').startswith('Tempo'), 'still shown just after letting go')
-    pg.wait_for_timeout(1100); ok(not lines(R).get(0, '').startswith('Tempo'), 'back to the normal view about 1.5 s later', lines(R).get(0))
+    msg(R, [0x90, 10, 0]); ok(not lines(R).get(0, '').startswith('Tempo'), 'let go: the normal view at once (task P1G took out the 1.5 s hold)', lines(R).get(0))
     t0 = J(R, "S.bpm"); msg(R, [0xB0, 14, 1]); ok(J(R, "S.bpm") == t0 + 1 and lines(R).get(0, '').startswith('Tempo  %.2f BPM' % (t0 + 1)), 'turning it: the new tempo shown', lines(R).get(0))
-    msg(R, [0xB0, 14, 127]); pg.wait_for_timeout(1700); ok(not lines(R).get(0, '').startswith('Tempo'), 'and back')
+    msg(R, [0xB0, 14, 127]); pg.wait_for_timeout(600); ok(not lines(R).get(0, '').startswith('Tempo'), 'and back right after the turn (task P1G)')
     msg(R, [0xB0, 79, 1]); L = lines(R); ok('Master' in L.get(0, '')[34:] and not L.get(0, '').startswith('Master'), 'the master knob: its level over the right cells', L.get(0))
-    pg.wait_for_timeout(1700); ok('Master' not in lines(R).get(0, ''), 'and back')
-    # --- 7. pad brightness ---
+    pg.wait_for_timeout(600); ok('Master' not in lines(R).get(0, ''), 'and back right after the turn (task P1G)')
+    # --- 7. pad brightness (task P1G: the Pads slider among the brightness sliders on the MIDI controllers tab) ---
     R("ctlPage()"); pg.wait_for_timeout(200)
-    sel = J(R, "(()=>{const s=document.querySelector('#ctlWin .p1set select[data-p1f=pb]');return s?[s.dataset.sid,s.title,s.value,[...s.options].map(o=>o.textContent)]:null})()")
-    ok(sel and sel[0] == 'p1.pb' and sel[1] and sel[2] == 'full' and sel[3] == ['Full', 'Medium', 'Low'], 'Controllers page: Pad brightness (Full, Medium, Low), a tooltip and a settings id', sel)
+    sel = J(R, "(()=>{const s=document.querySelector('#ctlWin .p1set input[data-p1g=pad]');return s?[s.dataset.sid,s.title,s.value,s.max]:null})()")
+    ok(sel and sel[0] == 'p1.lv.pad' and sel[1] and sel[2] == '2' and sel[3] == '2', 'MIDI controllers tab: the Pads brightness slider (Low, Medium, Full), a tooltip and a settings id', sel)
     full = {d[1]: d[2] for d in sent(R, LP, 0x90) if 36 <= d[1] <= 99}; full.update({k: v for k, v in J(R, "[..." + DEV + ".p1.led]")})
-    R("FAKEMIDI.sent.length=0;const s=document.querySelector('#ctlWin .p1set select[data-p1f=pb]');s.value='med';s.dispatchEvent(new Event('change',{bubbles:true}))"); pg.wait_for_timeout(100)
+    R("FAKEMIDI.sent.length=0;const s=document.querySelector('#ctlWin .p1set input[data-p1g=pad]');s.value=1;s.dispatchEvent(new Event('input',{bubbles:true}))"); pg.wait_for_timeout(100)
     med = {d[1]: d[2] for d in sent(R, LP, 0x90)}
     def dim(c, to):
         if c == 0: return 0
         if c <= 3: return (2 if c == 3 else 1) if to == 2 else 1
         g = c - (c - 4) % 4; return c if (c - 4) % 4 >= to else g + to
     ok(len(med) == 64 and all(med[n] == dim(full[n], 2) for n in med) and any(full[n] != med[n] for n in med), 'Medium: all 64 pads resent in the dimmer shade of their colour', {n: (full[n], med[n]) for n in list(med)[:6]})
-    ok(not sent(R, LP, 0xB0) and not sent(R, LP, 0xF0), 'buttons and display unchanged')
-    R("FAKEMIDI.sent.length=0;p1fBright('low')"); low = {d[1]: d[2] for d in sent(R, LP, 0x90)}
-    ok(all(low[n] == dim(full[n], 3) for n in low) and J(R, "UI.p1.pb") == 'low', 'Low: the darkest shades, kept in UI.p1', J(R, "UI.p1.pb"))
+    ok(J(R, "p1gLv('on')") == 2 and not sent(R, LP, 0xF0), 'the display unchanged, the button sliders untouched')
+    R("FAKEMIDI.sent.length=0;p1gSetLv('pad',0)"); low = {d[1]: d[2] for d in sent(R, LP, 0x90)}
+    ok(all(low[n] == dim(full[n], 3) for n in low) and J(R, "UI.p1.lv.pad") == 0, 'Low: the darkest shades, kept in UI.p1', J(R, "UI.p1.lv"))
     msg(R, [0x90, 36, 100]); hp = [d for d in sent(R, LP, 0x90) if d[1] == 36][-1]; ok(hp[2] == 23, 'a held pad: green, in the low shade', hp); msg(R, [0x80, 36, 0])
     pg.screenshot(path=os.path.join(OUT, 'p1f_page_on.png'))
-    R("p1fBright('full')")
+    R("p1gSetLv('pad',null)")
     # --- nothing runs while the Push is still ---
     pg.wait_for_timeout(1700); c0 = J(R, "[CTL.n.out," + DEV + ".p1f.ovT]"); pg.wait_for_timeout(1500)
     ok(J(R, "[CTL.n.out," + DEV + ".p1f.ovT]") == c0 and c0[1] == 0, 'nothing runs or is sent while the Push is still', c0)

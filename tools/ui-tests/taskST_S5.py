@@ -124,7 +124,7 @@ with sync_playwright() as p:
         R(pg,"(()=>{document.getElementById('mset').hidden=true;return 1})()")
         if R(pg,"typeof FT_HOOKS==='object'&&!!FT_HOOKS.controllersPage"):
             R(pg,"openSettings('recording')");pg.wait_for_timeout(200);pg.click('#st5CtlB');pg.wait_for_timeout(700)
-            ck(f'{L}: Controllers… closes Settings and opens the Controllers window',pg.evaluate("()=>document.getElementById('set').hidden&&!!document.getElementById('ctlWin')&&!document.getElementById('ctlWin').hidden"))
+            ck(f'{L}: MIDI controllers leads to its own Settings tab (task P1G)',pg.evaluate("()=>!document.getElementById('set').hidden&&ST5.cur==='midi'&&!!document.querySelector('#setBody section[data-page=midi] #ctlWin')"))
             R(pg,"(()=>{const w=document.getElementById('ctlWin');if(w)w.remove();return 1})()")
         R(pg,"openSettings('mixer')");pg.wait_for_timeout(300)
         if True: pg.locator('#set .sheet').screenshot(path=f'{OUT}/s5_mixer_{L}.png')
