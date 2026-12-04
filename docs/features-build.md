@@ -144,7 +144,7 @@ Status column: open, **done vX.XXX**, or gated (waits for something outside lane
 |---|---|---|
 | FT-F8a/b/c | Clip launcher: a, clip slots and scenes beside the arrangement; b, launching with quantise and follow actions; c, recording the session into the arrangement. | a done v0.583, b done v0.588, c done v0.591 (lane I2) |
 | FT-C2d | Push 1 session mode with clip slots (after F8), and the Launchpad and APC grids moved to clips. | after F8 |
-| FT-F7a/b | Take lanes, loop recording and comping. | audio lanes by lane J (v0.434); a (note takes) done v0.595 (lane I2); b open: recording over existing clips without the loop keeps the old ones as takes |
+| FT-F7a/b | Take lanes, loop recording and comping. | audio lanes by lane J (v0.434); a (note takes) done v0.595 (lane I2); b (recording over clips keeps them as takes) done v0.604 (lane I2); F7 complete |
 | FT-F35a/b | Collaboration: a, a project bundle to send (audio included) with notes per bar; b, live sharing if a service fits the private-source rule, otherwise logged as left. | open |
 
 **Count:** 40 cards (F38 is the C group) in 64 runs: 1 plan, 9 controller runs (C1a to C3c and C2d), 54 runs for the other 39 cards counted with their parts. When every row is done the log says "features complete".

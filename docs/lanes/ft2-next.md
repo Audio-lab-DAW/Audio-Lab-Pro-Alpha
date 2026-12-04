@@ -17,9 +17,12 @@ Not ours: Push 1 and controllers (hooks only), F35, F40, F36, extensions. Never 
 - F7a (v0.595): note takes in lane J's take lanes (lane J did audio, v0.434). `FTF7`, `ftF7*` block after `FT_HOOKS.clipSlots.record=`; wraps recStart, noteOn, noteOff, ccLive, recStop (async), toast (hides 'Nothing was recorded' while takes made), ltTkApply (t.tk.midi), ltTkDraw, openMenu (take lane menu).
   t.tk={id,midi:1,a,L,name,P:[{k,x0,x1,n,cc}],comp}; UI.ftF7ov=true = old overdub. Command rec.midiTakes, hook FT_HOOKS.takes. Test taskFT_F7a.py (loop via S.loopRange={a,b}; FTF7 is const: read through AudioLab.run).
 
+- F7b (v0.604): recording over clips keeps them as takes. `FTF7B`, `ftF7b*` block at the END of the app's main block (before `{const u=document.querySelector('#bUndo')`;
+  names there are block-scoped: code after that block cannot see them). Wraps recStart (clip id snapshot), recStop (outermost, after 421Brain's), ltTkApply, ltTkDraw.
+  t.tk={id,ftB:1,kd,a,L,name,P:[{k,x0,x1,cl:[clip copies, start rel a]}],comp}; same a,L again adds a lane. Notes skip it in overdub mode. Hook FT_HOOKS.takes.overRecord. F7 COMPLETE.
+
 ## Next
-- F7b: recording over existing clips without the loop keeps the old ones as takes (audio and notes, into t.tk); small, then F7 complete.
-- Then F33a racks, F33b, F28a, F28b, F22a, F22b, F39a.
+- F33a racks (parallel chains in one device slot), F33b, F28a, F28b, F22a, F22b, F39a.
 
 ## Rules (with lane I's in ft-next.md)
 - Lint: `node tools/release-gate/lint.js index.html` (acorn in tools/release-gate/.deps). Smoke: `python3 tools/release-gate/gate.py --here --quick --skip-ui --only c --scen none,keyboard --ref <installed>` (about 3 min; the full --quick is too long).

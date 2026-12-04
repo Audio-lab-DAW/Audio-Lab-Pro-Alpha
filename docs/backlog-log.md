@@ -10559,3 +10559,16 @@ Test:
   4. Press Clear: the sound is exactly as before. Undo brings the pattern back.
 - Summary line: task FT-F19 released v0.603 (Step FX: stutter, reverse, gate, crush per step); next F23.
 
+## 4 December 2026, v0.604: task FT-F7b (lane I2): recording over clips keeps them as takes
+- Recording (audio, or notes when the overdub mode is off) over clips already on the track now keeps the part under the new recording as Take 1 under the track, the new recording as Take 2 (it plays). Recording again over the same range adds Take 3 and so on. Clips before and after the recording stay as they were.
+- Same take lanes as lane J's and FT-F7a's: drag across a lane to use that part (short fades at the joins of audio), click a lane or its header to use all of it, Flatten, Hide, Undo (one step with the recording), saved in the .421 file (t.tk with ftB:1 and copies of the clips per lane, their audio saved with them).
+- Works whichever engine recorded (browser, lane J's worklet, 421Brain): it looks at the clips the recording added once recording has stopped. Notes in overdub mode (rec.midiTakes) stay layered as before; a recording on an empty stretch is unchanged.
+- Checks: taskFT_F7b 14/14 (new, saving changed), taskFT_F7a still passes, lint clean, start-up smoke none+keyboard. Script tools/feature-lab/ft2/ftF7b.py (+ _block.js). Hook FT_HOOKS.takes.overRecord.
+- NB needs: nothing; the comp is plain clips and 421Brain's recorded clips are taken after its own recStop.
+Test:
+1. On an instrument track with a MIDI clip, arm it, turn the loop off, record a short phrase over the clip and stop: "Take 1" and "Take 2" rows appear under the track; the new phrase plays.
+2. Click the Take 1 row: the old notes play again in that range; Cmd+Z brings the new phrase back.
+3. Record again over the same bars: a Take 3 row is added.
+4. On an audio track, record over part of a clip: the old audio under the recording becomes Take 1; drag across half of it: that half plays the old audio with a short fade at the join.
+5. Save, close and reopen the project: the take rows and the comp are still there.
+- Summary: task FT-F7b (lane I2) released v0.604 (recording over clips keeps the old ones as take lanes, audio and notes); F7 complete; next F33a racks.
