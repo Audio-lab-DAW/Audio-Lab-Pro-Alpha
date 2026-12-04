@@ -109,7 +109,7 @@ ipcMain.handle('al:dev-folder-set', async (e, o) => {
   if (lfCfg.env) return lfStatus();   // set by AL_DEV_FOLDER for this run
   if (o.choose || (o.on && !lfCfg.dir)) {
     const w = BrowserWindow.fromWebContents(e.sender);
-    const r = await dialog.showOpenDialog(w, { title: 'Load AudioLab from folder', message: 'Pick the folder that holds index.html', defaultPath: lfCfg.dir || undefined, properties: ['openDirectory'] });
+    const r = await dialog.showOpenDialog(w, { title: 'Load Fortuan 4:2:1 from folder', message: 'Pick the folder that holds index.html', defaultPath: lfCfg.dir || undefined, properties: ['openDirectory'] });
     if (r.canceled || !r.filePaths[0]) return lfStatus();
     if (!fs.existsSync(path.join(r.filePaths[0], 'index.html'))) { dialog.showMessageBox(w, { type: 'warning', message: 'No index.html in that folder', detail: r.filePaths[0] }); return lfStatus(); }
     lfCfg.dir = r.filePaths[0];
@@ -411,13 +411,13 @@ function runInApp(code) {
 function mgMenu() {
   let st = null; try { st = NM && NM.status(); } catch (e) { st = null; }
   if (!st || !st.offer) return [];
-  if (st.installed && cmpV(st.installed.version, st.offer.version) >= 0) return [{ label: 'Open the native AudioLab', click: () => runInApp("window.audiolabHost&&window.audiolabHost.mgOpen&&window.audiolabHost.mgOpen(true)") }];
-  return [{ label: 'Install the native AudioLab…', click: () => runInApp("window.audiolabHost&&window.audiolabHost.mgOpen&&window.audiolabHost.mgOpen(true)") }];
+  if (st.installed && cmpV(st.installed.version, st.offer.version) >= 0) return [{ label: 'Open the native Fortuan 4:2:1', click: () => runInApp("window.audiolabHost&&window.audiolabHost.mgOpen&&window.audiolabHost.mgOpen(true)") }];
+  return [{ label: 'Install the native Fortuan 4:2:1…', click: () => runInApp("window.audiolabHost&&window.audiolabHost.mgOpen&&window.audiolabHost.mgOpen(true)") }];
 }
 function buildMenu() {
   const tpl = [
     ...(isMac ? [{
-      label: 'AudioLab Pro',
+      label: 'Fortuan 4:2:1',
       submenu: [
         { role: 'about' },
         { label: 'Check for Updates…', click: () => checkUpdates(true) },
@@ -466,7 +466,7 @@ function buildMenu() {
       label: 'Help',
       submenu: [
         ...(!isMac ? [{ label: 'Check for Updates…', click: () => checkUpdates(true) }, ...mgMenu()] : []),
-        { label: 'AudioLab Pro on GitHub', click: () => shell.openExternal('https://github.com/Audio-lab-DAW/Audio-Lab-Beta') },
+        { label: 'Fortuan 4:2:1 on GitHub', click: () => shell.openExternal('https://github.com/Audio-lab-DAW/Audio-Lab-Beta') },
         { label: 'Releases', click: () => shell.openExternal(RELEASES) }
       ]
     }
@@ -618,7 +618,7 @@ function offerRestart(manual) {
 function offerDialog() {
   if (!updReady || !win || win.isDestroyed()) return;
   const v = updReady.version;
-  dialog.showMessageBox(win, { type: 'info', buttons: ['Restart now', 'Later'], defaultId: 0, cancelId: 1, message: `Fortuan 4:2:1 ${v} is ready`, detail: (updReady.notes ? updReady.notes + '\n\n' : '') + 'Restarting takes a second and keeps your open projects. With "Later" it is used the next time you start AudioLab.' })
+  dialog.showMessageBox(win, { type: 'info', buttons: ['Restart now', 'Later'], defaultId: 0, cancelId: 1, message: `Fortuan 4:2:1 ${v} is ready`, detail: (updReady.notes ? updReady.notes + '\n\n' : '') + 'Restarting takes a second and keeps your open projects. With "Later" it is used the next time you start Fortuan 4:2:1.' })
     .then((r) => { if (r.response === 0) applyContent(); });
 }
 /* task UPD: put the downloaded page in use and restart the window into it, once. Before, a restart that did not happen (or an
@@ -774,7 +774,7 @@ ipcMain.handle('al:tear', (e, d) => {
   let x = Number.isFinite(d.x) ? d.x : undefined, y = Number.isFinite(d.y) ? d.y : undefined;
   if (x != null) x = Math.max(disp.x, Math.min(disp.x + disp.width - 200, x));
   if (y != null) y = Math.max(disp.y, Math.min(disp.y + disp.height - 100, y));
-  const kw = new BrowserWindow({ width: w, height: h, x, y, minWidth: 700, minHeight: 420, backgroundColor: '#0c0e14', title: (d.name || 'Project') + ' · AudioLab Pro', ...(winIcon() ? { icon: winIcon() } : {}), webPreferences: kidPrefs() });
+  const kw = new BrowserWindow({ width: w, height: h, x, y, minWidth: 700, minHeight: 420, backgroundColor: '#0c0e14', title: (d.name || 'Project') + ' · Fortuan 4:2:1', ...(winIcon() ? { icon: winIcon() } : {}), webPreferences: kidPrefs() });
   const id = kw.webContents.id;
   kids.set(id, { win: kw, data: d });
   kw.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });

@@ -30,7 +30,7 @@ function setup({ ipcMain, app }) {
   function worker() {
     if (proc) return proc;
     const { utilityProcess } = require('electron');
-    proc = utilityProcess.fork(path.join(__dirname, 'voice-ai-worker.js'), [], { serviceName: 'AudioLab AI voices' });
+    proc = utilityProcess.fork(path.join(__dirname, 'voice-ai-worker.js'), [], { serviceName: 'Fortuan AI voices' });
     proc.on('message', (r) => { const j = jobs.get(r.id); if (!j) return; if (r.p != null && r.ok == null && !r.err) { j.prog && j.prog(r.p); return; } jobs.delete(r.id); if (r.err) j.rej(new Error(r.err)); else j.res(r); });
     proc.on('exit', () => { proc = null; for (const [, j] of jobs) j.rej(new Error('The AI voice process stopped. Try again.')); jobs.clear(); });
     return proc;

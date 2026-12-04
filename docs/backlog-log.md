@@ -10656,3 +10656,30 @@ Test:
   3. Put Step FX on a drum loop with the preset Trance gate 1/16: it chops in time; Clear: the sound is as before.
   4. Choose the Zoom, play an instrument and a VST3; switch to the Gryphon and back while playing.
 - Summary line: task NB N2 rest: Multi Shaper and Step FX play in 421Brain (alengine 0.53); fx_check 347/347; ci_local PASS 12/12 + app 3/3; native build requested (retry 2 of v0.592).
+
+## task FB (Fortuan branding, the rest): v0.610, 4 December 2026
+- Places changed (visible text):
+  - Settings window, bottom left card: "AudioLab PRO" wordmark → "Fortuan" with "4 : 2 : 1" in amber mono (the user's lockup); the card's random splash drawing → the moving 4:2:1 mark.
+  - About and the start screen band and the Sound engine tab tag (lane F's lockup `ovLgHtml`): "Fortuan PRO" → "Fortuan 4 : 2 : 1" (About stacks it under the name, as in the image); aria-label "Fortuan 4:2:1".
+  - Update window header: "Fortuan PRO" → "Fortuan 4 : 2 : 1", aria-label.
+  - "Needs a new app" steps (Mac): "drag AudioLab Pro into Applications" → "drag the app into Applications" (the built app keeps its file name, not changed).
+  - Standalone download dialog: example folder Documents/AudioLab → Documents/Fortuan; the launcher script's comment line says Fortuan 4:2:1 (file names kept).
+  - Settings backup/export files and the old .audiolab writer: app field "AudioLab Pro" → "Fortuan 4:2:1".
+  - About, Design tab history: "AudioLab Studio with a particle logo, then AudioLab Pro with the atom…" → "The first splash with a particle logo, then the atom…".
+  - desktop/ (NB: please request a build): app menu title "Fortuan 4:2:1", "Load Fortuan 4:2:1 from folder", "Install / Open the native Fortuan 4:2:1" (taskMG1_electron already expected this), "Fortuan 4:2:1 on GitHub", docked window titles "… · Fortuan 4:2:1", the restart dialog's "start Fortuan 4:2:1", the DAC volume question, process names "Fortuan sound feeder" / "Fortuan AI voices", the hidden MIDI page title.
+  - Not changed (internal or the user's call): productName, appId, file names, update feed, tags, settings folder, storage keys, code names, the loading splash (only numbers, no letters), the transport bar's Settings button (task B9), the native C++ engine's null device names and the VST3 test app (need a native build; left for NB).
+- Animated marks (block `fbm`, tools/design-lab/fb/fb_block.js, inserted by fb_edit.py): one clock phi, inner 4 phi, middle 240 + 2 phi, outer 120 + phi, one outer lap per 24 s, at most 30 pictures a second, only marks on screen (IntersectionObserver), nothing while the window is hidden or not focused; one still picture at phi = 0 with Reduce motion, animations off, the lighter looks and comfort-mode classes.
+  - Settings card and update window tile: drawn from above (rings, gold sun, gold and ice moons; theme colours, B9 defaults on Orbit night), because at 44 to 100 px the tilted ellipses get too flat to read and the top view is the app icon of the user's image.
+  - Start screen band: the tilted lockup (lane F's ovLgMark code with moving angles), because it sits next to the tilted splash drawing.
+  - About: the splash's gravity circles (SPLBG.FN.fw1, the same code, splash unchanged) round the moving system where the still mark was, in the artwork's own colours; the splash's numbers fade out and the wordmark carries 4 : 2 : 1.
+  - The small A0 marks (empty start list, the Sound engine tab) move too.
+  - Places are found when their window lands in the page (their painters live in their own blocks, so wrappers from outside are not seen by them).
+- taskAB2.py updated to the card as it is now (the AB2 drawing is no longer shown; its pick checks were already failing since SC H31 c).
+Test:
+  1. Open Settings and scroll the menu down: the card at the bottom left shows the orbit mark turning slowly, "Fortuan" and "4 : 2 : 1" in amber.
+  2. Open About: the three moons turn round the bright centre with the gravity circles around them; "Fortuan" with "4 : 2 : 1" under it.
+  3. Switch on Reduce motion (macOS Accessibility) or Light mode: the marks stand still at the logo position.
+  4. Check for updates: the tile at the top left turns slowly; the header reads "Fortuan 4 : 2 : 1".
+  5. Desktop app (after a new build): the app menu and the Help menu say Fortuan 4:2:1.
+Checks: taskFB 26/26, taskAB2 41/41, lint clean, smoke none+keyboard clean. NB: please request a build (desktop/ strings changed).
+Summary line: FB released (v0.610): no AudioLab left in the visible app; Settings card, About (gravity circles), start screen and update window marks move at 4:2:1; desktop strings changed, NB: please request a build.

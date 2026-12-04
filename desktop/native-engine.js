@@ -145,7 +145,7 @@ async function askRaise(dialog, from, to, name) {
   try {
     const a = await dialog.showMessageBox({ type: 'warning', buttons: ['Make it louder', 'Keep it'], defaultId: 1, cancelId: 1, noLink: true,
       message: 'Raise ' + (name || 'the device') + "'s own volume from " + pc(from) + ' to ' + pc(to) + '?',
-      detail: 'This is the volume of the DAC itself, before your amplifier, speakers or headphones. It is louder than this device has been, so AudioLab asks first.' });
+      detail: 'This is the volume of the DAC itself, before your amplifier, speakers or headphones. It is louder than this device has been, so Fortuan 4:2:1 asks first.' });
     return !!a && a.response === 0;
   } catch (e) { return false; }
 }
@@ -238,7 +238,7 @@ function setup({ ipcMain, app, utilityProcess, dialog }) {
 
   // ---- the feeder (task NB-R3) ----
   function feederStart() {
-    const proc = UP.fork(FEEDER, [], { serviceName: 'AudioLab sound feeder', stdio: 'ignore' });
+    const proc = UP.fork(FEEDER, [], { serviceName: 'Fortuan sound feeder', stdio: 'ignore' });
     const F = { proc, waiters: new Map(), connectWait: null, missed: 0, stats: null, closed: 0 };
     proc.on('message', m => {
       if (!m) return;

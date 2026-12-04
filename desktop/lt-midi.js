@@ -89,7 +89,7 @@ if (typeof process !== 'undefined' && process.type === 'renderer') {
     ses.setPermissionRequestHandler((wc, perm, cb) => cb(perm === 'midi'));
     ses.setPermissionCheckHandler((wc, perm) => perm === 'midi');
     // a page on the app's own (secure) scheme so Web MIDI is allowed; it is empty, the preload does the work
-    try { ses.protocol.handle(scheme, () => new Response('<!doctype html><title>AudioLab MIDI notes</title>', { headers: { 'Content-Type': 'text/html' } })); } catch (e) { /* already there */ }
+    try { ses.protocol.handle(scheme, () => new Response('<!doctype html><title>Fortuan MIDI notes</title>', { headers: { 'Content-Type': 'text/html' } })); } catch (e) { /* already there */ }
     win = new BrowserWindow({
       show: false, width: 100, height: 100, skipTaskbar: true, focusable: false, paintWhenInitiallyHidden: false,
       webPreferences: {
