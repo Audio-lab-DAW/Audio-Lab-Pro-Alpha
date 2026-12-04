@@ -10976,3 +10976,13 @@ voice instruments complete (task VX, lane V, 4 Dec): Sing Synth (v0.615, v0.618)
 4. Save and reopen the project: the VCA and its members are still there.
 - Summary: task FT-F27 released v0.633 (VCA faders: relative level and mute over several tracks, faders untouched, in every render and 421Brain); next F27b VCA automation, then F32.
 
+
+## 4 December 2026, v0.634: task UP transport bar and top bar (lane U, polish pass area 1)
+- Checked at 2194x1139 at 1.75x, dark and Light (and 1440/1280 wide): the top bar, the transport bar with task SM's Settings mark, the Performance screen. Fixed (CSS only, #upCss1): the song clock's second line was cut off by 5 px; "beat 413.8 ms" (4.4:1), the bell's count (4.0:1) and MIXER in Light (3.1:1) now pass WCAG AA; the compact tempo (narrow windows) showed "14" instead of "145"; Performance screen: Copy report (3.2:1), the red numbers (2.3:1) and the Audio settings link in Light now pass AA. No "AudioLab" text, focus rings present.
+- Left for others: in Light the top bar stays dark (lane S, --gtr2); the arrangement redraws about 7 times a second while stopped (area 2 next run).
+- Code: block "v0.634 (task UP1" after task UF8's block, tools/feature-lab/up/up_edit.py + up1_block.js; test tools/ui-tests/taskUP_1.py 8/8 (fails 6 on v0.633).
+### Test: task UP transport bar
+1. Look at the song clock on the transport bar: the second line ("T− … · … in 16 bars") is complete, no "…".
+2. Switch to a Light theme: MIXER on the transport bar is as readable as in dark.
+3. Click the CPU read-out: the Performance screen's red numbers and the Audio settings link read clearly in Light.
+- Summary: task UP transport bar released v0.634: 8 small readability and cut-off fixes in the top bar, the transport bar and the Performance screen; next area 2, track headers and the arrangement.
