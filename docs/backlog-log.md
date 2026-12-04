@@ -10480,3 +10480,17 @@ Test:
 3. Click the left half: only the controls stay. Then click the right half: the device folds to its bar. Click the bar: everything is back.
 4. Hide the Pro EQ's controls, save, reopen: it reopens the same way.
 - Summary: task H30 released v0.596 (Change on the side bar above Remove; one mini-device button left of the presets hides the picture or the controls, both = fold, bar click opens all; saved).
+
+## 4 December 2026, v0.597: task AS (the Assistant on the Claude API, only on the owner's Mac)
+- Built: `desktop/as-assistant.js` (main process): the key in the macOS Keychain (service "Fortuan 4:2:1 Assistant", written through `security -i` on stdin, never on a command line, no file), typed into a small window of its own (`as-key-preload.js`), never into the page. Streaming calls to api.anthropic.com/v1/messages; the page gets only text, tool calls, tokens and errors (`al:as-*`, accepted only from the main window's top frame; `audiolabAssistant.claim()` hands the calls out once at start-up). Touch ID (or the Mac password) before the first use after each start, default on. Tokens per answer, a month total, a Monthly stop in $ (default 200), a 4xx about credit falls back to the built-in rules for the rest of the month. Errors redact the key. Windows: a Credential Manager stub; Linux: not offered.
+- Page: `aiSend` picks window.claude > the desktop API path > `aiLocal`; AITOOLS go out as `input_schema`, tool calls run in the page, Stop aborts. ⚙ in the Assistant panel: key (Set key…, Remove, Test), model (Sonnet 5.5 default, a list you can type over), Monthly stop, Touch ID, this month's total, the Console help. Prices from the Claude pricing page (4 Dec).
+- Needs the new desktop app (main.js/preload.js changed); an older app shows "This needs the newer desktop app" in ⚙ and keeps the built-in rules.
+- Tests: `tools/ui-tests/taskAS_core.js` (fake HTTPS server: streaming, tool call, 4xx credit, 401 redacted, Stop, Monthly stop, Keychain on stdin) 22/22; `taskAS_electron.js` (no key = aiLocal, key never in the page, localStorage, UI or project, tool round trip, credit fallback) 14/14; lint clean; smoke none+keyboard clean.
+- NB: please request a build (desktop/ changed; NB's last request was under 60 minutes ago).
+- Test:
+  1. In the Claude Console (platform.claude.com): Settings > Billing: keep the paid balance at $0 and auto-reload off; set a spend limit on the workspace; API keys > Create key, name it "Fortuan Assistant", copy it.
+  2. Update the app, open the Assistant (speech bubble), click ⚙ > Set key…, paste the key, Save. ⚙ shows "Saved in your Mac's Keychain". Click Test: "The key works."
+  3. Ask "write a 16-bar rolling bassline on the bass": Touch ID (or your password) is asked once; a clip appears, the answer shows its tokens and cost.
+  4. ⚙ shows "This month: $… of $200". Restart the app and ask again: Touch ID is asked once more.
+  5. ⚙ > Remove: the Assistant goes back to its built-in rules.
+- Summary: task AS released v0.597 (Assistant on the owner's Claude API key: Keychain, Touch ID, tokens and Monthly stop, credit fallback); needs a new desktop app build.

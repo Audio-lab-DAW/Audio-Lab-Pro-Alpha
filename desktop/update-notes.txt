@@ -17,3 +17,4 @@ v0.592: VST3 windows open inside the app (a tab to drag, an X to close); the QWE
 v0.593: task UF4: Track controls: a square grid in the editor; put any control on any square, empty squares stay empty (a lone button bottom right stays there)
 v0.595: Loop recording on instrument tracks keeps every pass as its own take lane: drag across a lane to comp.
 v0.596: Devices: Change moves to the side bar above Remove; one mini-device button left of the presets hides the picture (left half) or the controls (right half); both hidden folds the device.
+v0.597: task AS: the Assistant can use your own Claude API key in the desktop app on your Mac (key in the Keychain, Touch ID, tokens and a month total, a Monthly stop; ⚙ in the Assistant panel)

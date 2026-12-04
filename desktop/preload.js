@@ -127,3 +127,18 @@ contextBridge.exposeInMainWorld('audiolabLtRec', {
 window.addEventListener('message', (e) => {
   if (e.data && e.data.ltMidiPort === true && e.ports && e.ports[0]) ipcRenderer.postMessage('al:lt-port', null, [e.ports[0]]);
 });
+// task AS: the Assistant on the Claude API (desktop/as-assistant.js). The key never comes here: only text, tool calls, token counts and errors.
+// claim() hands the calls out once, to the Assistant panel's own code at start-up; later callers (user devices, extensions) get null.
+{ let asTaken = false;
+  contextBridge.exposeInMainWorld('audiolabAssistant', { claim: () => { if (asTaken) return null; asTaken = true; return {
+    status: () => ipcRenderer.invoke('al:as-status'),
+    set: (p) => ipcRenderer.invoke('al:as-set', p || {}),
+    keyWindow: () => ipcRenderer.invoke('al:as-key-window'),
+    remove: () => ipcRenderer.invoke('al:as-remove'),
+    test: () => ipcRenderer.invoke('al:as-test'),
+    unlock: () => ipcRenderer.invoke('al:as-unlock'),
+    send: (req) => ipcRenderer.invoke('al:as-send', req || {}),
+    stop: (id) => ipcRenderer.invoke('al:as-stop', String(id || '')),
+    onChunk: (cb) => { const f = (e, d) => { try { cb(d); } catch (x) { /* ignore */ } }; ipcRenderer.on('al:as-chunk', f); return () => ipcRenderer.removeListener('al:as-chunk', f); }
+  }; } });
+}
