@@ -10,7 +10,7 @@ Voice instruments (VX) complete: keep vxsyn/vxkit working. Never request builds:
 4. Clip launcher launching and quantise (FT-F8b): works by resending the scene, a switch lands late; needs a 'launch' command
    (switch at the quantise point, sample exact, no reload).
 5. DONE v0.646: stems in 421Brain (block 'task NP 5': npStemCut on the bounce's scene; group stems already went as the mix).
-6. Bounce with a tap point and freeze up to a device (FT-X8, freeze, bounce): OfflineAudioContext + web devices (ftx8Chain).
+6. DONE v0.650: Bounce with a tap point, Freeze (all/without effects/up to a device), Bounce to new track, MIDI dropped on audio.
 7. Songs with a tempo map: export falls back to the web engine (nbBounceOk's secSpan test); playback in 421Brain: check.
 8. Mastering page album playback (FT-F28a): plays on the web output even with 421Brain on (songs themselves render by nbBounce).
 9. Racks (FT-F33): play by a scene split; the track meter shows the sound before the rack, no live knob lanes inside chains
@@ -30,8 +30,9 @@ postProc on the rendered buffer), mix snapshots (FT-F29: song data), rack macros
 - Run 3 (4 Dec): item 3 slides (engine only: NxLane in bus_graph.h, scene_load 'task NP 3', control kind 4; np_slides_check 22/22,
   taskNP_3.py 6/6; no index.html change).
 - Run 4 (4 Dec): item 5 stems (np5.py + np5_block.js; nbApi proxied during one stem bounce; np_stems_check 16/16, taskNP_5 12/12;
-  no native code). Found for NB: other tracks export 20 frames early beside Analog/Kick (latency); partial Reverb/Comp params crash.
-  Next: item 4 (launch command: ask NB) or 6 (bounce with a tap point).
+  no native code). Its two NB needs were fixed by NB (defaults, alengine 0.55).
+- Run 5 (4 Dec): item 6 (np6.py + np6_block.js: bounceRender, trackRender, renderMixChunked wrapped; npBxScene swaps S.tracks for
+  one nbScene call; np_bounce_check 25/25, taskNP_6 17/17; no native code). Next: 7 tempo map, or 4 once NB has 'launch'.
 
 ## Anchors
 - nbScene (wrappers stack; racks split nodes '<track>~rk<i>', the last carries the fader), nbKnobs/nbVals (live params from the lite

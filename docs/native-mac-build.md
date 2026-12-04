@@ -79,6 +79,10 @@ opened keeps 421Brain on and playing nowhere, in one sentence (N0). The Develope
   Found for NB: with an instrument that reports latency (Analog, Kick: 20 frames) in the song, the OTHER tracks of a 'bounce' come out
   that many frames early (a source track's own alone render vs. the same track beside a silent Analog: shift -20); also a Reverb or
   Compressor given only some of its knobs crashes (Reverb {mix} only: std::length_error) or gives NaN (Compressor {th,ratio}).
+- NP 6 (4 Dec): Bounce (a MIDI clip, with its tap point), Freeze (all, without effects, up to a device), Bounce to new audio track
+  and a MIDI clip dropped on an audio track go through the existing 'bounce' command (no new message, no engine change): a
+  one-track scene (the clip moved to beat 0, devices cut at the tap point, the fader only for 'after the fader'), master 1, no
+  master devices, auto '[]'. Check: tools/native-lab/np_bounce_check.py.
 
 ## Plug-in windows inside the app (task NB N1, 3 December 2026; the user, 22:51 to 22:55 Brussels: "Inside the app, mixer style")
 
