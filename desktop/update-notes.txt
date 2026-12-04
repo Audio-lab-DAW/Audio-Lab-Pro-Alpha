@@ -12,3 +12,4 @@ v0.584: task AK: a new output, buffer or sample rate in Settings stays until you
 v0.587: task UF2: track controls follow one sizing rule: the same pan at every track height (no more large pan when zoomed out), no half-cut or vanishing buttons; the mixer's pan and buttons always fit in their strips
 v0.588: Clip launcher: launch clips and scenes with quantise, stop per track, Back to arrangement, follow actions.
 v0.590: task UF3: every track's pan dial now shows a small stereoscope (like the mixer's stereo field) while the song plays, with 421Brain too
+v0.591: Clip launcher: Record to arrangement writes what you launch into the arrangement when you stop (one undo step).

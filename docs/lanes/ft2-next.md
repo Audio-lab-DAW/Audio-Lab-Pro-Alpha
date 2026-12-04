@@ -11,9 +11,12 @@ Not ours: Push 1 and controllers (hooks only), F35, F40, F36, extensions. Never 
   Wraps schedule, nbScene, ltRaOk, stop, ftF8Paint/Build/SlotMenu/SceneMenu. S.ses.q quantise; slot clip c.fa {a,n}. Hooks launch, launchScene, stopTrack, stopAll, back, playState, launched, clips.
   Commands ses.stopAll, ses.back. Test taskFT_F8b.py (synthB spy: filter c===ctx, offline renders call it too).
 
+- F8c (v0.591): Record to arrangement. `FTL8C` {arm,rec:{t0,tr:Map tid->[{k,sc,a,q}]}}, `ftF8c*`; wraps ftF8bStep (logs committed switches), start, stop (writes on stop, one undo), ftF8bDeco, ftF8Build.
+  Hook clipSlots.record {arm,armed,recording,log}; command ses.record. Song loop on: nothing recorded. Test taskFT_F8c.py. F8 COMPLETE.
+
 ## Next
-- F8c: record the session into the arrangement (launch history to clips: log each switch {tid,sc,q} while an Arrangement record toggle is on; on stop write slot copies as linked-free clips, one undo step).
-- Then F7 take lanes and comping (check lane J's LT take lanes first: `LT_HOOKS.takeLanes`, ltTk*), F33a racks, F28a, F22a, F39a.
+- F7 take lanes, loop recording and comping: check lane J's LT take lanes first (`LT_HOOKS.takeLanes`, ltTk*) and backlog-log; build only what is missing.
+- Then F33a racks, F33b, F28a, F28b, F22a, F22b, F39a.
 
 ## Rules (with lane I's in ft-next.md)
 - Lint: `node tools/release-gate/lint.js index.html` (acorn in tools/release-gate/.deps). Smoke: `python3 tools/release-gate/gate.py --here --quick --skip-ui --only c --scen none,keyboard --ref <installed>` (about 3 min; the full --quick is too long).
