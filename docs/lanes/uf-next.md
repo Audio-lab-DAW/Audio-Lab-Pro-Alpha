@@ -25,5 +25,11 @@ Lint: `npm i --prefix tools/release-gate/.deps acorn@8.14.0; node tools/release-
   wrapped; headers get .ufgd + inline grid-column/row; drop commits on pointerup; presets/Reset clear pos. UF_HOOKS.grid/gridMove.
   Open nit (not ours): Light theme editor copy of the track stays dark.
 
+- H31 (track header editor, replaces UF4's follow-up; brief 4 Dec 03:11): steps 1+2 met by UF4. Step 3 v0.600 (UF5): UI.hcz.mside/tcol via hczGet,
+  classes ufmL/uftcH on #hdrin and hczCls, CSS #ufHoCss, editor rows data-zo mside/tcol. Step 4 v0.601 (UF6): chips .zt.ufchip, CSS #ufChipCss.
+  Test tools/ui-tests/taskH31_3.py. uf_edit.py now accepts other lanes' blocks after the last UF block (task UPD sits there).
+
 ## Next
-- UI fixes complete (UF1 to UF4 released). Nothing left in this lane.
+- H31 step 5: shrink rules by row count (bottom row first, down to 2 rows, then tiny set: small slider >= 6x40 px, optional 7 px number); check H24 mini + UF2 rule first.
+- H31 step 6: Settings mirror (Settings > Layout already has the Track controls card opening the same editor via hczGet/hczSet: verify, mention new options).
+- Then log 'H31 complete' and 'UI fixes complete'.

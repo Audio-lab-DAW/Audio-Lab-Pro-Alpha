@@ -10531,3 +10531,9 @@ Test:
 - Code: `tools/feature-lab/uf/uf5_block.js` via `uf_edit.py 5` (the script now also accepts other lanes' blocks after ours); `UFH`, `ufHoOpt`, `ufHoCls`, CSS `#ufHoCss`, `UF_HOOKS.hdrOpt`; wraps hczGet, hczSet, hczCls, hczEdSync, renderHeaders. Test `taskH31_3.py` (`# for: task H31`, covers steps 3 and 4) 17/17, taskUF_4 29/29, lint clean, smoke none+keyboard clean.
 - Test: 1) Click Controls above the tracks. 2) Under Level meter side click Left: every track's level bars move to the left, next to the colour. 3) Under Colour strip click Hidden: the colour and number on the far left go away. 4) Restart the app: both stay. 5) Reset to default: meter right, colour back.
 - Summary: task H31 step 3 released v0.600 (level meter left or right, colour strip can be hidden).
+
+## 4 December 2026, v0.601: task H31 step 4 (lane U, UF6: icon-only chips)
+- Built: the chips under Drag and drop in the Track controls editor show only the control as it looks in the header (no words), on a small tile; the name and what it does show on hover (title, picked up by lane F's tooltip layer), screen readers get the name. Drag, click to add, Enter and Space unchanged.
+- Code: `tools/feature-lab/uf/uf6_block.js` via `uf_edit.py 6`; CSS `#ufChipCss` (class `ufchip`); wraps hczEdSync. Test `taskH31_3.py` 17/17, lint clean, smoke none+keyboard clean.
+- Test: 1) Click Controls above the tracks. 2) Under Drag and drop the chips are bare buttons, no names. 3) Hover one: its name shows. 4) Drag one into the track: it lands as before.
+- Summary: task H31 step 4 released v0.601 (icon-only chips with the name on hover). Next: step 5 (shrink rules), step 6 (Settings mirror).
