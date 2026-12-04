@@ -11004,3 +11004,14 @@ voice instruments complete (task VX, lane V, 4 Dec): Sing Synth (v0.615, v0.618)
 - Checks: native_feed_test 15/15 (2 new), native_install_test 13/13 (1 new), upd_full_test 9/9, workflow YAML parses. ci_local: PASS 12/12 checks + the packaged app 3/3 runs on 2 cores. Native build requested (W6 part 2's Windows job and W7 not yet in a build).
 - Test on Windows (later, W8): install an older Native Test build on the PC, then Check for updates: FULL UPDATE, Update, Restart: the app closes, installs and opens as the new version.
 - Summary line: task NB N3 W7: the Windows Native Test app gets full updates from the same feed (the installer runs silently after a click and restarts the app); next W8, the 'Test on Windows' list.
+
+## 4 December 2026, v0.636: task NP 2 (lane V): Sampler zones and round robin (FT-F24) in 421Brain
+- Built: the Sampler's key and velocity zones now play in 421Brain (songs, live keys, export): the scene's Sampler carries `npz` (one entry per zone: its own sample by buffer key, sent with the scene's files, or a built-in by name; ranges, root, velocity range) and `zrr`; the native Sampler picks per note itself (one zone per range, round robin in turn or at random never twice in a row) at the zone's root pitch. Grains mode ignores zones, as the page does. Web engine unchanged.
+- Code: native/instruments/sampler.cpp (zones, `setZoneSample`), instrument.h (new virtual), mix/scene_load.h ('task NP 2' block: zone files by the shell's safeKey rule, so the shell is unchanged); page block 'task NP 2' (`npZnInst` wraps niSmpInst); scripts tools/feature-lab/np/np2.py + np2_block.js. New scene field noted in docs/native-mac-build.md; no bridge message changed.
+- Checks: tools/native-lab/np_zones_check.py 13/13 (added to ci_local.sh: right zone and pitch per key, velocity zones, round robin in turn and at random, built-in zone, missing file silent, no zones and Grains bit for bit, no NaN or clicks, byte-identical twice); tools/ui-tests/taskNP_2.py 10/10 (`# for: task NP 2`); lint clean; smoke none clean; ci_local --app: PASS 13/13 checks + the packaged app 3/3.
+- NB: please request a build (the engine's Sampler changed).
+### Test on your Mac: task NP 2 (after the next Native Test build)
+1. Add a Sampler, open Zones, add two or three samples with note names in their file names (or Add current sample twice): play low and high keys: each plays its own sample at the right pitch.
+2. Put two zones on the same range (the "=" button), round robin In turn: repeated notes alternate; At random: never the same twice in a row.
+3. Export the song: the zones are in the file as you heard them.
+- Summary: task NP 2 released v0.636: Sampler zones and round robin play in 421Brain (needs a Native Test build; NB please request); next NP 3 per-note slides and MPE.

@@ -8136,7 +8136,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.635',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.636',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -46143,6 +46143,24 @@ function npXfScene(sc){if(!sc||!Array.isArray(sc.nodes)||typeof FTXF==='undefine
     if(best&&isFinite(+best.vol))best.vol=+best.vol*g}}
 {const _ns=nbScene;nbScene=function(lite){const r=_ns.apply(this,arguments);try{npXfScene(r&&r.scene)}catch(e){console.error('Fortuan 4:2:1 fair compare (421Brain)',e)}return r}}
 /* end of task NP 1 */
+/* v0.636 (task NP 2, lane V): Sampler zones and round robin (FT-F24) in 421Brain. The zones (I.zones, ftZnPick) played only in the web
+   engine: 421Brain's Sampler got the plain sample. Here the instrument sent to 421Brain carries "npz": one entry per zone in the same
+   order, {f: the zone's own sample (its buffer key; the file goes with the scene's bufs as the Sampler's own "sfile" does) or b: a
+   built-in '@choir'/'@glass'/'@rain', lo, hi, root, vlo, vhi}, and "zrr" as it is. 421Brain picks the zones per note itself (one per
+   range, round robin in turn or at random, never twice in a row), so the live keys play them too. Grains mode ignores zones, as the
+   page does. The same object in the lite and the full scene (so a zone edit is a structure change: the scene is sent again).
+   The web engine is unchanged. Names np*. */
+function npZnInst(I,bufs,r){if(!I||I.preset!=='sampler'||!Array.isArray(I.zones)||!I.zones.length||I.mode==='grain'||!r)return r;
+  const o=Object.assign({},r);delete o.zones;o.npz=[];const num=(x,d)=>isFinite(+x)&&x!==null&&x!==''?+x:d;
+  for(const z of I.zones){if(!z)continue;const e={lo:num(z.lo,0),hi:num(z.hi,127),root:num(z.root,60),vlo:num(z.vlo,1),vhi:num(z.vhi,127)};
+    if(typeof z.buf==='string'&&z.buf[0]==='@')e.b=z.buf;
+    else{const E=typeof z.buf==='string'&&typeof BUFS!=='undefined'?BUFS.get(z.buf):null,B=E&&E.buf?E.buf:(z.buf&&z.buf.numberOfChannels?z.buf:null);
+      if(B&&B.numberOfChannels){const key=nbKey(B);e.f=key;
+        if(bufs&&!NBE.sentKeys.has(key)&&!bufs.some(b=>b.key===key)){const ch=[];for(let i=0;i<Math.min(2,B.numberOfChannels);i++)ch.push(B.getChannelData(i));bufs.push({key,sr:B.sampleRate,ch})}}}
+    o.npz.push(e)}
+  return o}
+{const _ni=niSmpInst;niSmpInst=function(I,bufs){const r=_ni.apply(this,arguments);try{return npZnInst(I,bufs,r)}catch(e){console.error('Fortuan 4:2:1 sampler zones (421Brain)',e);return r}}}
+/* end of task NP 2 */
 function ftF33NbPlan(t){const fl=(t.fx||[]).filter(f=>f&&f.on!==false&&f.type),tid=String(t.id);let node=tid,st=0;const at=[];
   fl.forEach((f,i)=>{if(f.type===FTR33.TYPE){at.push(null);node=tid+'~rk'+i;st=i+1}else at.push({n:node,i:i-st})});return{fin:node,at,any:node!==tid}}
 {const _na=nbAutoList;nbAutoList=function(){const L=_na.apply(this,arguments);try{const P=new Map();for(const t of S.tracks)if((t.fx||[]).some(f=>f&&f.type===FTR33.TYPE&&f.on!==false))P.set(String(t.id),ftF33NbPlan(t));if(!P.size)return L;

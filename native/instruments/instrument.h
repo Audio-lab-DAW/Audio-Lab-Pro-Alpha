@@ -54,6 +54,9 @@ public:
     // frame and the song's beat 0 (instruments whose patterns sit on the song's grid, the Fractal, read it)
     virtual void songPos(long frame, double beat0) { (void)frame; (void)beat0; }
     virtual void setSample(std::shared_ptr<const std::vector<float>> L, std::shared_ptr<const std::vector<float>> R) { (void)L; (void)R; }
+    // task NP 2: zone i's sample of the Sampler's key and velocity zones ("npz" in the project: scene_load reads zone i's
+    // file "f" the same way as "sfile" and hands it here, after setJson; built-in zones "b" the Sampler makes itself)
+    virtual void setZoneSample(size_t i, std::shared_ptr<const std::vector<float>> L, std::shared_ptr<const std::vector<float>> R) { (void)i; (void)L; (void)R; }
     // the instrument's object from the project: numbers, booleans and texts by key (instruments with nested
     // settings, the Drum kit's pads, read those themselves)
     virtual void setJson(const JValue& o) {

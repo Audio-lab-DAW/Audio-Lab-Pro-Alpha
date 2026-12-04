@@ -63,6 +63,12 @@ opened keeps 421Brain on and playing nowhere, in one sentence (N0). The Develope
 - D. Whether the browser version keeps a web engine at all, or becomes a UI-only demo.
 - E. Whether the web fallback stays in the desktop app for good, or the app simply says 421Brain could not start and offers Retry only.
 
+## Task NP additions to the scene (lane V, the native port; existing messages unchanged)
+- NP 2 (4 Dec): a Sampler's `inst` may carry `npz`: [{f: a buffer key (its file comes with the scene's bufs, read as <safe key>.wav,
+  the shell's safeKey rule, so the shell is unchanged) | b: '@choir'/'@glass'/'@rain', lo, hi, root, vlo, vhi}] and `zrr` ('cycle' or
+  'rand'). scene_load hands zone files to the new `Instrument::setZoneSample(i, L, R)`; the Sampler picks per note (one zone per range,
+  round robin), Classic and One-shot only. Check: tools/native-lab/np_zones_check.py (in ci_local.sh).
+
 ## Plug-in windows inside the app (task NB N1, 3 December 2026; the user, 22:51 to 22:55 Brussels: "Inside the app, mixer style")
 
 The user: with a VST3 window clicked, the QWERTY keyboard stops playing; he wants the plug-in inside the app, like the mixer's floating

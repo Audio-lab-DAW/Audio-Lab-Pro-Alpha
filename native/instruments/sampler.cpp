@@ -15,11 +15,14 @@
 // Knobs glide on sounding voices (H20, about 5 ms): Tune, Frequency, Resonance, Env amount, LFO amount and rate,
 // Sustain, Level; the grain knobs reach the next grain (a grain is 10 to 500 ms long). 16 voices; a 17th note takes
 // the oldest after a 3 ms fade. Pitch bend and the mod wheel as the other built-in instruments; velocity scales the level.
+// Task NP 2: key and velocity zones with round robin (FT-F24, "npz"), Classic and One-shot; Grains ignores them as the page does.
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <map>
 #include <memory>
 #include <mutex>
+#include <vector>
 #include "../dsp/al_dsp.h"
 #include "builtin_samples.h"
 #include "instrument.h"
@@ -52,13 +55,28 @@ public:
         return P;
     }
     void setText(const std::string& key, const std::string& v) override {
-        if (key == "mode") mode_ = v == "grain" ? 2 : v == "oneshot" ? 1 : 0;
+        if (key == "zrr") zrand_ = v == "rand";   // task NP 2: round robin in turn or random
+        else if (key == "mode") mode_ = v == "grain" ? 2 : v == "oneshot" ? 1 : 0;
         else if (key == "ftype") ft_ = v == "off" ? 0 : v == "highpass" ? 2 : v == "bandpass" ? 3 : 1;
         else if (key == "buf") { bufId_ = v; if (!v.empty() && v[0] == '@') useBuiltIn(); else buf_ = Buf(); }   // the user's: setSample brings it
     }
     void setJson(const JValue& o) override {
         loop_ = -1; rev_ = false;   // Loop: null in the project means "the mode's own" (on in Classic)
+        zrand_ = false;
         Instrument::setJson(o);
+        // task NP 2: the key and velocity zones (FT-F24), "npz" from the page: [{f (own file) | b (built-in), lo, hi, root, vlo, vhi}]
+        zones_.clear(); zlast_.clear();
+        if (o["npz"].t == JValue::Array)
+            for (const JValue& z : o["npz"].a) {
+                Zone Z; Z.lo = (int)z["lo"].num(0); Z.hi = (int)z["hi"].num(127); Z.root = (int)z["root"].num(60);
+                Z.vlo = (int)z["vlo"].num(1); Z.vhi = (int)z["vhi"].num(127);
+                if (z["b"].t == JValue::String && !z["b"].s.empty() && z["b"].s[0] == '@') Z.b = builtIn(z["b"].s, sr_);
+                zones_.push_back(Z);
+            }
+    }
+    void setZoneSample(size_t i, Chan L, Chan R) override {
+        if (i >= zones_.size() || !L || L->empty()) return;
+        zones_[i].b.L = L; zones_[i].b.R = R && R->size() == L->size() ? R : L;
     }
     void setSample(Chan L, Chan R) override {
         if (!L || L->empty()) return;
@@ -75,7 +93,7 @@ protected:
         for (G& g : g_) g.on = false;
         for (dsp::Smoother* s : {&tune_, &cut_, &res_, &fenv_, &lfoa_, &lfor_, &sus_, &gain_}) s->setTime(5, sr_);
         settle();
-        age_ = 0; k_ = 0; rng_ = 0x2545F491u;
+        age_ = 0; k_ = 0; rng_ = 0x2545F491u; zrng_ = 0x9E3779B9u; zlast_.clear();
         if (!bufId_.empty() && bufId_[0] == '@') useBuiltIn();
         shared();
     }
@@ -91,7 +109,36 @@ protected:
         else if (key == "s") sus_.set(x); else if (key == "gain") gain_.set(x);
     }
     void onNoteOn(int pitch, double vel) override {
-        if (!buf_.L || buf_.L->size() < 16) return;
+        // task NP 2: with zones (not in Grains, as the page): every zone that holds the note and its velocity sounds, one per
+        // range; zones sharing a range take turns (in turn, or at random never twice in a row), each at its root's pitch
+        if (!zones_.empty() && mode_ != 2) {
+            const int v127 = std::max(1, std::min(127, (int)std::lround(vel * 127)));
+            std::vector<std::pair<long, std::vector<int>>> G;
+            for (int i = 0; i < (int)zones_.size(); i++) {
+                const Zone& z = zones_[i];
+                if (!z.b.L || z.b.L->size() < 16 || pitch < z.lo || pitch > z.hi || v127 < z.vlo || v127 > z.vhi) continue;
+                const long k = ((long)z.lo << 24) | ((long)z.hi << 16) | ((long)z.vlo << 8) | (long)z.vhi;
+                auto it = std::find_if(G.begin(), G.end(), [k](const std::pair<long, std::vector<int>>& g) { return g.first == k; });
+                if (it == G.end()) G.push_back({k, {i}}); else it->second.push_back(i);
+            }
+            for (auto& g : G) {
+                const int n = (int)g.second.size();
+                int pick = 0;
+                if (n > 1) {
+                    auto f = zlast_.find(g.first); const int last = f == zlast_.end() ? -1 : f->second;
+                    if (zrand_) { pick = (int)(zrnd() * (n - 1)); if (last >= 0 && pick >= last) pick++; pick = std::min(pick, n - 1); }
+                    else pick = (last + 1) % n;
+                    zlast_[g.first] = pick;
+                }
+                const Zone& z = zones_[g.second[pick]];
+                startVoice(pitch, vel, z.b, std::exp2((pitch - z.root) / 12.0));
+            }
+            return;
+        }
+        startVoice(pitch, vel, buf_, std::exp2((pitch - 60) / 12.0));
+    }
+    void startVoice(int pitch, double vel, const Buf& sb, double base) {
+        if (!sb.L || sb.L->size() < 16) return;
         V* slot = nullptr; int live = 0;
         for (V& v : v_) if (v.on && !v.fade) live++;
         for (V& v : v_) if (!v.on) { slot = &v; break; }
@@ -104,9 +151,9 @@ protected:
         V& v = *slot;
         const int idx = (int)(slot - v_);
         v = V();
-        v.on = true; v.born = ++age_; v.pitch = pitch; v.vel = vel; v.mode = mode_; v.rev = rev_; v.buf = buf_;
-        v.base = std::exp2((pitch - 60) / 12.0);
-        const double N = (double)buf_.L->size(), lo = std::min(p("start"), p("end")), hi = std::max(p("start"), p("end"));
+        v.on = true; v.born = ++age_; v.pitch = pitch; v.vel = vel; v.mode = mode_; v.rev = rev_; v.buf = sb;
+        v.base = base;
+        const double N = (double)sb.L->size(), lo = std::min(p("start"), p("end")), hi = std::max(p("start"), p("end"));
         v.s0 = (v.rev ? 1 - hi : lo) * N; v.s1 = (v.rev ? 1 - lo : hi) * N;
         if (v.s1 - v.s0 < 64) { v.s1 = std::min(N, v.s0 + 64); v.s0 = std::max(0.0, v.s1 - 64); }   // Start = End: a 64-frame loop, never none
         v.pos = v.s0;
@@ -270,6 +317,13 @@ private:
     dsp::Smoother tune_, cut_, res_, fenv_, lfoa_, lfor_, sus_, gain_;
     unsigned long age_ = 0, k_ = 0;
     uint32_t rng_ = 0x2545F491u;
+    // task NP 2: zones
+    struct Zone { Buf b; int lo = 0, hi = 127, root = 60, vlo = 1, vhi = 127; };
+    std::vector<Zone> zones_;
+    std::map<long, int> zlast_;
+    bool zrand_ = false;
+    uint32_t zrng_ = 0x9E3779B9u;
+    double zrnd() { zrng_ ^= zrng_ << 13; zrng_ ^= zrng_ >> 17; zrng_ ^= zrng_ << 5; return (double)zrng_ / 4294967296.0; }
 };
 
 REGISTER_AL_INSTRUMENT("sampler", Sampler);

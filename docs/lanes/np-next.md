@@ -4,7 +4,7 @@ Voice instruments (VX) complete: keep vxsyn/vxkit working. Never request builds:
 
 ## The list (in the order the user hits it first; checked in the code 4 Dec)
 1. DONE v0.632: fair compare (FT-X20): the matched gain (FTXF) never reached 421Brain (nbScene vol = t.vol): A/B was unfair. Page only.
-2. Sampler zones and round robin (FT-F24): 421Brain plays no zones (I.zones [{buf,lo,hi,root,vlo,vhi}], I.zrr). Native sampler + scene.
+2. DONE v0.636: Sampler zones and round robin (FT-F24): scene npz + zrr, Sampler::setZoneSample, np_zones_check. Needs a build.
 3. Per-note slides and pressure (FT-F14a) and MPE input (FT-F14b): not in the engine (clip notes' slide/pressure, live per-note bend).
 4. Clip launcher launching and quantise (FT-F8b): works by resending the scene, a switch lands late; needs a 'launch' command
    (switch at the quantise point, sample exact, no reload).
@@ -25,6 +25,7 @@ postProc on the rendered buffer), mix snapshots (FT-F29: song data), rack macros
 
 ## Done
 - Run 1 (4 Dec): the list; item 1 fair compare in 421Brain (block 'task NP 1', npXfScene wraps nbScene; taskNP_1.py).
+- Run 2 (4 Dec): item 2 zones (block 'task NP 2', npZnInst wraps niSmpInst; np2.py; taskNP_2.py 10/10; np_zones_check 13/13). Next: item 3.
 
 ## Anchors
 - nbScene (wrappers stack; racks split nodes '<track>~rk<i>', the last carries the fader), nbKnobs/nbVals (live params from the lite

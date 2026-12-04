@@ -11,6 +11,7 @@
 #include "../core/json_value.h"
 #include "bus_graph.h"
 #include "../plug/plug_hooks.h"   // task NB, N4: VST3 plug-ins (filled in by alengine when built with the SDK)
+#include <cctype>
 #include <cmath>
 #include <fstream>
 #include <functional>
@@ -136,6 +137,22 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
                 else if (opt.skipped) opt.skipped->push_back("sample " + sf + " (track " + b.id + "): " + se);
             }
             // ---- end task NI ----
+            // ---- task NP 2: the Sampler's zones ("npz": [{f|b, lo, hi, root, vlo, vhi}]); a zone's own file "f" is the
+            // page's buffer key, written by the shell next to the scene as <safe key>.wav (the shell's safeKey, the same
+            // rule as here), so the shell needs no change. A missing file: that zone is silent.
+            if (n["inst"]["npz"].t == JValue::Array) {
+                const auto& Z = n["inst"]["npz"].a;
+                for (size_t zi = 0; zi < Z.size(); zi++) {
+                    if (Z[zi]["f"].t != JValue::String) continue;
+                    std::string k = Z[zi]["f"].s;
+                    for (char& ch : k) if (!(std::isalnum((unsigned char)ch) || ch == '_' || ch == '.' || ch == '-')) ch = '_';
+                    if (k.size() > 80) k.resize(80);
+                    SceneOpts::Buf zb; std::string ze;
+                    if (loadAudioFile(sceneRel(dir, k + ".wav"), g.sr, opt, zb, ze)) b.inst->setZoneSample(zi, zb.L, zb.R);
+                    else if (opt.skipped) opt.skipped->push_back("zone sample " + k + " (track " + b.id + "): " + ze);
+                }
+            }
+            // ---- end task NP 2 ----
             const double fpb = g.sr * 60.0 / (g.ctx.bpm > 1 ? g.ctx.bpm : 120);   // frames per beat
             for (auto& c : n["clips"].a) {
                 const double cs = c["s"].num(0), cl = c["l"].num(1e9), off = c["off"].num(0);
