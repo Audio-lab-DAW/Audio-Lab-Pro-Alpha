@@ -10469,3 +10469,14 @@ Test:
 4. Right-click a take row: Loop recording of notes: one take lane per pass (untick it for the old overdub way). Flatten: the rows go, the clip stays.
 5. Save, reopen: the takes and the comp are back.
 - Summary: task FT-F7a (lane I2) released v0.595 (loop recording on instrument tracks into take lanes with comping, built on lane J's audio take lanes); next F7b (recording over clips keeps the old ones as takes), then F33a racks.
+## 4 December 2026, v0.596: task H30 (lane I): device frame buttons
+- Change is now an icon on the side bar, right above Remove (same click: one click swaps, a double-click keeps, Escape brings the old one back).
+- One mini-device button replaces the Controls button on the side bar and the old arrow: it sits left of the preset picker (in the pill next to the eye while the controls are hidden or the glass rail is closed). Left half = picture, right half = controls; each half is dimmed when its part is hidden. Hiding the second part folds the device to its 30 px bar; a click on the bar opens the whole device again.
+- State, saved in the project: o.lfPic===false (picture hidden; replaces o.lfPar), o.lfKn===false together with o.kOpen===false (controls hidden: the picture fills the device, no rail, no values line, no hover reveal), o.lfFold. Pro EQ: left half = the curve display, right half = the band list and knobs. Devices without a picture or without controls get no mini button (Chord and MIDI Toolkit count as having both). Pinned windows: a device with hidden controls is built open and hidden by CSS (the old shut layout had no place for the button).
+- Checks: taskH30 14/14 (new, saving changed), lint clean, Chromium start-up smoke 20 s clean; looked at 2194x1139 at 1.75x, dark and Chart paper, normal, hover, pinned. Script tools/edits/taskH30.py (+ _block.js). sideheaders.py now finds Change on the side bar; its pinned-arrow part and devices_all.py's .duar checks are out of date (the arrow is gone).
+Test:
+1. Open a Saw lead and a Low-pass filter: the swap icon sits above the trash on each side bar and still opens the browser.
+2. Click the right half of the small two-part button left of the presets: only the picture stays, full width. Click it again: the controls come back.
+3. Click the left half: only the controls stay. Then click the right half: the device folds to its bar. Click the bar: everything is back.
+4. Hide the Pro EQ's controls, save, reopen: it reopens the same way.
+- Summary: task H30 released v0.596 (Change on the side bar above Remove; one mini-device button left of the presets hides the picture or the controls, both = fold, bar click opens all; saved).
