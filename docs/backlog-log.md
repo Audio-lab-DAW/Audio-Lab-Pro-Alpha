@@ -10572,3 +10572,6 @@ Test:
 4. On an audio track, record over part of a clip: the old audio under the recording becomes Take 1; drag across half of it: that half plays the old audio with a short fade at the join.
 5. Save, close and reopen the project: the take rows and the comp are still there.
 - Summary: task FT-F7b (lane I2) released v0.604 (recording over clips keeps the old ones as take lanes, audio and notes); F7 complete; next F33a racks.
+
+## v0.605 live fix (4 Dec 2026)
+- Summary: docs only: H30 (device frame buttons) and H31 (track header editor) handed to the tasks manager and cleared from docs/lanes/heavy-list.md; next free number H32. No app change.
