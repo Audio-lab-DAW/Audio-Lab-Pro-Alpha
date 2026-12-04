@@ -19,8 +19,11 @@ Never: F35, F40, F36, Push or controllers, extensions. Never fire a scheduled ta
 - F32a (v0.642): `FT32`, `ftF32*` after F34's `FT_HOOKS.genres=` line. ftF32Build -> {xml,meta,files,report}; ftF32Pack (zip); ftF32Export;
   command file.exportDawproject; FT_HOOKS.dawproject. Fortuan devices: BuiltinDevice deviceID 'fortuan.<type>' / 'fortuan.inst.<preset>', State devices/NNN.json
   ({type,on,p} or {inst}). XSDs in tools/feature-lab/ft2/dawproject/ (lxml validates in taskFT_F32a.py).
+- F32b (v0.648): `FT32B`, `ftF32b*`, `ftF32Import*` after F32a's `FT_HOOKS.dawproject=` line. ftF32Import(file) -> {S,name,report} (reads every file first,
+  then builds with S swapped); ftF32ImportFile opens it as a new project; command file.importDawproject; FT_HOOKS.dawproject.import/pick/read/importReport. Test taskFT_F32b.py.
 ## Next
-- F32b DAWproject import (PF_HOOKS.zipReader, xml, decodeAudio, addAudio; read our devices/*.json back; report unknown elements). Then the next card from the END of lane I's list.
+- List 2 (F37, F34, F32, F23) COMPLETE. Next from the END of lane I's list (ft-next.md 'Next'): F27b VCA automation or X11, whichever lane I has not started
+  (check backlog-log for '(lane I)' first); never F35, F40, F36, Push, extensions. Lane F could route dropped .dawproject files to FT_HOOKS.dawproject.import.
 ## Rules (with lane I's in ft-next.md)
 - Lint: `NODE_PATH=tools/release-gate/.deps/node_modules node tools/release-gate/lint.js index.html`. Smoke: `python3 tools/release-gate/gate.py
   --here --quick --skip-ui --only c --scen none,keyboard --ref <desktop/app-version.json version>` (about 3 min; run with a long timeout).
