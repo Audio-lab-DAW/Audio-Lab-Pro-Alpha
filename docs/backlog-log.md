@@ -10624,3 +10624,18 @@ Test:
 - Likely: taskW.py: the test was last changed by: 92c1375f tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.jso
 - Likely: updwin.py: the test was last changed by: 92c1375f tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.jso
 - Installed apps keep v0.582. The scheduling chat refires the lane named above; the gate runs again by itself at the next slot.
+
+## task FT-F33a (lane I2), v0.609: Racks part 1, parallel chains in one device slot
+- New device Rack (Stereo & utility, or command fx.rack "Put the track's effects in a rack"). It splits the sound into chains that run side by side: each chain has its own effects in order, a level, a pan, mute and solo, and the chains are added back together, then the Output knob. No chains: the sound passes through; an empty chain is the dry sound. Shorter chains are delayed to the longest, so parallel paths stay in time (the rack reports its longest chain's latency to delay compensation).
+- Panel: chains on the left (click to select, double-click the name to rename, M, S, duplicate, remove), the selected chain's level, pan and devices with their main knobs on the right (on/off, move earlier/later, move out of the rack, remove); + Chain, + Device, Move in (a device of the track into the selected chain). Undo, saved in the .421 file (f.p.ch).
+- Not in a rack: MIDI devices, the Ducker, VST3, another Rack. Devices inside a chain show knobs only (no pictures) and have no automation lanes yet; the rack's Output and part b's macros are the automatable parts.
+- 421Brain: works with no engine change: the scene splits the track at the rack into nodes (the track's node keeps what comes before the rack, a group node per playing chain, a node '<track>~rk<i>' after the rack with the fader, pan and sends); automation lanes of the fader and of devices after the rack are pointed at that node.
+- NB needs: a native 'ftrack' device would be cleaner: with the split, the track meter on 421Brain shows the sound before the rack, and devices inside chains get no live knob lanes from the page's automation.
+- Test:
+  1. On an audio or instrument track with two effects, run the command "Put the track's effects in a rack": one Rack holds them as Chain 1.
+  2. Click + Chain, then + Device > Delay & space > Reverb: Chain 2 plays only the reverb, both chains add up.
+  3. Press S on Chain 2: only the reverb plays; S again, then M on Chain 1: only the reverb plays.
+  4. Click the arrow on a device in a chain: it moves onto the track after the rack; Undo brings it back.
+  5. Save, reopen: the chains and their devices are back. With 421Brain on, play: the rack sounds the same.
+- Code: `tools/feature-lab/ft2/ftF33a.py` + `ftF33a_block.js`, `FTR33`, `ftF33*`, `FT_HOOKS.racks`; test `tools/ui-tests/taskFT_F33a.py` 24/24.
+- Summary: task FT-F33a (lane I2) released v0.609 (Rack device: parallel chains with level, pan, mute, solo, latency-aligned, Move in/out, command fx.rack, 421Brain via a scene split); next F33b (rack macros, rack presets).

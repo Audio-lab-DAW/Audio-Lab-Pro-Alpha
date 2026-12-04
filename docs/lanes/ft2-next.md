@@ -21,8 +21,11 @@ Not ours: Push 1 and controllers (hooks only), F35, F40, F36, extensions. Never 
   names there are block-scoped: code after that block cannot see them). Wraps recStart (clip id snapshot), recStop (outermost, after 421Brain's), ltTkApply, ltTkDraw.
   t.tk={id,ftB:1,kd,a,L,name,P:[{k,x0,x1,cl:[clip copies, start rel a]}],comp}; same a,L again adds a lane. Notes skip it in overdub mode. Hook FT_HOOKS.takes.overRecord. F7 COMPLETE.
 
+- F33a (v0.609): Rack device 'ftrack' (ND, grp Stereo & utility). f.p.ch=[{id,n,g dB,pan,m,s,fx:[mkFx devices]}], f.p.out. `FTR33`, `ftF33*` block at the END of the main block (after F7b).
+  Node ftF33Node (sum, chain delay to the longest, fxLat wrapped). fxDevHtml wrapped (canvas replaced by .ftrk panel; .dfv>div forces column: .ftrk.ftrk row !important), ctl ids 'ftrk:'.
+  421Brain: nbScene wrapped (split: track node = before rack, '<t>~rk<i>c<j>' chain groups, '<t>~rk<i>' after with vol/pan/sends), nbAutoList remapped (ftF33NbPlan). Command fx.rack, hook FT_HOOKS.racks. Test taskFT_F33a.py.
 ## Next
-- F33a racks (parallel chains in one device slot), F33b, F28a, F28b, F22a, F22b, F39a.
+- F33b (rack macros: p.mac knobs mapped to chain device params, automatable as f:<t>:<rack>:m1..; save a rack as a preset), F28a, F28b, F22a, F22b, F39a.
 
 ## Rules (with lane I's in ft-next.md)
 - Lint: `node tools/release-gate/lint.js index.html` (acorn in tools/release-gate/.deps). Smoke: `python3 tools/release-gate/gate.py --here --quick --skip-ui --only c --scen none,keyboard --ref <installed>` (about 3 min; the full --quick is too long).
