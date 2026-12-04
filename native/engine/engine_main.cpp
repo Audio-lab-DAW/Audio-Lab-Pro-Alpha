@@ -297,6 +297,16 @@ static int selftest() {
               plugKeyName(0x24, "\r") == "Enter" && plugKeyName(0x7A, "\xef\x9c\x84") == "F1" && plugKeyName(0x33, "\x7f") == "Backspace" && plugKeyCode(0x12) == std::string("Digit1"),
               "keys from a plug-in window: Mac key numbers to the page's code and key (task NB N1)");
     }
+    {   // task NB N3 W4 part 2: Windows keys (scan codes) to the same code names as the Mac's (the key's place, not its letter)
+        auto c = [](int sc, bool e) { const int v = plugKeyFromWinScan(sc, e); return std::string(v < 0 ? "" : plugKeyCode(v)); };
+        bool all = true;   // every key the table knows has a code name
+        for (int sc = 0; sc < 0x59; sc++) if (plugKeyFromWinScan(sc, false) >= 0 && c(sc, false).empty()) all = false;
+        check(all && c(0x1E, false) == "KeyA" && c(0x10, false) == "KeyQ" && c(0x2C, false) == "KeyZ" && c(0x02, false) == "Digit1" && c(0x0B, false) == "Digit0" &&
+              c(0x39, false) == "Space" && c(0x1C, false) == "Enter" && c(0x1C, true) == "NumpadEnter" && c(0x48, true) == "ArrowUp" && c(0x48, false) == "Numpad8" &&
+              c(0x1D, false) == "ControlLeft" && c(0x1D, true) == "ControlRight" && c(0x5B, true) == "MetaLeft" && c(0x56, false) == "IntlBackslash" &&
+              c(0x3B, false) == "F1" && c(0x58, false) == "F12" && c(0x53, true) == "Delete" && plugKeyFromWinScan(0x52, true) == -1 && plugKeyFromWinScan(0x200, false) == -1,
+              "keys from a plug-in window on Windows: scan codes to the page's code (task NB N3 W4)");
+    }
     {   // task NB N1 part 2: the in-app panel's frame
         std::string e1, e2, e3, e4; PlugFrame ok; ok.x = -1440; ok.y = 120.5; ok.w = 800; ok.h = 600; PlugFrame nan = ok; nan.x = NAN;
         PlugFrame tiny = ok; tiny.w = 0; PlugFrame far = ok; far.y = 2e5;

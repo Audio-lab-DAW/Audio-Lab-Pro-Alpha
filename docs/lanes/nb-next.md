@@ -13,7 +13,7 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
 - P1F (0.51, page v0.588): bend/mod/pressure to VST3 without IMidiMapping: other channels, then by title (host/ctl_params.h).
 - N1 parts 2+3 (0.52, v0.592): in-app panel (plug_ui_mac.mm ALPlugPanel, plug/plug_frame.h, editor open inapp / frame / app),
   shell nbPageToScreen + follow (desktop/native-engine.js), page block 'task NB N1 parts 2 and 3' (nbPfShow, NBF).
-- N2 (page v0.602): 421Brain always on in Native Test (block 'task NB N2', nbN2*); user's choices A-E logged. N1 part 1 (0.49): plug/plug_keys.h.
+- N2 (page v0.602): 421Brain always on in Native Test (block 'task NB N2', nbN2*); choices A-E logged. N1 part 1 (0.49): plug_keys.h.
 - N2 rest (0.53, 4 Dec): FT-F17 Multi Shaper 'ftms' + FT-F19 Step FX 'ftsf' (core/dev_ftseq.h; fx_check 13 new lines). No tag for
   v0.592/v0.602 requests; native-app-68 = N2 rest (0.53). Build retry: ci_retry.sh, publish_from_run.
 
@@ -28,12 +28,12 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
    on Windows = WASAPI shared; alengine_null = null device for the checks). W3 (4 Dec): WASAPI exclusive via setHog. gh api cannot read runs from here: if a log
    line reports the 'windows' job failing, fix that first. Local check: apt mingw-w64 + rustup target x86_64-pc-windows-gnu
    (no wine; mingw: -D_USE_MATH_DEFINES -DNOMINMAX -include common/win_mathfix.h). W4 part 1 (4 Dec): VST3 host on Windows
-   (host/proc_win.*, windows job 'W4' steps, for information). Next: W4 part 2 plug-in window (plug_ui_win.cpp); Mac untouched.
+   (host/proc_win.*, windows job 'W4' steps, for information). W4 part 2 (4 Dec): plug_ui_win.cpp (windows, panels, keys by scan
+   code plugKeyFromWinScan; shell dipToScreenPoint). Next: W5 ASIO, then W6 the Windows app + NSIS; Mac untouched.
 4. Then: new effects from lanes ('NB needs'), fixes from the user's Mac tests (RL1 first), builds. FT-F8b needs a native launch command
    (switch at the quantise point, no scene resend); UF needs costs:[{track,device,us}] in status. NOT Quick Look in Native Test.
-
 ## Anchors
-- Devices: engine/core/devices.cpp (registry), core/device.h. Keys: mix/scene_load.h keyNames. Plug-in windows: engine/plug/plug_ui*.
+- Devices: engine/core/devices.cpp, core/device.h. Keys: mix/scene_load.h keyNames. Plug-in windows: engine/plug/plug_ui* (mac, win).
 - Checks: tools/native-lab/ci_local.sh --app (11 checks + packaged app 3/3; run it in the background, it takes several minutes),
   fx_check.py, alengine selftest. Smoke: node tools/release-gate/smoke_electron.js (scenario none).
 - Push: to https://github.com/Audio-lab-DAW/audio-lab-beta if the new name is refused. gh api refused (ls-remote works).

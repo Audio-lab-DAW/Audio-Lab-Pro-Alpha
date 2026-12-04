@@ -173,6 +173,9 @@ function setup({ ipcMain, app, utilityProcess, dialog }) {
     try { cb = f.w.getContentBounds(); z = f.w.webContents.getZoomFactor(); } catch (e) { /* gone */ }
     const s = nbPageToScreen(f.o, cb, z);
     if (!s) return Promise.resolve({ ok: false, error: 'the frame needs x, y, w and h as numbers' });
+    if (process.platform === 'win32') {   // task NB N3 W4 part 2: 421Brain places windows in the screen's physical pixels on Windows
+      try { const p = require('electron').screen.dipToScreenPoint({ x: s.x, y: s.y }); if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) { s.x = p.x; s.y = p.y; } } catch (e) { /* keep DIPs */ }
+    }
     return eng.send(Object.assign({ cmd: 'editor', action: 'frame', key, show: f.o.show !== false }, s)).then(r => nbCss(r, f.w.webContents));
   };
   let nbAppT = null;

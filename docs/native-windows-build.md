@@ -80,8 +80,18 @@ publish job. A Windows failure never blocks the Mac build (separate job; publish
   Folders: `%LOCALAPPDATA%\Programs\Common\VST3`, then `%CommonProgramFiles%\VST3`; presets in Documents, AppData and
   ProgramData "VST3 Presets". Both alengine and alengine_null host plug-ins; `alvst3` (the command line tool) stays Mac/Linux.
   native-ci.yml's windows job builds it in `build-vst3` with the SDK's examples and runs vst3_engine_check.py on the null
-  engine (for information in its first runs). Still to do: W4 part 2, the plug-in window (plug_ui_win.cpp), keys back to
-  the page; paths with non-ASCII letters (getenv and std::string paths are the ANSI code page on Windows).
+  engine (for information in its first runs). Still to do: paths with non-ASCII letters (getenv and std::string paths are the ANSI code page on Windows).
+- **W4 part 2 (written 4 Dec)**: the plug-in windows (`engine/plug/plug_ui_win.cpp`, the Mac's plug_ui_mac.mm as the model).
+  The engine's main thread runs the Windows message loop (per-monitor DPI aware, OLE for the plug-ins' drag and drop),
+  the command loop a thread of its own; plugUiSync is a SendMessage to a hidden message-only window. A floating window
+  (topmost, close and minimise buttons, centred on the screen with the pointer, cascading) and the in-app panel (borderless
+  tool window, WS_EX_NOACTIVATE: a knob click leaves the app in front with the keyboard; hidden until the page's frame,
+  hidden while Settings is open or the app is in the background). Places: the shell turns the frame's top-left corner into
+  physical pixels (`screen.dipToScreenPoint`, desktop/native-engine.js); sizes go back in DIPs. Keys: scan codes to the
+  Mac's key numbers (`plugKeyFromWinScan` in plug_keys.h, checked by alengine selftest: the key's place, so AZERTY works
+  as in the browser), Control-W closes the window, keys typed into a Win32 text field stay with the plug-in. Still to do:
+  the content scale for plug-ins at 150 % or 200 % (IPlugViewContentScaleSupport), JUCE text fields (not Win32 edits),
+  the real test (W8).
 - **W5** ASIO: devices, buffer sizes, the driver's own panel button; built only when the ASIO SDK download succeeds.
 - **W6** The Windows Native Test app: shell changes, NSIS installer, headless self-check, `windows` job in native-app.yml, release asset.
 - **W7** The updater's `win` entry and a full update by installer.
