@@ -16,6 +16,8 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
   shell nbPageToScreen + follow (desktop/native-engine.js), page block 'task NB N1 parts 2 and 3' (nbPfShow, NBF).
 - N2 (page v0.602): Native Test app: 421Brain always on (block 'task NB N2', nbN2*), web engine only on a failed start + Retry;
   plan + user's choices A-E in native-mac-build.md "Native only". Build requested 4 Dec ~03:35 UTC (= retry 1 of v0.592).
+- N2 rest (0.53, 4 Dec): FT-F17 Multi Shaper 'ftms' + FT-F19 Step FX 'ftsf' (core/dev_ftseq.h; fx_check 13 new lines). No tag for
+  v0.592/v0.602 requests (Mac mini likely asleep at night): retry 2 of v0.592 with 0.53.
 - N1 part 1 (0.49, v0.580): keys from a plug-in window to the page (plug/plug_keys.h, plug_ui_mac.mm key monitor + ALPlugWindow,
   {ev:'key'} in desktop/native-engine.js EVENTS, page block 'task NB N1 part 1' nbKeyIn); selftest checks the key map.
 
@@ -25,7 +27,6 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
 1. N1 part 4 (after the user's test of 0.52): page overlays over a frame hide its panel, overlapping panels raise with their
    frame, resizable plug-ins (corner grip), Spaces/full screen checks; then drop the old floating window.
 2. N2 rest: no worklets in the page once 421Brain runs (Native Test); header scopes' sample snapshot per track (lane E's NB needs).
-   Port FT-F17 Multi Shaper ('ftms', v0.594) to 421Brain.
 3. N3 Windows: docs/native-windows-build.md, then CMake on Windows, WASAPI/ASIO back end, engine checks on a windows runner.
 4. Then: new effects from lanes, fixes from the user's Mac tests (RL1 first), builds. FT-F8b needs a native launch command
    (switch at the quantise point, no scene resend); UF needs costs:[{track,device,us}] in status.

@@ -608,6 +608,40 @@ check("clouds_mix_0_is_the_dry_sound (max difference)", max(abs(x - y) for x, y 
 A = render([track("a", "mix.wav", clouds(mix=100))], SR)[0]; B = render([track("a", "mix.wav", clouds(mix=100))], SR)[0]
 check("clouds_renders_the_same_grains_twice (playback = bounce)", A == B, max(abs(x - y) for x, y in zip(A, B)))
 
+# task NB N2 rest (4 Dec): lane C's Multi Shaper 'ftms' (FT-F17) and Step FX 'ftsf' (FT-F19) in 421Brain: they work (streamline N5)
+def flat(y): return [{"x": 0, "y": y, "c": 0}, {"x": 1, "y": y, "c": 0}]
+def MS(**kw):
+    p = dict(cyc="1", depth=100, soft=2, phase=0, res=.8, smooth=True, on_flt=False, on_pan=False, on_wid=False, on_crs=False); p.update(kw)
+    return [{"type": "ftms", "p": p}]
+L, R, _ = render([track("a", "mix.wav", MS())], SR)
+check("ftms_all_curves_off_leaves_the_sound_alone (max difference)", max(abs(a - b) for a, b in zip(L, mixL[:SR])) < 1e-6, max(abs(a - b) for a, b in zip(L, mixL[:SR])))
+L, _, _ = render([track("a", "sin8k.wav", MS(on_flt=True, pts_flt=flat(0)))], SR)
+check("ftms_filter_curve_down_closes_the_filter (dB on 8 kHz)", db(rms(L, SR // 4)) - db(rms(sine(8000, 1), SR // 4)) < -30, db(rms(L, SR // 4)) - db(rms(sine(8000, 1), SR // 4)))
+s8 = sine(8000, 1)
+L, R, _ = render([track("a", "sin8k.wav", MS(cyc="1/2", on_flt=True, pts_flt=[{"x": 0, "y": .15, "c": .4}, {"x": .98, "y": 1, "c": 0}, {"x": 1, "y": 1, "c": 0}]))], SR)
+d1 = db(rms(L, SR // 50, SR // 8)) - db(rms(s8, SR // 50, SR // 8)); d2 = db(rms(L, 8 * SR // 10, 19 * SR // 20)) - db(rms(s8, 8 * SR // 10, 19 * SR // 20))
+check("ftms_filter_moves_over_the_cycle_locked_to_the_song (dB start, dB end on 8 kHz)", d1 < d2 - 20 and all(math.isfinite(v) for v in L), [round(d1, 2), round(d2, 2)])
+L, R, _ = render([track("a", "pad.wav", MS(on_pan=True, pts_pan=flat(0)))], SR)
+check("ftms_pan_curve_left_moves_the_sound_left (rms L, rms R)", rms(R, SR // 4) < 1e-4 and rms(L, SR // 4) > 1.3 * rms(pad, SR // 4, SR), [round(rms(L, SR // 4), 4), round(rms(R, SR // 4), 6)])
+L, R, _ = render([track("a", "stereo.wav", MS(on_wid=True, pts_wid=flat(0)))], SR)
+check("ftms_width_curve_0_is_mono (max L-R)", max(abs(a - b) for a, b in zip(L[SR // 4:], R[SR // 4:])) < 1e-6, max(abs(a - b) for a, b in zip(L[SR // 4:], R[SR // 4:])))
+A = render([track("a", "mix.wav", MS(on_crs=True, pts_crs=flat(1), on_pan=True, on_wid=True, on_flt=True))], SR)[0]
+B = render([track("a", "mix.wav", MS(on_crs=True, pts_crs=flat(1), on_pan=True, on_wid=True, on_flt=True))], SR)[0]
+check("ftms_crush_works_and_renders_the_same_twice (difference to dry, peak)", A == B and max(abs(a - b) for a, b in zip(A, mixL)) > .01 and max(abs(v) for v in A) < 2, [round(max(abs(a - b) for a, b in zip(A, mixL)), 4), round(max(abs(v) for v in A), 4)])
+
+def SF(steps, **kw):
+    p = dict(div="16", mix=100, steps=[{"t": t, "a": a} for t, a in steps] + [{"t": 0, "a": .6}] * (16 - len(steps))); p.update(kw)
+    return [{"type": "ftsf", "p": p}]
+L, _, _ = render([track("a", "mix.wav", SF([]))], SR)
+check("ftsf_all_steps_empty_leaves_the_sound_alone (max difference)", max(abs(a - b) for a, b in zip(L, mixL[:SR])) < 1e-6, max(abs(a - b) for a, b in zip(L, mixL[:SR])))
+L, _, _ = render([track("a", "pad.wav", SF([(3, 1)] * 16))], SR)
+check("ftsf_gate_on_every_step_cuts_the_sound (dB)", db(rms(L, SR // 4)) - db(rms(pad, SR // 4, SR)) < -6, db(rms(L, SR // 4)) - db(rms(pad, SR // 4, SR)))
+for nm, ty in (("stutter", 1), ("reverse", 2), ("crush", 4)):
+    A = render([track("a", "mix.wav", SF([(ty, .8), (0, .6), (0, .6), (0, .6)] * 4))], 2 * SR)[0]
+    B = render([track("a", "mix.wav", SF([(ty, .8), (0, .6), (0, .6), (0, .6)] * 4))], 2 * SR)[0]
+    wet = max(abs(a - b) for a, b in zip(A, mixL)); pk = max(abs(v) for v in A)
+    check("ftsf_%s_steps_work_and_render_the_same_twice (difference to dry, peak)" % nm, A == B and wet > .01 and pk < 2 and all(math.isfinite(v) for v in A), [round(wet, 4), round(pk, 4)])
+
 ok = all(c["ok"] for c in checks)
 print(json.dumps({"tool": "fx_check", "ok": ok, "passed": sum(c["ok"] for c in checks), "of": len(checks), "checks": checks}, indent=1))
 sys.exit(0 if ok else 1)

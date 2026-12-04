@@ -10645,3 +10645,14 @@ Test:
 - No app change, no version.
 - NB needs (later, VX-5): an instrument hook to receive an input channel block, and a route for the page's pitch and level frames to a track's instrument.
 - Summary: task VX research done (YIN-family live tracker + Auto-Tune-style correction into a voice-driven synth; beatbox onsets + k-NN taught per user, sound at 12 to 30 ms, MIDI back-dated); next VX-1 Sing Synth.
+
+## 4 December 2026: task NB N2 rest (Multi Shaper and Step FX in 421Brain; build retry 2 of v0.592)
+- Built: lane C's Multi Shaper (`ftms`, FT-F17) and Step FX (`ftsf`, FT-F19) play in 421Brain (alengine 0.53, `native/engine/core/dev_ftseq.h`), written fresh in C++, locked to the song's beat; they read the song's own settings, so no page change.
+- Checks: fx_check 347/347 (13 new: curves off and empty steps leave the sound alone, filter closes and moves over the cycle, pan, width to mono, crush, gate, stutter, reverse, the same render twice). ci_local: PASS 12/12 checks + the packaged app 3/3 runs on 2 cores.
+- Builds: native-app-65 (P1F) is the newest tag; the requests of v0.592 (02:12 UTC) and v0.602 (03:25 UTC) got none. ci_local passes and the run list is not readable from this session; most likely the Mac mini was asleep at night (the mac job then waits in the queue and a newer request replaces the waiting one). Retry 2 of v0.592 requested with 0.53.
+- Test on your Mac (next Native Test build):
+  1. RL1 first: add Serum 2 into an open song: it sounds.
+  2. Put a Multi Shaper on a pad, tick Filter and Pan: the filter and the pan move with each bar.
+  3. Put Step FX on a drum loop with the preset Trance gate 1/16: it chops in time; Clear: the sound is as before.
+  4. Choose the Zoom, play an instrument and a VST3; switch to the Gryphon and back while playing.
+- Summary line: task NB N2 rest: Multi Shaper and Step FX play in 421Brain (alengine 0.53); fx_check 347/347; ci_local PASS 12/12 + app 3/3; native build requested (retry 2 of v0.592).
