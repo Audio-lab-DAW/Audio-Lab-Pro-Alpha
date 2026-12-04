@@ -105,6 +105,7 @@ Working names in the app: **Sing Synth** and **Mouth Kit** (our own names; prefi
 ### 3.3 421Brain
 - New native instruments `native/instruments/vx_synth.cpp` (synth, correction, gate) and `vx_kit.cpp` (the kit, reusing `drumkit.cpp`'s voices where possible), registered under `vxsyn` and `vxkit`.
 - The trackers stay in the page's worklet for the first release: the page sends pitch and level frames (about 200 per second, a few bytes each) to 421Brain as control messages; 421Brain plays the synth and the kit. Cost: the message hop adds a few ms of jitter.
+- Built in VX-5 (v0.626): frames go as live controllers (cc 102 pitch as MIDI/128, cc 103 loudness/brightness/breath packed in three bytes, cc 104 stop), every 2.5 ms; Mouth Kit hits as live notes.
 - Later, when 421Brain hands input blocks to instruments (it already opens the input device for recording and monitoring), the trackers move into C++ (`native/instruments/vx_track.h`) and the page stream is dropped.
 - NB needs (later step): an instrument hook to receive the input block of a chosen channel (`wantsInput`), and a message route for the page's pitch and level frames to a track's instrument until then.
 

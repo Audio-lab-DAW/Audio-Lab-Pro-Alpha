@@ -20,6 +20,7 @@
 #include "presets_ni.h"   // task NI: the presets of the instruments it ports
 
 using namespace al::inst;
+namespace al { namespace inst { double vxsynVoiceOut(Instrument* I); } }   // task VX-5 (vx_synth.cpp)
 
 namespace {
 const double SR = 48000;
@@ -28,7 +29,7 @@ struct N { double t, dur; int pitch; double vel; };
 
 std::vector<N> patternFor(const std::string& preset) {
     std::vector<N> v;
-    if (preset == "drums") {
+    if (preset == "drums" || preset == "vxkit") {   // vxkit (task VX-5): the Mouth Kit plays 7 of these notes
         for (int i = 0; i < 16; i++) v.push_back({.05 + i * .22, .1, 36 + i, .9});
         for (int i = 0; i < 8; i++) v.push_back({3.7 + i * .125, .05, i % 2 ? 42 : 46, .8});   // hats choking the open hat
         v.push_back({3.7, .1, 36, 1});
@@ -136,7 +137,7 @@ int main(int argc, char** argv) {
         else only.push_back(argv[i]);
     }
     // this week's five (the other names registered are the same instruments under the app's preset keys)
-    if (only.empty()) for (const char* k : {"kick", "drums", "psyb", "acid", "analog", "plant", "sfx", "zsnare", "zclap", "zhat", "ztom", "sbass", "perc", "sampler", "venom", "wtab", "growl", "crk", "orb", "vfm", "bball", "emit", "vgrain", "grid", "fm6"}) if (makeInstrument(k)) only.push_back(k);
+    if (only.empty()) for (const char* k : {"kick", "drums", "psyb", "acid", "analog", "plant", "sfx", "zsnare", "zclap", "zhat", "ztom", "sbass", "perc", "sampler", "venom", "wtab", "growl", "crk", "orb", "vfm", "bball", "emit", "vgrain", "grid", "fm6", "vxsyn", "vxkit"}) if (makeInstrument(k)) only.push_back(k);
     int fails = 0;
     for (const std::string& name : only) {
         if (!makeInstrument(name)) { std::printf("%-8s FAIL not registered\n", name.c_str()); fails++; continue; }
@@ -739,6 +740,31 @@ int main(int argc, char** argv) {
             line(finite(a) && peakOf(a) == 0, "a sample that has not reached the engine: silence", "no crash"); }
         if (sOk != sN) fails++;
         std::printf("sampler  %d of %d checks pass\n", sOk, sN);
+    }
+
+    // task VX-5: the Sing Synth's voice frames (cc 102 pitch, cc 103 loudness, brightness and breath, which runs a frame):
+    // a voice sung 30 cents sharp of C4 for 0.6 s in A minor, then G#4 (not in A minor): the synth plays C4, then A4
+    // or G4 (snapped into the key), and falls silent after the voice stops; A4 = 440 Hz means 69
+    if (std::find(only.begin(), only.end(), std::string("vxsyn")) != only.end()) {
+        int vN = 0, vOk = 0;
+        auto I = makeInstrument("vxsyn"); I->prepare(SR);
+        I->setText("ks", "minor"); I->set("kr", 9); I->set("rt", 0); I->setText("lat", "fast");
+        std::vector<float> L((size_t)(2.0 * SR)), R2((size_t)(2.0 * SR));
+        double out1 = -1, out2 = -1; const int hop = 120;   // 2.5 ms frames
+        for (long pos = 0; pos < (long)L.size(); pos += hop) {
+            const double t = pos / SR; const double m = t < .6 ? 60.3 : t < 1.2 ? 68.1 : 0;
+            I->control(1, 102, m / 128); I->control(1, 103, (200.0 * 65536 + 100 * 256 + 10) / 16777216.0);
+            I->process(&L[pos], &R2[pos], hop);
+            if (t > .5 && t < .6) out1 = vxsynVoiceOut(I.get());
+            if (t > 1.1 && t < 1.2) out2 = vxsynVoiceOut(I.get());
+        }
+        auto pkA = [&](double a, double b) { double q = 0; for (long i = (long)(a * SR); i < (long)(b * SR); i++) q = std::max(q, (double)std::fabs(L[i])); return q; };
+        vN++; if (std::fabs(out1 - 60) < .05) vOk++; else std::printf("vxsyn voice: 60.3 sung played %.3f, not 60\n", out1);
+        vN++; if (std::fabs(out2 - 67) < .05 || std::fabs(out2 - 69) < .05) vOk++; else std::printf("vxsyn voice: 68.1 sung played %.3f, not 67 or 69\n", out2);
+        vN++; if (pkA(.2, .6) > .01) vOk++; else std::printf("vxsyn voice: silent while singing\n");
+        vN++; if (pkA(1.7, 2.0) < 1e-4) vOk++; else std::printf("vxsyn voice: still sounds after the voice stopped\n");
+        std::printf("vxsyn voice frames: %d of %d\n", vOk, vN);
+        if (vOk != vN) fails++;
     }
     std::printf("%s: %d of %zu instruments work\n", fails ? "FAIL" : "PASS", (int)only.size() - fails, only.size());
     return fails ? 1 : 0;

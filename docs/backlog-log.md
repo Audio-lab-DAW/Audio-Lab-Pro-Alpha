@@ -10866,3 +10866,17 @@ Summary line: FT-X8 v0.621: bounce tap points (before/after effects, fader, a de
 - Save as preset…, name it, close and reopen Settings: it is in the list; Delete removes it.
 - Export stems with a target set: the stems are not changed.
 - Summary: task FT-F26 released v0.625 (export to a LUFS target with a true-peak ceiling, and export presets).
+
+## 4 December 2026, v0.626: task VX-5 (lane V): Sing Synth and Mouth Kit play in 421Brain
+- Native: native/instruments/vx_synth.cpp ('vxsyn': the pitch correction and the synth, written fresh in C++ after the al-vxs worklet) and vx_kit.cpp ('vxkit': the native Drum kit with the Mouth Kit's seven pads on notes 36, 38, 42, 46, 39, 37, 45; per-pad Tune, Decay, Tone, Level, Pan). inst_check: vxsyn ok (17 of 17 knobs), vxkit ok (22 of 22), voice frames 4 of 4 (60.3 sung plays 60 in A minor, out-of-key note snaps, silence after). ci_local --app PASS 12/12 + app 3/3.
+- Which part runs where: the microphone, the tracker (YIN) and the beatbox classifier stay in the page, because 421Brain does not yet hand input blocks to instruments. The page sends every tracker frame (2.5 ms) as live cc 102 (pitch) and cc 103 (loudness, brightness, breath), cc 104 when Listen stops; the correction and the synth run in 421Brain. Mouth Kit hits go as live pad notes. Notes in clips play in 421Brain like any instrument.
+- Page: tools/feature-lab/vx/vxN.py + vxN_block.js (wrappers of niSmpInst: the scene gets kr/ks, the resolved key; vxsFrame, vxsStop, vxkPad, vxkTail). With 421Brain off nothing changes (the worklet posts as before). Test tools/ui-tests/taskVX_5.py 14/14 (stand-in 421Brain records live input: 1921 frame pairs in 5 s, C E G 30 cents sharp arrive unsnapped, kit hits as pad notes with velocity, all released), taskVX_2 15/15, lint clean, smoke none clean.
+- NB needs: please request a build (new native instruments). Later: an input hook for instruments so the trackers can move into 421Brain.
+### Test: task VX-5
+1. Turn 421Brain on, add Sing Synth, press Listen and hum with headphones: the synth sounds, kept in key.
+2. Change the key or the Rolling bass preset while humming: 421Brain follows.
+3. Add Mouth Kit, press Listen and beatbox kick, hat, snare: the pads play from 421Brain.
+4. Record a take on each, play it back with 421Brain on: same sounds.
+- Summary: task VX-5 released v0.626 (Sing Synth and Mouth Kit play in 421Brain; tracker stays in the page); voice instruments complete. NB: please request a build.
+
+voice instruments complete (task VX, lane V, 4 Dec): Sing Synth (v0.615, v0.618) and Mouth Kit (v0.620, v0.623) in the page, both in 421Brain (v0.626). Later VX runs end at once.
