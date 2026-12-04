@@ -18,7 +18,9 @@ Lint: `npm i --prefix tools/release-gate/.deps acorn@8.14.0; node tools/release-
   whole rows; ufMxFit wraps mxFit (outermost) shrinking --fh then .ufmxt hides .mxv. uf_edit.py inserts after last UF block.
   Smoke needs `cd desktop && node scripts/sync-app.js` first, NODE_PATH incl. /opt/npm-tools/node_modules (playwright).
 
+- UF3 v0.590 header pan goniometer: canvas .ufsc in each .zw>.lfpw over the dial svg; ufScTick (50 ms interval, early return when idle,
+  fades 8 ticks after stop); reads N.aL/N.aR (NB hook gives 421Brain data); CSS #ufScCss hides header .w9pf; UF_HOOKS.scope. NB needs per-track samples.
+
 ## Next
-- UF3 pan stereoscope in track headers, same data as the mixer strips' scope (w9PanDraw/w9PanGeo, header .lfpw has a w9pf canvas already), drawn only while playing and visible.
 - UF4 Track controls grid: square cells, any control in any cell, empty cells allowed; existing setting, old layouts unchanged.
 - After UF4: log 'UI fixes complete' and stop.
