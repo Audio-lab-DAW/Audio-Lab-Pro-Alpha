@@ -10768,3 +10768,13 @@ The user's B9 design (4 Dec, "yes mark"), with the snappier SM brief. The logo a
 - Build requested for FB's v0.610 desktop strings ("NB: please request a build"); ci_local: PASS 12/12 checks + the packaged app 3/3 runs on 2 cores.
 - Test on your Mac: nothing new from W1a. From the build: the app's menus and windows say Fortuan 4:2:1 (FB). RL1 still first: add a VST3 instrument into an open song, it sounds.
 - Summary line: task NB N3 W1a: 421Brain's core, devices and instruments now build and are checked on GitHub's Windows machine (the Mac build untouched); a native build requested for FB's new names.
+
+## 4 December 2026: task VX-2 (lane V), v0.618: Sing Synth records
+- Built: arm a Sing Synth track (Listen turns on by itself) and press Record: the corrected notes the synth plays go into the take as MIDI, the same take as keyboard notes (one clip, one undo step). Each note starts where the tracker locked it, back-dated by the latency mode's analysis delay, folded into Lowest/Highest like the sound; velocity from the voice's loudness at the note's start. A note held when Record or Listen stops is closed there. Live fix of VX-1: when the audio engine restarts, Listen moves to the new engine (before, it stayed on the closed one). Saving in the .421 file needs no new code (the device and the take are ordinary track data) and is tested.
+- Code: block "v0.618 (task VX-2, lane V)" after vxsInit, tools/feature-lab/vx/vxR.py + vxR_block.js; wrappers of recStop, armTrack, restartAudio (append only, original code unchanged). Test tools/ui-tests/taskVX_2.py 15/15 (fake microphone hums C, E, G sharp: take = 60, 64, 67 in order, ~1.4 beats each, one undo, .421 round trip, export not silent), taskVX_1 18/18, lint clean, smoke none clean.
+### Test: task VX-2
+1. Add a Sing Synth, put on headphones and click the track's record-arm button: the device shows Listening.
+2. Press Record and hum a short melody, then Stop: a take with the corrected notes appears on the track.
+3. Play it back: it sounds like what you heard while humming.
+4. Undo once: the whole take goes. Redo, save, reopen: the take is still there.
+- Summary: task VX-2 released v0.618 (Sing Synth records the corrected notes into a take, one undo step, saves in .421); next VX-3 Mouth Kit.

@@ -6,11 +6,12 @@ Research and design: docs/research-voice-instruments.md (section 3 is the design
 ## Done
 - Run 1 (4 Dec): research doc, this sheet, backlog 'task VX research'. No app change.
 - VX-1 v0.615: Sing Synth (vxsyn): worklet al-vxs (tracker+correction+synth, mic mode and note mode), wlLoad wrapped, device vxsDev/vxsDraw, test taskVX_1.py.
+- VX-2 v0.618: record into REC.notes (vxsRec*), arm = Listen, restartAudio moves Listen; vxR.py, test taskVX_2.py.
 
 ## Next steps (one per run, two if small; each its own version + test `# for: task VX`)
 1. (done) VX-1 Sing Synth web: worklet `al-vxs` (reuse `vxCore` of `al-vc`, 2.5 ms hop in Fast), correction (key, strength, retune, humanize, vibrato, octave, range), synth voice in a worklet, presets Init, Psy lead, Acid line, Rolling bass, Pad, Pluck, Screech; display-first frame (DVIRULE open), browser and Change list.
-2. NEXT VX-2 Sing Synth record (worklet frame [t,raw,out,T,db] -> notes from T changes; VXS.live; back-date by vxsLatMs) (armed + recording writes corrected notes, one undo per take; reuse F41's ftvcWrite logic in own vx functions), save/reopen in .421 (PF_HOOKS), headphones notice once, fake-mic test (hummed notes).
-3. VX-3 Mouth Kit web: worklet `al-vxk` (onset + features), k-NN with teach (UI.vxk, per user), kits Psytrance, Techno, 808, Acoustic-ish, pad Tune/Decay/Level, display pads + confidence + meter.
+2. (done) VX-2 Sing Synth record (worklet frame [t,raw,out,T,db] -> notes from T changes; VXS.live; back-date by vxsLatMs) (armed + recording writes corrected notes, one undo per take; reuse F41's ftvcWrite logic in own vx functions), save/reopen in .421 (PF_HOOKS), headphones notice once, fake-mic test (hummed notes).
+3. NEXT VX-3 Mouth Kit web: worklet `al-vxk` (onset + features), k-NN with teach (UI.vxk, per user), kits Psytrance, Techno, 808, Acoustic-ish, pad Tune/Decay/Level, display pads + confidence + meter.
 4. VX-4 Mouth Kit record + Play another drum track, fake-mic beatbox test.
 5. VX-5 native: native/instruments/vx_synth.cpp, vx_kit.cpp; page streams pitch/level frames to 421Brain; run native/ci_local.sh --app; log 'NB: please request a build'.
 6. Then log 'voice instruments complete'; later runs end at once.
@@ -22,4 +23,5 @@ Research and design: docs/research-voice-instruments.md (section 3 is the design
 - Native: native/instruments/instrument.h (REGISTER_AL_INSTRUMENT), engine inputCmd/monitor in native/engine/engine_main.cpp.
 
 ## Open notes
+- Recording: push {p,s,l,v} into REC.notes; recStop subtracts recOff+ltRecSec, so add ltRecSec back (vxsRecClose). Reuse for the kit.
 - NB needs (VX-5): an instrument input hook (`wantsInput`) and a route for page pitch/level frames to a track's instrument.
