@@ -83,6 +83,11 @@ opened keeps 421Brain on and playing nowhere, in one sentence (N0). The Develope
   and a MIDI clip dropped on an audio track go through the existing 'bounce' command (no new message, no engine change): a
   one-track scene (the clip moved to beat 0, devices cut at the tap point, the fader only for 'after the fader'), master 1, no
   master devices, auto '[]'. Check: tools/native-lab/np_bounce_check.py.
+- NP 7 (4 Dec): a song with a tempo map (bpm changes, ramps) plays, exports, records and makes stems in 421Brain. No new message,
+  no engine change: the page puts every beat it sends on the engine's one-tempo line, w(b) = secOf(b)*bpm/60 (scene clips, notes,
+  controller points, audio clips' 'at'; play beat, loop a/b, 'auto' points, 'bounce' from/to), and takes coming back ('rec',
+  record off, recList) go the other way. Tempo-synced devices follow the first tempo (the engine has one bpm; a per-beat tempo
+  in the scene would be the cleaner next step for NB). Check: tools/native-lab/np_tempo_check.py.
 
 ## Plug-in windows inside the app (task NB N1, 3 December 2026; the user, 22:51 to 22:55 Brussels: "Inside the app, mixer style")
 

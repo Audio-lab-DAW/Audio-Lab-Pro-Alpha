@@ -40,6 +40,7 @@ CHECKS=(
   "nb_costs_check:out-costs"    # task NB costs: per-track and per-device render times in status (UF, FT-F37)
   "np_stems_check:out-npstems"  # task NP 5: stems cut to one track (the page's npStemCut), sum to the mix, Ducker key gone
   "np_bounce_check:out-npbounce"  # task NP 6: Bounce's tap points and Freeze (the page's npBxTrack), clip moved to beat 0 bit for bit
+  "np_tempo_check:out-nptempo"  # task NP 7: a tempo map on the engine's beat line (the page's npTmScene), kicks at their seconds
   "nb_defaults_check:out-defaults"  # task NB defaults: missing knobs take the page's defaults; the export lead includes the instruments' latency
   "nb_defaults_check:out-defaults"  # task NB defaults: missing knobs take the page's defaults; the export lead includes the instruments' own latency
 )

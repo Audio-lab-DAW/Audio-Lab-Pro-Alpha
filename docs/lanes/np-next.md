@@ -11,7 +11,7 @@ Voice instruments (VX) complete: keep vxsyn/vxkit working. Never request builds:
    (switch at the quantise point, sample exact, no reload).
 5. DONE v0.646: stems in 421Brain (block 'task NP 5': npStemCut on the bounce's scene; group stems already went as the mix).
 6. DONE v0.650: Bounce with a tap point, Freeze (all/without effects/up to a device), Bounce to new track, MIDI dropped on audio.
-7. Songs with a tempo map: export falls back to the web engine (nbBounceOk's secSpan test); playback in 421Brain: check.
+7. DONE v0.654: tempo maps (play, export, stems, record, loop, lanes) via the page's warp w(b)=secOf(b)*bpm/60 (npTmApi).
 8. Mastering page album playback (FT-F28a): plays on the web output even with 421Brain on (songs themselves render by nbBounce).
 9. Racks (FT-F33): play by a scene split; the track meter shows the sound before the rack, no live knob lanes inside chains
    (a native 'ftrack' device would be cleaner).
@@ -25,14 +25,14 @@ postProc on the rendered buffer), mix snapshots (FT-F29: song data), rack macros
 (NB), Push pitch bend to VST3 (NB P1F), the Assistant's tools (act through the page's functions).
 
 ## Done
-- Run 1 (4 Dec): the list; item 1 fair compare in 421Brain (block 'task NP 1', npXfScene wraps nbScene; taskNP_1.py).
-- Run 2 (4 Dec): item 2 zones (block 'task NP 2', npZnInst wraps niSmpInst; np2.py; taskNP_2.py 10/10; np_zones_check 13/13).
-- Run 3 (4 Dec): item 3 slides (engine only: NxLane in bus_graph.h, scene_load 'task NP 3', control kind 4; np_slides_check 22/22,
-  taskNP_3.py 6/6; no index.html change).
+- Runs 1-2 (4 Dec): the list; item 1 (npXfScene wraps nbScene; taskNP_1); item 2 (npZnInst wraps niSmpInst; np_zones_check).
+- Run 3 (4 Dec): item 3 slides (engine only: NxLane in bus_graph.h, scene_load 'task NP 3'; np_slides_check, taskNP_3).
 - Run 4 (4 Dec): item 5 stems (np5.py + np5_block.js; nbApi proxied during one stem bounce; np_stems_check 16/16, taskNP_5 12/12;
   no native code). Its two NB needs were fixed by NB (defaults, alengine 0.55).
 - Run 5 (4 Dec): item 6 (np6.py + np6_block.js: bounceRender, trackRender, renderMixChunked wrapped; npBxScene swaps S.tracks for
-  one nbScene call; np_bounce_check 25/25, taskNP_6 17/17; no native code). Next: 7 tempo map, or 4 once NB has 'launch'.
+  one nbScene call; np_bounce_check 25/25, taskNP_6 17/17; no native code).
+- Run 6 (4 Dec): item 7 (np7.py + np7_block.js: nbApi wrapped once, Proxy on an empty target; np_tempo_check 14/14, taskNP_7 18/18;
+  no native code). Next: 8 mastering album playback, or 4 once NB has 'launch'.
 
 ## Anchors
 - nbScene (wrappers stack; racks split nodes '<track>~rk<i>', the last carries the fader), nbKnobs/nbVals (live params from the lite

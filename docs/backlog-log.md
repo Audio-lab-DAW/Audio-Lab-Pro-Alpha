@@ -11229,3 +11229,14 @@ Test:
 5. Right-click a send line and choose Before the fader: the mixer's ring turns blue.
 NB needs: nothing for the routing (421Brain's scene already follows mxDestT and the sends); the latency numbers are the web solver's (MX-2), so 421Brain could report its own per-link delays for the map. Lane H: the fitHeadroom selector in CONTROLS could add :not([data-ftx11]) (the map's row is appended after it, so the button ends up tagged mixer.master.routing).
 Summary: v0.653 FT-X11 (lane I2) Routing map: every link once, latency per path, drag to re-route (loops refused); 11/11, lint and smoke clean.
+
+## task NP 7 (lane V), v0.654: songs with a tempo map in 421Brain
+Built: a song with tempo changes or ramps now plays, exports, makes stems, records and loops in 421Brain at the right times. Before, 421Brain played the whole song at its first tempo, and the export and stems went to the web engine. The page puts every beat it sends on the engine's one-tempo line (page block 'task NP 7', npTmApi wraps nbApi once; no new bridge message, no engine change); takes come back on the song's beats. A clip's Bounce and Freeze keep task NP 6's rules. Tempo-synced devices still follow the first tempo (NB needs, later: a per-beat tempo in the scene would let them follow the map). No tempo map: every call unchanged; the web engine unchanged.
+Checks: np_tempo_check 14/14 (kicks at their tempo-map seconds within 1 ms, bit for bit against notes placed by hand, no NaN, no click, byte-identical twice), taskNP_7 18/18, ci_local 20/20 (nb_twobuf 34/34 alone, its late-block line only failed while the smoke test ran beside it), lint clean, smoke none clean. No native code, no build needed.
+Test on your Mac:
+1. In the Native Test app, add a tempo change (for example 120 bpm, then 90 from bar 3) to a song with drums; play across the change: the drums follow the new tempo with the grid and the playhead.
+2. Loop over the change: the loop wraps where the loop marks are.
+3. File > Export the song: the file is rendered by 421Brain (its notice says so) and the change sits at the same place as in playback; Export > Stems too.
+4. Record audio after the change: the take lands where you played it.
+5. Change the tempo map while it plays: it carries on from the playhead with the new times.
+Summary: v0.654 NP 7 (lane V) tempo maps play, export, record and make stems in 421Brain (page-side warp, no build); 14/14 + 18/18, lint and smoke clean.
