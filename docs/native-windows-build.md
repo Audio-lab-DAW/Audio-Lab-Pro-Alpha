@@ -65,6 +65,14 @@ publish job. A Windows failure never blocks the Mac build (separate job; publish
 - **W2** WASAPI shared: device list, default output, open/close, rate and buffer reporting, the watcher (device added, removed,
   default changed), MMCSS on the render thread; recording input (R1 to R8) in shared mode.
 - **W3** WASAPI exclusive: the device's own format, event-driven buffers, the same strict "exactly the chosen output" rule as N0.
+- **W3 (written 4 Dec)** in `common/wasapi.cpp` ("task NB N3 W3"): the engine's existing `"exclusive":true` (setHog) opens
+  the output in AUDCLNT_SHAREMODE_EXCLUSIVE, event driven (duration = periodicity, the BUFFER_SIZE_NOT_ALIGNED retry), in
+  the first format the device takes at the rate (32-bit float, then 32, 24 in 32, packed 24, 16-bit integer; the device's
+  channel count, then stereo). Exclusive makes the rate settable (rates probed with IsFormatSupported), the buffer any size
+  from the device's shortest period to 8192 frames, and `"bits":"deepest","integer":true` the deepest integer depth.
+  No fallback: a device held by another program, or with "Allow applications to take exclusive control" off, gives one
+  sentence and plays nowhere. Inputs stay shared. Status json: transport "WASAPI exclusive", hogPid, rateSettable.
+  Still to do: the test on a real Windows PC (W8); the page's exclusive switch label "Exclusive (WASAPI)" with W6.
 - **W4** VST3 on Windows: scan, load, state, the in-app plug-in window (plug_ui_win.cpp), keys back to the page.
 - **W5** ASIO: devices, buffer sizes, the driver's own panel button; built only when the ASIO SDK download succeeds.
 - **W6** The Windows Native Test app: shell changes, NSIS installer, headless self-check, `windows` job in native-app.yml, release asset.

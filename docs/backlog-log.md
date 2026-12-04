@@ -10848,3 +10848,10 @@ Summary line: FT-X8 v0.621: bounce tap points (before/after effects, fader, a de
   - Save, reopen: the edited clip still sounds edited.
 - NB needs: nothing new to play an edited clip (a new song recording, like Reverse); a native STFT render later would make long edits faster.
 - Summary: task FT-F22b (lane I2) released v0.624 (spectral Delete, Gain, Heal, Extract into new recordings, one Undo step, saved in the .421). F22 complete; next F39a MIDI clock and time code.
+
+## 4 December 2026: task NB N3 W3 (421Brain takes a Windows output for exclusive use)
+- Tag check: native-app-70 is the newest; the last request (W1b, 08:13 UTC) got its tag. No new Mac build: Mac and Linux code unchanged.
+- common/wasapi.cpp block "task NB N3 W3": "exclusive":true opens the output in WASAPI exclusive mode (event driven, the device's own format: float, then 32/24/16-bit integer; rate settable, buffer from the device's shortest period, deepest integer depth). No fallback: another program holding the device, or exclusive control switched off in Sound settings, gives one sentence and plays nowhere. Inputs stay shared. Compiled clean with MinGW here; the full build runs on GitHub's Windows machine.
+- ci_local: PASS 12/12 checks.
+- Test on your Mac: nothing new (Windows only); RL1 still first: add a VST3 instrument into an open song and play it.
+- Summary line: task NB N3 W3: 421Brain on Windows can now take a sound device for itself (WASAPI exclusive: its own rate and bit depth, no Windows mixing); the Mac build is unchanged.

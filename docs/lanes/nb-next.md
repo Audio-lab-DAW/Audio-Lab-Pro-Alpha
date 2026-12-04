@@ -25,9 +25,9 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
 2. N2 rest: no worklets in the page once 421Brain runs (Native Test); header scopes' sample snapshot per track (lane E's NB needs).
 3. N3 Windows: plan docs/native-windows-build.md (W1-W8). W1a (4 Dec) core on clang-cl; W1b part 1 (4 Dec): alengine + aldoc
    on Windows (engine/plat_win.*: named pipe, parent watch; doc.h MoveFileEx). W2 part 1 (4 Dec): common/wasapi.cpp (alengine
-   on Windows = WASAPI shared; alengine_null = null device for the checks). gh api cannot read runs from here: if a log
+   on Windows = WASAPI shared; alengine_null = null device for the checks). W3 (4 Dec): WASAPI exclusive via setHog. gh api cannot read runs from here: if a log
    line reports the 'windows' job failing, fix that first. Local check: apt mingw-w64 + rustup target x86_64-pc-windows-gnu
-   (no wine; mingw: -D_USE_MATH_DEFINES -DNOMINMAX -include common/win_mathfix.h). Next: W3 WASAPI exclusive; Mac path untouched.
+   (no wine; mingw: -D_USE_MATH_DEFINES -DNOMINMAX -include common/win_mathfix.h). Next: W4 VST3 on Windows; Mac path untouched.
 4. Then: new effects from lanes ('NB needs'), fixes from the user's Mac tests (RL1 first), builds. FT-F8b needs a native launch command
    (switch at the quantise point, no scene resend); UF needs costs:[{track,device,us}] in status.
 5. NOT the Quick Look extensions in the Native Test app (ids are the Developer Release's).

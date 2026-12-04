@@ -1,7 +1,7 @@
 // WASAPI shared mode (Windows): the same device layer as coreaudio.cpp, for 421Brain on Windows. Task NB N3 W2
 // (docs/native-windows-build.md). Built only into Windows' alengine (AL_WASAPI); alengine_null keeps the null device for
-// the checks on GitHub's Windows machine, which has no sound card. Exclusive mode (the device's own format, "exactly
-// the chosen output" with exclusive use) is W3; ASIO is W5.
+// the checks on GitHub's Windows machine, which has no sound card. Exclusive mode (setHog: the device's own format and
+// rate, no Windows mixing, no fallback) came with W3 (see "task NB N3 W3" below); ASIO is W5.
 //   devices   every active render endpoint, then every active capture endpoint, each with a number that stays the same
 //             for the life of the process (uid = the endpoint's id string, so a chosen output is found again by uid)
 //   rate      shared mode plays at the rate Windows' Sound settings give the device (the mix format): setDeviceRate
@@ -124,9 +124,72 @@ bool mixFormat(IAudioClient* c, Fmt& f) {
     }
     CoTaskMemFree(w); return true;
 }
-std::string fmtText(const Fmt& f) {
-    return (f.isFloat ? std::string("32-bit float") : std::to_string(f.bits) + "-bit integer") + ", " + std::to_string(f.channels) + " ch, " + jnum(f.rate) + " Hz, shared (Windows mixes)";
+std::string fmtText(const Fmt& f, bool excl = false) {
+    return (f.isFloat ? std::string("32-bit float") : std::to_string(f.bits) + "-bit integer") + ", " + std::to_string(f.channels) + " ch, " + jnum(f.rate) + " Hz, " + (excl ? "exclusive (Windows does not mix)" : "shared (Windows mixes)");
 }
+
+// ---- task NB N3 W3: WASAPI exclusive mode ------------------------------------------------------------------------
+// setHog(dev, true) is exclusive use: the next start opens the output in AUDCLNT_SHAREMODE_EXCLUSIVE, event driven, in
+// a format the device itself takes (32-bit float first, then 32, 24 and 16-bit integer, or exactly the integer depth
+// asked for), at the rate chosen with setDeviceRate (exclusive only; shared mode keeps Windows' rate). Nothing falls
+// back: a device that another program holds, or that Windows' Sound settings keep from exclusive use, gives an error
+// and plays nowhere (the N0 rule: exactly the chosen output or nothing). Inputs always stay shared.
+const GUID kSubPcm = {0x00000001, 0x0000, 0x0010, {0x80, 0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71}};
+struct Excl { bool on = false; double rate = 0; int bits = 0; bool isFloat = true; };   // bits 0: the best the device takes
+std::map<uint32_t, Excl> gExcl;   // under gIdLock
+Excl exclOf(uint32_t id) { std::lock_guard<std::mutex> g(gIdLock); auto it = gExcl.find(id); return it == gExcl.end() ? Excl() : it->second; }
+const double kRates[] = {44100, 48000, 88200, 96000, 176400, 192000, 352800, 384000};
+struct Cand { bool isFloat; int bits, bytes; };
+const Cand kCands[] = {{true, 32, 4}, {false, 32, 4}, {false, 24, 4}, {false, 24, 3}, {false, 16, 2}};
+
+void makeFmt(WAVEFORMATEXTENSIBLE& x, double rate, int ch, const Cand& c) {
+    memset(&x, 0, sizeof x);
+    x.Format.wFormatTag = WAVE_FORMAT_EXTENSIBLE; x.Format.nChannels = (WORD)ch; x.Format.nSamplesPerSec = (DWORD)(rate + 0.5);
+    x.Format.wBitsPerSample = (WORD)(c.bytes * 8); x.Format.nBlockAlign = (WORD)(ch * c.bytes);
+    x.Format.nAvgBytesPerSec = x.Format.nSamplesPerSec * x.Format.nBlockAlign; x.Format.cbSize = 22;
+    x.Samples.wValidBitsPerSample = (WORD)c.bits;
+    x.dwChannelMask = ch == 1 ? SPEAKER_FRONT_CENTER : ch == 2 ? (SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT) : 0;
+    x.SubFormat = c.isFloat ? kSubFloat : kSubPcm;
+}
+// the device's own format (Sound settings' "Default Format"): its rate and channels; else the mix format's
+bool devFormat(IMMDevice* d, IAudioClient* c, double& rate, int& ch) {
+    rate = 0; ch = 0;
+    Com<IPropertyStore> ps;
+    if (SUCCEEDED(d->OpenPropertyStore(STGM_READ, ps.put()))) {
+        PROPVARIANT v; PropVariantInit(&v);
+        if (SUCCEEDED(ps->GetValue(kDeviceFormat, &v)) && v.vt == VT_BLOB && v.blob.cbSize >= sizeof(WAVEFORMATEX)) {
+            const WAVEFORMATEX* w = (const WAVEFORMATEX*)v.blob.pBlobData; rate = w->nSamplesPerSec; ch = w->nChannels;
+        }
+        PropVariantClear(&v);
+    }
+    if (rate <= 0 || ch <= 0) { Fmt f; if (!mixFormat(c, f)) return false; rate = f.rate; ch = f.channels; }
+    return true;
+}
+// the first format the device takes in exclusive mode at a rate: with bits 0 the best (float first), else exactly
+// that depth (an integer one, or float when isFloat and bits 32); the device's channel count first, then stereo
+bool exFind(IMMDevice* d, IAudioClient* c, double rate, int bits, bool isFloat, WAVEFORMATEXTENSIBLE& out, Fmt& f) {
+    double dr = 0; int dch = 0; if (!devFormat(d, c, dr, dch)) return false;
+    if (rate <= 0) rate = dr;
+    const int chs[2] = {dch, 2};
+    for (int ci = 0; ci < 2; ci++) {
+        if (ci == 1 && dch == 2) break;
+        for (const Cand& k : kCands) {
+            if (bits && (k.bits != bits || k.isFloat != isFloat)) continue;
+            WAVEFORMATEXTENSIBLE x; makeFmt(x, rate, chs[ci], k);
+            if (c->IsFormatSupported(AUDCLNT_SHAREMODE_EXCLUSIVE, (WAVEFORMATEX*)&x, nullptr) != S_OK) continue;
+            out = x; f.rate = rate; f.channels = chs[ci]; f.bits = k.bits; f.bytes = k.bytes; f.block = chs[ci] * k.bytes; f.isFloat = k.isFloat;
+            return true;
+        }
+    }
+    return false;
+}
+bool clientOf(IMMDevice* d, Com<IAudioClient>& c) { return SUCCEEDED(d->Activate(kIID_Client, CLSCTX_ALL, nullptr, (void**)c.put())); }
+std::vector<double> exRates(IMMDevice* d, IAudioClient* c) {
+    std::vector<double> v; WAVEFORMATEXTENSIBLE x; Fmt f;
+    for (double r : kRates) if (exFind(d, c, r, 0, true, x, f)) v.push_back(r);
+    return v;
+}
+uint32_t framesOf(REFERENCE_TIME t, double rate) { return (uint32_t)(t * rate / 1e7 + 0.5); }
 // IAudioClient3's periods in frames: default, fundamental (the step), min, max; false when the driver has none
 bool periods(IMMDevice* d, uint32_t& def, uint32_t& fund, uint32_t& mn, uint32_t& mx) {
     Com<IAudioClient3> c3; if (FAILED(d->Activate(kIID_Client3, CLSCTX_ALL, nullptr, (void**)c3.put()))) return false;
@@ -168,6 +231,22 @@ DeviceInfo infoOf(IMMDevice* d, uint32_t id, bool capture, const std::wstring& d
         if (SUCCEEDED(vol->GetMute(&m))) i.hasMute = true;
     }
     i.isDefaultOutput = !capture && eid == defOut; i.isDefaultInput = capture && eid == defIn;
+    i.hogSettable = !capture;
+    Excl ex = capture ? Excl() : exclOf(id);
+    if (ex.on && c) {   // task NB N3 W3: exclusive use: the rate and format the next start opens, the device's own periods
+        WAVEFORMATEXTENSIBLE x; Fmt ef;
+        i.transport = "WASAPI exclusive"; i.hogPid = (int)GetCurrentProcessId(); i.rateSettable = true;
+        i.rates = exRates(d, c.p);
+        if (exFind(d, c.p, ex.rate, ex.bits, ex.isFloat, x, ef)) { i.rate = ef.rate; i.outChannels = ef.channels; i.physicalFormat = fmtText(ef, true); }
+        if (std::find(i.rates.begin(), i.rates.end(), i.rate) == i.rates.end()) i.rates.push_back(i.rate);
+        i.physicalFormats = (int)i.rates.size();
+        REFERENCE_TIME dp = 0, mp = 0;
+        if (SUCCEEDED(c->GetDevicePeriod(&dp, &mp))) {
+            i.bufferMin = std::max<uint32_t>(16, framesOf(mp, i.rate)); i.bufferMax = 8192; i.bufferSettable = true;
+            uint32_t want = 0; { std::lock_guard<std::mutex> g(gIdLock); auto it = gWantBuf.find(id); if (it != gWantBuf.end()) want = it->second; }
+            i.buffer = want ? std::max(want, i.bufferMin) : std::max(framesOf(dp, i.rate), i.bufferMin);
+        }
+    }
     return i;
 }
 }  // namespace
@@ -202,12 +281,12 @@ std::string deviceJson(const DeviceInfo& d) {
     s += "\"id\":" + std::to_string(d.id) + ",\"name\":" + jstr(d.name) + ",\"maker\":" + jstr(d.manufacturer) + ",\"uid\":" + jstr(d.uid) + ",\"transport\":" + jstr(d.transport);
     s += ",\"outChannels\":" + std::to_string(d.outChannels) + ",\"inChannels\":" + std::to_string(d.inChannels);
     s += ",\"defaultOutput\":" + std::string(d.isDefaultOutput ? "true" : "false") + ",\"defaultInput\":" + (d.isDefaultInput ? "true" : "false");
-    s += ",\"rate\":" + jnum(d.rate) + ",\"rateSettable\":false,\"rates\":[";
+    s += ",\"rate\":" + jnum(d.rate) + ",\"rateSettable\":" + (d.rateSettable ? "true" : "false") + ",\"rates\":[";
     for (size_t i = 0; i < d.rates.size(); i++) s += (i ? "," : "") + jnum(d.rates[i]);
     s += "],\"rateRanges\":[],\"buffer\":" + std::to_string(d.buffer) + ",\"bufferMin\":" + std::to_string(d.bufferMin) + ",\"bufferMax\":" + std::to_string(d.bufferMax) + ",\"bufferSettable\":" + (d.bufferSettable ? "true" : "false");
     s += ",\"latencyFrames\":" + std::to_string(d.latency) + ",\"safetyOffsetFrames\":0,\"streamLatencyFrames\":" + std::to_string(d.streamLatency);
     s += ",\"hasVolume\":" + std::string(d.hasVolume ? "true" : "false") + ",\"volumeSettable\":" + (d.volumeSettable ? "true" : "false") + ",\"volumeWhere\":" + jstr(d.volumeWhere) + ",\"volume\":" + jnum(d.volume);
-    s += ",\"hasMute\":" + std::string(d.hasMute ? "true" : "false") + ",\"hogPid\":-1,\"hogSettable\":false";
+    s += ",\"hasMute\":" + std::string(d.hasMute ? "true" : "false") + ",\"hogPid\":" + std::to_string(d.hogPid) + ",\"hogSettable\":" + (d.hogSettable ? "true" : "false");
     s += ",\"physicalFormat\":" + jstr(d.physicalFormat) + ",\"physicalFormats\":" + std::to_string(d.physicalFormats) + ",\"backend\":\"wasapi\"}";
     return s;
 }
@@ -220,10 +299,23 @@ std::string devicesJson(const std::vector<DeviceInfo>& v) {
 bool setDeviceRate(uint32_t dev, double rate, double& now, std::string& err) {
     now = deviceInfo(dev).rate;
     if (now == rate) return true;
-    err = "in shared mode Windows plays at the rate chosen in Sound settings (exclusive mode comes later)"; return false;
+    Excl ex = exclOf(dev);
+    if (!ex.on) { err = "in shared mode Windows plays at the rate chosen in Sound settings; turn on exclusive use to choose the rate"; return false; }
+    ComInit ci; Com<IMMDevice> d; Com<IAudioClient> c; WAVEFORMATEXTENSIBLE x; Fmt f;
+    if (!deviceOf(dev, d) || !clientOf(d.p, c)) { err = "no such device"; return false; }
+    // task NB N3 W3: keep the depth asked for when the device has it at the new rate, else the best it takes there
+    if (!exFind(d.p, c.p, rate, ex.bits, ex.isFloat, x, f) && !exFind(d.p, c.p, rate, 0, true, x, f)) { err = "the device takes no exclusive format at " + jnum(rate) + " Hz"; return false; }
+    { std::lock_guard<std::mutex> g(gIdLock); Excl& e = gExcl[dev]; e.rate = rate; e.bits = f.bits; e.isFloat = f.isFloat; }
+    now = rate; return true;   // the engine opens the stream again after this
 }
 bool setDeviceBuffer(uint32_t dev, uint32_t frames, uint32_t& now, std::string& err) {
     ComInit ci; Com<IMMDevice> d; if (!deviceOf(dev, d)) { err = "no such device"; now = 0; return false; }
+    if (exclOf(dev).on) {   // task NB N3 W3: any size from the device's shortest period up, applied at the next start
+        DeviceInfo i = deviceInfo(dev);
+        uint32_t f = std::max(i.bufferMin, std::min(i.bufferMax ? i.bufferMax : 8192u, frames));
+        { std::lock_guard<std::mutex> g(gIdLock); gWantBuf[dev] = f; }
+        now = f; return f == frames;
+    }
     uint32_t def = 0, fund = 0, mn = 0, mx = 0;
     if (!periods(d.p, def, fund, mn, mx) || mn >= mx) { now = deviceInfo(dev).buffer; err = "this driver has one buffer size in shared mode"; return now == frames; }
     uint32_t f = std::max(mn, std::min(mx, frames));
@@ -231,22 +323,58 @@ bool setDeviceBuffer(uint32_t dev, uint32_t frames, uint32_t& now, std::string& 
     { std::lock_guard<std::mutex> g(gIdLock); gWantBuf[dev] = f; }
     now = f; return f == frames;   // takes effect when the stream starts again (the engine reopens after a change)
 }
-bool setHog(uint32_t, bool take, int& ownerPid, std::string& err) {
-    ownerPid = -1; if (!take) return true;
-    err = "exclusive use comes with WASAPI exclusive mode (part W3)"; return false;
+bool setHog(uint32_t dev, bool take, int& ownerPid, std::string& err) {
+    ownerPid = -1;
+    if (!take) { std::lock_guard<std::mutex> g(gIdLock); gExcl[dev].on = false; return true; }
+    if (isCapture(dev)) { err = "inputs always stay shared"; return false; }
+    ComInit ci; Com<IMMDevice> d; Com<IAudioClient> c; WAVEFORMATEXTENSIBLE x; Fmt f;
+    if (!deviceOf(dev, d) || !clientOf(d.p, c)) { err = "no such device"; return false; }
+    Excl ex = exclOf(dev);
+    if (!exFind(d.p, c.p, ex.rate, ex.bits, ex.isFloat, x, f) && !exFind(d.p, c.p, 0, 0, true, x, f)) { err = "this device takes no format for exclusive use"; return false; }
+    { std::lock_guard<std::mutex> g(gIdLock); Excl& e = gExcl[dev]; e.on = true; e.rate = f.rate; e.bits = f.bits; e.isFloat = f.isFloat; }
+    ownerPid = (int)GetCurrentProcessId();   // whether another program holds it shows when the stream starts
+    return true;
 }
 std::vector<PhysFormat> listPhysicalFormats(uint32_t dev) {
-    DeviceInfo i = deviceInfo(dev); if (!i.rate) return {};
-    PhysFormat p; p.rate = i.rate; p.bits = 32; p.isFloat = true; p.mixable = true; p.channels = std::max(i.outChannels, i.inChannels);
-    return { p };
+    std::vector<PhysFormat> v;
+    ComInit ci; Com<IMMDevice> d; Com<IAudioClient> c; if (!deviceOf(dev, d) || !clientOf(d.p, c)) return v;
+    Fmt m; if (mixFormat(c.p, m)) { PhysFormat p; p.rate = m.rate; p.bits = 32; p.isFloat = true; p.mixable = true; p.channels = m.channels; v.push_back(p); }
+    if (isCapture(dev)) return v;
+    for (double r : kRates) for (const Cand& k : kCands) {   // task NB N3 W3: what exclusive mode can open
+        if (k.bits == 24 && k.bytes == 3) continue;   // one entry per depth (the 4-byte container is tried first)
+        WAVEFORMATEXTENSIBLE x; Fmt f;
+        if (!exFind(d.p, c.p, r, k.bits, k.isFloat, x, f) && !(k.bits == 24 && exFind(d.p, c.p, r, 24, false, x, f))) continue;
+        PhysFormat p; p.rate = r; p.bits = k.bits; p.isFloat = k.isFloat; p.mixable = false; p.channels = f.channels; v.push_back(p);
+    }
+    return v;
+}
+// exclusive only: exactly this depth (integer, or float at 32 when isFloat) at this rate, applied at the next start
+static bool setExclFormat(uint32_t dev, double rate, int bits, bool isFloat, std::string& now, std::string& err) {
+    now = deviceInfo(dev).physicalFormat;
+    if (!exclOf(dev).on) { err = "turn on exclusive use first: in shared mode Windows mixes in 32-bit float"; return false; }
+    ComInit ci; Com<IMMDevice> d; Com<IAudioClient> c; WAVEFORMATEXTENSIBLE x; Fmt f;
+    if (!deviceOf(dev, d) || !clientOf(d.p, c)) { err = "no such device"; return false; }
+    if (!exFind(d.p, c.p, rate, bits, isFloat, x, f)) { err = "the device takes no " + (isFloat ? std::string("32-bit float") : std::to_string(bits) + "-bit integer") + " at " + jnum(rate) + " Hz in exclusive mode"; return false; }
+    { std::lock_guard<std::mutex> g(gIdLock); Excl& e = gExcl[dev]; e.rate = f.rate; e.bits = f.bits; e.isFloat = f.isFloat; }
+    now = fmtText(f, true); return true;
 }
 bool setPhysicalFormat(uint32_t dev, double rate, int bits, bool mixable, std::string& now, std::string& err) {
+    if (!mixable) return setExclFormat(dev, rate, bits ? bits : 32, bits == 0 || bits == 32, now, err);
     DeviceInfo i = deviceInfo(dev); now = i.physicalFormat;
-    if (i.rate == rate && mixable && (bits == 32 || bits == 0)) return true;
+    if (exclOf(dev).on) { err = "exclusive use is on: Windows does not mix this device"; return false; }
+    if (i.rate == rate && (bits == 32 || bits == 0)) return true;
     err = "shared mode uses the format Windows mixes in"; return false;
 }
-int deepestIntegerBits(uint32_t, double, bool) { return 0; }
-bool setIntegerFormat(uint32_t dev, double, int, bool, std::string& now, std::string& err) { now = deviceInfo(dev).physicalFormat; err = "integer formats come with exclusive mode (part W3)"; return false; }
+int deepestIntegerBits(uint32_t dev, double rate, bool mixable) {
+    if (mixable || isCapture(dev)) return 0;   // Windows mixes in float only; integer means exclusive
+    ComInit ci; Com<IMMDevice> d; Com<IAudioClient> c; if (!deviceOf(dev, d) || !clientOf(d.p, c)) return 0;
+    for (int b : {32, 24, 16}) { WAVEFORMATEXTENSIBLE x; Fmt f; if (exFind(d.p, c.p, rate, b, false, x, f)) return b; }
+    return 0;
+}
+bool setIntegerFormat(uint32_t dev, double rate, int bits, bool mixable, std::string& now, std::string& err) {
+    if (mixable) { now = deviceInfo(dev).physicalFormat; err = "Windows mixes in 32-bit float; integer formats need exclusive use"; return false; }
+    return setExclFormat(dev, rate, bits, false, now, err);
+}
 bool getVolume(uint32_t dev, double& v) {
     ComInit ci; Com<IMMDevice> d; Com<IAudioEndpointVolume> vol; float s = 0;
     if (!deviceOf(dev, d) || !volumeOf(d.p, vol) || FAILED(vol->GetMasterVolumeLevelScalar(&s))) return false;
@@ -398,6 +526,32 @@ bool openClient(uint32_t dev, bool capture, Com<IAudioClient>& c, Fmt& f, HANDLE
     if (isCapture(dev) != capture) { err = capture ? "this device has no inputs" : "this device has no outputs"; return false; }
     WAVEFORMATEX* w = nullptr; HRESULT h;
     uint32_t want = 0; { std::lock_guard<std::mutex> g(gIdLock); auto it = gWantBuf.find(dev); if (it != gWantBuf.end()) want = it->second; }
+    Excl ex = capture ? Excl() : exclOf(dev);
+    if (ex.on) {   // task NB N3 W3: exclusive, event driven: buffer duration = period, the device's own format, no fallback
+        if (FAILED(h = d->Activate(kIID_Client, CLSCTX_ALL, nullptr, (void**)c.put()))) { err = "cannot open the device (" + hrText(h) + ")"; return false; }
+        WAVEFORMATEXTENSIBLE x;
+        if (!exFind(d.p, c.p, ex.rate, ex.bits, ex.isFloat, x, f)) { err = "the device takes no exclusive format at " + jnum(ex.rate) + " Hz"; return false; }
+        REFERENCE_TIME dp = 0, mp = 0; c->GetDevicePeriod(&dp, &mp);
+        REFERENCE_TIME per = want ? (REFERENCE_TIME)(want * 1e7 / f.rate + 0.5) : dp;
+        if (per < mp) per = mp;
+        h = c->Initialize(AUDCLNT_SHAREMODE_EXCLUSIVE, AUDCLNT_STREAMFLAGS_EVENTCALLBACK, per, per, (WAVEFORMATEX*)&x, nullptr);
+        if (h == (HRESULT)AUDCLNT_E_BUFFER_SIZE_NOT_ALIGNED) {   // Windows' documented answer: the aligned size, a new client
+            UINT32 n = 0; c->GetBufferSize(&n); c.reset();
+            per = (REFERENCE_TIME)(n * 1e7 / f.rate + 0.5);
+            if (FAILED(h = d->Activate(kIID_Client, CLSCTX_ALL, nullptr, (void**)c.put()))) { err = "cannot open the device (" + hrText(h) + ")"; return false; }
+            h = c->Initialize(AUDCLNT_SHAREMODE_EXCLUSIVE, AUDCLNT_STREAMFLAGS_EVENTCALLBACK, per, per, (WAVEFORMATEX*)&x, nullptr);
+        }
+        if (FAILED(h)) {
+            err = h == (HRESULT)AUDCLNT_E_DEVICE_IN_USE ? "another program is using the device, so exclusive use is not possible now"
+                : h == (HRESULT)AUDCLNT_E_EXCLUSIVE_MODE_NOT_ALLOWED ? "Windows' Sound settings do not allow exclusive use of this device (Properties, Advanced: \u201cAllow applications to take exclusive control\u201d)"
+                : h == (HRESULT)AUDCLNT_E_UNSUPPORTED_FORMAT ? "the device refused the exclusive format " + fmtText(f, true)
+                : "cannot start the device in exclusive mode";
+            err += " (" + hrText(h) + ")"; c.reset(); return false;
+        }
+        if (FAILED(h = c->SetEventHandle(ev))) { err = "the device takes no event (" + hrText(h) + ")"; return false; }
+        UINT32 n = 0; c->GetBufferSize(&n); period = n;
+        return true;
+    }
     Com<IAudioClient3> c3; period = 0;
     if (!capture && want && SUCCEEDED(d->Activate(kIID_Client3, CLSCTX_ALL, nullptr, (void**)c3.put())) && SUCCEEDED(c3->GetMixFormat(&w)) && w) {
         h = c3->InitializeSharedAudioStream(AUDCLNT_STREAMFLAGS_EVENTCALLBACK, want, w, nullptr);
@@ -435,7 +589,9 @@ bool OutputStream::start(uint32_t device, RenderFn f, void* u, std::string& err)
         Com<IAudioRenderClient> rc; UINT32 cap = 0;
         if (FAILED(c->GetService(kIID_Render, (void**)rc.put())) || FAILED(c->GetBufferSize(&cap))) { r->run = false; ready->set_value("the device gives no render buffer"); return; }
         self->vFloat = fm.isFloat; self->vBits = fm.bits; self->vBytes = fm.bytes; self->vAlignedHigh = true; self->vBigEndian = false;
-        self->formatText = fmtText(fm);
+        const bool excl = exclOf(self->dev).on;   // task NB N3 W3
+        self->formatText = fmtText(fm, excl);
+        for (auto& v : self->scratch) if (v.size() < cap) v.assign(cap, 0.f);   // exclusive writes the whole buffer at once
         SampleFormat sf; sf.isFloat = fm.isFloat; sf.bits = fm.bits; sf.bytes = fm.bytes; sf.alignedHigh = true;
         BYTE* buf = nullptr;   // the first buffer is silence, so the device starts on a full buffer
         if (SUCCEEDED(rc->GetBuffer(cap, &buf))) rc->ReleaseBuffer(cap, AUDCLNT_BUFFERFLAGS_SILENT);
@@ -450,8 +606,8 @@ bool OutputStream::start(uint32_t device, RenderFn f, void* u, std::string& err)
             UINT32 pad = 0; HRESULT h = c->GetCurrentPadding(&pad);
             if (h == (HRESULT)AUDCLNT_E_DEVICE_INVALIDATED) { gGoneTick++; post("alive", self->dev); break; }   // unplugged: this thread stops, as the HAL's IOProc would
             if (FAILED(h)) continue;
-            if (w == WAIT_TIMEOUT || pad == 0) self->overloads++;   // the device ran dry before it was fed
-            UINT32 avail = cap - pad;
+            if (w == WAIT_TIMEOUT || (!excl && pad == 0)) self->overloads++;   // the device ran dry before it was fed
+            UINT32 avail = excl ? cap : cap - pad;   // exclusive: each event asks for one whole buffer
             while (avail > 0 && r->run.load()) {
                 UINT32 n = std::min(avail, chunk);
                 if (FAILED(rc->GetBuffer(n, &buf))) break;
