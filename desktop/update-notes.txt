@@ -8,37 +8,3 @@ Windows and notifications (v0.355): a window can no longer be dragged out of rea
 Smoother freehand drawing (v0.354): a fast stroke in the piano roll paints every step and draws the curve you made.
 Settings, Audio (v0.345): a Signal path card: a light and one sentence say whether the sound is clean, processed or converted, with boxes from the engine to the device; what the browser cannot see is marked.
 Grab and fling (v0.344): drag the arrangement or the overview with the middle mouse button; let go while moving and it glides on, a click stops it.
-v0.584: task AK: a new output, buffer or sample rate in Settings stays until you change it (no more countdown that switched back); a quiet line offers Undo for a few seconds; 421Brain now plays through the output you chose
-v0.587: task UF2: track controls follow one sizing rule: the same pan at every track height (no more large pan when zoomed out), no half-cut or vanishing buttons; the mixer's pan and buttons always fit in their strips
-v0.588: Clip launcher: launch clips and scenes with quantise, stop per track, Back to arrangement, follow actions.
-v0.590: task UF3: every track's pan dial now shows a small stereoscope (like the mixer's stereo field) while the song plays, with 421Brain too
-v0.591: Clip launcher: Record to arrangement writes what you launch into the arrangement when you stop (one undo step).
-v0.592: VST3 windows open inside the app (a tab to drag, an X to close); the QWERTY piano keeps playing after a knob click (421Brain).
-v0.593: task UF4: Track controls: a square grid in the editor; put any control on any square, empty squares stay empty (a lone button bottom right stays there)
-v0.595: Loop recording on instrument tracks keeps every pass as its own take lane: drag across a lane to comp.
-v0.596: Devices: Change moves to the side bar above Remove; one mini-device button left of the presets hides the picture (left half) or the controls (right half); both hidden folds the device.
-v0.597: task AS: the Assistant can use your own Claude API key in the desktop app on your Mac (key in the Keychain, Touch ID, tokens and a month total, a Monthly stop; ⚙ in the Assistant panel)
-v0.598: Push 1: brightness sliders (pads, both rows, buttons on, off, unused), knob read-outs while touched, song position on the swing knob; MIDI controllers is a tab in Settings.
-v0.599: Updates: one click on Update downloads, applies and restarts into the new version (asks "Save and restart now?" once; waits while playing, recording or exporting); the same update is no longer offered again.
-v0.600: task H31 step 3: Track controls: the level meter can sit on the left of the tracks, and the colour strip on the far left can be hidden.
-v0.601: task H31 step 4: Track controls: the drag-and-drop chips show only the button, as on the track; the name shows on hover.
-v0.603: Step FX: stutter, reverse, gate or crush any step of the bar
-v0.604: task FT-F7b: recording over earlier clips keeps them as take lanes under the track (audio and notes); the new take plays, click or drag on a lane to bring the old one back.
-v0.605 live fix: heavy list housekeeping only (H30 and H31 handed over), no app change
-v0.606: task FT-F23: slice an audio clip to drum pads or the Sampler (right-click Slice...), with a clip that plays the slices in order
-v0.607: task H31 step 5: low tracks drop their bottom control row first; with two rows left every control turns small (no numbers, thin volume slider that still moves)
-v0.608: task H31 step 6: Settings > Appearance > Layout, Track controls: Meter side and Colour strip next to Customise, the same layout as the editor
-v0.610: task FB: the last AudioLab names and logos say Fortuan 4:2:1; the 4:2:1 marks move calmly (Settings card, About with the splash's gravity circles, start screen, update window)
-v0.611: task FT-F24: Sampler zones: samples on key and velocity ranges, same range takes turns (round robin), Zones button on the Sampler
-v0.612: task SM: the Settings mark: the 4:2:1 logo orbits slowly at the left of the transport bar, tilts and spins on hover, lights up and zooms when Settings opens; Cmd+, / Ctrl+, opens and closes Settings
-v0.613: task FT-F33b: Rack macros (four knobs that move knobs inside the chains) and saved rack presets
-v0.614: gate fix 4: the shut Pro EQ's side strip stacks the mini-device button so it no longer covers the graph's right edge
-v0.615: Sing Synth: hum or sing and a synth plays your voice live, kept in key (Listen on the device; presets Psy lead, Acid line, Rolling bass, Pad, Pluck, Screech)
-v0.617: Mastering page: put songs in album order with pauses, crossfades, fades and matched loudness (command palette, Mastering page)
-v0.618: Sing Synth records: arm its track and press Record to write the corrected notes into a take
-v0.620: Mouth Kit: beatbox into the microphone and a drum kit plays your hits live; teach it your own sounds (kits Psytrance, Techno, 808, Acoustic-ish)
-v0.622: Spectral editor: see an audio clip as a spectrogram, select by time, frequency, harmonics or brush, and hear the selection (command palette)
-v0.623: Mouth Kit records: arm its track and press Record to write your beatboxed hits as drum notes; it can also play another drum track
-v0.624: Spectral editor edits: Delete, Gain, Heal or Extract the selected sound; each edit is one Undo step
-v0.625: Export to a loudness target (-16 to -7 LUFS) with a true-peak ceiling, and export presets (streaming, club, CD, your own)
-v0.628: Export stems by group: a group with its tracks and their share of the returns in one file (optional, in Export).
