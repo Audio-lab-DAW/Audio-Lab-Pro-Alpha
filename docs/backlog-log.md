@@ -10986,3 +10986,14 @@ voice instruments complete (task VX, lane V, 4 Dec): Sing Synth (v0.615, v0.618)
 2. Switch to a Light theme: MIXER on the transport bar is as readable as in dark.
 3. Click the CPU read-out: the Performance screen's red numbers and the Audio settings link read clearly in Light.
 - Summary: task UP transport bar released v0.634: 8 small readability and cut-off fixes in the top bar, the transport bar and the Performance screen; next area 2, track headers and the arrangement.
+
+## 4 December 2026, v0.635: task FT-F37 (lane I2)
+- Built: CPU per track and per device. Command "CPU per track and device" (view.cpuPer, on or off, remembered) and a "Show on tracks" button in the Performance screen put a small read-out next to each track name, on each mixer strip and in each device's title strip: its share of real time over the last 3 s (amber from 5 %, red from 15 %). Refreshed once a second only while on; nothing drawn per frame; playback untouched. UF_HOOKS.costs now gives the Performance screen and its report per-track numbers tied to tracks by id. F23 (slice audio) was already built by lane I (v0.606): skipped.
+- Code: `FT37`, `ftF37*` after F39b's start-up line; `FT_HOOKS.cpu`; script tools/feature-lab/ft2/ftF37.py; test tools/ui-tests/taskFT_F37.py 11/11.
+- NB needs: per-node costs in `status` as `costs:[{track:<track id>,device:<device id or 'instrument'>,us:<average render microseconds per block>}]`; the page already reads it (ftF37Nat). Until then, with 421Brain on, only what the web engine times is shown, else "–". Built-in browser nodes (plain filters, delays) are not timed either.
+### Test: task FT-F37 (lane I2)
+1. Open the command palette, run "CPU per track and device": a small percentage appears next to every track name.
+2. Play the song: the heaviest track turns amber or red; open the mixer: each strip shows the same number.
+3. Select a track: its instrument and devices show their own share in their title strips.
+4. Click the CPU number (top right), then Show on tracks: it toggles the read-outs; Copy report lists the heaviest tracks by name.
+- Summary: task FT-F37 (lane I2) released v0.635 (CPU per track and per device, Performance screen fed per track; NB needs per-node costs in status); F23 already built, skipped; next F34 genre starter projects.

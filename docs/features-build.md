@@ -135,7 +135,7 @@ Status column: open, **done vX.XXX**, or gated (waits for something outside lane
 ### Group E: engine and hardware
 | Step | What | Status |
 |---|---|---|
-| FT-F37 | CPU per track and per device. | open |
+| FT-F37 | CPU per track and per device. | done v0.635 (lane I2) |
 | FT-F39a/b | a, MIDI clock in and out and MIDI time code (on the controller layer); b, OSC in the desktop app and Ableton Link (Link needs a desktop helper; if not cheap, logged as left). | a **done v0.627**, b OSC **done v0.629** (Link left: GPL SDK) (lane I2) |
 | FT-F40 | Multicore audio: tracks on several audio worklets where the browser allows, or handed to the native track; measured first, then done or logged as native only. | open |
 
