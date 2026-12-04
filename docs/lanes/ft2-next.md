@@ -7,11 +7,13 @@ Not ours: Push 1 and controllers (hooks only), F35, F40, F36, extensions. Never 
   `FTL8`, `ftF8*` block after `FT_HOOKS.chords=`; `FT_HOOKS.clipSlots` {open,close,toggle,scenes,tracks,slot,find,put,newScene,fromSections,capture,grab,place,toArrangement,newClip,move,del,onChange}.
   Commands ses.panel, ses.fromSections, ses.capture (after chord.track in SCA). prClip wrapped (slot clips edit in the piano roll); changed wrapped (repaint while open).
   Script tools/feature-lab/ft2/ftF8a.py, test tools/ui-tests/taskFT_F8a.py.
+- F8b (v0.588): launching. `FTL8B.st` track id -> {cur,nx} (k slot|stop|arr, sc, q, pass, id); `ftF8bEff(t,a,e)` = the clips a launched track plays.
+  Wraps schedule, nbScene, ltRaOk, stop, ftF8Paint/Build/SlotMenu/SceneMenu. S.ses.q quantise; slot clip c.fa {a,n}. Hooks launch, launchScene, stopTrack, stopAll, back, playState, launched, clips.
+  Commands ses.stopAll, ses.back. Test taskFT_F8b.py (synthB spy: filter c===ctx, offline renders call it too).
 
 ## Next
-- F8b launching with quantise and follow actions: a launch scheduler beside the arrangement player; per track: playing slot overrides arrangement clips of that track until "Back to arrangement"; quantise (none, 1/4, 1 bar, 2, 4 bars); scene launch; stop buttons per track; follow actions (next, previous, random, again, stop) after N loops. Hook for Push C2d via FT_HOOKS.clipSlots (launch, stop, state). NB needs: slot playback in 421Brain.
-  Anchors: the scheduler `5457` area (`if(c.notes&&t.inst&&!I.bgf)for(const n of ccSus(c,mfxNotes(t,c.notes)))` in the play loop), search by text, line numbers move.
-- F8c: record the session into the arrangement (launch history to clips).
+- F8c: record the session into the arrangement (launch history to clips: log each switch {tid,sc,q} while an Arrangement record toggle is on; on stop write slot copies as linked-free clips, one undo step).
+- Then F7 take lanes and comping (check lane J's LT take lanes first: `LT_HOOKS.takeLanes`, ltTk*), F33a racks, F28a, F22a, F39a.
 
 ## Rules (with lane I's in ft-next.md)
 - Lint: `node tools/release-gate/lint.js index.html` (acorn in tools/release-gate/.deps). Smoke: `python3 tools/release-gate/gate.py --here --quick --skip-ui --only c --scen none,keyboard --ref <installed>` (about 3 min; the full --quick is too long).

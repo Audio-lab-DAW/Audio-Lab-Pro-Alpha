@@ -142,7 +142,7 @@ Status column: open, **done vX.XXX**, or gated (waits for something outside lane
 ### Group L: the big ones last
 | Step | What | Status |
 |---|---|---|
-| FT-F8a/b/c | Clip launcher: a, clip slots and scenes beside the arrangement; b, launching with quantise and follow actions; c, recording the session into the arrangement. | a done v0.583 (lane I2) |
+| FT-F8a/b/c | Clip launcher: a, clip slots and scenes beside the arrangement; b, launching with quantise and follow actions; c, recording the session into the arrangement. | a done v0.583, b done v0.588 (lane I2) |
 | FT-C2d | Push 1 session mode with clip slots (after F8), and the Launchpad and APC grids moved to clips. | after F8 |
 | FT-F7a/b | Take lanes, loop recording and comping. | open |
 | FT-F35a/b | Collaboration: a, a project bundle to send (audio included) with notes per bar; b, live sharing if a service fits the private-source rule, otherwise logged as left. | open |
