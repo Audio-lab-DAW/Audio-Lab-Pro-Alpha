@@ -54,6 +54,14 @@ publish job. A Windows failure never blocks the Mac build (separate job; publish
   runner's clang-cl decides. Still to do in W1b: CreateProcess for the VST3 scanner child (with W4).
 - **W1** (whole part) CMake on Windows: the engine core, the checks and `alengine` (null device only) build with MSVC; a job `native-windows` in
   `native-ci.yml` (hosted Windows runner) runs selftest, song_check and fx_check. Socket to named pipe, fork to CreateProcess.
+- **W2 (written 4 Dec, part 1)** `common/wasapi.cpp` implements coreaudio.h's API with WASAPI shared mode (only in Windows'
+  `alengine`, AL_WASAPI): render and capture endpoints with numbers that stay put (uid = endpoint id), default output,
+  IAudioClient3 periods for a smaller buffer (applied at the next start), event-driven output and input threads in MMCSS
+  "Pro Audio", left/right on the first two channels, endpoint volume and mute, the watcher (IMMNotificationClient and the
+  volume callback on the watcher's own thread: devices, default-output, alive, format, volume, mute), the playback thread
+  joins "Pro Audio" in place of the Mac's workgroup. Rate and exclusive use answer "shared mode" (W3). `alengine_null`
+  keeps the null device for the runner's checks; `alengine devices` prints what WASAPI sees (for information).
+  Still to do in W2: a test on a real Windows PC (W8), the page's Settings rows saying "Windows Sound settings" for the rate.
 - **W2** WASAPI shared: device list, default output, open/close, rate and buffer reporting, the watcher (device added, removed,
   default changed), MMCSS on the render thread; recording input (R1 to R8) in shared mode.
 - **W3** WASAPI exclusive: the device's own format, event-driven buffers, the same strict "exactly the chosen output" rule as N0.

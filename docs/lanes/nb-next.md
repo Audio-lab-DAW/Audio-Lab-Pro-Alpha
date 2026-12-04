@@ -13,10 +13,9 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
 - P1F (0.51, page v0.588): bend/mod/pressure to VST3 without IMidiMapping: other channels, then by title (host/ctl_params.h).
 - N1 parts 2+3 (0.52, v0.592): in-app panel (plug_ui_mac.mm ALPlugPanel, plug/plug_frame.h, editor open inapp / frame / app),
   shell nbPageToScreen + follow (desktop/native-engine.js), page block 'task NB N1 parts 2 and 3' (nbPfShow, NBF).
-- N2 (page v0.602): 421Brain always on in Native Test (block 'task NB N2', nbN2*); user's choices A-E logged (native-mac-build.md).
+- N2 (page v0.602): 421Brain always on in Native Test (block 'task NB N2', nbN2*); user's choices A-E logged. N1 part 1 (0.49): plug/plug_keys.h.
 - N2 rest (0.53, 4 Dec): FT-F17 Multi Shaper 'ftms' + FT-F19 Step FX 'ftsf' (core/dev_ftseq.h; fx_check 13 new lines). No tag for
   v0.592/v0.602 requests; native-app-68 = N2 rest (0.53). Build retry: ci_retry.sh, publish_from_run.
-- N1 part 1 (0.49, v0.580): keys from a plug-in window to the page (plug/plug_keys.h, ALPlugWindow, nbKeyIn).
 
 ## Next (the user's new direction, 3 Dec 22:51: fully native, Electron only the UI); N0 done 4 Dec, await his Zoom test
 0. Each run: git ls-remote --tags origin 'native-app-*'; no new tag and the last request (native/app-build-request.txt) > 60 min old:
@@ -25,9 +24,10 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
    frame, resizable plug-ins (corner grip), Spaces/full screen checks; then drop the old floating window.
 2. N2 rest: no worklets in the page once 421Brain runs (Native Test); header scopes' sample snapshot per track (lane E's NB needs).
 3. N3 Windows: plan docs/native-windows-build.md (W1-W8). W1a (4 Dec) core on clang-cl; W1b part 1 (4 Dec): alengine + aldoc
-   on Windows (engine/plat_win.*: named pipe, parent watch; doc.h MoveFileEx). gh api cannot read runs from here: if a log
+   on Windows (engine/plat_win.*: named pipe, parent watch; doc.h MoveFileEx). W2 part 1 (4 Dec): common/wasapi.cpp (alengine
+   on Windows = WASAPI shared; alengine_null = null device for the checks). gh api cannot read runs from here: if a log
    line reports the 'windows' job failing, fix that first. Local check: apt mingw-w64 + rustup target x86_64-pc-windows-gnu
-   (wine does not run here). Next: W2 WASAPI shared (common/wasapi.cpp behind coreaudio.h's API); never touch the Mac path.
+   (no wine; mingw: -D_USE_MATH_DEFINES -DNOMINMAX -include common/win_mathfix.h). Next: W3 WASAPI exclusive; Mac path untouched.
 4. Then: new effects from lanes ('NB needs'), fixes from the user's Mac tests (RL1 first), builds. FT-F8b needs a native launch command
    (switch at the quantise point, no scene resend); UF needs costs:[{track,device,us}] in status.
 5. NOT the Quick Look extensions in the Native Test app (ids are the Developer Release's).

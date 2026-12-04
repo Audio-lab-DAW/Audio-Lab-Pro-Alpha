@@ -1980,6 +1980,8 @@ static int run() {
     E.mtRun = true; E.mtThread = std::thread(meterLoop);   // task NB, meters
 #ifdef __APPLE__
     const char* backend = "coreaudio";
+#elif defined(AL_WASAPI)
+    const char* backend = "wasapi";   // task NB N3 W2: Windows' shared mode (common/wasapi.cpp)
 #else
     const char* backend = "null";
 #endif
@@ -2231,6 +2233,10 @@ int main(int argc, char** argv) {
     { char b[PATH_MAX]; E.selfExe = realpath(argv[0], b) ? b : argv[0]; }
 #endif
     if (argc > 1 && std::string(argv[1]) == "selftest") return selftest();
+#ifdef AL_WASAPI
+    // task NB N3 W2: 'alengine devices' prints what WASAPI sees and ends (the Windows job's look at the runner's devices)
+    if (argc > 1 && std::string(argv[1]) == "devices") { printf("{\"backend\":\"wasapi\",\"defaultOutput\":%u,\"devices\":%s}\n", (unsigned)defaultOutputDevice(), devicesJson(listDevices()).c_str()); return 0; }
+#endif
 #ifdef AL_WITH_VST3
     plugUiKeySink([](const PlugKey& k) { say(plugKeyLine(k)); });
     plugUiSizeSink([](const std::string& k, int w, int h) {   // task NB N1 part 2: a plug-in in the app resized itself

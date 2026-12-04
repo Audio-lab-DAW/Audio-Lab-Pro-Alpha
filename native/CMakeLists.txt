@@ -58,8 +58,13 @@ if(NOT APPLE)
 endif()
 endif()   # NOT WIN32 (task NB W1)
 if(WIN32)   # task NB W1b: alengine on Windows with the null device; the sound socket is a named pipe (engine/plat_win.cpp)
-add_executable(alengine engine/engine_main.cpp engine/plat_win.cpp common/coreaudio.cpp common/nulldevice.cpp engine/core/devices.cpp)
-target_link_libraries(alengine PRIVATE al_jsmath al_fdlibm al_rustfft al_instruments)
+# task NB N3 W2: alengine plays through WASAPI (shared mode, common/wasapi.cpp); alengine_null keeps the null device for
+# the checks on GitHub's Windows machine (no sound card there)
+add_executable(alengine engine/engine_main.cpp engine/plat_win.cpp common/coreaudio.cpp common/wasapi.cpp engine/core/devices.cpp)
+target_compile_definitions(alengine PRIVATE AL_WASAPI)
+target_link_libraries(alengine PRIVATE al_jsmath al_fdlibm al_rustfft al_instruments ole32 avrt)
+add_executable(alengine_null engine/engine_main.cpp engine/plat_win.cpp common/coreaudio.cpp common/nulldevice.cpp engine/core/devices.cpp)
+target_link_libraries(alengine_null PRIVATE al_jsmath al_fdlibm al_rustfft al_instruments)
 endif()
 
 # ---- the engine core (task NB-N3a): ported devices, chains, offline render; no sound card needed ---------
