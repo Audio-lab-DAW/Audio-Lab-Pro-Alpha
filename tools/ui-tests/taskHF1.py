@@ -6,6 +6,7 @@ Fake Web MIDI in Chromium (the real desktop app is covered by tools/release-gate
  - Stop all controllers: nothing read, nothing sent, kept in UI; the command is in the list
  - lkSel(a) returns a colour (the linked-clips helper is ftLinkSel); the update window with 40 long lines: buttons in view, newest first, at most 8
   python3 tools/ui-tests/taskHF1.py [index.html] [out dir]"""
+# task QA 1: since v0.348 (task OV5) toast() goes to the notification centre (notify); the newest message is the last entry of OVN.log, no longer #toast
 import sys, os, json
 import sys as _ws_sys, os as _ws_os; _ws_sys.path.insert(0, _ws_os.path.join(_ws_os.path.dirname(_ws_os.path.abspath(__file__)), '../test-songs')); from alsong import alsong  # task WS-F: the test songs
 from playwright.sync_api import sync_playwright
@@ -45,7 +46,7 @@ with sync_playwright() as p:
     h = J("[...CTL.devs.values()].find(x=>x.name==='Ableton Push').halt")
     ok(R(SNAP) == s0, 'turned on with a port that echoes (a loop): no track, selection, transport or track count change', R(SNAP))
     ok(h == 'loop', 'the looping device is stopped', h)
-    ok('MIDI loop' in R("$('#toast').textContent"), 'with a notice', R("$('#toast').textContent"))
+    ok(R("OVN.log.some(o=>/MIDI loop/.test(o.text))"), 'with a notice', R("OVN.log.map(o=>o.text).slice(-3)"))  # any recent entry: a glass notice on a slow machine can come after it
     n = J("FAKEMIDI.sent.length"); pg.wait_for_timeout(500); ok(J("FAKEMIDI.sent.length") == n, 'nothing more is sent to it', (n, J("FAKEMIDI.sent.length")))
     # echoes and note-offs on a plain keyboard
     R("FAKEMIDI.plug('Keys')"); pg.wait_for_timeout(300)

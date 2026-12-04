@@ -95,7 +95,8 @@ wait_jobs();R("undo()");pg.wait_for_timeout(200);chk('copy: Undo removes all cop
 # ---- 5 beyond the last track blocks the whole row move
 grab(2,5,steps=1);s5=st();print('after too-far move',[(t['n'],t['c']) for t in s5][:4]);
 chk('too far down: rows unchanged (blocked, not partly applied), time followed',all(len(s5[i]['c'])==1 for i in range(3)) and len(s5[3]['c'])==0 and len(s5[6]['c'])==0,[len(t['c']) for t in s5])
-chk('hint shown',('no track' in R("document.getElementById('toast').textContent").lower()),R("document.getElementById('toast').textContent"))
+# task QA 1: since v0.348 (task OV5) toast() goes to the notification centre; the newest message is the last OVN.log entry
+chk('hint shown',('no track' in R("(OVN.log.length?OVN.log[OVN.log.length-1].text:'')").lower()),R("(OVN.log.length?OVN.log[OVN.log.length-1].text:'')"))
 R("undo()");pg.wait_for_timeout(200)
 # 6 null test: bounced audio vs a direct render of the same MIDI clip through the same chain, other block size, plus the app's mix render
 R("(()=>{selClear();selC=null})()")

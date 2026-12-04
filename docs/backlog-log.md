@@ -11095,3 +11095,8 @@ voice instruments complete (task VX, lane V, 4 Dec): Sing Synth (v0.615, v0.618)
 2. Look at the Kick, Clap or Hat strips: the instrument name ends in "..." instead of being cut through a letter.
 3. "Sends" and the small dB scale beside each fader read clearly.
 - Summary: task UP released v0.641: polish pass area 3 (mixer): Master strip flush, instrument names with ellipsis, Sends, fader scale and slot names AA; next area 4, devices.
+## 4 December 2026, task QA 1, part 3 (lane A, tests only, no page change)
+- Tests updated, each passes now: sideheaders (since gate fix 4, v0.614, the shut Pro EQ stacks the two halves of the mini-device button, so its pin sits right under them; side-by-side devices keep the 40 px rule), taskHF1 (OV5 notification centre; the MIDI loop notice may be followed by a glass notice on a slow machine, so any recent entry counts), taskAK (hint read from OVN.log).
+- taskAK still fails on audio: the clip bounced by paste differs from a direct render with the same seed from 15 ms on (peak equal, RMS 0.9 dB higher; also on v0.628). Needs lane L or N (reverb randomness or the bounce path's seed); next QA run looks first.
+- taskDV_1: device open widths are pinned to v0.262 values (970, 982, 602, 602, 1116), now 970, 1012, 705, 588, 1116; next run finds which tasks widened them before updating.
+- Summary for the scheduling chat: QA 1 (v0.640 plus two test pushes): 2 app fixes, 11 tests updated and passing (about_showcase, playhead, sub, taskIN_X19, taskDS_T2, taskFT_C1a, taskFT_C3a, taskHF1, sideheaders, taskAK hint, plus the playhead Follow menu); about 20 known failures queued; shards 3 to 10 of the UI tests not run yet.
