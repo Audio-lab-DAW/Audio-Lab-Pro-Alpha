@@ -117,6 +117,7 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
         }
         if (n["inst"].t == JValue::Object) {     // made and set here, off the audio thread (setJson renders the Kick's hits)
             const std::string preset = n["inst"]["preset"].str();
+            SceneOpts::Buf npS; std::vector<std::pair<size_t, SceneOpts::Buf>> npZ;   // task NP 3: the samples, for the expression lanes
             std::string pe;
             if (preset == "vst3") {                   // task NB, N4: a plug-in instrument
                 if (plugHooks().makeInst) b.inst = plugHooks().makeInst(n["inst"]["vst3"], g.sr, pe); else pe = "this engine was built without VST3";
@@ -133,7 +134,7 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
             // scene like an audio clip's, read at the engine's rate and kept in `cache`); a missing file: the track is silent
             if (n["inst"]["sfile"].t == JValue::String) {
                 SceneOpts::Buf sb; std::string se; const std::string sf = n["inst"]["sfile"].s;
-                if (loadAudioFile(sceneRel(dir, sf), g.sr, opt, sb, se)) b.inst->setSample(sb.L, sb.R);
+                if (loadAudioFile(sceneRel(dir, sf), g.sr, opt, sb, se)) { b.inst->setSample(sb.L, sb.R); npS = sb; }
                 else if (opt.skipped) opt.skipped->push_back("sample " + sf + " (track " + b.id + "): " + se);
             }
             // ---- end task NI ----
@@ -148,14 +149,20 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
                     for (char& ch : k) if (!(std::isalnum((unsigned char)ch) || ch == '_' || ch == '.' || ch == '-')) ch = '_';
                     if (k.size() > 80) k.resize(80);
                     SceneOpts::Buf zb; std::string ze;
-                    if (loadAudioFile(sceneRel(dir, k + ".wav"), g.sr, opt, zb, ze)) b.inst->setZoneSample(zi, zb.L, zb.R);
+                    if (loadAudioFile(sceneRel(dir, k + ".wav"), g.sr, opt, zb, ze)) { b.inst->setZoneSample(zi, zb.L, zb.R); npZ.push_back({zi, zb}); }
                     else if (opt.skipped) opt.skipped->push_back("zone sample " + k + " (track " + b.id + "): " + ze);
                 }
             }
             // ---- end task NP 2 ----
             const double fpb = g.sr * 60.0 / (g.ctx.bpm > 1 ? g.ctx.bpm : 120);   // frames per beat
+            // task NP 3: the notes with a slide or pressure (nex), for the expression lanes below (not on a plug-in)
+            struct NpXn { long on, off, len; int pitch; double vel; const JValue* ps; const JValue* pp; };
+            std::vector<NpXn> npX; const bool npOk = b.inst && preset != "vst3";
             for (auto& c : n["clips"].a) {
                 const double cs = c["s"].num(0), cl = c["l"].num(1e9), off = c["off"].num(0);
+                // the page's rule: a clip with its own pitch bend or mod wheel lane (pb, 1, 77, 73, 72) keeps it and ignores the slide
+                bool npOwn = false;
+                if (c["cc"].t == JValue::Object) for (const char* k : {"pb", "1", "77", "73", "72"}) { const JValue& L = c["cc"][k]; if (L.t == JValue::Array && !L.a.empty()) npOwn = true; }
                 for (auto& nt : c["notes"].a) {
                     if (nt["m"].t == JValue::Bool && nt["m"].b) continue;
                     const double ns = nt["s"].num(0), nl = std::max(1e-3, nt["l"].num(0.25));
@@ -164,6 +171,11 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
                     NoteEv on; on.frame = std::lround((cs + ns - off) * fpb); on.on = 1; on.pitch = (int)nt["p"].num(60); on.vel = nt["v"].num(0.8);
                     NoteEv offE = on; offE.on = 0; offE.frame = std::max(on.frame + 1, std::lround(endBeat * fpb));
                     on.len = offE.frame - on.frame;
+                    if (npOk && nt["nex"].t == JValue::Object) {   // task NP 3
+                        const JValue& ps = nt["nex"]["ps"]; const JValue& pp = nt["nex"]["pp"];
+                        const bool hs = !npOwn && ps.t == JValue::Array && !ps.a.empty(), hp = pp.t == JValue::Array && !pp.a.empty();
+                        if (hs || hp) { npX.push_back({on.frame, offE.frame, on.len, on.pitch, on.vel, hs ? &ps : nullptr, hp ? &pp : nullptr}); continue; }
+                    }
                     b.notes.push_back(on); b.notes.push_back(offE);
                 }
                 // alengine 0.19: the clip's lanes ("pb" 0..1 with 0.5 the middle, "<cc number>" 0..1), each point at its
@@ -182,6 +194,50 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
                     if (any && (pb || num == 1)) { NoteEv e; e.on = 2; e.frame = std::lround((cs + cl) * fpb); e.ctl = pb ? 2 : 1; e.pitch = num; e.vel = 0; b.notes.push_back(e); }
                 }
             }
+            // ---- task NP 3: the expression lanes (see BusNode::NxLane). A path [[t, v], ...] (t 0..1 along the note) is read with
+            // straight lines between its points, as the page's ftxAt; the bend is sent every 64 frames (the instrument glides 5 ms)
+            if (!npX.empty()) {
+                std::stable_sort(npX.begin(), npX.end(), [](const NpXn& a, const NpXn& z) { return a.on < z.on; });
+                auto at = [](const JValue& P, double t, double def) {
+                    if (P.t != JValue::Array || P.a.empty()) return def;
+                    auto T = [&](size_t i) { return P.a[i].a.size() > 0 ? P.a[i].a[0].num(0) : 0.0; };
+                    auto V = [&](size_t i) { return P.a[i].a.size() > 1 ? P.a[i].a[1].num(def) : def; };
+                    if (t <= T(0)) return V(0);
+                    for (size_t i = 1; i < P.a.size(); i++) if (t < T(i)) { const double a0 = T(i - 1), z0 = T(i); return V(i - 1) + (V(i) - V(i - 1)) * ((t - a0) / std::max(1e-6, z0 - a0)); }
+                    return V(P.a.size() - 1);
+                };
+                std::vector<long> ends;
+                for (const NpXn& x : npX) {
+                    int li = -1;
+                    for (size_t k = 0; k < ends.size(); k++) if (ends[k] <= x.on) { li = (int)k; break; }
+                    if (li < 0 && ends.size() < 4) {
+                        BusNode::NxLane L; L.inst = inst::makeInstrument(preset);
+                        if (L.inst) { L.inst->prepare(g.sr); L.inst->setTempo(g.ctx.bpm); L.inst->setJson(n["inst"]);
+                            if (npS.L) L.inst->setSample(npS.L, npS.R);
+                            for (auto& z : npZ) L.inst->setZoneSample(z.first, z.second.L, z.second.R);
+                            b.nx.push_back(std::move(L)); ends.push_back(0); li = (int)ends.size() - 1; }
+                    }
+                    if (li < 0) { size_t m = 0; for (size_t k = 1; k < ends.size(); k++) if (ends[k] < ends[m]) m = k; if (ends.empty()) { NoteEv a; a.frame = x.on; a.on = 1; a.pitch = x.pitch; a.vel = x.vel; a.len = x.len; NoteEv z = a; z.on = 0; z.frame = x.off; b.notes.push_back(a); b.notes.push_back(z); continue; } li = (int)m; }
+                    BusNode::NxLane& L = b.nx[li]; ends[li] = std::max(ends[li], x.off);
+                    const long span = std::max(1L, x.off - x.on);
+                    NoteEv e; e.on = 2; e.ctl = 4; e.pitch = 0;
+                    if (x.ps) for (long f = x.on; ; f += 64) { const long ff = std::min(f, x.off); e.frame = ff; e.vel = std::max(-48.0, std::min(48.0, at(*x.ps, (double)(ff - x.on) / span, 0))); L.notes.push_back(e); if (ff >= x.off) break; }
+                    else { e.frame = x.on; e.vel = 0; L.notes.push_back(e); }
+                    NoteEv a; a.frame = x.on; a.on = 1; a.pitch = x.pitch; a.vel = x.vel; a.len = x.len; NoteEv z = a; z.on = 0; z.frame = x.off; z.len = -1;
+                    L.notes.push_back(a); L.notes.push_back(z);
+                    // the loudness: from the last value to the note's first over 64 frames (no click), then along its pressure
+                    const long last = L.gp.empty() ? -1 : L.gp.back().first; const float prev = L.gp.empty() ? 1.f : L.gp.back().second;
+                    auto add = [&](long f, float v) { if (!L.gp.empty() && f < L.gp.back().first) f = L.gp.back().first; L.gp.push_back({f, v}); };
+                    const float g0 = x.pp ? (float)std::pow(std::max(0.0, std::min(1.0, at(*x.pp, 0, 1))), 2) : 1.f;
+                    if (last >= 0) add(std::max(last, x.on - 64), prev);
+                    add(x.on, g0);
+                    if (x.pp) for (auto& q : x.pp->a) { const double t = std::max(0.0, std::min(1.0, q.a.size() ? q.a[0].num(0) : 0)), v = std::max(0.0, std::min(1.0, q.a.size() > 1 ? q.a[1].num(1) : 1));
+                        add(x.on + std::lround(t * span), (float)(v * v)); }
+                }
+                // the clips' own lanes (bend in a clip that keeps its lane, the mod wheel, ...) reach the lanes too
+                for (auto& L : b.nx) for (const NoteEv& e : b.notes) if (e.on == 2) L.notes.push_back(e);
+            }
+            // ---- end task NP 3 ----
         }
         }
         if (n["aclips"].t == JValue::Array) {   // audio clips (task NB, the bridge)

@@ -97,6 +97,7 @@ public:
     // (vibrato, 5.5 Hz, up to half a semitone) and channel pressure (adds to the vibrato) here; sustain stays the engine's.
     virtual bool control(int kind, int num, double v) {
         if (kind == 2) { bendT_ = std::max(-1.0, std::min(1.0, v)) * kBendSt; return true; }
+        if (kind == 4) { bendT_ = std::max(-48.0, std::min(48.0, v)); return true; }   // task NP 3: a note's slide, in semitones (wider than the wheel)
         if (kind == 1 && num == 1) { modT_ = std::max(0.0, std::min(1.0, v)); return true; }
         if (kind == 3) { pressT_ = std::max(0.0, std::min(1.0, v)); return true; }
         return false;

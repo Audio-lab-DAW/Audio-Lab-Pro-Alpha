@@ -11068,3 +11068,16 @@ voice instruments complete (task VX, lane V, 4 Dec): Sing Synth (v0.615, v0.618)
 ### Test on Windows
 - The list in docs/native-windows-build.md ('Test on Windows (W8)'), with the newest native test pre-release that has a Setup.exe.
 - Summary line: task NB N3 W8: the 'Test on Windows' list is written for the friend's PC, and a Native Test build is requested for NP 2's Sampler zones; next the Windows page labels, then 'NB needs' (UF per-node costs, FT-F8b launch).
+
+## 4 December 2026: task NP 3 (lane V): per-note slides and pressure (FT-F14a) in 421Brain
+- Built: a note's slide (Slide up, Scoop, Fall off, ...) and pressure shape (swell in, hump, ...) now play in 421Brain (songs, loops, export), and so do notes recorded from an MPE controller (their gesture is saved as the same slide and pressure). Each such note plays on an expression lane, a second copy of the track's instrument, so the slide bends only that note: a chord under it keeps its pitch. Up to 4 overlapping sliding notes per track get their own lane, more share one. The lanes follow the track's knobs and automation. A clip with its own pitch bend or mod wheel lane ignores the slide, as the web engine does. Notes without a slide play bit for bit as before.
+- Limits: not on VST3 instruments; the Chord device does not chord sliding notes; the Drum kit and other instruments without pitch bend follow the pressure only; live MPE playing (bend while you hold the key) still sounds through the web path until a live message exists (next, with NB).
+- Code: native/engine/mix/bus_graph.h (BusNode::NxLane, 'task NP 3' blocks in prepare, seek and renderNode), mix/scene_load.h ('task NP 3': reads note.nex, builds the lanes), instruments/instrument.h (control kind 4: bend in semitones, +-48). No index.html change (the page already sent nex); no bridge message changed; scene note in docs/native-mac-build.md.
+- Checks: tools/native-lab/np_slides_check.py 22/22 (in ci_local.sh: Analog, Acid, Psy Bass slide up an octave climbs 6 semitones half way, plain note stays, pressure swell, a plain note under a sliding one untouched to 1e-7, empty nex and own-lane clip bit for bit, six overlapping, no NaN, no click, byte-identical twice); tools/ui-tests/taskNP_3.py 6/6 (`# for: task NP 3`, stand-in 421Brain); ci_local --app: PASS 14/14 checks + the packaged app 3/3.
+- NB: please request a build (the engine changed).
+### Test on your Mac: task NP 3 (after the next Native Test build)
+1. In a synth track (Analog or Acid) open a clip in the piano roll, select one note, click Slide, pick Slide up with range 12: play: the note climbs an octave.
+2. Put a long plain note under it (a chord): only the sliding note moves.
+3. Pick Pressure: Swell in at 100 %: the note starts silent and gets louder.
+4. Export the song: the slide and the swell are in the file as heard.
+- Summary: task NP 3: per-note slides and pressure (FT-F14a, and recorded MPE notes) play in 421Brain on expression lanes (engine only, np_slides_check 22/22); NB please request a build; next NP 4 clip launcher or 5 stems.

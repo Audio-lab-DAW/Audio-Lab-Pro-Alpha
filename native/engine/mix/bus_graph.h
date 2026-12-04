@@ -71,6 +71,24 @@ struct BusNode {
     std::unique_ptr<inst::Instrument> inst;
     bool instByp = false;          // task NB, item 5: a bypassed instrument stays loaded but plays nothing
     std::vector<NoteEv> notes; size_t notePos = 0;
+    // ---- task NP 3 (lane V): per-note slides and pressure (FT-F14a, note.nex). A note with a slide (ps) or a pressure shape (pp)
+    // plays on an expression lane: a second copy of the track's instrument (same settings and samples) that only plays such
+    // notes, so its bend (Instrument::control kind 4, semitones) and its loudness (gp: frame -> gain, straight lines between
+    // points, the page's pressure squared) move that note alone. Up to 4 lanes; overlapping expressive notes take another lane.
+    // Notes without nex stay on the track's instrument: a track without them plays bit for bit as before. The lanes follow the
+    // track instrument's knobs (synced every 4th quantum), sum into the track's source before its devices; no Chord device.
+    struct NxLane { std::unique_ptr<inst::Instrument> inst; std::vector<NoteEv> notes; size_t pos = 0;
+        std::vector<std::pair<long, float>> gp; size_t gk = 0; std::vector<float> L, R; bool stopped = false; };
+    std::vector<NxLane> nx; int nxTick = 0;
+    static float nxGain(NxLane& x, long f) {
+        if (x.gp.empty()) return 1.f;
+        while (x.gk + 1 < x.gp.size() && x.gp[x.gk + 1].first <= f) x.gk++;
+        const auto& a = x.gp[x.gk];
+        if (f <= a.first || x.gk + 1 >= x.gp.size()) return a.second;
+        const auto& b = x.gp[x.gk + 1];
+        return a.second + (b.second - a.second) * (float)(f - a.first) / (float)std::max(1L, b.first - a.first);
+    }
+    // ---- end task NP 3 (lanes) ----
     // sidechain keys (task NB: the Ducker): chain slot -> the node whose output is its key (the trigger track)
     std::vector<std::pair<size_t, std::string>> keyNames; std::vector<std::pair<size_t, int>> keys;
     std::vector<AClip> aclips;               // audio clips (task NB, the bridge); the track's source when it has no instrument
@@ -200,6 +218,10 @@ struct BusGraph {
             // at one frame: note offs, then controllers, then note ons
             auto rk = [](const NoteEv& e) { return e.on == 0 ? 0 : e.on == 2 ? 1 : 2; };
             std::stable_sort(n.notes.begin(), n.notes.end(), [&](const NoteEv& a, const NoteEv& b) { return a.frame != b.frame ? a.frame < b.frame : rk(a) < rk(b); });
+            for (auto& x : n.nx) {   // task NP 3: the expression lanes, the same order
+                std::stable_sort(x.notes.begin(), x.notes.end(), [&](const NoteEv& a, const NoteEv& b) { return a.frame != b.frame ? a.frame < b.frame : rk(a) < rk(b); });
+                x.pos = 0; x.gk = 0; x.L.assign(quantum, 0.f); x.R.assign(quantum, 0.f); x.stopped = false;
+            }
         }
         for (auto& n : nodes) { n.fresh = true; n.oL.assign(quantum, 0); n.oR.assign(quantum, 0); if (n.delay > 0) { n.dlL.assign(n.delay, 0); n.dlR.assign(n.delay, 0); n.dlPos = 0; } }
         for (auto* w : {&wL, &wR, &wtL, &wtR, &wvL, &wvR, &wsL, &wsR}) w->assign(quantum, 0.f);
@@ -224,6 +246,11 @@ struct BusGraph {
             if (!n.inst) return;
             size_t k = 0; while (k < n.notes.size() && n.notes[k].frame < (long)frame) k++;
             n.notePos = k; n.inst->allNotesOff(0); n.chordClear();   // task NB FX run 48
+            for (auto& x : n.nx) {   // task NP 3: the expression lanes jump too; their bend and controllers as they stand at the frame
+                size_t q = 0; while (q < x.notes.size() && x.notes[q].frame < (long)frame) q++;
+                x.pos = q; x.inst->allNotesOff(0); x.inst->control(4, 0, 0); x.inst->control(1, 1, 0); x.gk = 0;
+                for (size_t j = 0; j < q; j++) if (x.notes[j].on == 2) x.inst->control(x.notes[j].ctl, x.notes[j].pitch, x.notes[j].vel);
+            }
             // alengine 0.19: the clip lanes' bend and controllers as they stand at the frame (the last value of each)
             bool any = false; for (auto& e : n.notes) if (e.on == 2) { any = true; break; }
             if (!any) return;
@@ -301,6 +328,23 @@ struct BusGraph {
             if (nd.instByp) { for (int i = 0; i < Q; i++) L[i] = R[i] = 0.f; } else
             { nd.inst->songPos((long)pos, ctx.beat0);   // task NI run 6: the song's clock (the Fractal's pattern sits on the song's grid)
             nd.inst->process(L, R, Q); }
+            if (!nd.nx.empty() && !nd.instByp) {   // task NP 3: the expression lanes, added to the instrument's block
+                const bool sync = (nd.nxTick++ & 3) == 0;
+                for (auto& x : nd.nx) {
+                    if (liveOnly) { if (!x.stopped) { x.inst->allNotesOff(0); x.stopped = true; } }
+                    else {
+                        x.stopped = false;
+                        while (x.pos < x.notes.size() && x.notes[x.pos].frame < (long)(pos + Q)) {
+                            const NoteEv& e = x.notes[x.pos++]; const int off = (int)std::max(0L, e.frame - (long)pos);
+                            if (e.on == 2) x.inst->control(e.ctl, e.pitch, e.vel); else if (e.on) x.inst->noteOn(off, e.pitch, e.vel, e.len); else x.inst->noteOff(off, e.pitch);
+                        }
+                    }
+                    if (sync) for (const inst::ParamInfo& pi : nd.inst->params()) { const double a = nd.inst->get(pi.key); if (x.inst->get(pi.key) != a) x.inst->set(pi.key, a); }
+                    x.inst->songPos((long)pos, ctx.beat0);
+                    x.inst->process(x.L.data(), x.R.data(), Q);
+                    for (int i = 0; i < Q; i++) { const float gq = BusNode::nxGain(x, (long)pos + i); L[i] += x.L[i] * gq; R[i] += x.R[i] * gq; }
+                }
+            }
             mono = false;
         } else if (liveOnly && (nd.hasSrc || !nd.aclips.empty())) {   // task NB, live notes: sources stand still
             for (int i = 0; i < Q; i++) L[i] = R[i] = 0.f;

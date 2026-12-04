@@ -68,6 +68,11 @@ opened keeps 421Brain on and playing nowhere, in one sentence (N0). The Develope
   the shell's safeKey rule, so the shell is unchanged) | b: '@choir'/'@glass'/'@rain', lo, hi, root, vlo, vhi}] and `zrr` ('cycle' or
   'rand'). scene_load hands zone files to the new `Instrument::setZoneSample(i, L, R)`; the Sampler picks per note (one zone per range,
   round robin), Classic and One-shot only. Check: tools/native-lab/np_zones_check.py (in ci_local.sh).
+- NP 3 (4 Dec): a clip note's `nex` (FT-F14a: `ps` pitch path [[t, semitones]], `pp` pressure path [[t, 0..1]], t 0..1 along the note)
+  is now read (the page already sent it). Such notes play on up to 4 expression lanes per track (copies of the track's instrument,
+  BusNode::NxLane): bend by the new `Instrument::control(4, 0, semitones)` (+-48), loudness pp squared; a clip with its own pb/1/77/73/72
+  lane ignores the slide (as the page). Notes without nex stay on the track's instrument (bit for bit). Not on VST3 instruments, no
+  Chord device on the lanes. Check: tools/native-lab/np_slides_check.py (in ci_local.sh).
 
 ## Plug-in windows inside the app (task NB N1, 3 December 2026; the user, 22:51 to 22:55 Brussels: "Inside the app, mixer style")
 
