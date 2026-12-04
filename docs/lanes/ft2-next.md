@@ -10,17 +10,13 @@ Not ours: Push 1 and controllers (hooks only), F35, F40, F36, extensions. Never 
 - F8b (v0.588): launching. `FTL8B.st` track id -> {cur,nx} (k slot|stop|arr, sc, q, pass, id); `ftF8bEff(t,a,e)` = the clips a launched track plays.
   Wraps schedule, nbScene, ltRaOk, stop, ftF8Paint/Build/SlotMenu/SceneMenu. S.ses.q quantise; slot clip c.fa {a,n}. Hooks launch, launchScene, stopTrack, stopAll, back, playState, launched, clips.
   Commands ses.stopAll, ses.back. Test taskFT_F8b.py (synthB spy: filter c===ctx, offline renders call it too).
-
 - F8c (v0.591): Record to arrangement. `FTL8C` {arm,rec:{t0,tr:Map tid->[{k,sc,a,q}]}}, `ftF8c*`; wraps ftF8bStep (logs committed switches), start, stop (writes on stop, one undo), ftF8bDeco, ftF8Build.
   Hook clipSlots.record {arm,armed,recording,log}; command ses.record. Song loop on: nothing recorded. Test taskFT_F8c.py. F8 COMPLETE.
-
 - F7a (v0.595): note takes in lane J's take lanes (lane J did audio, v0.434). `FTF7`, `ftF7*` block after `FT_HOOKS.clipSlots.record=`; wraps recStart, noteOn, noteOff, ccLive, recStop (async), toast (hides 'Nothing was recorded' while takes made), ltTkApply (t.tk.midi), ltTkDraw, openMenu (take lane menu).
   t.tk={id,midi:1,a,L,name,P:[{k,x0,x1,n,cc}],comp}; UI.ftF7ov=true = old overdub. Command rec.midiTakes, hook FT_HOOKS.takes. Test taskFT_F7a.py (loop via S.loopRange={a,b}; FTF7 is const: read through AudioLab.run).
-
 - F7b (v0.604): recording over clips keeps them as takes. `FTF7B`, `ftF7b*` block at the END of the app's main block (before `{const u=document.querySelector('#bUndo')`;
   names there are block-scoped: code after that block cannot see them). Wraps recStart (clip id snapshot), recStop (outermost, after 421Brain's), ltTkApply, ltTkDraw.
   t.tk={id,ftB:1,kd,a,L,name,P:[{k,x0,x1,cl:[clip copies, start rel a]}],comp}; same a,L again adds a lane. Notes skip it in overdub mode. Hook FT_HOOKS.takes.overRecord. F7 COMPLETE.
-
 - F33a (v0.609): Rack device 'ftrack' (ND, grp Stereo & utility). f.p.ch=[{id,n,g dB,pan,m,s,fx:[mkFx devices]}], f.p.out. `FTR33`, `ftF33*` block at the END of the main block (after F7b).
   Node ftF33Node (sum, chain delay to the longest, fxLat wrapped). fxDevHtml wrapped (canvas replaced by .ftrk panel; .dfv>div forces column: .ftrk.ftrk row !important), ctl ids 'ftrk:'.
   421Brain: nbScene wrapped (split: track node = before rack, '<t>~rk<i>c<j>' chain groups, '<t>~rk<i>' after with vol/pan/sends), nbAutoList remapped (ftF33NbPlan). Command fx.rack, hook FT_HOOKS.racks. Test taskFT_F33a.py.
@@ -31,8 +27,10 @@ Not ours: Push 1 and controllers (hooks only), F35, F40, F36, extensions. Never 
 - F28b (v0.619): `FT28B`, `ftF28b*` after F28a; Export… button and title input injected by wrapping ftF28Build/ftF28Paint; S.alb.n title. ftF28bMix (per sample), ftF28bMarks (CD frames 588), ftF28bCue, ftF28bFinish (sqExLimit + seeded TPDF). Command album.export (g project). Test taskFT_F28b.py (AJ helper awaits async JSON). F28 COMPLETE.
 - F22a (v0.622): `FT22`, `ftF22*` after F28b; spectral window on the selected audio clip (FT22.c, r0..r1 secs of the buffer via ftSlSec). Selection FT22.sel = shapes in clip secs and Hz
   {k:'r'|'h'|'b',op:'a'|'s',...}; `ftF22MaskGrid(T,Fq,sel)`, `ftF22Process(kind 'keep'|'cut')` -> {F per channel, a, b samples, sr} (b renders through it). View uses Hann, editing sqrt-Hann. Hook FT_HOOKS.spectral; command audio.spectral. Test taskFT_F22a.py.
+- F22b (v0.624): `FT22B`, `ftF22b*` right after F22a's hook line; edits del, gain, heal, ext ('keep' into a silent full-length copy on a new track below); full-length new recording via PF_HOOKS.addAudio, pushUndo, c.buf swap.
+  Wraps ftF22Build (Edit row data-a="ed", buttons data-e, input data-a="gd"; capture keydown: Delete key, Ctrl+Z undoes the last edit while FT22B.last.u===UNDO.length), ftF22Paint, ftF22SetSel. Commands audio.spectralDelete/Heal/Extract. Test taskFT_F22b.py. F22 COMPLETE.
 ## Next
-- F22b (edits: delete, gain, extract, heal; render into a new recording with PF_HOOKS.addAudio, one undo step, .421 round trip), then F39a.
+- F39a MIDI clock in and out and MIDI time code (desktop/ MIDI is lane J's: hooks only there); then F39b OSC only if a is done; then log 'lane I2 cards complete'.
 
 ## Rules (with lane I's in ft-next.md)
 - Lint: `node tools/release-gate/lint.js index.html` (acorn in tools/release-gate/.deps). Smoke: `python3 tools/release-gate/gate.py --here --quick --skip-ui --only c --scen none,keyboard --ref <installed>` (about 3 min; the full --quick is too long).

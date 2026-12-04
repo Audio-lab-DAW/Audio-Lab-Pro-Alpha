@@ -39,3 +39,4 @@ v0.618: Sing Synth records: arm its track and press Record to write the correcte
 v0.620: Mouth Kit: beatbox into the microphone and a drum kit plays your hits live; teach it your own sounds (kits Psytrance, Techno, 808, Acoustic-ish)
 v0.622: Spectral editor: see an audio clip as a spectrogram, select by time, frequency, harmonics or brush, and hear the selection (command palette)
 v0.623: Mouth Kit records: arm its track and press Record to write your beatboxed hits as drum notes; it can also play another drum track
+v0.624: Spectral editor edits: Delete, Gain, Heal or Extract the selected sound; each edit is one Undo step

@@ -10836,3 +10836,15 @@ Summary line: FT-X8 v0.621: bounce tap points (before/after effects, fader, a de
 - Add a Drum kit track, choose "Plays <that track>" on the Mouth Kit: your hits now play that kit, and Record writes the take on that track.
 - Save, reopen: the Plays choice is kept.
 - Summary: task VX-4 released v0.623 (Mouth Kit records hits as drum notes in time, one undo step; can play and record into another drum track); next VX-5 native (421Brain).
+
+## 4 December 2026, v0.624: task FT-F22b (lane I2): Spectral editor, the edits and the render
+- Built: an Edit row in the Spectral editor: Delete (or the Delete key) takes the selection out, Gain turns it up or down by the dB in the box (-48 to +12), Heal fills it with the level just before and after it in each band (clicks, coughs, a ring), Extract copies it to a new audio track below, lined up with the clip. Each edit renders into a new recording of the same length (PF_HOOKS.addAudio) swapped into the clip in one Undo step; the old recording stays for Undo, other clips sharing it do not change, the rest of the recording is unchanged, and the .421 file saves it. Ctrl+Z in the window right after an edit takes the edit back. Commands audio.spectralDelete, audio.spectralHeal, audio.spectralExtract.
+- Code: block "v0.624 (task FT-F22b, lane I2)" after F22a, `FT22B`, `ftF22b*` (`ftF22bMask`, `ftF22bCompute`, `ftF22bApply`); wraps ftF22Build, ftF22Paint, ftF22SetSel; hook FT_HOOKS.spectral.edit/compute/mask; script tools/feature-lab/ft2/ftF22b.py; test tools/ui-tests/taskFT_F22b.py 18/18 (taskFT_F22a 20/20); lint clean, smoke none+keyboard clean.
+- Test:
+  - Select an audio clip, open the Spectral editor (command palette), drag a box around one sound and press Delete: it is gone, the rest plays as before.
+  - Ctrl+Z: it is back. Type -12 in the dB box and press Gain: that sound is quieter.
+  - Select a short click over all frequencies with Time, press Heal: the click is gone.
+  - Press Extract: a new audio track below holds only the selected sound, in time with the clip.
+  - Save, reopen: the edited clip still sounds edited.
+- NB needs: nothing new to play an edited clip (a new song recording, like Reverse); a native STFT render later would make long edits faster.
+- Summary: task FT-F22b (lane I2) released v0.624 (spectral Delete, Gain, Heal, Extract into new recordings, one Undo step, saved in the .421). F22 complete; next F39a MIDI clock and time code.

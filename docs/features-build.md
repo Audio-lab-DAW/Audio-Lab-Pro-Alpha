@@ -110,7 +110,7 @@ Status column: open, **done vX.XXX**, or gated (waits for something outside lane
 | FT-F19 | Step FX: stutter, reverse, gate, crush by step. | done v0.603 |
 | FT-F23 | Slice audio to pads or the Sampler. | open |
 | FT-F24 | Multisample zones and round robin in the Sampler. | open |
-| FT-F22a/b | Spectral editing: a, the view and selection; b, the edits and render. | open |
+| FT-F22a/b | Spectral editing: a, the view and selection; b, the edits and render. | done (v0.622, v0.624, lane I2) |
 
 ### Group M: mix and master
 | Step | What | Status |

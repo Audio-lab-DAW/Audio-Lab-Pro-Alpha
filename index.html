@@ -8127,7 +8127,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.623',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.624',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -37343,6 +37343,9 @@ const SCA=[
  {id:'album.page',g:'edit',l:'Mastering page (album sequence)…',d:'songs in order with pauses, crossfades, fades and matched loudness',ic:'M2 6h4v8H2zM8 6h5v8H8zM15 6h3v8h-3z',run:()=>ftF28Toggle()},
  {id:'album.export',g:'project',l:'Export the album…',d:'Mastering page: one WAV with a cue sheet for a CD, or one WAV per song, gapless',ic:'M10 3v9M6 8l4 4 4-4M4 15h12',run:()=>{ftF28Open();const b=FT28.el&&FT28.el.querySelector('[data-a="export"]');if(b){const r=b.getBoundingClientRect(),z=ZOOM||1;ftF28bMenu(r.left/z,r.bottom/z+2)}}},
  {id:'audio.spectral',g:'edit',l:'Spectral editor…',d:'the selected audio clip as a spectrogram: select by time, frequency, harmonics or brush, and hear the selection',ic:'M3 16V4M3 16h14M6 13V9M9 13V6M12 13V8M15 13v-3',run:()=>ftF22Toggle()},
+ {id:'audio.spectralDelete',g:'edit',l:'Spectral editor: delete the selection',d:'take the selected sound out of the recording of the clip (Undo takes it back)',ic:'M3 16V4M3 16h14M7 6h8v6H7z',run:()=>ftF22bApply('del')},
+ {id:'audio.spectralHeal',g:'edit',l:'Spectral editor: heal the selection',d:'fill the selection with the level just before and after it, for clicks and coughs',ic:'M3 16V4M3 16h14M7 6h8v6H7z',run:()=>ftF22bApply('heal')},
+ {id:'audio.spectralExtract',g:'edit',l:'Spectral editor: extract the selection',d:'copy the selected sound to a new audio track below',ic:'M3 16V4M3 16h14M7 6h8v6H7z',run:()=>ftF22bApply('ext')},
  {id:'note.chance',g:'edit',l:'Note chance, ratchet and condition…',d:'',ic:'M4 4h12v12H4zM8 8h.01M12 12h.01M10 10h.01',run:()=>ftnOpen()},
  {id:'ref.flip',g:'transport',l:'Flip between the mix and the reference',d:'Shift+X',ic:'M4 7h11l-3-3M16 13H5l3 3',run:()=>ftrFlip()},
  {id:'ref.panel',g:'transport',l:'Reference tracks…',d:'',ic:'M3 5h14M3 10h14M3 15h8',run:()=>ftrOpen()},
@@ -46472,7 +46475,7 @@ function ftF22SelText(){const B=ftF22Box();if(!B||!FT22.A)return'';const A=FT22.
   const M=ftF22MaskGrid(T,Fq);let p=0,n=0;for(let i=0;i<T.length;i++){let any=0;for(let j=0;j<Fq.length;j++)if(M[i*Fq.length+j]){const db=A.mag[(k0+i)*nb+b0+j]/2-124;p+=Math.pow(10,db/10);any=1}n+=any}
   if(!n)return'';const lv=10*Math.log10(p/n*2/3);return`Selection <b>${B.t0.toFixed(2)} to ${B.t1.toFixed(2)} s</b>, <b>${ftF22Hz(B.f0)} to ${ftF22Hz(B.f1)}</b>, ${lv>-140?'level '+lv.toFixed(1)+' dB':'silent'}`}
 function ftF22PaintMsg(){const el=FT22.el;if(!el||el.hidden)return;const q=a=>el.querySelector(`[data-a="${a}"]`);
-  q('msg').textContent=FT22.busy?'Analysing the clip… '+Math.round(FT22.prog*100)+' %':FT22.msg||'Fortuan 4:2:1 shows the clip\'s recording as it is; part 2 brings Delete, Gain and render. Space plays, the ruler moves the play head.';
+  q('msg').textContent=FT22.busy?'Analysing the clip… '+Math.round(FT22.prog*100)+' %':FT22.msg||'Fortuan 4:2:1 shows the clip\'s recording as it is; select, then Delete, Gain, Heal or Extract. Space plays, the ruler moves the play head.';
   q('info').innerHTML=FT22.info;if(FT22.busy&&!FT22.A)ftF22Draw()}
 function ftF22Paint(){const el=FT22.el;if(!el||el.hidden)return;const q=a=>el.querySelector(`[data-a="${a}"]`),u=ftF22Cfg(),c=FT22.c,has=FT22.sel.length>0;
   q('sub').textContent=c?(c.name||'Audio clip')+(FT22.t?' on '+(FT22.t.name||'a track'):'')+', '+(FT22.r1-FT22.r0).toFixed(2)+' s at '+(FT22.sr/1000).toFixed(1)+' kHz':'';
@@ -46536,6 +46539,67 @@ function ftF22Loop(){FT22.raf=0;const p=FT22.pl;if(!p)return;if(play.on||S!==p.S
   if(!f){ftF22Close();return}FT22.t=f.t;FT22.c=f.c;if(f.c.buf!==FT22.bufId){ftF22Stop();ftF22Load()}else ftF22Paint()})}catch(e){}return r}}
 FT_HOOKS.spectral={open:ftF22Open,close:ftF22Close,toggle:ftF22Toggle,state:()=>FT22,stft:ftF22Stft,istft:ftF22Istft,fft:ftF22Fft,maskGrid:ftF22MaskGrid,box:ftF22Box,
   sel:()=>FT22.sel,setSel:ftF22SetSel,process:ftF22Process,hear:ftF22Hear,play:ftF22Play,stop:ftF22Stop,ready:()=>!!FT22.A&&!FT22.busy};
+/* v0.624 (task FT-F22b, lane I2): Spectral editing, part 2: the edits and the render. A row under the Spectral editor's tools:
+   Delete (Delete or Backspace) takes the selection out, Gain turns it up or down by the dB in the box (-48 to +12), Heal fills it with
+   the level just before and after it in each band (for clicks, coughs, a phone ring; never more than 12 dB louder), Extract copies the
+   selection to a new audio track below, lined up with the clip. Every edit renders into a NEW recording of the same length
+   (PF_HOOKS.addAudio), swapped into the clip in one Undo step: the old recording stays for Undo, other clips that share it do not
+   change, and the .421 file saves the new one like any recording. Ctrl+Z inside the window right after an edit takes the edit back
+   (after a new stroke it takes the stroke back, as before). Outside the selection the recording is the same to float precision (the
+   square-root Hann STFT reconstructs exactly). NB needs: nothing new to play an edited clip (a new song recording, as with Reverse);
+   a native STFT render later would make long edits faster. */
+const FT22B={gd:-6,busy:false,last:null};
+/* the per-cell gains for an edit; M8 is the selection grid (frame k, bin j at k*nb+j) */
+function ftF22bMask(op,X,M8,g){const n=M8.length,M=new Float32Array(n),nF=X.nF,nb=X.nb;
+  if(op==='del')for(let i=0;i<n;i++)M[i]=1-M8[i];
+  else if(op==='gain')for(let i=0;i<n;i++)M[i]=M8[i]?g:1;
+  else if(op==='keep')for(let i=0;i<n;i++)M[i]=M8[i];
+  else if(op==='heal'){M.fill(1);const mag=(k,j)=>Math.hypot(X.re[k*nb+j],X.im[k*nb+j]);
+    for(let j=0;j<nb;j++){let k=0;while(k<nF){if(!M8[k*nb+j]){k++;continue}let e=k;while(e<nF&&M8[e*nb+j])e++;
+      let l=k>0?mag(k-1,j):null,r=e<nF?mag(e,j):null;if(l==null)l=r;if(r==null)r=l;
+      for(let q=k;q<e;q++){const f=(q-k+1)/(e-k+1),tg=l==null?0:l*(1-f)+r*f,cu=mag(q,j);M[q*nb+j]=cu>1e-12?Math.min(4,tg/cu):0}k=e}}}
+  return M}
+/* one edit over the selection's stretch of the recording: {F per channel, a, b samples, sr}, like FT_HOOKS.spectral.process */
+function ftF22bCompute(op,sel,g){sel=sel||FT22.sel;const B=ftF22Box(sel);if(!B||!FT22.B)return null;const buf=FT22.B.buf,sr=buf.sampleRate,N=Math.max(2048,ftF22Cfg().n),hop=N/4,pad=N;
+  const a=Math.max(0,Math.floor((FT22.r0+B.t0)*sr)-pad),b=Math.min(buf.length,Math.ceil((FT22.r0+B.t1)*sr)+pad),F=[];if(b<=a)return null;
+  for(let ch=0;ch<buf.numberOfChannels;ch++){const x=buf.getChannelData(ch).subarray(a,b),X=ftF22Stft(x,N,hop),T=new Float64Array(X.nF),Fq=new Float64Array(X.nb);
+    for(let k=0;k<X.nF;k++)T[k]=(a+k*hop-X.off+N/2)/sr-FT22.r0;for(let i=0;i<X.nb;i++)Fq[i]=i*sr/N;
+    F.push(ftF22Istft(X,ftF22bMask(op,X,ftF22MaskGrid(T,Fq,sel),g)))}
+  return{F,a,b,sr}}
+/* the whole recording with the edited stretch put in (full) or silence around it (for Extract) */
+function ftF22bSplice(R,full){const buf=FT22.B.buf,F=[];for(let ch=0;ch<buf.numberOfChannels;ch++){const d=full?buf.getChannelData(ch).slice():new Float32Array(buf.length);d.set(R.F[ch],R.a);F.push(d)}return F}
+const FT22BL={del:'Deleted the selection',gain:'Changed the selection\'s level',heal:'Healed the selection',ext:'Extracted the selection to a new track'};
+function ftF22bApply(op,dB){if(FT22B.busy)return false;const f=ftF22Find();if(!f||!FT22.A||FT22.busy){toast('Open an audio clip in the Spectral editor first.');return false}
+  if(!FT22.sel.length||!ftF22Box()){toast('Select something first.');return false}if(!FT22BL[op])return false;
+  if(dB!=null)FT22B.gd=clamp(+dB||0,-48,12);ftF22Stop();FT22B.busy=true;FT22.msg='Rendering…';ftF22bPaint();ftF22PaintMsg();
+  try{const R=ftF22bCompute(op==='ext'?'keep':op,FT22.sel,Math.pow(10,FT22B.gd/20));if(!R){FT22.msg='';return false}const c=f.c,E=BUFS.get(c.buf)||{},nm=E.name||c.name||'Audio';
+    if(op==='ext'){const id=PF_HOOKS.addAudio(ftF22bSplice(R,false),R.sr,nm+' (extract)');pushUndo();
+      const t=mkTrack('audio',null,(f.t.name||'Audio')+' extract'),k=JSON.parse(JSON.stringify(c));k.id=rid();k.buf=id;k.name=(c.name||'Audio')+' (extract)';t.clips.push(k);
+      const i=S.tracks.indexOf(f.t);S.tracks.splice(i<0?S.tracks.length:i+1,0,t);changed(true)}
+    else{const id=PF_HOOKS.addAudio(ftF22bSplice(R,true),R.sr,nm);pushUndo();c.buf=id;changed(false)}
+    FT22.msg=FT22BL[op]+(op==='gain'?' by '+(FT22B.gd>0?'+':'')+FT22B.gd+' dB':'')+'. Ctrl+Z takes it back.';FT22B.last={op,u:UNDO.length};return true}
+  catch(e){FT22.msg='';toast('The spectral edit failed: '+(e&&e.message||e));return false}
+  finally{FT22B.busy=false;ftF22bPaint();ftF22PaintMsg()}}
+function ftF22bPaint(){const el=FT22.el;if(!el||el.hidden)return;const has=FT22.sel.length>0&&!!FT22.A&&!FT22.busy&&!FT22B.busy;
+  el.querySelectorAll('[data-a="ed"] button').forEach(b=>b.disabled=!has);const g=el.querySelector('[data-a="gd"]');if(g&&document.activeElement!==g)g.value=FT22B.gd}
+/* the row, and the keys: Delete or Backspace deletes, Ctrl+Z right after an edit undoes it */
+{const _b=ftF22Build;ftF22Build=function(){const had=!!FT22.el,el=_b.apply(this,arguments);if(had||!el||el.querySelector('[data-a="ed"]'))return el;
+  const st=document.createElement('style');st.textContent='.ft22t[data-a="ed"]{padding-top:0}.ft22t[data-a="ed"] .lb{color:var(--tm-mut,#9f9fab);margin-right:2px}.ft22t[data-a="ed"] small{color:var(--tm-mut,#9f9fab)}';document.head.appendChild(st);
+  const row=document.createElement('div');row.className='ft22t';row.dataset.a='ed';row.setAttribute('role','group');row.setAttribute('aria-label','Spectral edits');
+  row.innerHTML=`<span class="lb">Edit</span><button data-e="del" title="Take the selection out of the recording (Delete)">Delete</button>
+<button data-e="gain" title="Turn the selection up or down by the dB in the box">Gain</button><label title="Gain in dB, -48 to +12"><input type="number" min="-48" max="12" step="0.5" data-a="gd"> dB</label>
+<button data-e="heal" title="Fill the selection with the level just before and after it in each band (clicks, coughs, a ring)">Heal</button>
+<button data-e="ext" title="Copy the selection to a new audio track below, lined up with this clip">Extract</button><i class="sp"></i><small>Fortuan 4:2:1 renders each edit into a new recording; Undo takes it back.</small>`;
+  el.insertBefore(row,el.querySelector('canvas'));
+  row.addEventListener('click',e=>{const b=e.target.closest('button[data-e]');if(b){e.stopPropagation();ftF22bApply(b.dataset.e)}});
+  row.addEventListener('change',e=>{if(e.target.dataset.a==='gd'){FT22B.gd=clamp(parseFloat(e.target.value)||0,-48,12);e.target.value=FT22B.gd}});
+  el.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||FT22.drag)return;const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
+    if(!mod&&!e.altKey&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();e.stopPropagation();ftF22bApply('del');return}
+    if(mod&&k==='z'&&!e.shiftKey&&FT22B.last&&FT22B.last.u===UNDO.length){e.preventDefault();e.stopImmediatePropagation();FT22B.last=null;undo();FT22.msg='Undone.';ftF22PaintMsg()}},true);
+  return el}}
+{const _p=ftF22Paint;ftF22Paint=function(){const r=_p.apply(this,arguments);try{ftF22bPaint()}catch(e){}return r}}
+{const _s=ftF22SetSel;ftF22SetSel=function(){FT22B.last=null;return _s.apply(this,arguments)}}
+Object.assign(FT_HOOKS.spectral,{edit:ftF22bApply,compute:ftF22bCompute,mask:ftF22bMask,edits:()=>Object.keys(FT22BL)});
 }
 
 {const u=document.querySelector('#bUndo'),g=u&&u.parentElement,t=document.getElementById('ptabs');if(g&&t)t.appendChild(g)}
