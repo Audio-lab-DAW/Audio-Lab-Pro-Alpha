@@ -11081,3 +11081,6 @@ voice instruments complete (task VX, lane V, 4 Dec): Sing Synth (v0.615, v0.618)
 3. Pick Pressure: Swell in at 100 %: the note starts silent and gets louder.
 4. Export the song: the slide and the swell are in the file as heard.
 - Summary: task NP 3: per-note slides and pressure (FT-F14a, and recorded MPE notes) play in 421Brain on expression lanes (engine only, np_slides_check 22/22); NB please request a build; next NP 4 clip launcher or 5 stems.
+## 4 December 2026, task QA 1, part 2 (lane A, tests only, no page change)
+- Tests updated, each passes now: taskIN_X19 (the live meter now feeds the LOW box every frame and silence clears it, as designed: the read happens in the same call as the 30 readings), taskDS_T2 (v0.358 live fix ends the status line with the autosave state; v0.330 IN-C draws its budget tick on the CPU canvas, so redraws are counted instead of strokes), taskFT_C1a and taskFT_C3a (since v0.348 OV5 toast() goes to the notification centre: they read the newest OVN.log entry instead of #toast).
+- Shards 1 and 2 also list as failing on the release build too: taskMD1, taskMX_5, taskNI_5b, taskNI_5c, taskOV1, taskSC_C2, taskSP1, taskST_S13, taskTM1, taskW, taskPF_P4, taskSQ1, and new on v0.635 taskLT_5b2 (render ahead level per half beat). Queued in docs/lanes/ds-next.md.

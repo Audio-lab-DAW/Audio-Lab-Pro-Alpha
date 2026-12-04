@@ -42,4 +42,5 @@ Plan: docs/design-round-2.md section 6, picks at its end (`A5 P4 B3 T3 | AC3 AW3
 - Set-up on a fresh clone: pip numpy scipy soundfile soxr librosa pillow matplotlib pyloudnorm; npm acorn into tools/release-gate/.deps; `npm ci` in desktop/; NODE_PATH=tools/release-gate/.deps/node_modules:/opt/npm-tools/node_modules (Playwright lives there); push via remote audio-lab-beta (the new name is refused).
 - Run: `gate.py --only a,cf,d,e,g` then `--only b --shard k/10` (two at a time, about 1 h per pair of shards).
 - QA 1 (v0.640): fixed about_showcase, playhead (+ftSnCtx), sub (+drawIV LK guard). Shards 1-2 run.
-- Queue: sideheaders, taskDS_T2, taskFT_F7b, taskIC6_electron, taskLT_5b, glass_gs1, taskAK, taskDV_1, taskFT_C1a, taskIN_X19; then shards 3 to 10.
+- QA 1 part 2 (tests only): taskIN_X19, taskDS_T2, taskFT_C1a, taskFT_C3a pass. taskHF1 has the same #toast to OVN.log change ready but unverified (Electron, slow).
+- Queue (fail on v0.628 too unless marked): taskHF1, sideheaders, taskFT_F7b, taskIC6_electron, taskLT_5b, taskLT_5b2 (new), glass_gs1, taskAK, taskDV_1, taskMD1, taskMX_5, taskNI_5b, taskNI_5c, taskOV1, taskSC_C2, taskSP1, taskST_S13, taskTM1, taskW, taskPF_P4, taskSQ1; then shards 3 to 10. Pause the shards (kill -STOP) for timing tests and before the smoke: on 2 cores the smoke's page load times out otherwise.

@@ -2,6 +2,7 @@
 """Task FT-C1a (v0.230): the controller layer, tested with a fake MIDI device (a stub of navigator.requestMIDIAccess with SysEx,
 injected before the page loads) that sends messages and records what AudioLab sends back.
    python3 tools/ui-tests/taskFT_C1a.py [index.html] [out dir]"""
+# task QA 1: since v0.348 (task OV5) toast() goes to the notification centre (notify); the newest message is the last entry of OVN.log, no longer #toast
 import sys, os, json
 import sys as _ws_sys, os as _ws_os; _ws_sys.path.insert(0, _ws_os.path.join(_ws_os.path.dirname(_ws_os.path.abspath(__file__)), '../test-songs')); from alsong import alsong  # task WS-F: the test songs
 from playwright.sync_api import sync_playwright
@@ -64,9 +65,9 @@ with sync_playwright() as p:
     R("FAKEMIDI.plug('MIDIIN2 (Pad Thing)','Pads','MIDIOUT2 (Pad Thing)')"); pg.wait_for_timeout(100)
     s = J(R, "[...CTL.devs.values()].map(d=>[d.name,d.out&&d.out.name])")
     ok(['MIDIIN2 (Pad Thing)', 'MIDIOUT2 (Pad Thing)'] in s, 'plugged in later: found; Windows names "MIDIIN2 (x)" and "MIDIOUT2 (x)" paired', s)
-    ok('Controller connected' in R("$('#toast').textContent"), 'a toast says a controller was connected', R("$('#toast').textContent"))
+    ok('Controller connected' in R("(OVN.log.length?OVN.log[OVN.log.length-1].text:'')"), 'a toast says a controller was connected', R("(OVN.log.length?OVN.log[OVN.log.length-1].text:'')"))
     R("FAKEMIDI.unplug('MIDIIN2 (Pad Thing)')"); pg.wait_for_timeout(100)
-    ok(J(R, "CTL.devs.size") == 1 and 'unplugged' in R("$('#toast').textContent"), 'unplugged: gone, with a toast')
+    ok(J(R, "CTL.devs.size") == 1 and 'unplugged' in R("(OVN.log.length?OVN.log[OVN.log.length-1].text:'')"), 'unplugged: gone, with a toast')
     # ---- a generic device behaves as before ----
     R("window.NOTES=[];window.CCL=[];{const o=noteOn;noteOn=function(p,v,k){NOTES.push([p,+v.toFixed(3),k]);return o.apply(this,arguments)};const c=ccLive;ccLive=function(k,v){CCL.push([String(k),+(+v).toFixed(4)]);return c.apply(this,arguments)}}0")
     R("FAKEMIDI.msg('Fake Keys',[0x90,60,100])"); R("FAKEMIDI.msg('Fake Keys',[0x80,60,0])")
@@ -86,7 +87,7 @@ with sync_playwright() as p:
     R("FAKEMIDI.msg('Fake Keys',[0xB0,21,40])")
     m = J(R, "UI.ctl.maps.filter(m=>m.target===%s).map(m=>[m.dev,m.type,m.ch,m.num,m.take,m.enc,m.fb])" % json.dumps(kn[0]))
     ok(m == [['Fake Keys', 'cc', 0, 21, 'pickup', 'abs', True]], 'learned: Fake Keys CC 21, pick up, absolute, feedback on', m)
-    ok('Linked CC 21 (channel 1) on Fake Keys' in R("$('#toast').textContent"), 'the toast names the message, device and control', R("$('#toast').textContent"))
+    ok('Linked CC 21 (channel 1) on Fake Keys' in R("(OVN.log.length?OVN.log[OVN.log.length-1].text:'')"), 'the toast names the message, device and control', R("(OVN.log.length?OVN.log[OVN.log.length-1].text:'')"))
     ok(J(R, "[...document.querySelectorAll('[data-c].mmap')].map(e=>e.dataset.c).includes(%s)" % json.dumps(kn[0])), 'the mapped knob is marked in learn mode')
     R("midiLearn(false)")
     # ---- pick up ----

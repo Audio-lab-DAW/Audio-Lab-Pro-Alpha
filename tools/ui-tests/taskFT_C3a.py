@@ -3,6 +3,7 @@
 Task FT-C2b (v0.239): Ableton Push 1, part 2 (control): encoders on the selected device and on track volume and pan, the two rows of
 track buttons, transport, tempo, master, undo, duplicate, delete, quantize, the drum kit's 4x4 pads and 16-step lane, with the fake Push 1.
    python3 tools/ui-tests/taskFT_C2b.py [index.html] [out dir]"""
+# task QA 1: since v0.348 (task OV5) toast() goes to the notification centre (notify); the newest message is the last entry of OVN.log, no longer #toast
 import sys, os, json
 import sys as _ws_sys, os as _ws_os; _ws_sys.path.insert(0, _ws_os.path.join(_ws_os.path.dirname(_ws_os.path.abspath(__file__)), '../test-songs')); from alsong import alsong  # task WS-F: the test songs
 from playwright.sync_api import sync_playwright
@@ -57,7 +58,7 @@ with sync_playwright() as p:
     R("FAKEMIDI.plug(%s,'AKAI')" % json.dumps(MPK)); pg.wait_for_timeout(200)
     ms = J(R, "ctlAll().filter(m=>m.dev===%s).map(m=>[m.type,m.ch,m.num,m.target,m.tpl])" % json.dumps(MPK))
     ok(len(ms) == 24 and ['cc', 0, 70, '@dev:0', 'mpkmini'] in ms and ['note', 9, 36, '@pad:0', 'mpkmini'] in ms and ['note', 9, 51, '@pad:15', 'mpkmini'] in ms, 'MPK mini plugged in: its template is applied (8 knobs CC 70 to 77, 16 pads on channel 10)', len(ms))
-    ok('MPK mini 3' in R("$('#toast').textContent") and 'drum kit' in R("$('#toast').textContent"), 'a toast says so', R("$('#toast').textContent"))
+    ok('MPK mini 3' in R("(OVN.log.length?OVN.log[OVN.log.length-1].text:'')") and 'drum kit' in R("(OVN.log.length?OVN.log[OVN.log.length-1].text:'')"), 'a toast says so', R("(OVN.log.length?OVN.log[OVN.log.length-1].text:'')"))
     ok(J(R, "UI.ctlTplSeen[%s]" % json.dumps(MPK)) == 1, 'remembered, so removing it is not undone at the next start')
     # knobs follow the selected device
     P = J(R, "ctlTDev()"); ok(P['i'] >= 0 and len(P['ids']) >= 2, 'the selected track shows a device with knobs', [P['i'], len(P['devs']), P['ids'][:3]])
@@ -109,7 +110,7 @@ with sync_playwright() as p:
     ok(on2 and not J(R, "play.on"), 'transport messages (MMC Play, Stop) work', on2)
     # navigation: next device
     nd = J(R, "[ctlTDev().i,ctlTDev().devs.length]"); R("ctlTNav('devNext')"); ok(nd[0] + 1 >= nd[1] or J(R, "ctlTDev().i") == nd[0] + 1, 'Next device moves the knobs on', nd)
-    ok('Knobs:' in R("$('#toast').textContent"), 'and says which device', R("$('#toast').textContent"))
+    ok('Knobs:' in R("(OVN.log.length?OVN.log[OVN.log.length-1].text:'')"), 'and says which device', R("(OVN.log.length?OVN.log[OVN.log.length-1].text:'')"))
     # ---- save as my template, use it on another device ----
     R("CTT.saving='Fake Keys';ctlPagePaint()"); R("const i=document.querySelector('#ctlWin [data-k3=nm]');i.value='Studio keys';document.querySelector('#ctlWin [data-k3=savego]').click()"); pg.wait_for_timeout(100)
     u = J(R, "UI.ctlTpl.map(t=>[t.name,t.slots.length])"); ok(u == [['Studio keys', 13]], 'saved as the user template "Studio keys"', u)

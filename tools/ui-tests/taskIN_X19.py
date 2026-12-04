@@ -22,8 +22,9 @@ ck('low band in anti-phase reads about -1', r[1] < -.9, r[1])
 ck('identical channels read +1', r[2] > .99, r[2])
 ck('silence reads nothing', r[3] is None, r[3])
 R("openMixer();0"); pg.wait_for_timeout(500)
-R("(()=>{const w=document.getElementById('mixWin');const me=w.querySelector('.mxme .mxco');const a=new Float32Array(1024),b=new Float32Array(1024);for(let i=0;i<1024;i++){a[i]=b[i]=Math.sin(2*Math.PI*60*i/48000)*.5}for(let k=0;k<30;k++)INX.show(me,a,b,1024);0})()")
-t = R("document.querySelector('.mxme .mxco .inlo')&&document.querySelector('.mxme .mxco .inlo').textContent+'|'+document.querySelector('.mxme .mxco .inlo').className")
+t0 = R("(()=>{const w=document.getElementById('mixWin');const me=w.querySelector('.mxme .mxco');const a=new Float32Array(1024),b=new Float32Array(1024);for(let i=0;i<1024;i++){a[i]=b[i]=Math.sin(2*Math.PI*60*i/48000)*.5}for(let k=0;k<30;k++)INX.show(me,a,b,1024);const e=me.querySelector('.inlo');return e?e.textContent+'|'+e.className:null})()")
+# task QA 1: read in the same call as the 30 readings; the live meter now feeds the box every frame (silence clears it, as designed), so a read one frame later saw the idle app's empty value
+t = t0
 ck('the LOW read-out is shown in green', t and t.startswith('LOW +1.00') and t.endswith('g'), t)
 ck('no console errors', not ERR, ERR[:3])
 print('%d of %d checks pass' % (N[1], N[0])); sys.exit(0 if N[0] == N[1] else 1)

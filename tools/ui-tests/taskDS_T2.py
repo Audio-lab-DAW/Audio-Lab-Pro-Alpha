@@ -65,18 +65,21 @@ with sync_playwright() as p:
     n0 = J("DST2.n"); pg.wait_for_timeout(2000); n1 = J("DST2.n")
     ok(5 <= n1 - n0 <= 10, 'one CPU point per 250 ms while playing', n1 - n0)
     ok(J("tmRects().some(([a,b])=>{const r=$('#dsStat').getBoundingClientRect(),q=$('#ptabs').getBoundingClientRect();return Math.abs(a-(r.left-q.left)/ZOOM)<2})"), 'the playhead time hides behind the status line like behind a tab')
-    # save states
+    # save states. task QA 1: v0.358 (live fix) ends the line with the autosave state ('autosave on', 'autosave off', 'autosaved ... hh:mm'); dsSt drops that last part
+    dsSt = lambda t: t.rsplit(' · ', 1)[0] if t.rsplit(' · ', 1)[-1].startswith('autosave') else t
     s1 = J("(()=>{const p=PJ.list.find(q=>q.id===PJ.cur);p.dirty=true;dsT2Stat();const e=$('#dsStat');return[e.textContent,e.dataset.s]})()")
-    ok(s1[0].endswith('unsaved changes') and s1[1] == 'chg', 'unsaved changes with an amber dot', s1)
+    ok(dsSt(s1[0]).endswith('unsaved changes') and s1[1] == 'chg', 'unsaved changes with an amber dot', s1)
     s2 = J("(()=>{const p=PJ.list.find(q=>q.id===PJ.cur);p.dirty=false;p.file='Fractals.audiolab';p.savedAt=Date.now()-125000;dsT2Stat();const e=$('#dsStat');return[e.textContent,e.dataset.s,getComputedStyle(e.firstChild).backgroundColor]})()")
-    ok(s2[0].endswith('saved 2 min ago') and s2[1] == 'ok' and '62, 207, 142' in s2[2], 'saved 2 min ago with a green dot', s2)
+    ok(dsSt(s2[0]).endswith('saved 2 min ago') and s2[1] == 'ok' and '62, 207, 142' in s2[2], 'saved 2 min ago with a green dot', s2)
     s3 = J("(()=>{const p=PJ.list.find(q=>q.id===PJ.cur);delete p.file;delete p.savedAt;DS_HOOKS.status=()=>'Kick to Master';dsT2Stat();const t=$('#dsStat').textContent;DS_HOOKS.status=null;dsT2Stat();return[t,$('#dsStat').textContent]})()")
-    ok('Kick to Master' in s3[0] and s3[1].endswith('not saved to a file yet'), 'DS_HOOKS.status adds its text (X10 later); never saved', s3)
+    ok('Kick to Master' in s3[0] and dsSt(s3[1]).endswith('not saved to a file yet'), 'DS_HOOKS.status adds its text (X10 later); never saved', s3)
     ok(J("!!$('#dsStat').title&&!!$('#mtr').title&&!!$('#cpuC').title"), 'tooltips on the status line, the meter and the CPU line')
     # idle: nothing redrawn
     R("play.on&&toggle()"); pg.wait_for_timeout(3000)
-    R("(()=>{window.__dsS=0;const g=$('#cpuC').getContext('2d'),s=g.stroke;g.stroke=function(){window.__dsS++;return s.apply(this,arguments)};window.__dsM=meters.k})()")
-    pg.wait_for_timeout(3000)
+    # task QA 1: v0.330 (task IN-C, lane E) draws its budget tick on the same canvas after each redraw, so strokes are no longer one per
+    # redraw; the redraws themselves are counted now (each one sets DST2.dt), sampled every 40 ms for 3 s
+    R("(()=>{window.__dsS=0;window.__dsT=DST2.dt;window.__dsI=setInterval(()=>{if(DST2.dt!==window.__dsT){window.__dsT=DST2.dt;window.__dsS++}},40);window.__dsM=meters.k})()")
+    pg.wait_for_timeout(3000); R("clearInterval(window.__dsI)")
     ok(J("window.__dsS") <= 4, 'idle: the CPU line redrawn once a second at most (as the old graph)', J("window.__dsS"))
     # another look keeps today's meter, CPU graph and top bar
     R("UI.dawLook='fl';applyTheme();dsT2Stat()"); R("play.on||toggle()"); pg.wait_for_timeout(2500)
