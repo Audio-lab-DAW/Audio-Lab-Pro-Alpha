@@ -11150,3 +11150,14 @@ Parts 1 and 2 of task FX are released (starred cards, Fit to headroom H36), so e
 3. Solo one track, export stems again: every stem still has its sound; the solo is still on afterwards.
 
 - Summary: task NP 5 released v0.646: stems (one file per track) now render in 421Brain (page only, no build needed); NB note: other tracks export 20 frames early beside Analog/Kick; next NP 4 clip launcher (needs NB's launch command) or NP 6 bounce with a tap point.
+
+## 4 December 2026, v0.647: task UP devices (lane U, polish pass area 4)
+- Checked at 2194x1139 at 1.75x, dark and Light: every effect of FXDEF (in threes) and every instrument of PRESETS once on one track, incl. the H30 frame, Pro EQ, Kick designer, Sing Synth and Mouth Kit; no AudioLab text, no page errors.
+- Fixed: the channel strip's "Bass mono" cut to "Bass m..." and its "120 Hz" at 4.4:1; white on the blue "on" segments (Pitch, Post, LP, Voice, Balanced ...) at 4.2:1; Drum kit pad notes (C3 to D#4) at 3.4:1; the Sampler's "Loop" white on red at 2.8:1; the Sampler's "One-shot" broke onto two lines.
+- Code: block 'task UP4' (#upCss4, CSS only, marked overrides inside #fxin); test tools/ui-tests/taskUP_4.py (`# for: task UP`) all ok; lint clean; smoke none+keyboard.
+- For lane I/S: devices keep their dark face in Light (looks intended); switched-off Pro EQ band chips are dim on purpose (disabled).
+### Test: task UP devices
+1. Select the Kick track: the channel strip at the left of the devices reads "Bass mono 120 Hz" in full.
+2. Put a Drum kit on a track: the note names under the pad names (C3, C#3 ...) read clearly.
+3. Put a Sampler on a track: "Classic One-shot Grains" sit on one line and the lit "Loop" button reads clearly.
+- Summary: task UP released v0.647: polish pass area 4 (devices): Bass mono whole, blue on-buttons, drum pad notes and Sampler Loop AA, One-shot on one line; next area 5, piano roll and editors.

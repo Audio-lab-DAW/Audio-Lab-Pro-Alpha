@@ -21,6 +21,9 @@ takes, spectral; 6 Settings tabs; 7 About, start screen, update window, notifica
 - 3 v0.641 (UP3): Master strip 8 px short of the right edge (strips showed past it), instrument names cut mid-letter (flex box: no ellipsis),
   Sends 4.3:1, fader scale 3.5:1, white names on grey/yellow slots 4.4:1, "10 in" 4.1:1. CSS #upCss3. Test taskUP_3.py. Light: mixer stays dark (left).
 
+- 4 v0.647 (UP4): all FXDEF effects + all PRESETS instruments swept (ex: sweep script = taskUP_4.py cases). Bass mono cut, blue seg .on 4.2:1
+  (#fxin --blu1 #326cd4), drum pad notes 3.4:1, Sampler Loop 2.8:1, One-shot wrapped. CSS #upCss4. Devices stay dark in Light (fine).
+
 ## Left / for other lanes
 - Light theme: the top bar (#ptabs, tabs and status line) stays dark while the transport bar and ruler are cream (lane S tokens: --gtr2 not themed).
 - Idle arrangement redraws: only the first start's glass check (4 s) and the loudness map pieces (ends when the map is done): fine. rAF loops lfMvTick,
@@ -29,4 +32,4 @@ takes, spectral; 6 Settings tabs; 7 About, start screen, update window, notifica
 - Light: the mixer stays dark with see-through grey strips over the arrangement (lane K/S).
 - The group lane hint text runs across the group's summary bars (lane A, drawArr); small.
 
-## Next: area 4 (devices: H30 frame, every instrument and effect once, Pro EQ, Kick designer, Sing Synth, Mouth Kit).
+## Next: area 5 (piano roll, Sing to notes, clip launcher, take lanes, spectral editor).
