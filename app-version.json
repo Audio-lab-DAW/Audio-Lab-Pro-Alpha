@@ -1,11 +1,11 @@
 {
-  "version": "0.582",
-  "sha256": "8d7d7865684667ca58f3643c1ee993f4f792addd2ad93f72c06eff99d3782d95",
-  "size": 7295672,
+  "version": "0.628",
+  "sha256": "5728a68fbfe172600f0571d4bdf337c26c73126eb7cbb5c9720372a0d6fe0abe",
+  "size": 7807508,
   "minShell": "0.147.0",
   "notes": "",
   "index": "index.html",
-  "commit": "45ae0b887a629c3a00df0dd35010a0a8aacbfeac",
-  "promoted": "2026-12-03 23:55:14 UTC",
-  "gate": "https://github.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha/actions/runs/47228431765"
+  "commit": "7c65a7ccc93be1486b477ef0203b0800800d6082",
+  "promoted": "2026-12-04 11:36:02 UTC",
+  "gate": "https://github.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha/actions/runs/47325701757"
 }
