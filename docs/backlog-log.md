@@ -11084,3 +11084,14 @@ voice instruments complete (task VX, lane V, 4 Dec): Sing Synth (v0.615, v0.618)
 ## 4 December 2026, task QA 1, part 2 (lane A, tests only, no page change)
 - Tests updated, each passes now: taskIN_X19 (the live meter now feeds the LOW box every frame and silence clears it, as designed: the read happens in the same call as the 30 readings), taskDS_T2 (v0.358 live fix ends the status line with the autosave state; v0.330 IN-C draws its budget tick on the CPU canvas, so redraws are counted instead of strokes), taskFT_C1a and taskFT_C3a (since v0.348 OV5 toast() goes to the notification centre: they read the newest OVN.log entry instead of #toast).
 - Shards 1 and 2 also list as failing on the release build too: taskMD1, taskMX_5, taskNI_5b, taskNI_5c, taskOV1, taskSC_C2, taskSP1, taskST_S13, taskTM1, taskW, taskPF_P4, taskSQ1, and new on v0.635 taskLT_5b2 (render ahead level per half beat). Queued in docs/lanes/ds-next.md.
+
+## 4 December 2026, v0.641: task UP mixer (lane U, polish pass area 3)
+- Checked at 2194x1139 at 1.75x, dark and Light, normal and compact strips, the wave and stereo views; no AudioLab text, no page errors.
+- Fixed: the pinned Master strip stopped 8 px short of the right edge, so a slice of the strips scrolling under it showed to its right: now flush; instrument slot names were cut mid-letter ("Kick desigr"): now end in an ellipsis; "Sends" (4.3:1) and the fader scale +6 to -inf (3.5:1) now AA; white names on grey and yellow instrument slots (4.4:1) and the return channel's "10 in" (4.1:1) now AA.
+- Code: block 'task UP3' (#upCss3, CSS only, marked overrides of lane K's mixer look); test tools/ui-tests/taskUP_3.py (`# for: task UP`) all ok; lint clean; smoke none+keyboard.
+- For lane K/S: in Light the mixer stays dark and its strips are see-through grey over the arrangement.
+### Test: task UP mixer
+1. Open the mixer and scroll the strips sideways: nothing shows to the right of the pinned Master strip.
+2. Look at the Kick, Clap or Hat strips: the instrument name ends in "..." instead of being cut through a letter.
+3. "Sends" and the small dB scale beside each fader read clearly.
+- Summary: task UP released v0.641: polish pass area 3 (mixer): Master strip flush, instrument names with ellipsis, Sends, fader scale and slot names AA; next area 4, devices.

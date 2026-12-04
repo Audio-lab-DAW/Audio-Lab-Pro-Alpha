@@ -18,11 +18,15 @@ takes, spectral; 6 Settings tabs; 7 About, start screen, update window, notifica
   or LOOK.tm.mut), group fold arrow white on yellow (inherits the strip ink), cut-off names (Vocals (orig...) get the full name in the tooltip
   on hover. Headers 46 to 160 px: no overlaps. Editor: tools/feature-lab/up/up2_edit.py. Test taskUP_2.py.
 
+- 3 v0.641 (UP3): Master strip 8 px short of the right edge (strips showed past it), instrument names cut mid-letter (flex box: no ellipsis),
+  Sends 4.3:1, fader scale 3.5:1, white names on grey/yellow slots 4.4:1, "10 in" 4.1:1. CSS #upCss3. Test taskUP_3.py. Light: mixer stays dark (left).
+
 ## Left / for other lanes
 - Light theme: the top bar (#ptabs, tabs and status line) stays dark while the transport bar and ruler are cream (lane S tokens: --gtr2 not themed).
 - Idle arrangement redraws: only the first start's glass check (4 s) and the loudness map pieces (ends when the map is done): fine. rAF loops lfMvTick,
   s1Loop, loop, frame run at 60 fps while idle (early returns?): check in their areas.
 - Light: the bottom strip under the transport (meters, GRID/HEAT chips) stays dark; dark track colours (Light palette) get the dark strip ink.
+- Light: the mixer stays dark with see-through grey strips over the arrangement (lane K/S).
 - The group lane hint text runs across the group's summary bars (lane A, drawArr); small.
 
-## Next: area 3 (the mixer, strips, pans with the stereoscope, meters).
+## Next: area 4 (devices: H30 frame, every instrument and effect once, Pro EQ, Kick designer, Sing Synth, Mouth Kit).

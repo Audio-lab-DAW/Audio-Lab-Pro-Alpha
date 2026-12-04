@@ -13,3 +13,4 @@ v0.634: polish pass, transport and top bar: the song clock's second line is no l
 v0.635: CPU per track and device: a small read-out on every track, mixer strip and device (command palette or the Performance screen)
 v0.638: polish pass, tracks and clips: clip names readable in Light, the empty-lane hint and the group fold arrow readable, a cut-off track name shows in full in its tooltip
 v0.640: the Follow button's right-click menu works again (the ruler snap menu took it), the Sub's picture is drawn once instead of every frame
+v0.641: polish pass, mixer: the pinned Master strip sits flush with the edge, instrument names end in an ellipsis, Sends and the fader scale readable
