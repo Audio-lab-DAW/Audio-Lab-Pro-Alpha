@@ -10575,3 +10575,14 @@ Test:
 
 ## v0.605 live fix (4 Dec 2026)
 - Summary: docs only: H30 (device frame buttons) and H31 (track header editor) handed to the tasks manager and cleared from docs/lanes/heavy-list.md; next free number H32. No app change.
+
+## 4 December 2026, v0.606: task FT-F23: slice audio to pads or the Sampler (lane I/FX)
+- Built: right-click an audio clip > Slice... (or command `smp.slice`) opens a window with the waveform. Cut at hits, the beat grid or equal parts; click a slice to hear it, double-click adds a point, drag moves one, Alt-click or right-click removes it. "To pads" makes a Drum kit with a slice pad per slice (first 16, new pad type `smp`); "To Sampler" makes a Sampler in slice mode (`I.slices`, notes from C2 play slice 1, 2, 3...); both can add a MIDI clip that plays the slices in the original order (also on warped clips).
+- Code: block "v0.606 (task FT-F23)" before the F18b block, `tools/feature-lab/ft/ftF23.py` + `ftF23_block.js`; small hooks in `padPlay`, `sampPlay` and the audio clip menu; `FT_HOOKS.slicer`. Playback of existing sounds unchanged. Test `taskFT_F23.py` 17 checks (`# for: task FT-F23`). Lint clean.
+- Test:
+  1. Right-click an audio clip, choose Slice..., leave Cut at on Hits: gold lines sit on the hits.
+  2. Click a slice to hear it; double-click to add a point, drag one to move it.
+  3. Press To pads: a new Drum kit appears; play its pads and the clip next to it; it sounds like the original.
+  4. Open the clip again, press To Sampler: play notes C2, C#2, D2 on a keyboard.
+  5. Undo (once) removes what the last button made.
+- Summary: task FT-F23 released v0.606 (slice audio to drum pads or the Sampler with an in-order clip); next F24 multisample zones.

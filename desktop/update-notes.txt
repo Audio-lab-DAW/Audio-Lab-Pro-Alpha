@@ -25,3 +25,4 @@ v0.601: task H31 step 4: Track controls: the drag-and-drop chips show only the b
 v0.603: Step FX: stutter, reverse, gate or crush any step of the bar
 v0.604: task FT-F7b: recording over earlier clips keeps them as take lanes under the track (audio and notes); the new take plays, click or drag on a lane to bring the old one back.
 v0.605 live fix: heavy list housekeeping only (H30 and H31 handed over), no app change
+v0.606: task FT-F23: slice an audio clip to drum pads or the Sampler (right-click Slice...), with a clip that plays the slices in order
