@@ -10639,3 +10639,9 @@ Test:
   5. Save, reopen: the chains and their devices are back. With 421Brain on, play: the rack sounds the same.
 - Code: `tools/feature-lab/ft2/ftF33a.py` + `ftF33a_block.js`, `FTR33`, `ftF33*`, `FT_HOOKS.racks`; test `tools/ui-tests/taskFT_F33a.py` 24/24.
 - Summary: task FT-F33a (lane I2) released v0.609 (Rack device: parallel chains with level, pan, mute, solo, latency-aligned, Move in/out, command fx.rack, 421Brain via a scene split); next F33b (rack macros, rack presets).
+
+## task VX research (lane V): voice synth and beatbox kit, research and design
+- docs/research-voice-instruments.md: live pitch trackers (two periods of the lowest note is the floor; neural trackers too slow for live), how real-time tuners snap (retune speed, humanize, strength, vibrato), what delay players accept (about 10 to 40 ms), beatbox onsets, features and k-NN with per-user teaching, the delay trade-off (play at 12 to 30 ms after the onset, back-date the MIDI). Design: Sing Synth (`vxsyn`) and Mouth Kit (`vxkit`), presets and kits, 421Brain plan. Cheat sheet docs/lanes/vx-next.md.
+- No app change, no version.
+- NB needs (later, VX-5): an instrument hook to receive an input channel block, and a route for the page's pitch and level frames to a track's instrument.
+- Summary: task VX research done (YIN-family live tracker + Auto-Tune-style correction into a voice-driven synth; beatbox onsets + k-NN taught per user, sound at 12 to 30 ms, MIDI back-dated); next VX-1 Sing Synth.

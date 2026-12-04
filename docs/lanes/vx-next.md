@@ -1,0 +1,24 @@
+# Lane V, task VX: voice instruments (cheat sheet, at most 40 lines)
+
+Asked by the user 4 Dec 05:07 Brussels: a voice synth with built-in pitch correction (Sing Synth, `vxsyn`) and a beatbox kit (Mouth Kit, `vxkit`). Prefix `vx`/`VX_`; scripts in tools/feature-lab/vx/.
+Research and design: docs/research-voice-instruments.md (section 3 is the design).
+
+## Done
+- Run 1 (4 Dec): research doc, this sheet, backlog 'task VX research'. No app change.
+
+## Next steps (one per run, two if small; each its own version + test `# for: task VX`)
+1. VX-1 Sing Synth web: worklet `al-vxs` (reuse `vxCore` of `al-vc`, 2.5 ms hop in Fast), correction (key, strength, retune, humanize, vibrato, octave, range), synth voice in a worklet, presets Init, Psy lead, Acid line, Rolling bass, Pad, Pluck, Screech; display-first frame (DVIRULE open), browser and Change list.
+2. VX-2 Sing Synth record (armed + recording writes corrected notes, one undo per take; reuse F41's ftvcWrite logic in own vx functions), save/reopen in .421 (PF_HOOKS), headphones notice once, fake-mic test (hummed notes).
+3. VX-3 Mouth Kit web: worklet `al-vxk` (onset + features), k-NN with teach (UI.vxk, per user), kits Psytrance, Techno, 808, Acoustic-ish, pad Tune/Decay/Level, display pads + confidence + meter.
+4. VX-4 Mouth Kit record + Play another drum track, fake-mic beatbox test.
+5. VX-5 native: native/instruments/vx_synth.cpp, vx_kit.cpp; page streams pitch/level frames to 421Brain; run native/ci_local.sh --app; log 'NB: please request a build'.
+6. Then log 'voice instruments complete'; later runs end at once.
+
+## Anchors
+- F41 code: tools/feature-lab/ft/ftVC.py + ftVC_block.js; index.html `ftvcWLF` (worklet al-vc), `FTVC`, `vxCore`/`VXC` (YIN, snap, sstep), `SCALES`, `FT_HOOKS.projectKey`.
+- Input: `inCons()` (UI.inDev, UI.inCh). Worklets join through `wlLoad` (add a `VXIWL` string there? lane L owns wlLoad: use own addModule like F41 does).
+- Devices: `PRESETS`, `FXDEF`, `DVIRULE`, docs/devices-display-first.md section 11; test taskDV_12 walks PRESETS.
+- Native: native/instruments/instrument.h (REGISTER_AL_INSTRUMENT), engine inputCmd/monitor in native/engine/engine_main.cpp.
+
+## Open notes
+- NB needs (VX-5): an instrument input hook (`wantsInput`) and a route for page pitch/level frames to a track's instrument.
