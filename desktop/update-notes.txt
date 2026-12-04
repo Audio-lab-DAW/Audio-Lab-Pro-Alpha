@@ -22,3 +22,4 @@ v0.650: Bounce (with its tap point), Freeze and Bounce to new audio track are re
 v0.651: polish pass, editors: the clip launcher's scene names and clip lines readable (wider columns, the arrow no longer takes half the name), clip lines readable on coloured clips
 v0.653: Routing map in the mixer (Routing on the master strip): every output, send and sidechain at once with latency; drag a track to re-route it
 v0.654: songs with tempo changes play, export, record and make stems in 421Brain (before: exported by the web engine, played at one tempo)
+v0.656: Settings: the Export preset row has its help line again (task QA 4).

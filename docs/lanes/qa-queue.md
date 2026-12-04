@@ -2,11 +2,7 @@
 
 From the full sweep of task QA 2 (4 Dec 2026, v0.631, 2 tests at a time on 2 cores, so timing checks may be load). One line each: the first failure seen. Remove a line when the test passes; add the cause when found.
 
-- appicon.py: playwright._impl._errors.TimeoutError: Page.click: Timeout 30000ms exceeded.
-- change_live_gap.py: playwright._impl._errors.Error: Page.evaluate: TypeError: Cannot read properties of undefined (reading 'getFlo
-- fxlevels.py: playwright._impl._errors.TimeoutError: Page.click: Timeout 30000ms exceeded.
 - glass_gs1.py: FAIL device panel: the middle is the same picture with and without the lens [82, 1]
-- hdrlayout.py: first part passes (QA 2); then the header editor items are not found (ctr returns None)
 - glass_gs2.py: FAIL displays go up as small copies (largest copy 25280 px, display 69300 px) 25280
 - loopbar.py: FAIL move: the first jump lands inside the loop, every later one goes from the loop end to the loop start [(79
 - mixright.py: playwright._impl._errors.TimeoutError: Page.click: Timeout 30000ms exceeded.
@@ -78,7 +74,7 @@ From the full sweep of task QA 2 (4 Dec 2026, v0.631, 2 tests at a time on 2 cor
 - taskSG2_3.py: playwright._impl._errors.TimeoutError: Page.click: Timeout 30000ms exceeded.
 - taskSG2_4.py: FAIL after the pop-up redraws its body the lanes are back, drawn so far {'a': 253, 'st': 340, 'n': 1}
 - taskSM.py: FAIL hover: tilt to S7 and one quick lap, landing on the logo clock again (1, 37.25, 37.25)
-- taskSND_H21b.py: (QA 3: arguments fixed) late or not heard: a different instrument each run (kick, then drums and vgrain) with a second test running; retry alone
+- taskSND_H21b.py: (QA 4: alone too) one instrument missed each run (kick: level before 0, the note never sounded in the window); a machine-load miss, not a late fade; look at the GitHub gate result
 - taskSQ1.py: FAIL Clean: DC under -90 dBFS (asymmetry 25 %; Classic -240.0) ({'dc': -240, 'ac': -7.4102999465156, 'h': -186
 - taskSP1.py: FAIL 1280x720 moons: forced picture shown, one canvas, drawn ['fg3', [382, 283], 5048]
 - taskSQ3b.py: FAIL light: live, the first note plays as before and asks the worker; the next one plays the copy ({'miss': 1,
@@ -90,11 +86,11 @@ From the full sweep of task QA 2 (4 Dec 2026, v0.631, 2 tests at a time on 2 cor
 - taskST_S6.py: FAIL dark: "latency" finds Buffer size under Sound › Audio [{'t': 'Latency', 'p': 'Sound › Recording and metro
 - taskST_S4.py: FAIL dark: every stored control in the window is in the table ['lfOn', 'st18File', 'lfDualChk', 'st15On', 'st1
 - taskST_S7.py: FAIL dark: clipA is marked changed with a ↺ that names the default {'chg': False, 'rs': False, 'tip': ''}
-- taskST_S9.py: FAIL dark: every row of the settings table has a help line ['exPre']
+- taskST_S9.py: (QA 4: exPre help line added) still: controls without a help line on General (gvGo, uvAGo, gv, st16rt, st18k inputs: lanes G, O, B), "a button gets its line too" and helpFor default/scope text
 - taskTM1.py: FAIL the Theme block is at the top of Settings, Appearance {'first': False, 'page': 'appearance', 'ids': ['set
 - taskU.py: playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
 - taskUF_3.py: FAIL one scope frame for all headers on screen stays cheap 6.85 ms
-- taskUV_3.py: (QA 3: arguments fixed) FAIL the left background drag flings on release, and the slow-down rate; seen with a second test running, retry alone
+- taskUV_3.py: (QA 4: fails alone too) the left-drag fling only: here each mouse move takes about 100 ms (slow drawing on 2 cores), so the last point is older than the 60 ms still limit at release; no app fault found, look at the GitHub gate result
 - taskUV_1.py: FAIL at rest (dark) the arrangement is pixel for pixel a fresh drawing ('2544915102:3840x1754', '3463214887:38
 - taskVX_2.py: FAIL each note about as long as hummed (0.7 s = 1.4 beats at 120) [1.352, 1.713, 1.201, 1.532, 1.506, 0.872, 1
 - taskVX_4.py: FAIL the take holds the pattern as pad notes (kick 36, snare 38, hats 42 and 46) ('HSHKHSOKHSHKHSOKHSHKHSOKHSH

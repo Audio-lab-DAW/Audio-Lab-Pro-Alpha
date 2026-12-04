@@ -29,6 +29,10 @@ def run(pg, c): return pg.evaluate("c=>window.AudioLab.run(c)", c)
 def open_colours(pg):
     run(pg, "openSettings('colors')"); pg.wait_for_timeout(300)
     pg.evaluate("()=>document.getElementById('apicBox').scrollIntoView()"); pg.wait_for_timeout(1500)
+def tile(pg, i):
+    # task QA 4: the groups fold since the v0.358 live fix (details.apicd); open the tile's group, then click it like a person
+    pg.evaluate("i=>{const b=document.querySelector('#apicBox [data-apic='+i+']');const d=b&&b.closest('details');if(d)d.open=true}", i); pg.wait_for_timeout(200)
+    pg.click('#apicBox [data-apic=%s]' % i)
 FAV = "()=>[...document.querySelectorAll('link[rel~=icon],link[rel=apple-touch-icon]')].map(l=>l.getAttribute('href')).join(' ')"
 STATE = "()=>JSON.stringify({groups:[...document.querySelectorAll('#apicBox .apicg')].map(e=>e.textContent),tiles:document.querySelectorAll('#apicBox [data-apic]').length,on:[...document.querySelectorAll('#apicBox .apict.on')].map(b=>b.dataset.apic),def:[...document.querySelectorAll('#apicBox .apict em')].map(e=>e.closest('[data-apic]').dataset.apic+':'+e.textContent),untitled:[...document.querySelectorAll('#apicBox [data-apic]')].filter(b=>!b.title).length,codes:/\\b(KX|KP|VA|FE)\\d/.test(document.getElementById('apicBox').textContent),loaded:[...document.querySelectorAll('#apicBox img')].filter(i=>i.complete&&i.naturalWidth>0).length,note:(document.querySelector('#apicBox .apicnote')||{}).textContent||document.getElementById('apicBox').textContent})"
 with sync_playwright() as p:
@@ -39,18 +43,18 @@ with sync_playwright() as p:
     print('picker before opening Settings', pg.evaluate("()=>document.querySelectorAll('#apicBox [data-apic]').length"), 'images requested', pg.evaluate("()=>performance.getEntriesByType('resource').filter(e=>e.name.includes('icon-assets')).length"))
     open_colours(pg); print('web picker', pg.evaluate(STATE))
     pg.screenshot(path=os.path.join(OUT, 'appicon_picker.png'))
-    pg.click('#apicBox [data-apic=sputnik]'); pg.wait_for_timeout(300)
+    tile(pg, 'sputnik'); pg.wait_for_timeout(300)
     print('after click: on', pg.evaluate("()=>[...document.querySelectorAll('#apicBox .apict.on')].map(b=>b.dataset.apic)"), 'stored', pg.evaluate("()=>localStorage.getItem('audiolab-app-icon')"), 'favicons', pg.evaluate(FAV))
     pg.reload(); pg.wait_for_function("()=>window.AudioLab&&window.AudioLab.version", timeout=60000); pg.wait_for_timeout(2000)
     print('after reload: favicons', pg.evaluate(FAV)); open_colours(pg); print('after reload: on', pg.evaluate("()=>[...document.querySelectorAll('#apicBox .apict.on')].map(b=>b.dataset.apic)"))
-    pg.click('#apicBox [data-apic=ocean-yellow]'); pg.wait_for_timeout(200); print('back to default: favicons', pg.evaluate(FAV))
+    tile(pg, 'earth-moon')  # task QA 4: the default since the IC rounds (icons.json); pg.wait_for_timeout(200); print('back to default: favicons', pg.evaluate(FAV))
     pg.fill('#setQ', 'app icon'); pg.wait_for_timeout(200); print('search "app icon":', pg.evaluate("()=>[...document.querySelectorAll('#setQR [data-qi] b')].map(e=>e.textContent).slice(0,3)"))
     pg.keyboard.press('Enter'); pg.wait_for_timeout(600); print('search took you to', pg.evaluate("()=>document.querySelector('#setNav .on').textContent.trim()"), 'picker visible', pg.evaluate("()=>{const r=document.getElementById('apicBox').getBoundingClientRect();return r.top<innerHeight&&r.bottom>0}"))
     pg.fill('#setQ', 'dock'); pg.wait_for_timeout(200); print('search "dock":', pg.evaluate("()=>[...document.querySelectorAll('#setQR [data-qi] b')].map(e=>e.textContent).slice(0,3)"))
     print('errors after use', errs); ctx.close()
     # 2. new desktop app (pretend host)
     ctx, pg, errs = boot(b, HOST); open_colours(pg); print('desktop picker', pg.evaluate(STATE))
-    pg.click('#apicBox [data-apic=ink-electric]'); pg.wait_for_timeout(300)
+    tile(pg, 'blueprint')  # task QA 4: ink-electric left the list (icons.json); pg.wait_for_timeout(300)
     print('host calls', pg.evaluate("()=>window.__calls"), 'on', pg.evaluate("()=>[...document.querySelectorAll('#apicBox .apict.on')].map(b=>b.dataset.apic)"), 'favicons unchanged', pg.evaluate(FAV), 'errors', errs)
     pg.screenshot(path=os.path.join(OUT, 'appicon_desktop.png'), clip={'x': 0, 'y': 0, 'width': 1500, 'height': 950}); ctx.close()
     # 3. older desktop app

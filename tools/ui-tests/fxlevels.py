@@ -31,6 +31,7 @@ with sync_playwright() as p:
     # effect toggles: edge light, animations and the savers (v0.228, task GS3: the Refraction and Blur rows and the two old blur savers are gone)
     pg.click('#pmSl [data-st="2"] i');pg.wait_for_timeout(300)
     for sel in ['[data-pr=edge] .bpsw i','[data-pr=anim] .bpsw i']:
+        if not pg.locator(sel).count():res['toggle '+sel]='row gone (the Edge light and Animations rows left with the v0.358 live fix; task QA 4)';continue
         pg.click(sel);pg.wait_for_timeout(300);res['toggle '+sel]=[run("JSON.stringify(UI.fx)"),run("UI.pm.st")]
     t0=run("JSON.stringify([UI.fxSleep!==false,UI.noteCache!==false])")
     for sel in ['[data-pr=slpOn] .bpsw i','[data-pr=ncOn] .bpsw i']:pg.click(sel);pg.wait_for_timeout(250)

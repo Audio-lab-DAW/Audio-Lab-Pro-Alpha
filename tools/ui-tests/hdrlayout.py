@@ -60,7 +60,8 @@ with sync_playwright() as p:
     real=lambda:pg.evaluate("()=>{const zw=hdrin.querySelectorAll('.hdr')[3].querySelector('.zw');return zw?[...zw.children].map(e=>e.dataset.z||e.dataset.a||(e.dataset.c||'').split(':')[0]).join(','):'legacy'}")
     run(pg,"hczOpen()");pg.wait_for_timeout(400)
     def ctr(sel):
-        r=pg.locator(sel).filter(visible=True).first.bounding_box()  # task QA 2: the pan item holds its dial with the same data-zk (live fix lfps), only one of them is shown;return r['x']+r['width']/2,r['y']+r['height']/2,r
+        r=pg.locator(sel).filter(visible=True).first.bounding_box()  # task QA 2: the pan item holds its dial with the same data-zk (live fix lfps), only one of them is shown
+        return r['x']+r['width']/2,r['y']+r['height']/2,r  # task QA 4: the return was inside the comment above
     # 1 drag solo before volume (inside mini)
     x,y,_=ctr('#hczEd .zmain [data-zk=solo]');vx,vy,vr=ctr('#hczEd .zmain [data-zk=vol]')
     pg.mouse.move(x,y);pg.mouse.down();pg.mouse.move(x-10,y,steps=3);pg.mouse.move(vr['x']+6,vy,steps=6);pg.wait_for_timeout(150)

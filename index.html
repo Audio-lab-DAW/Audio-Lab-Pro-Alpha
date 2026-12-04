@@ -8147,7 +8147,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.655',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.656',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -25101,7 +25101,7 @@ const STT=[
 {"id":"exNorm","l":"Normalize","pg":"export","b":"Format","sc":"app","k":"UI.exOpt.exNorm","c":"#exNorm","t":"select","d":"off","h":"Turns the whole export up or down so its loudest peak lands exactly at the level you pick.","w":"normalize peak loudness"},
 {"id":"exLufs","l":"Loudness target","pg":"export","b":"Format","sc":"app","k":"UI.ftExp.lufs","c":"#exLufs","t":"select","d":"off","h":"Turns the whole mix up or down so its integrated loudness lands on the target you pick, with the limiter holding the true-peak ceiling.","w":"loudness lufs target streaming club"},
 {"id":"exTp","l":"True-peak ceiling","pg":"export","b":"Format","sc":"app","k":"UI.ftExp.tp","c":"#exTp","t":"select","d":"-1","h":"The highest true peak the loudness target may reach.","w":"true peak ceiling dbtp"},
-{"id":"exPre","l":"Export preset","pg":"export","b":"Format","sc":"app","k":"UI.ftExp.pre","c":"#exPre","t":"select","d":"","w":"export preset streaming club cd archive"},
+{"id":"exPre","l":"Export preset","pg":"export","b":"Format","sc":"app","k":"UI.ftExp.pre","c":"#exPre","t":"select","d":"","h":"Picks a set of export choices in one go. Save your own with Save as preset.","w":"export preset streaming club cd archive"},
 {"id":"exRange","l":"Export range","pg":"export","b":"Format","sc":"app","k":"UI.exOpt.exRange","c":"#exRange","t":"select","d":"song","w":"range whole song from playhead"},
 {"id":"exTail","l":"Export tail","pg":"export","b":"Format","sc":"app","k":"UI.exOpt.exTail","c":"#exTail","t":"select","d":"2","w":"tail reverb ring out"},
 {"id":"exSeedOn","l":"Fixed seed","pg":"export","b":"Format","sc":"app","k":"UI.exSeed","c":"#exSeedOn","t":"check","d":true,"w":"seed random repeatable"},
