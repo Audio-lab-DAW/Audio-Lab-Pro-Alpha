@@ -29,7 +29,7 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
    (make_native_test_pkg.js b.win/b.nsis), native-ci windows job builds it (artifact native-windows-installer). W6 part 2 (4 Dec):
    win_app_check.sh (silent install, self-check, uninstall); native-app.yml 'windows' job + release asset. W7 (4 Dec): manifest 'win'
    (native_manifest.js --win), native-update.js isWin/forPlat/winScript (silent installer after quit). W8 (4 Dec): 'Test on Windows' list
-   in docs/native-windows-build.md. Then: page labels (Windows Sound settings for the rate, Exclusive (WASAPI)). W5 ASIO waits for his yes.
+   in docs/native-windows-build.md. W9 (v0.655): page switch Exclusive (WASAPI / hog mode), block 'task NB W9'. W5 ASIO waits for his yes.
 4. Then: new effects from lanes ('NB needs'), fixes from the user's Mac tests (RL1 first), builds. FT-F8b needs a native launch command
    (switch at the quantise point, no scene resend). Costs done (0.54, v0.644). Defaults done (0.55: missing knobs = FXDEF defaults,
    core/fx_defaults.h from make_fx_defaults.js (re-run when lanes add knobs); lead includes sources' latency; nb_defaults_check). NOT Quick Look.

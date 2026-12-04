@@ -61,7 +61,7 @@ publish job. A Windows failure never blocks the Mac build (separate job; publish
   volume callback on the watcher's own thread: devices, default-output, alive, format, volume, mute), the playback thread
   joins "Pro Audio" in place of the Mac's workgroup. Rate and exclusive use answer "shared mode" (W3). `alengine_null`
   keeps the null device for the runner's checks; `alengine devices` prints what WASAPI sees (for information).
-  Still to do in W2: a test on a real Windows PC (W8), the page's Settings rows saying "Windows Sound settings" for the rate.
+  Still to do in W2: a test on a real Windows PC (W8). The page's rate line naming Windows Sound settings: done in W9 (v0.655).
 - **W2** WASAPI shared: device list, default output, open/close, rate and buffer reporting, the watcher (device added, removed,
   default changed), MMCSS on the render thread; recording input (R1 to R8) in shared mode.
 - **W3** WASAPI exclusive: the device's own format, event-driven buffers, the same strict "exactly the chosen output" rule as N0.
@@ -72,7 +72,8 @@ publish job. A Windows failure never blocks the Mac build (separate job; publish
   from the device's shortest period to 8192 frames, and `"bits":"deepest","integer":true` the deepest integer depth.
   No fallback: a device held by another program, or with "Allow applications to take exclusive control" off, gives one
   sentence and plays nowhere. Inputs stay shared. Status json: transport "WASAPI exclusive", hogPid, rateSettable.
-  Still to do: the test on a real Windows PC (W8); the page's exclusive switch label "Exclusive (WASAPI)" with W6.
+  Still to do: the test on a real Windows PC (W8). The page's switch "Exclusive (WASAPI)" (Mac: "Exclusive (hog mode)"): done in W9 (v0.655,
+  Settings > DAC and audio interface > Exclusive use of the DAC, while 421Brain plays; UI.nbExcl, sent with every open).
 - **W4** VST3 on Windows: scan, load, state, the in-app plug-in window (plug_ui_win.cpp), keys back to the page.
 - **W4 part 1 (written 4 Dec)**: alhost and the engine's plug-in nodes build on Windows (`module_win32.cpp` from the SDK).
   The scanner and the probe children go through CreateProcess (`host/proc_win.*`: no window, below-normal priority, no

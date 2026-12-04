@@ -11240,3 +11240,14 @@ Test on your Mac:
 4. Record audio after the change: the take lands where you played it.
 5. Change the tempo map while it plays: it carries on from the playhead with the new times.
 Summary: v0.654 NP 7 (lane V) tempo maps play, export, record and make stems in 421Brain (page-side warp, no build); 14/14 + 18/18, lint and smoke clean.
+
+## 4 December 2026, v0.655: task NB N3 W9 (page labels: exclusive use and the rate for 421Brain, Mac and Windows)
+- Tag check: native-app-75 is out (the defaults request of 17:56 UTC, alengine 0.55). No build needed for this step (page only; 421Brain already takes exclusive use on 'open').
+- Built (block 'task NB W9' in index.html): while 421Brain plays, Settings > DAC and audio interface > "Exclusive use of the DAC" has a switch "Exclusive (hog mode)" on a Mac, "Exclusive (WASAPI)" on Windows (off by default, UI.nbExcl); every open of the output (AK's akNbDev with N0's strict wrap) carries it and the output opens again at once; the line under it says whether 421Brain has the device or another program holds it. On Windows in shared mode the rate line names Sound settings > the device > Advanced > Format. The "Running now" line no longer says "not built yet" while 421Brain plays. The web engine's texts are unchanged.
+- Checks: lint clean; a Chromium page check of the switch and the open message ({strict:true, exclusive:true}), no page errors. The Electron smoke does not start on this machine (it times out on HEAD too); not a code issue.
+
+### Test on your Mac: task NB W9 (Native Test app, after the page update)
+1. RL1 first (still waiting for your test): add a VST3 instrument (Serum 2) into an open song and play: sound, no "Audio processing disabled".
+2. Settings > DAC and audio interface: under "Exclusive use of the DAC" turn on "Exclusive (hog mode)": the music goes on, a system sound (or a YouTube video) is no longer heard through that output, the line says "421Brain has the device for itself now".
+3. Turn it off: system sounds come back; quit and start again: the switch is as you left it.
+- Summary line: task NB N3 W9: 421Brain's exclusive use has its switch ("Exclusive (hog mode)" on Mac, "Exclusive (WASAPI)" on Windows) and the Windows rate line names Sound settings (v0.655, page only); next FT-F8b's launch command, then FT-F32b's VST3/CLAP from a DAWproject.

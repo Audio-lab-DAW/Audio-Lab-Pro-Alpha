@@ -8147,7 +8147,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.654',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.655',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -45527,6 +45527,34 @@ try{nbAppName().then(()=>{if(!nbN2Nt())return;const c=typeof SCM!=='undefined'&&
 /* on at the page's first sound, and again after a reload; never again by itself after a failure (Retry does that) */
 setInterval(()=>{try{if(nbN2Nt()&&!NBE.on&&!NBE.busy&&!NBE.failed&&ctx&&nbApi())nbSet(true)}catch(e){}},700);
 /* end task NB N2 */
+/* ===== task NB W9 (page labels for 421Brain's exclusive use and the rate, Mac and Windows; docs/native-windows-build.md W3, W8):
+   421Brain can take the output for itself (alengine 'open' with exclusive: hog mode on a Mac, WASAPI exclusive on Windows), but
+   the page never asked for it and the DAC page said "not possible". While 421Brain plays, the DAC page's "Exclusive use of the
+   DAC" gets a switch named for the system ("Exclusive (hog mode)" on a Mac, "Exclusive (WASAPI)" on Windows), off by default;
+   every open of the output (task AK's akNbDev, N0's strict wrap) then carries it, and the device is opened again at once.
+   On Windows in shared mode the rate line names Windows Sound settings. The web engine's text stays as lane B wrote it. ===== */
+const NBW9={wired:false};
+function nbW9Os(){try{return ST10.os()}catch(e){return/win/i.test(navigator.platform||'')?'win':'mac'}}
+function nbW9Name(){return nbW9Os()==='win'?'Exclusive (WASAPI)':'Exclusive (hog mode)'}
+function nbW9Wire(){if(NBW9.wired||!(typeof NBO==='object'&&NBO.wired)||typeof akNbDev!=='function')return;NBW9.wired=true;
+  const dev=akNbDev;akNbDev=async function(A){const r=await dev.apply(this,arguments);return UI.nbExcl?Object.assign({},r,{exclusive:true}):r}}
+setTimeout(nbW9Wire,0);setInterval(nbW9Wire,2000);
+function nbW9Set(on){UI.nbExcl=!!on;try{saveUI()}catch(e){}nbW9Wire();
+  try{if(typeof AK==='object')AK.sent=null;if(typeof akNbOut==='function')akNbOut()}catch(e){}
+  try{toast(on?'421Brain takes the output for itself ('+nbW9Name()+'); other programs are not heard through it.':'421Brain shares the output with other programs again.')}catch(e){}
+  setTimeout(()=>{try{ifdPaint()}catch(e){}},2500)}
+window.nbW9Set=nbW9Set;
+function nbW9Paint(){const h=document.getElementById('ifdHog');if(!h||!(typeof NBE==='object'&&NBE.on&&NBE.ready))return;
+  const st=NBE.st||{},win=nbW9Os()==='win',nm=nbW9Name(),own=!!st.exclusive,other=!own&&(+st.exclusiveOwner|0)>0;
+  h.innerHTML='<label class="chk" title="'+(win?'Opens the device in WASAPI exclusive mode: 421Brain sets its format and rate, nothing else is heard through it. Windows must allow it: Sound settings, the device, Advanced, Allow applications to take exclusive control.':'Takes the device for 421Brain alone (hog mode): system sounds and other programs are not heard through it until you turn this off or quit.')+'"><input type="checkbox" id="nbW9Chk"'+(UI.nbExcl?' checked':'')+'> '+nm+': only 421Brain plays through this output</label>'+
+    '<p class="ifdinfo">'+(UI.nbExcl?(own?'421Brain has the device for itself now.':other?'<b>Another program holds the device, so 421Brain could not take it.</b>':'421Brain asked for the device; it is not exclusive yet.'):(other?'<b>Right now another program has taken this device for itself.</b> ':'')+'Off: 421Brain shares the device with the system and other programs.')+
+    (win?' If the output does not open with it on, Windows may not allow exclusive control for this device (Sound settings, the device, Advanced).':'')+'</p>';
+  const c=document.getElementById('nbW9Chk');if(c)c.onchange=e=>nbW9Set(e.target.checked);
+  const r=document.getElementById('ifdRate');if(r&&win&&!own&&!r.querySelector('.nbW9r'))r.insertAdjacentHTML('beforeend','<p class="ifdinfo nbW9r">In shared mode Windows sets the device\'s rate: Sound settings, the device, Advanced, Format. '+nm+' lets 421Brain set it.</p>')}
+setInterval(()=>{try{const e=document.querySelector('#set .st10ex');if(!e)return;if(!e.dataset.nbW9o)e.dataset.nbW9o=e.textContent;const on=typeof NBE==='object'&&NBE.on&&NBE.ready,st=(on&&NBE.st)||{};
+  const t=on?'421Brain plays '+(st.exclusive?'with the output to itself ('+nbW9Name()+').':'through the system\'s shared mixer; '+nbW9Name()+' is on DAC and audio interface.'):e.dataset.nbW9o;if(e.textContent!==t)e.textContent=t}catch(x){}},1500);   /* the 'Running now' line: no "not built yet" while 421Brain plays */
+(function(){if(typeof ifdPaint!=='function')return;const p=ifdPaint;ifdPaint=function(){const r=p.apply(this,arguments);try{nbW9Paint()}catch(e){}return r}})();
+/* end task NB W9 */
 /* ===== end of task NB's block ===== */
 /* ===== task AK (the user, 3 Dec 23:32): the chosen output goes to 421Brain every time =====
    Before: 421Brain was opened with {cmd:'open',rate} and no device, so it played through the system default (the Mac's speakers)
