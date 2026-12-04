@@ -38,6 +38,7 @@ CHECKS=(
   "np_zones_check:out-npzones"  # task NP 2: the Sampler's key and velocity zones, round robin (FT-F24)
   "np_slides_check:out-npslides"  # task NP 3: per-note slides and pressure (FT-F14a) on expression lanes
   "nb_costs_check:out-costs"    # task NB costs: per-track and per-device render times in status (UF, FT-F37)
+  "np_stems_check:out-npstems"  # task NP 5: stems cut to one track (the page's npStemCut), sum to the mix, Ducker key gone
 )
 n=0; ok=0; failed=()
 for c in "${CHECKS[@]}"; do

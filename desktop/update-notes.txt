@@ -15,3 +15,4 @@ v0.638: polish pass, tracks and clips: clip names readable in Light, the empty-l
 v0.640: the Follow button's right-click menu works again (the ruler snap menu took it), the Sub's picture is drawn once instead of every frame
 v0.641: polish pass, mixer: the pinned Master strip sits flush with the edge, instrument names end in an ellipsis, Sends and the fader scale readable
 v0.645: task QA 2: delay compensation for Drive fixed (was 190 samples off since v0.535), render ahead and Sing Synth no longer warn when stopped mid-load; tests follow
+v0.646: stems (File > Export > Stems) are rendered by 421Brain when the native engine is on

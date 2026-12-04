@@ -73,6 +73,12 @@ opened keeps 421Brain on and playing nowhere, in one sentence (N0). The Develope
   BusNode::NxLane): bend by the new `Instrument::control(4, 0, semitones)` (+-48), loudness pp squared; a clip with its own pb/1/77/73/72
   lane ignores the slide (as the page). Notes without nex stay on the track's instrument (bit for bit). Not on VST3 instruments, no
   Chord device on the lanes. Check: tools/native-lab/np_slides_check.py (in ci_local.sh).
+- NP 5 (4 Dec): stems (File > Export > Stems) go through the existing 'bounce' command (no new message, no engine change): the page
+  cuts the scene to the stem's track (its node and '<track>~rk' rack nodes, no sends, its output to '@master', the master kept). A
+  Ducker or sidechain keyed by a cut track listens to nothing (bounce is lenient). Check: tools/native-lab/np_stems_check.py.
+  Found for NB: with an instrument that reports latency (Analog, Kick: 20 frames) in the song, the OTHER tracks of a 'bounce' come out
+  that many frames early (a source track's own alone render vs. the same track beside a silent Analog: shift -20); also a Reverb or
+  Compressor given only some of its knobs crashes (Reverb {mix} only: std::length_error) or gives NaN (Compressor {th,ratio}).
 
 ## Plug-in windows inside the app (task NB N1, 3 December 2026; the user, 22:51 to 22:55 Brussels: "Inside the app, mixer style")
 
