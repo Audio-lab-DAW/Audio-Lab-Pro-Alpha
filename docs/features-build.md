@@ -107,7 +107,7 @@ Status column: open, **done vX.XXX**, or gated (waits for something outside lane
 | Step | What | Status |
 |---|---|---|
 | FT-F17 | Multi-shaper: filter, pan, width and crush curves per bar (the F16 curve editor). | done v0.594 |
-| FT-F19 | Step FX: stutter, reverse, gate, crush by step. | open |
+| FT-F19 | Step FX: stutter, reverse, gate, crush by step. | done v0.603 |
 | FT-F23 | Slice audio to pads or the Sampler. | open |
 | FT-F24 | Multisample zones and round robin in the Sampler. | open |
 | FT-F22a/b | Spectral editing: a, the view and selection; b, the edits and render. | open |

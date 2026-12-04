@@ -28,9 +28,10 @@ Plan: docs/features-build.md (table in section 4, log entries 'task FT' in docs/
 - P1G Push 1 second round (v0.598): `P1G`, `p1g*`, block after P1F's; brightness `UI.p1.lv` via `p1gLed` in ctlSend; touch read-outs (`d.p1g.t`), song position on CC 15; Settings tab 'midi' (ST5P entry, `p1gHost`, ctlPage opens it); test taskP1G.py
 - F41 Sing to notes (user request 4 Dec): `FTVC`, `ftvc*`, worklet al-vc, `FT_HOOKS.singToNotes`, command note.sing, button prVc; research docs/voice-to-notes-research.md; test taskFT_F41.py. H30 device frame buttons (v0.596): `lfd*`, `LFDR`, mini button `.lfdm` (halves data-lfd p/k), Change `.duchg.lfchg` on `.devh.dsl` above `.dsrm`; state o.lfPic===false, o.lfKn===false (+kOpen false), o.lfFold; block in the live fix 'every device ... folds to its side bar'; test taskH30.py
 - F17 Multi Shaper (v0.594): `FTMS`, `ftMs*`, device 'ftms', worklet al-ftms (helpers cut from FTVS_WL), `FT_HOOKS.multiShaper`; curves in p.pts_flt/pan/wid/crs, switches p.on_*; bar lines only (no note/hit trigger yet); not in the native engine; test taskFT_F17.py
+- F19 Step FX (v0.603): `FTSF`, `ftSf*`, device 'ftsf', worklet al-ftsf, `FT_HOOKS.stepFx`; test taskFT_F19.py; not in the native engine
 ## Next (in this order; lane I2 (FT2) does F8, F7, F33, F28, F22, F39: skip)
 - (F25b done) Reference A/B part 2 (spectra overlaid, listening modes mono/side/sub/small speaker on one monitor stage for mix and reference, X21 difference line, X22 target curve; build on `FTR` and `FT_HOOKS.reference`; reference audio goes MON.out -> mixG -> destination, reference path bypasses MON today)
-- F36 is gated on the native track. Then the rest in table order: F19, F23, F24, F22; X20, X8, F26, X10, F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
+- F36 is gated on the native track. Then the rest in table order: F23, F24, F22; X20, X8, F26, X10, F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
 - A card that needs the user's pick first: publish its pick page, write the link and the line to paste in the log, go on.
 
 ## Rules of the lane

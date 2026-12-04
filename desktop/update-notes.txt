@@ -22,3 +22,4 @@ v0.598: Push 1: brightness sliders (pads, both rows, buttons on, off, unused), k
 v0.599: Updates: one click on Update downloads, applies and restarts into the new version (asks "Save and restart now?" once; waits while playing, recording or exporting); the same update is no longer offered again.
 v0.600: task H31 step 3: Track controls: the level meter can sit on the left of the tracks, and the colour strip on the far left can be hidden.
 v0.601: task H31 step 4: Track controls: the drag-and-drop chips show only the button, as on the track; the name shows on hover.
+v0.603: Step FX: stutter, reverse, gate or crush any step of the bar

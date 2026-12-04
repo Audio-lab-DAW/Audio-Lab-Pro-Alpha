@@ -10549,3 +10549,13 @@ Test:
   3. Choose the Zoom, play an instrument and a VST3; switch to the Gryphon and back while playing.
   4. View menu: "Start 421Brain Again" instead of the old on/off switch.
 - Summary line: task NB N2: in the Native Test app 421Brain plays always (no switch); the web engine only when 421Brain cannot start, with one sentence and Retry (v0.602); ci_local PASS 12/12 + app 3/3.
+## 4 December 2026, v0.603: task FT-F19 (Step FX)
+- Built: a new effect, Step FX (Modulation group). A row of 16 steps locked to the song (1/16, 1/8 or 1/32 notes, starting on a bar line). Each step does nothing or one of: Stutter (first part of the step repeats 2 to 8 times), Reverse (the audio just before the step plays backwards), Gate (the step is cut short) or Crush (bit depth and sample-rate reduction). Step height is how strong. Tap a step to change what it does, drag for the amount. Amount knob, buttons (random, clear, shift), 10 presets. All steps empty = sound untouched bit for bit. Saved with the song as plain data.
+- Code: `tools/feature-lab/ft/ftF19.py` + `ftF19_block.js`, `FTSF`, `ftSf*`, worklet `al-ftsf`, `FT_HOOKS.stepFx`, test `taskFT_F19.py` 14/14 (`# for: task FT-F19`). Lint clean; the Electron start-up smoke does not finish in this cloud box (page loads with no console errors in the test). Not in the native engine yet (lane NB can port it like 'ftms').
+- Test:
+  1. Put Step FX on a drum or pad track and play: the preset has a stutter on step 1, a gate on step 9, a reverse on step 13.
+  2. Tap a step: it cycles none, stutter, reverse, gate, crush. Drag a bar up or down for the strength.
+  3. Pick the preset Trance gate 1/16: the sound chops in time.
+  4. Press Clear: the sound is exactly as before. Undo brings the pattern back.
+- Summary line: task FT-F19 released v0.603 (Step FX: stutter, reverse, gate, crush per step); next F23.
+
