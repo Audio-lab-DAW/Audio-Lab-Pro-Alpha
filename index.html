@@ -6398,7 +6398,7 @@ function drawArr(phOnly){DPX=(window.devicePixelRatio||1)*ZOOM;
   const ey=AY+TOTH-V.y;if(ey<h){g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,Math.max(AY,ey),w,h)}/* header column above the ruler line matches the empty arrangement below, so no grey strip */
   g.save();g.beginPath();g.rect(0,AY,w,h-AY);g.clip();g.font='12px Inter,system-ui,sans-serif';
   drawLanes(g,w,h);drawGroupLanes(g,w,h);S.tracks.forEach((t,i)=>{const y=AY+TRY[i]-V.y;if(y>h||y+V.th<AY||HIDT.has(t))return;
-    if(!t.clips.length&&V.th>=30&&!(REC.on&&t.arm)){scLane(g,y,w);g.fillStyle=TH.hint||'#55555f';g.fillText(t.kind==='return'?'Return track: other tracks send to it with their Send knobs (mixer)':t.kind==='group'?'Group: its tracks play through this bus':t.kind==='audio'?'Drop audio files here, or double-click to import':'Double-click to add a MIDI clip',X0+12,y+V.th/2+4)}
+    if(!t.clips.length&&V.th>=30&&!(REC.on&&t.arm)){scLane(g,y,w);g.fillStyle=upHint()/* task UP2 */;g.fillText(t.kind==='return'?'Return track: other tracks send to it with their Send knobs (mixer)':t.kind==='group'?'Group: its tracks play through this bus':t.kind==='audio'?'Drop audio files here, or double-click to import':'Double-click to add a MIDI clip',X0+12,y+V.th/2+4)}
     for(const c of t.clips){if(BOOTF!=null&&hashU(c.id)>=BOOTF)continue;const G=clipGeom(i,c);if(G.x>w||G.x+G.w<0)continue;drawClipC(g,t,c,G,w)}
     if(REC.on&&t.arm&&play.on&&!play.counting&&!ltPreNow()){const b=curDisp(),a=REC.b0<=b?REC.b0:loopA(),x0=X0+(a-V.x)*V.ppb;g.fillStyle='rgba(255,60,60,.18)';g.fillRect(x0,y+2,(b-a)*V.ppb,V.th-5);g.fillStyle='#ff4d4d';g.fillRect(x0,y+2,(b-a)*V.ppb,2);const ns=REC.notes.get(t.id)||[];g.fillStyle='rgba(255,200,200,.9)';for(const n of ns)g.fillRect(X0+(n.s-V.x)*V.ppb,y+V.th-8-((n.p%24)/24)*(V.th-14),Math.max(2,n.l*V.ppb),2);if(t.kind==='audio')ltRecDraw(g,t,y)}});
   drawMasterLane(g,w,h);
@@ -8136,7 +8136,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.637',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.638',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -26613,7 +26613,7 @@ const ST6={
    the clip opacity setting (0.42: the default 36 % gives the pick page's 15 % body). */
 function dsAC3(){try{return thGet().id==='audiolab'}catch(e){return true}}
 function dsBody(){return dsAC3()?.42:1}
-function dsClipName(g,c,G,col,mu,lx){const ln=shade(col,.45),label=(mu?'muted · ':'')+c.name,fs=lfTopFont(G.top),by=G.y+G.top/2+fs*.36+.5,F1='600 '+fs.toFixed(1)+'px Inter,system-ui,sans-serif',F2='500 '+Math.max(7,fs*.82).toFixed(1)+'px Inter,system-ui,sans-serif';
+function dsClipName(g,c,G,col,mu,lx){const ln=upClipInk(col)/* task UP2 */,label=(mu?'muted · ':'')+c.name,fs=lfTopFont(G.top),by=G.y+G.top/2+fs*.36+.5,F1='600 '+fs.toFixed(1)+'px Inter,system-ui,sans-serif',F2='500 '+Math.max(7,fs*.82).toFixed(1)+'px Inter,system-ui,sans-serif';
   g.font=F1;g.fillStyle=ln;g.fillText(label,lx,by);const tw=g.measureText(label).width,vw=G.x+G.w-lx;
   const meta=c.notes?`${c.notes.length} notes · ${Math.round(c.len/4)} bars`:`${Math.round(c.len/4*10)/10} bars`;g.font=F2;const mw=g.measureText(meta).width,room=vw>tw+mw+30;
   g.globalAlpha=.6;if(room)g.fillText(meta,G.x+G.w-mw-7,by-.5);
@@ -45937,6 +45937,27 @@ function up1Css(){if(document.getElementById('upCss1'))return;const st=document.
  document.head.appendChild(st)}
 up1Css();
 /* ===== end of task UP1 ===== */
+
+/* ===== v0.638 (task UP2, lane U, polish pass area 2: track headers at every height, the arrangement and clips).
+   Found at 2194x1139 at 1.75x, dark and Light, track heights 24 to 240: in Light the clip names (lane A's dsClipName) were drawn in a light
+   tint of the clip colour on the pale clip (about 1.3:1, nearly invisible); the empty-lane hint ("Group: its tracks play through this bus",
+   "Double-click to add a MIDI clip") fell back to #55555f in dark themes (2.3:1 on the lane); the group fold arrow on the colour strip was
+   white on yellow and red (1.3 to 2.3:1) while the track number next to it is dark; a long track name cut short by M and S
+   (Vocals (orig...) could not be read anywhere: its tooltip now gives it in full. Headers at 24 to 240 px: no overlaps, rows go as H31 says.
+   Idle: the arrangement redraws while stopped only during the first start's glass check (4 s) and while the loudness map is being worked
+   out (one piece per idle gap), then stops: nothing to fix. Two one-word edits in lane A's drawing (upClipInk, upHint), one CSS line. ===== */
+/* the clip name's colour: the light tint on dark themes (as before), a deep shade of the clip colour on light themes */
+function upClipInk(col){return LOOK.tm&&LOOK.tm.mode==='light'?shade(col,-.62):shade(col,.45)}
+/* the empty-lane hint: the theme's hint, else its muted text token (AA on the lanes) */
+function upHint(){return TH.hint||(LOOK.tm&&LOOK.tm.mut)||'#9F9FAB'}
+function up2Css(){if(document.getElementById('upCss2'))return;const st=document.createElement('style');st.id='upCss2';st.textContent=
+ /* the group fold arrow takes the colour strip's ink, like the track number */
+ 'html body #hdrin .tc .gfold{color:inherit}';document.head.appendChild(st)}
+up2Css();
+/* a name cut short by the M and S buttons (ellipsis) shows in full in its tooltip: set when the pointer comes over it (laid out by then) */
+function up2Name(e){const n=e.textContent.trim(),t=e.scrollWidth>e.clientWidth+1?n+' (double-click to rename)':'Double-click to rename';if(e.title!==t)e.title=t}
+hdrin.addEventListener('pointerover',ev=>{const e=ev.target&&ev.target.closest&&ev.target.closest('.nm[data-al="track.name"]');if(e)try{up2Name(e)}catch(_){}},{passive:true});
+/* ===== end of task UP2 ===== */
 
 
 /* ===== task UPD (the user, 4 Dec 02:43 Brussels: "it says it's updated, but then it isn't"; his yes 03:18). What was wrong: the full

@@ -11026,3 +11026,14 @@ voice instruments complete (task VX, lane V, 4 Dec): Sing Synth (v0.615, v0.618)
 3. Save the song, reopen it: the notes are still there.
 4. Send bundle: a "... copy" .421 is saved; open it on a computer without your sample folders and every sound plays.
 - Summary: task FT-F35a released v0.637 (Send bundle and notes per bar; F35b left, F40 native only); Part 1 done except F36 (gated on native); next: Part 3 extensions.
+
+## 4 December 2026, v0.638: task UP tracks and clips (lane U, polish pass area 2)
+- Checked at 2194x1139 at 1.75x, dark and Light, track heights 24 to 240 px: header controls never overlap or leave the header; rows go as H31 says.
+- Fixed: in Light the clip names were a light tint of the clip colour on the pale clip (about 1.3:1): now a deep shade of it (AA on every track colour); the empty-lane hint ("Group: its tracks play through this bus", "Double-click to add a MIDI clip") was #55555f on dark lanes (2.3:1): now the theme's muted text (6.2:1); the group fold arrow was white on the yellow and red strips: it takes the strip's dark ink like the track number; a long track name cut short by M and S now shows in full in its tooltip.
+- Idle check: the arrangement only redraws while stopped during the first start's glass check (4 s) and while the loudness map is worked out; nothing to fix.
+- Code: block 'task UP2' (upClipInk, upHint, up2Name, #upCss2) and two one-word edits in lane A's drawing (dsClipName, the empty-lane hint), tools/feature-lab/up/up2_edit.py; test tools/ui-tests/taskUP_2.py (`# for: task UP`) all ok; lint clean; smoke none+keyboard.
+### Test: task UP tracks and clips
+1. Switch to a Light theme: every clip name in the arrangement is clearly readable on its clip.
+2. Back in dark: an empty group or MIDI track's hint text reads clearly; the fold arrow of a group sits dark on its colour strip.
+3. Give a track a long name and hover it: the tooltip shows the whole name.
+- Summary: task UP released v0.638: polish pass area 2 (tracks and clips): Light clip names, empty-lane hint, fold arrow and cut-off names fixed; next area 3, the mixer.

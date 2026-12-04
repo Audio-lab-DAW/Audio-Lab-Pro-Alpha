@@ -14,10 +14,15 @@ takes, spectral; 6 Settings tabs; 7 About, start screen, update window, notifica
 - 1 v0.634 (UP1): clock sub-line cut by 5 px, dsBeat 4.4:1, bell count 4.0:1, MIXER 3.1:1 in Light, compact tempo cut to "14" at 1280 wide,
   Performance: Copy report 3.2:1, red numbers 2.3:1 and link 4.2:1 in Light. All CSS in #upCss1. Test taskUP_1.py. No AudioLab text, focus rings ok.
 
+- 2 v0.638 (UP2): Light clip names 1.3:1 (dsClipName light tint, now upClipInk), empty-lane hint #55555f 2.3:1 in dark (upHint: TH.hint
+  or LOOK.tm.mut), group fold arrow white on yellow (inherits the strip ink), cut-off names (Vocals (orig...) get the full name in the tooltip
+  on hover. Headers 46 to 160 px: no overlaps. Editor: tools/feature-lab/up/up2_edit.py. Test taskUP_2.py.
+
 ## Left / for other lanes
 - Light theme: the top bar (#ptabs, tabs and status line) stays dark while the transport bar and ruler are cream (lane S tokens: --gtr2 not themed).
-- Idle: the arrangement canvas redraws about 7 times a second while stopped (drawArr; area 2 run: find the caller). rAF loops lfMvTick,
+- Idle arrangement redraws: only the first start's glass check (4 s) and the loudness map pieces (ends when the map is done): fine. rAF loops lfMvTick,
   s1Loop, loop, frame run at 60 fps while idle (early returns?): check in their areas.
-- Light: clip names nearly invisible on pale clips (area 2).
+- Light: the bottom strip under the transport (meters, GRID/HEAT chips) stays dark; dark track colours (Light palette) get the dark strip ink.
+- The group lane hint text runs across the group's summary bars (lane A, drawArr); small.
 
-## Next: area 2 (track headers at every height, arrangement, clips).
+## Next: area 3 (the mixer, strips, pans with the stereoscope, meters).

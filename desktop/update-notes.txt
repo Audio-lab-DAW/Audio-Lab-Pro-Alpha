@@ -11,3 +11,4 @@ Grab and fling (v0.344): drag the arrangement or the overview with the middle mo
 v0.629: OSC remote control: play Fortuan 4:2:1 from a phone or tablet app such as TouchOSC (desktop app)
 v0.634: polish pass, transport and top bar: the song clock's second line is no longer cut off, small read-outs readable in dark and Light, the tempo shows its whole number on narrow windows, Performance screen colours readable
 v0.635: CPU per track and device: a small read-out on every track, mixer strip and device (command palette or the Performance screen)
+v0.638: polish pass, tracks and clips: clip names readable in Light, the empty-lane hint and the group fold arrow readable, a cut-off track name shows in full in its tooltip
