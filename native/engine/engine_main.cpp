@@ -160,9 +160,13 @@
 #ifndef __APPLE__
 #include "../common/nulldevice.h"
 #endif
+#ifdef _WIN32
+#include "plat_win.h"   // task NB W1b: the few POSIX calls the engine uses, on Windows (the sound socket is a named pipe there)
+#else
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <unistd.h>
+#endif
 
 using namespace al;
 
@@ -1413,6 +1417,53 @@ static std::string bounceStart(const Msg& m, const std::string& re) {
     return "";   // answered by the thread
 }
 
+#ifdef _WIN32
+// task NB W1b: on Windows the sound arrives through a local named pipe (plat_win.cpp); the same ring, the same events
+static alwin::SoundPipe gPipe;
+static void stopSocket() {
+    E.sockRun = false;
+    gPipe.stop();   // wakes a wait for a sender and a read that would never return
+    if (E.sockThread.joinable()) E.sockThread.join();
+    gPipe.close();
+    E.sockPath.clear();
+}
+static bool startSocket(const std::string& path, std::string& err) {
+    stopSocket();
+    if (!gPipe.open(path, err)) return false;
+    E.sockPath = gPipe.name; E.sockRun = true; E.sockFrames = 0;
+    E.sockThread = std::thread([]() {
+        std::vector<uint8_t> buf(65536); size_t carry = 0;
+        while (E.sockRun.load()) {
+            if (!gPipe.accept()) break;
+            if (!E.sockRun.load()) break;
+            E.sockClient = true; carry = 0;
+            auto lastIn = std::chrono::steady_clock::time_point();   // task NB-R5: the longest wait between arrivals
+            say("{\"ev\":\"sound-connected\"}");
+            while (E.sockRun.load()) {
+                long n = gPipe.read(buf.data() + carry, buf.size() - carry);
+                if (n <= 0) break;
+                { auto now = std::chrono::steady_clock::now();
+                  if (lastIn.time_since_epoch().count()) { uint64_t us = (uint64_t)std::chrono::duration_cast<std::chrono::microseconds>(now - lastIn).count(); if (us > E.worstGapUs.load()) E.worstGapUs = us; }
+                  lastIn = now; }
+                size_t have = carry + (size_t)n, frames = have / 8;
+                size_t done = 0;
+                while (done < frames && E.sockRun.load()) {          // if the ring is full, wait for the device to take some
+                    size_t took = E.ring.write((const float*)(buf.data() + done * 8), frames - done);
+                    done += took;
+                    if (took == 0) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                }
+                E.sockFrames += frames;
+                carry = have - frames * 8;
+                if (carry) memmove(buf.data(), buf.data() + frames * 8, carry);
+            }
+            gPipe.endClient();
+            E.sockClient = false;
+            say("{\"ev\":\"sound-disconnected\"}");
+        }
+    });
+    return true;
+}
+#else
 static void stopSocket() {
     E.sockRun = false;
     if (E.listenFd >= 0) { shutdown(E.listenFd, SHUT_RDWR); close(E.listenFd); E.listenFd = -1; }
@@ -1464,6 +1515,7 @@ static bool startSocket(const std::string& path, std::string& err) {
     });
     return true;
 }
+#endif  // _WIN32 (task NB W1b)
 
 static std::string formatsJson(uint32_t dev) {
     std::string s = "[";
@@ -1936,10 +1988,14 @@ static int run() {
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut
     // short after 1.5 s.
+#ifdef _WIN32
+    alwin::exitWithParent();   // task NB W1b: Windows waits on the parent process itself
+#else
     {
         const pid_t parent = getppid();
         std::thread([parent] { for (;;) { std::this_thread::sleep_for(std::chrono::milliseconds(250)); if (getppid() != parent) _exit(0); } }).detach();
     }
+#endif
 #ifdef AL_WITH_VST3
     // task NB, 0.9: a plug-in that changed its latency (its window, a mode switch) gets delay compensation again
     E.latRun = true;

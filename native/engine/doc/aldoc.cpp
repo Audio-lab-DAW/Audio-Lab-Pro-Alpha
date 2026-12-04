@@ -96,7 +96,16 @@ static int selftest() {
         check(h.droppedSteps == 1 && undone == 2 && h.root.get("v")->n == 2, "the size limit drops the oldest whole step, never half of one");
     }
     // saving: atomic, rotating, a crash before the rename keeps the old file
+#ifdef _WIN32   // task NB W1b: a fresh folder under %TEMP% (mkdtemp is POSIX)
+    std::string dirS; { wchar_t tb[MAX_PATH + 1]; DWORD n = GetTempPathW(MAX_PATH + 1, tb); std::wstring base(tb, n);
+      for (int k = 0; k < 100 && dirS.empty(); k++) { std::wstring d = base + L"aldoc" + std::to_wstring(GetCurrentProcessId()) + L"_" + std::to_wstring(k);
+        if (CreateDirectoryW(d.c_str(), nullptr)) { int m = WideCharToMultiByte(CP_UTF8, 0, d.c_str(), (int)d.size(), nullptr, 0, nullptr, nullptr);
+          dirS.assign((size_t)m, '\0'); WideCharToMultiByte(CP_UTF8, 0, d.c_str(), (int)d.size(), &dirS[0], m, nullptr, nullptr); } } }
+    if (dirS.empty()) { printf("FAIL: no temporary folder\n"); return 1; }
+    const char* dir = dirS.c_str();
+#else
     char tmpl[] = "/tmp/aldocXXXXXX"; char* dir = mkdtemp(tmpl);
+#endif
     std::string path = std::string(dir) + "/song.aldoc";
     std::string text1 = "{\"format\":\"audiolab-doc\",\"formatVersion\":1,\"minReader\":1,\"seq\":1,\"hash\":\"" + hashOf(doc.root) + "\",\"project\":" + toJson(doc.root) + "}";
     check(saveAtomic(path, text1, 3, err), "save");
@@ -105,7 +114,11 @@ static int selftest() {
     check(access((path + ".3").c_str(), F_OK) == 0 && access((path + ".4").c_str(), F_OK) != 0, "three older copies kept, not more");
     check(saveAtomic(path, "{\"half", 3, err, true) && readSaved(path, back, seq, err), "a crash after writing and before the rename: the saved file is still whole");
     for (const char* sfx : {"", ".1", ".2", ".3", ".tmp"}) unlink((path + sfx).c_str());
+#ifdef _WIN32
+    RemoveDirectoryW(wpath(dir).c_str());
+#else
     rmdir(dir);
+#endif
     printf("%s: %d failed\n", fails ? "FAIL" : "PASS", fails);
     return fails ? 1 : 0;
 }

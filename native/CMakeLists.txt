@@ -57,6 +57,10 @@ if(NOT APPLE)
   target_link_libraries(alringstress PRIVATE pthread)
 endif()
 endif()   # NOT WIN32 (task NB W1)
+if(WIN32)   # task NB W1b: alengine on Windows with the null device; the sound socket is a named pipe (engine/plat_win.cpp)
+add_executable(alengine engine/engine_main.cpp engine/plat_win.cpp common/coreaudio.cpp common/nulldevice.cpp engine/core/devices.cpp)
+target_link_libraries(alengine PRIVATE al_jsmath al_fdlibm al_rustfft al_instruments)
+endif()
 
 # ---- the engine core (task NB-N3a): ported devices, chains, offline render; no sound card needed ---------
 # The browser's maths functions (LLVM libc, header only), so ported devices give the browser's bits everywhere.
@@ -169,9 +173,7 @@ target_link_libraries(aleqlincheck PRIVATE al_jsmath al_fdlibm)
 target_link_libraries(aletapecheck PRIVATE al_jsmath al_fdlibm)
 
 # the project document and its edit protocol (task NB-R7): the state the engine will own
-if(NOT WIN32)   # task NB W1: fsync, link and mkdtemp; Windows in W1b
-  add_executable(aldoc engine/doc/aldoc.cpp)
-endif()
+add_executable(aldoc engine/doc/aldoc.cpp)   # task NB W1b: Windows saves with FlushFileBuffers and MoveFileEx (doc.h)
 
 add_executable(almix engine/mix/almix.cpp)
 target_compile_options(almix PRIVATE -ffp-contract=off)   # the same bits as JavaScript and Chromium: no fused multiply-add

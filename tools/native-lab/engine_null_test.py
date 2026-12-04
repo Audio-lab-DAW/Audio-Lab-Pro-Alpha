@@ -80,9 +80,32 @@ class Engine:
                 self.cv.wait(left)
 
 
+class _PipeSock:
+    """task NB W1b: on Windows the engine's sound socket is a named pipe (native/engine/plat_win.cpp); same calls."""
+    def __init__(self, *a): self.f = None
+    def connect(self, path):
+        name = path if path.startswith("\\\\.\\pipe\\") else "\\\\.\\pipe\\alengine-" + "".join("_" if ch in "\\/:" else ch for ch in path)
+        t = time.time()
+        while True:
+            try: self.f = open(name, "wb", buffering=0); return
+            except OSError:
+                if time.time() - t > 3: raise
+                time.sleep(0.01)
+    def sendall(self, b):
+        try: self.f.write(b)
+        except OSError: raise BrokenPipeError()
+    def close(self):
+        try: self.f and self.f.close()
+        except OSError: pass
+
+
+def _sock():
+    return _PipeSock() if os.name == "nt" else socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+
+
 def sender(path, frames_iter, rate, stop, sent):
     """Sends stereo float frames at real-time pace, 128 frames a block, 100 ms ahead."""
-    c = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM); c.connect(path)
+    c = _sock(); c.connect(path)
     t0 = time.time(); n = 0
     try:
         for blk in frames_iter:
@@ -222,11 +245,11 @@ check(bad == 0 and st.get("open") is True, "300 source switches under load in %.
 
 # ---- a sender that stopped sending does not hold a source switch (task NB-R3: a frozen feeder process) -------------------
 r = e.cmd(cmd="source", type="socket", path=sock, pageRate=48000, clock="exact", prefillMs=30, highMs=120)
-frozen = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM); frozen.connect(sock); frozen.sendall(b"\0" * 8 * 480)
+frozen = _sock(); frozen.connect(sock); frozen.sendall(b"\0" * 8 * 480)
 time.sleep(0.2)   # connected, sent a little, then nothing more and never closes (as a SIGSTOPped feeder)
 t1 = time.time(); r2 = e.cmd(cmd="source", type="socket", path=sock + "2", pageRate=48000, clock="exact", prefillMs=30, highMs=120, timeout=5); took1 = time.time() - t1
 check(r.get("ok") and r2.get("ok") and took1 < 0.5, "a sender that stopped sending (and never closes) does not hold a source switch (%.0f ms)" % (took1 * 1000), {"took": took1, "r2": r2})
-fresh = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM); fresh.connect(sock + "2"); fresh.sendall(b"\0" * 8 * 4800); time.sleep(0.3)
+fresh = _sock(); fresh.connect(sock + "2"); fresh.sendall(b"\0" * 8 * 4800); time.sleep(0.3)
 st = e.cmd(cmd="status")
 check(st.get("ring", {}).get("connected") is True, "the new sender is connected and stays connected", st.get("ring"))
 frozen.close(); fresh.close(); e.cmd(cmd="source", type="silence")
@@ -357,7 +380,7 @@ r = e.cmd(cmd="source", type="socket", path=sock, pageRate=48000, clock="follow"
 e.cmd(cmd="reset")
 def paced_sender(path, total, lead, pause_at, pause_s):
     """Like the shell's feeder: 128-frame blocks on the clock, lead seconds ahead, one stall of pause_s at block pause_at."""
-    c = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM); c.connect(path); t0 = time.time()
+    c = _sock(); c.connect(path); t0 = time.time()
     try:
         for i, b in enumerate(blocks(total)):
             if i == pause_at: time.sleep(pause_s)

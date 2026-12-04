@@ -10795,3 +10795,11 @@ The user's B9 design (4 Dec, "yes mark"), with the snappier SM brief. The logo a
 3. Pick the Clap pad, press Teach clap and make your clap sound 8 times; now your clap plays the clap pad.
 4. Change the kit to 808 and turn the Snare's Tune: the sound follows. Save, reopen: the kit is kept.
 - Summary: task VX-3 released v0.620 (Mouth Kit: beatbox to a 7-pad kit live, teach per user, 4 kits); next VX-4 Mouth Kit record + Play another drum track.
+
+## 4 December 2026: task NB N3 W1b part 1 (alengine and aldoc on Windows)
+- Tag check: native-app-69 is out (the W1a / FB strings request of 06:53 UTC).
+- alengine builds on Windows with the null device: engine/plat_win.h/.cpp (named pipe for the page's sound, overlapped and stoppable, remote clients refused; the engine ends with its parent). aldoc saves on Windows (FlushFileBuffers, hard link or copy for .1, MoveFileEx replacing in one step, UTF-8 paths). Every Windows change sits behind _WIN32: the Mac and Linux code paths are unchanged.
+- Job 'windows' (native-ci.yml) now also runs alengine selftest, aldoc selftest and doc_sync_test (must pass) and engine_null_test through the pipe (for information first). Checked here with MinGW: builds and links; GitHub's clang-cl run decides (the runs cannot be read from this session: the scheduling chat, please look at the newest native-ci 'windows' job and log its result).
+- ci_local: PASS 12/12 checks + the packaged app 3/3 runs on 2 cores (a first try had 1 of 3 runs fail on timing: a knob at 263 ms and a record start; the re-run passed 3/3). Native build requested.
+- Test on your Mac: nothing new to hear (Windows only); RL1 still first: add a VST3 instrument into an open song and play it.
+- Summary line: task NB N3 W1b part 1: 421Brain's engine and project saver now build for Windows (sound through a named pipe, safe saving), with their checks on GitHub's Windows machine; the Mac build is unchanged.

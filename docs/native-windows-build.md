@@ -45,7 +45,13 @@ publish job. A Windows failure never blocks the Mac build (separate job; publish
   `native-ci.yml` runs dsp_check, the 13 device checks, Echo Tape, inst_check, song_check and fx_check. `common/win_mathfix.h` is
   forced into each Windows compile (math_errhandling), `convolver.h` asks Windows for AVX. alengine, aldoc, alnative and VST3 are
   left out on Windows until W1b, W2 and W4 (`if(NOT WIN32)` in native/CMakeLists.txt).
-- **W1b** alengine and aldoc on Windows with the null device: the named pipe, CreateProcess, fsync/link/mkdtemp; selftest on the runner.
+- **W1b (written 4 Dec, part 1)** alengine and aldoc build on Windows with the null device. `engine/plat_win.h/.cpp` keeps
+  `<windows.h>` out of the engine: the sound socket is a local named pipe (`\\.\pipe\<name>`, overlapped, remote clients
+  refused; any other path becomes `\\.\pipe\alengine-<path>`), the engine ends with its parent (it waits on the parent
+  process). `doc.h` saves with FlushFileBuffers, a hard link (else a copy) for `.1` and MoveFileEx(REPLACE_EXISTING,
+  WRITE_THROUGH), UTF-8 paths as UTF-16. The `windows` job runs alengine selftest, aldoc selftest and doc_sync_test (must
+  pass) and engine_null_test through the pipe (for information first). Checked here with MinGW (builds and links); the
+  runner's clang-cl decides. Still to do in W1b: CreateProcess for the VST3 scanner child (with W4).
 - **W1** (whole part) CMake on Windows: the engine core, the checks and `alengine` (null device only) build with MSVC; a job `native-windows` in
   `native-ci.yml` (hosted Windows runner) runs selftest, song_check and fx_check. Socket to named pipe, fork to CreateProcess.
 - **W2** WASAPI shared: device list, default output, open/close, rate and buffer reporting, the watcher (device added, removed,

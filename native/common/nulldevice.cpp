@@ -24,7 +24,11 @@
 #include <memory>
 #include <mutex>
 #include <thread>
+#ifdef _WIN32
+#include <process.h>   // task NB W1b: getpid
+#else
 #include <unistd.h>
+#endif
 
 namespace al {
 

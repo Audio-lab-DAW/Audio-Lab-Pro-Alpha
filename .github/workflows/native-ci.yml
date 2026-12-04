@@ -386,8 +386,8 @@ jobs:
 
   # task NB W1 (421Brain on Windows, docs/native-windows-build.md): GitHub's hosted Windows machine, never the Mac mini.
   # Part W1a: the engine core, every device, the instruments, the mixer and their checks built with clang-cl (Visual
-  # Studio's ClangCL toolset) and run there. alengine, aldoc and the sound card come in W1b and W2. Changes nothing
-  # for the Mac or Linux jobs.
+  # Studio's ClangCL toolset) and run there. W1b: alengine (null device, the sound socket as a named pipe) and aldoc
+  # (saving with FlushFileBuffers and MoveFileEx). The sound card comes in W2. Changes nothing for the Mac or Linux jobs.
   windows:
     runs-on: windows-2025
     timeout-minutes: 45
@@ -406,7 +406,7 @@ jobs:
           cmake -S native -B build -G "Visual Studio 17 2022" -A x64 -T ClangCL > out/cmake.txt 2>&1 || { tail -60 out/cmake.txt; exit 1; }
           cmake --build build --config Release --parallel 4 -- -m 2>&1 | tee out/build.txt | grep -E ' error |error:|LNK[0-9]+' | head -80 || true
           B=build/Release
-          for t in alrender albus almix alnodes aldspcheck aletapecheck almbcheck alfx2check alfiltcheck alhallcheck alcrkcheck alsatcheck alconvcheck alstftcheck alvoicecheck altapcheck alcldcheck aleqdyncheck aleqlincheck; do
+          for t in alengine aldoc alrender albus almix alnodes aldspcheck aletapecheck almbcheck alfx2check alfiltcheck alhallcheck alcrkcheck alsatcheck alconvcheck alstftcheck alvoicecheck altapcheck alcldcheck aleqdyncheck aleqlincheck; do
             test -f $B/$t.exe && echo "built $t" || echo "MISSING $t"
           done | tee out/built.txt
           ls build/instruments/Release/inst_check.exe 2>/dev/null && echo "built inst_check" | tee -a out/built.txt || echo "MISSING inst_check" | tee -a out/built.txt
@@ -426,6 +426,21 @@ jobs:
           $B/alrender list > out/alrender-list.json && head -c 300 out/alrender-list.json; echo
           if [ -n "$fails" ]; then echo "::error::windows W1a checks failed:$fails"; echo "### windows (task NB W1a) failed:$fails" >> "$GITHUB_STEP_SUMMARY"; exit 1; fi
           echo "windows W1a: every check passed" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: "W1b: alengine selftest, aldoc selftest and the document protocol against the page's side"
+        run: |
+          set -o pipefail
+          B=build/Release; fails=""
+          $B/alengine selftest > out/alengine-selftest.json || fails="$fails alengine-selftest"; tail -c 300 out/alengine-selftest.json; echo
+          python -c "import json,sys; sys.exit(0 if json.load(open('out/alengine-selftest.json')).get('ok') else 1)" || fails="$fails alengine-selftest-ok"
+          $B/aldoc selftest > out/aldoc-selftest.txt 2>&1 || fails="$fails aldoc-selftest"; tail -1 out/aldoc-selftest.txt
+          node tools/native-lab/doc_sync_test.js $B/aldoc.exe --steps 300 > out/doc-sync.txt 2>&1 || fails="$fails doc_sync"; tail -3 out/doc-sync.txt
+          if [ -n "$fails" ]; then echo "::error::windows W1b checks failed:$fails"; echo "### windows (task NB W1b) failed:$fails" >> "$GITHUB_STEP_SUMMARY"; exit 1; fi
+          echo "windows W1b: alengine and aldoc checks passed" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: "W1b: the engine on the null device end to end, sound through the named pipe (for information in its first runs)"
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python tools/native-lab/engine_null_test.py build/Release/alengine.exe out/null 2>&1 | tee out/engine-null.txt | tail -40
       - name: "The mixer against the references made on Linux (for information: rounding of Windows' maths library)"
         continue-on-error: true
         run: python tools/native-lab/run_mix.py "$PWD/build/Release/almix.exe" out/mix | tail -3

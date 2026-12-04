@@ -19,8 +19,22 @@
 #include <string>
 #include <utility>
 #include <vector>
+#ifdef _WIN32   // task NB W1b: saving on Windows (the same promise, Windows' own calls, UTF-8 paths)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <io.h>
+#ifndef F_OK
+#define F_OK 0
+#endif
+#else
 #include <fcntl.h>
 #include <unistd.h>
+#endif
 
 namespace al {
 namespace doc {
@@ -482,6 +496,7 @@ struct Document {
 // Writes path.tmp, flushes it to the disk, then renames it over path (atomic on one volume), after moving the
 // previous copies along: path.1 is the one before, up to path.<keep>. A crash at any moment leaves either the old
 // file or the new one whole, never half of each. The directory is flushed too, so the rename itself survives.
+#ifndef _WIN32
 inline bool writeAll(int fd, const std::string& s) {
     size_t off = 0;
     while (off < s.size()) {
@@ -525,6 +540,49 @@ inline bool saveAtomic(const std::string& path, const std::string& text, int kee
     if (dfd >= 0) { fsync(dfd); ::close(dfd); }
     return true;
 }
+
+#else   // _WIN32 (task NB W1b)
+// The same promise on Windows: path.tmp written and flushed (FlushFileBuffers reaches the disk), the older copies moved
+// along, path.1 as a hard link (a copy on a volume without them), then MoveFileEx with REPLACE_EXISTING and WRITE_THROUGH:
+// Windows' rename() refuses an existing target, MoveFileEx replaces it in one step. Paths are UTF-8, turned into UTF-16.
+inline std::wstring wpath(const std::string& u) {
+    if (u.empty()) return std::wstring();
+    int n = MultiByteToWideChar(CP_UTF8, 0, u.data(), (int)u.size(), nullptr, 0);
+    std::wstring w((size_t)(n > 0 ? n : 0), L'\0');
+    if (n > 0) MultiByteToWideChar(CP_UTF8, 0, u.data(), (int)u.size(), &w[0], n);
+    return w;
+}
+inline bool wexists(const std::wstring& p) { return GetFileAttributesW(p.c_str()) != INVALID_FILE_ATTRIBUTES; }
+inline bool saveAtomic(const std::string& path, const std::string& text, int keep, std::string& err, bool stopBeforeRename = false) {
+    const std::wstring wp = wpath(path), wt = wpath(path + ".tmp");
+    HANDLE h = CreateFileW(wt.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (h == INVALID_HANDLE_VALUE) { err = "cannot write " + path + ".tmp: Windows error " + std::to_string((unsigned long)GetLastError()); return false; }
+    bool ok = true; size_t off = 0;
+    while (ok && off < text.size()) {
+        DWORD w = 0, want = (DWORD)(text.size() - off > (1u << 30) ? (1u << 30) : text.size() - off);
+        ok = WriteFile(h, text.data() + off, want, &w, nullptr) != 0 && w > 0;
+        off += w;
+    }
+    if (ok) ok = FlushFileBuffers(h) != 0;
+    const unsigned long e = ok ? 0 : (unsigned long)GetLastError();
+    CloseHandle(h);
+    if (!ok) { err = "write failed: Windows error " + std::to_string(e); DeleteFileW(wt.c_str()); return false; }
+    if (stopBeforeRename) return true;            // for the test: a crash between the write and the rename
+    for (int k = keep; k >= 2; k--) {             // path.(k-1) -> path.k
+        std::wstring from = wpath(path + "." + std::to_string(k - 1)), to = wpath(path + "." + std::to_string(k));
+        if (wexists(from)) MoveFileExW(from.c_str(), to.c_str(), MOVEFILE_REPLACE_EXISTING);
+    }
+    if (keep >= 1 && wexists(wp)) {               // path -> path.1 as a second name: path itself stays until the move
+        std::wstring one = wpath(path + ".1");
+        DeleteFileW(one.c_str());
+        if (!CreateHardLinkW(one.c_str(), wp.c_str(), nullptr)) CopyFileW(wp.c_str(), one.c_str(), FALSE);
+    }
+    if (!MoveFileExW(wt.c_str(), wp.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        err = "rename failed: Windows error " + std::to_string((unsigned long)GetLastError()); return false;
+    }
+    return true;
+}
+#endif  // _WIN32
 
 }  // namespace doc
 }  // namespace al
