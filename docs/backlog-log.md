@@ -10683,3 +10683,14 @@ Test:
   5. Desktop app (after a new build): the app menu and the Help menu say Fortuan 4:2:1.
 Checks: taskFB 26/26, taskAB2 41/41, lint clean, smoke none+keyboard clean. NB: please request a build (desktop/ strings changed).
 Summary line: FB released (v0.610): no AudioLab left in the visible app; Settings card, About (gravity circles), start screen and update window marks move at 4:2:1; desktop strings changed, NB: please request a build.
+
+## task FT-F24 (lane I), v0.611: Sampler zones and round robin
+- Built: a Zones button in the Sampler's sample row (and command smp.zones) opens a window with a key-by-velocity map and one row per zone (name, low, high, root, velocity range). Add samples (a note name like C#3 or a number in the file name sets the root; Spread cuts the key ranges halfway between roots), add the current sample, clear. Zones on the same note and velocity range take turns (round robin, or random; random uses the export seed so exports repeat). No zones: the Sampler plays as before. Grains mode ignores zones. Samples are saved with the song.
+- Code: block "v0.611 (task FT-F24)" before the F18b block, `ftF24.py` + `ftF24_block.js`, `FTZN`, `ftZn*`, `FT_HOOKS.zones`; one line at the top of `sampPlay`; `sampDev` wrapped for the button. Test `taskFT_F24.py` 19 checks (`# for: task FT-F24`). Lint clean, start-up smoke clean.
+- NB needs: 421Brain does not play zones yet (lane NB: Sampler with I.zones = [{buf,lo,hi,root,vlo,vhi}], I.zrr 'cycle'|'rand').
+### Test: task FT-F24
+1. Add a Sampler track, click Zones, Add samples, pick three files named with notes (for example Pad_C3.wav, Pad_C4.wav, Pad_C5.wav): three zones appear on the map.
+2. Play low, middle and high keys: each plays its own sample at the right pitch.
+3. Add two files with no note names: they get the same range and take turns on every key press.
+4. Change a row's Low or High note and the map follows; undo takes it back; save and reopen keeps the zones.
+- Summary: task FT-F24 released v0.611 (Sampler zones: key and velocity ranges, round robin, Zones window); next X20 fair compare.

@@ -184,3 +184,4 @@ macros (DL8), toolbars, scripts (DL13) and the Assistant (DL15); docs/extensions
 | `mix.mfit` | Fit to headroom (the song's loudest moments and the tracks that make them) (task FH H36) |  |  | 0.529 |
 | `chord.track` | Chord track and progressions… (lane C, task FT-F12) |  |  | 0.577 |
 | `smp.slice` | Slice the selected audio clip… (to drum pads or the Sampler) (task FT-F23) |  |  | 0.606 |
+| `smp.zones` | Sampler zones and round robin… (task FT-F24) |  |  | 0.611 |
