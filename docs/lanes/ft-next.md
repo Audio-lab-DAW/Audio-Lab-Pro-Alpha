@@ -1,6 +1,5 @@
 # Lane I / FX features part (task FT, prefix ft): cheat sheet
 Status: running (2 Dec 2026: the user, "anything planned for next week we can do this week"). Not in this task: Push 1 and controller work.
-Plan: docs/features-build.md (table in section 4, log entries 'task FT' in docs/backlog-log.md).
 
 ## Done
 - Controllers C1a to C3c; F1 linked clips, F2 arranger moves, F9a/b step clips, F16a/b Volume Shaper, F18a/b kick and bass lab
@@ -28,9 +27,10 @@ Plan: docs/features-build.md (table in section 4, log entries 'task FT' in docs/
 - F23 Slice audio (v0.606): `FTSL`, `ftSl*`, `FT_HOOKS.slicer`, command smp.slice; pad type 'smp' {buf,s,e secs}; Sampler `I.slices` fractions (note 36+i); test taskFT_F23.py
 - F24 Sampler zones (v0.611): `FTZN`, `ftZn*`, `FT_HOOKS.zones`, I.zones/I.zrr, call at top of sampPlay, sampDev wrapped (Zones button); command smp.zones; test taskFT_F24.py; not in 421Brain
 - X20 Fair compare (v0.616): `FTXF`, `ftXf*`, `FT_HOOKS.fairCompare`, command fx.fairOff; Alt+click on .pw; volume sync at N.vol.gain uses ftXfG(t); test taskFT_X20.py
+- X8 Bounce tap points + X9 freeze up to (v0.621): `FTX8`, `ftx8*`, `frzCutTo`, `FT_HOOKS.bounceTap`; bounceRender 7th arg = tap ('fx','in','fader','d:<fxId>'); freezeTrack mode {upTo:fxId}; test taskFT_X8.py; after-group left for lane K
 ## Next (in this order; lane I2 (FT2) does F8, F7, F33, F28, F22, F39: skip)
 - (F25b done) Reference A/B part 2 (spectra overlaid, listening modes mono/side/sub/small speaker on one monitor stage for mix and reference, X21 difference line, X22 target curve; build on `FTR` and `FT_HOOKS.reference`; reference audio goes MON.out -> mixG -> destination, reference path bypasses MON today)
-- F36 is gated on the native track. Then the rest in table order: X8, F26, X10, F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
+- F36 is gated on the native track. Then the rest in table order: F26, X10, F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
 
 ## Rules of the lane
 - Edit scripts `tools/feature-lab/ft/ftXX.py` + `ftXX_block.js` (asserted anchors, re-runnable), tests `tools/ui-tests/taskFT_XX.py` with `# for: task FT-XX`

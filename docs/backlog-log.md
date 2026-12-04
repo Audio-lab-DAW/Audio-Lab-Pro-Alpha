@@ -10803,3 +10803,13 @@ The user's B9 design (4 Dec, "yes mark"), with the snappier SM brief. The logo a
 - ci_local: PASS 12/12 checks + the packaged app 3/3 runs on 2 cores (a first try had 1 of 3 runs fail on timing: a knob at 263 ms and a record start; the re-run passed 3/3). Native build requested.
 - Test on your Mac: nothing new to hear (Windows only); RL1 still first: add a VST3 instrument into an open song and play it.
 - Summary line: task NB N3 W1b part 1: 421Brain's engine and project saver now build for Windows (sound through a named pipe, safe saving), with their checks on GitHub's Windows machine; the Mac build is unchanged.
+
+## 4 December 2026, v0.621: task FT-X8 (bounce with a tap point, X9 freeze up to a device)
+Built: the Bounce window (right-click a MIDI clip, Bounce to audio) has Record from (after effects as before, before effects, after fader and pan, after any one device), Tail (1, 3, 6, 10 s) and "Keep the original clip playing"; it renders again when you change one. Right-click a track's freeze button: "Freeze up to <device>" records the chain up to it and leaves the later devices live. Defaults give the old bounce bit for bounce. Left: "after the group" (needs lane K's mix engine, hook `FT_HOOKS.bounceTap.chain`), the automatic bounce's settings (no automatic bounce exists in the code). Code `ftx8*`, `FTX8`, `frzCutTo`; test taskFT_X8.py (for: task FT-X8).
+Test:
+1. Right-click a MIDI clip, Bounce to audio: the window shows Record from, Tail and Keep original.
+2. Pick "Before effects": it renders again and the bounce is dry; "After fader and pan" follows the track volume.
+3. Drop it on a new track: the original MIDI clip is muted unless you ticked Keep.
+4. On a track with two effects, right-click the snowflake freeze button, choose Freeze up to the first one: the second stays live in the chain.
+5. Unfreeze the track: both effects are back.
+Summary line: FT-X8 v0.621: bounce tap points (before/after effects, fader, a device), tail and keep-original choices, and right-click Freeze up to a device; after-group left for lane K.

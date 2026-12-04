@@ -6705,7 +6705,7 @@ async function renameTrack(t){const v=await askText('Rename track',t.name);if(v&
    The recording is made in one pass at the engine's own sample rate, 32-bit float: the same numbers the engine would calculate live. */
 async function trackRender(t,mode,prog){const end=Math.max(0,...t.clips.filter(c=>!c.mute).map(c=>c.start+c.len));if(!end)return null;stop();ensureCtx();
   const wet=mode!=='pre'&&t.fx.some(f=>f.on&&/reverb|hall|delay|conv|blur|vocoder|comb|clouds/.test(f.type)),tailS=clamp((t.inst?noteTail(t.inst):1)+(wet?10:1),4,30);/* long enough for the release and for reverb or delay to die away */
-  const keep={mfx:S.mfx,master:S.master,bp:UI.bitPerfect,vol:t.vol,pan:t.pan,fx:t.fx};S.mfx=[];S.master=0;UI.bitPerfect=true;t.vol=1;t.pan=0;if(mode==='pre')t.fx=t.fx.filter(f=>MIDIFX.has(f.type));else t.fx=t.fx.slice(0,frzCut(t));
+  const keep={mfx:S.mfx,master:S.master,bp:UI.bitPerfect,vol:t.vol,pan:t.pan,fx:t.fx};S.mfx=[];S.master=0;UI.bitPerfect=true;t.vol=1;t.pan=0;if(mode==='pre')t.fx=t.fx.filter(f=>MIDIFX.has(f.type));else t.fx=t.fx.slice(0,frzCutTo(t,mode));
   try{const tail=tailS*S.bpm/60;let buf=await renderMixChunked(ctx.sampleRate,0,end,tailS,false,t.id,prog||null,true);/* in overlapping pieces, like export: a whole song in one piece builds every note at once and is very slow */
     {/* the recorded effects made the sound late: cut that much off the front so the recording sits where the live track did */const lat=UI.pdc===false?0:trkLat(t,ctx.sampleRate);if(lat>0&&lat<buf.length){const nb=new AudioBuffer({numberOfChannels:buf.numberOfChannels,length:buf.length-lat,sampleRate:buf.sampleRate});for(let k=0;k<buf.numberOfChannels;k++)nb.copyToChannel(buf.getChannelData(k).subarray(lat),k);buf=nb}}return{buf,end,lenB:end+tail}}finally{S.mfx=keep.mfx;S.master=keep.master;UI.bitPerfect=keep.bp;t.vol=keep.vol;t.pan=keep.pan;t.fx=keep.fx}}
 const frzAudioFx=t=>t.fx.filter(f=>f.on&&!MIDIFX.has(f.type));
@@ -6719,8 +6719,8 @@ async function freezeAsk(t){if(t.frz)return freezeTrack(t);if(!t.clips.some(c=>!
 async function freezeTrack(t,mode){if(t.frz){pushUndo();t.clips=t.frz.clips;if(t.frz.fx){/* keep knob changes made to the live part while frozen */const byId=new Map(t.fx.map(f=>[f.id,f]));t.fx=t.frz.fx.map(f=>byId.get(f.id)||f)}delete t.frz;changed(true);toast(t.name+' is unfrozen: it plays live and can be edited again.',{track:t.id});return}
   if(FRZBUSY){toast('Another track is still being frozen.');return}FRZBUSY=true;let R;try{toast('Freezing '+t.name+'…');let lp=0;R=await trackRender(t,mode,f=>{const p=Math.round(f*100);if(p>=lp+20){lp=p;toast('Freezing '+t.name+'… '+p+'%')}})}catch(e){toast('Freezing '+t.name+' did not work ('+(e&&e.message||e)+'). Nothing was changed.',{track:t.id});return}finally{FRZBUSY=false}
   if(!R){toast('Nothing to freeze on this track.');return}const id=addBuf(R.buf);pushUndo();const pre=mode==='pre';
-  const cut=pre?0:frzCut(t),live=pre?t.fx.filter(f=>!MIDIFX.has(f.type)):t.fx.slice(cut).filter(f=>!MIDIFX.has(f.type));t.frz={clips:t.clips,fx:t.fx,mode:pre?'pre':'post',at:Date.now()};t.clips=[mkClip({start:0,len:R.buf.duration*S.bpm/60,name:t.name+' ❄ frozen',buf:id,dur:R.buf.duration,gain:0,fi:0,fo:0})];t.fx=live;changed(true);
-  toast(`${t.name} is frozen (${(R.buf.length*8/1048576).toFixed(0)} MB)${pre?', effects stay live':t.fx.length?', sidechain stays live':''}. Right-click the track › Unfreeze to edit again.`,{track:t.id})}
+  const cut=pre?0:frzCutTo(t,mode),live=pre?t.fx.filter(f=>!MIDIFX.has(f.type)):t.fx.slice(cut).filter(f=>!MIDIFX.has(f.type));t.frz={clips:t.clips,fx:t.fx,mode:pre?'pre':'post',at:Date.now()};t.clips=[mkClip({start:0,len:R.buf.duration*S.bpm/60,name:t.name+' ❄ frozen',buf:id,dur:R.buf.duration,gain:0,fi:0,fo:0})];t.fx=live;changed(true);
+  toast(`${t.name} is frozen (${(R.buf.length*8/1048576).toFixed(0)} MB)${pre?', effects stay live':t.fx.length?(mode&&mode.upTo?', the effects after it stay live':', sidechain stays live'):''}. Right-click the track › Unfreeze to edit again.`,{track:t.id})}
 let FRZBUSY=false;
 async function bounceTrack(t){toast('Bouncing '+t.name+'…');const R=await trackRender(t);if(!R){toast('Nothing to bounce on this track.');return}const id=addBuf(R.buf);pushUndo();
   const nt=mkTrack('audio',null,t.name+' (bounced)',t.color);nt.vol=t.vol;nt.pan=t.pan;if(t.ltNg)nt.ltNg=t.ltNg;/* task LT H29 */nt.clips.push(mkClip({start:0,len:R.buf.duration*S.bpm/60,name:t.name+' bounce',buf:id,dur:R.buf.duration,gain:0,fi:0,fo:0}));S.tracks.splice(S.tracks.indexOf(t)+1,0,nt);t.mute=true;selectTrack(nt.id);changed(true);toast(`Bounced ${t.name} to a new audio track. The original is muted, not deleted.`,{track:nt.id})}
@@ -7026,30 +7026,38 @@ function normalize(c){const B=srcView(c),full=B.full,P=B.peaks,N=P.length/2;let 
   if(pk<1e-5)return;pushUndo();c.gain=clamp(-20*Math.log10(pk)-.3,-24,24);changed(false);toast('Clip gain set to '+(c.gain>0?'+':'')+c.gain.toFixed(1)+' dB (peak at −0.3 dB).')}
 function reverseClip(c){const B=BUFS.get(c.buf).buf,r=ctx.createBuffer(B.numberOfChannels,B.length,B.sampleRate);for(let ch=0;ch<B.numberOfChannels;ch++){const s=B.getChannelData(ch),d=r.getChannelData(ch);for(let i=0,n=s.length;i<n;i++)d[i]=s[n-1-i]}
   pushUndo();c.buf=addBuf(r);c.off=Math.max(0,fullBeats(c)-c.off-c.len);[c.fi,c.fo]=[c.fo||0,c.fi||0];c.name=c.name.endsWith(' (rev)')?c.name.slice(0,-6):c.name+' (rev)';changed(false)}
-async function bounceRender(t,c,prog,rq,seed,tail0){const sr=44100,spb=60/S.bpm,tail=tail0>0?tail0:3,len=c.len*spb+tail,oc=quietMeters(rq>128&&RQOK?new OfflineAudioContext({numberOfChannels:2,length:Math.ceil(len*sr),sampleRate:sr,renderSizeHint:rq}):new OfflineAudioContext(2,Math.ceil(len*sr),sr));await wlLoad(oc);
+async function bounceRender(t,c,prog,rq,seed,tail0,tap){const sr=44100,spb=60/S.bpm,tail=tail0>0?tail0:3,len=c.len*spb+tail,oc=quietMeters(rq>128&&RQOK?new OfflineAudioContext({numberOfChannels:2,length:Math.ceil(len*sr),sampleRate:sr,renderSizeHint:rq}):new OfflineAudioContext(2,Math.ceil(len*sr),sr));await wlLoad(oc);
   try{if(seed!=null&&UI.exSeed!==false){if(S.seed==null)S.seed=(Math.random()*1e9)|0;SEEDR=seedRng(S.seed+'|'+seed)}/* same seeding as an export: a bounce of the same clip sounds the same every time */
-  const tin=oc.createGain();let prev=tin;for(const f of t.fx){if(!f.on)continue;const x=mkFxNode(oc,f.type);x.set(f.p);prev.connect(x.in);prev=x.out}prev.connect(oc.destination);
+  const tin=oc.createGain();let prev=tin;if(!tap||tap==='fx'){for(const f of t.fx){if(!f.on)continue;const x=mkFxNode(oc,f.type);x.set(f.p);prev.connect(x.in);prev=x.out}}else prev=ftx8Chain(oc,t,tin,tap);prev.connect(oc.destination);
   const ch=clipChain(oc,c,0,0,tin,spb,t.read!==false);
   for(const n of ccSus(c,mfxNotes(t,c.notes))){if(n.m||n.s<c.off||n.s>=c.off+c.len)continue;synthB(oc,t.inst,ch.in,n.p,(n.s-c.off)*spb,Math.min(n.l,c.off+c.len-n.s)*spb,n.v,c,n.s,spb)}
   }finally{SEEDR=null}
   if(prog){const step=Math.max(.05,len/40);for(let q=step;q<len-.02;q+=step){const qn=oc.renderQuantumSize||128,tq=Math.round(q*sr/qn)*qn/sr;oc.suspend(tq).then(()=>{prog(tq/len);return new Promise(r=>setTimeout(r,16))}).then(()=>oc.resume()).catch(()=>{})}}
   return oc.startRendering()}
 /* bounce window: renders in front of you, left to right, then you grab the clip and drop it anywhere */
-async function bounce(t,c){const z=ZOOM,W=640,w=fwin('bncWin','Bounce · '+esc(c.name),{x:Math.round(innerWidth/z/2-W/2),y:Math.round(innerHeight/z/2-150),w:W,h:270},()=>{});
-  w.querySelector('.fwt').textContent='Bounce · '+c.name;w.querySelector('.fwb').innerHTML=`<div class="bnw" style="--c:${t.color}"><div class="bnclip"><canvas></canvas><b class="bnl">${esc(c.name)} bounce</b></div><div class="bnst">${ldBadge(22,'Rendering…')}</div><div class="bnbt"><button data-bn="new" class="pri" disabled>New track below</button><button data-bn="pick" disabled>Choose a track…</button><span class="bnsp"></span><button data-bn="x">Cancel</button></div></div>`;
-  const cv=w.querySelector('canvas'),st=w.querySelector('.bnst'),box=w.querySelector('.bnclip');let P=null,prog=0,reveal=0,done=false,cancel=false,raf=0;
+async function bounce(t,c){const z=ZOOM,W=640,w=fwin('bncWin','Bounce · '+esc(c.name),{x:Math.round(innerWidth/z/2-W/2),y:Math.round(innerHeight/z/2-170),w:W,h:326},()=>{});
+  w.querySelector('.fwt').textContent='Bounce · '+c.name;
+  const devs=t.fx.filter(f=>f.on).map(f=>`<option value="d:${f.id}">After ${esc((FXDEF[f.type]||{}).name||f.type)}</option>`).join('');
+  w.querySelector('.fwb').innerHTML=`<div class="bnw" style="--c:${t.color}"><div class="bnclip"><canvas></canvas><b class="bnl">${esc(c.name)} bounce</b></div><div class="bnst">${ldBadge(22,'Rendering…')}</div><div class="bnop" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:var(--fs2);color:var(--tm-ink2,#cfd3db)"><label>Record from <select data-bo="tap"><option value="fx">After effects</option><option value="in">Before effects</option>${devs}<option value="fader">After fader and pan</option></select></label><label>Tail <select data-bo="tail">${FTX8.tails.map(n=>`<option value="${n}"${n===3?' selected':''}>${n} s</option>`).join('')}</select></label><label><input type="checkbox" data-bo="keep"> Keep the original clip playing</label></div><div class="bnbt"><button data-bn="new" class="pri" disabled>New track below</button><button data-bn="pick" disabled>Choose a track…</button><span class="bnsp"></span><button data-bn="x">Cancel</button></div></div>`;
+  const cv=w.querySelector('canvas'),st=w.querySelector('.bnst'),box=w.querySelector('.bnclip'),sel=k=>w.querySelector('[data-bo="'+k+'"]');let P=null,prog=0,reveal=0,done=false,cancel=false,raf=0,B=null,gen=0;
   const draw=()=>{const{g,w:cw,h:ch}=fit(cv);g.clearRect(0,0,cw,ch);const mid=ch/2;
     if(P){const N=P.length/2,upto=Math.floor(N*reveal);g.fillStyle='rgba(255,255,255,.9)';for(let i=0;i<upto;i++){const x=i/N*cw,a=Math.max(.5,P[2*i+1]*mid*.95),b2=Math.max(.5,-P[2*i]*mid*.95);g.fillRect(x,mid-a,Math.max(1,cw/N+.5),a+b2)}if(reveal<1){g.fillStyle='#fff';g.fillRect(reveal*cw,0,2,ch)}}
     else{g.fillStyle='rgba(255,255,255,.08)';g.fillRect(0,mid,cw,1);const x=prog*cw;g.fillStyle='rgba(255,255,255,.14)';g.fillRect(0,0,x,ch);g.fillStyle='#fff';g.fillRect(x,0,2,ch);for(let i=0;i<x;i+=3){const a=(Math.sin(i*.37)*.5+.5)*mid*.5*(.6+.4*Math.sin(i*.051));g.fillStyle='rgba(255,255,255,.25)';g.fillRect(i,mid-a,2,a*2)}}};
-  const loop=()=>{if(cancel||!w.isConnected||w.hidden)return;draw();if(!done||reveal<1)raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
-  let buf;try{buf=await bounceRender(t,c,f=>{prog=f;const sp=st.querySelector('.ldb span');if(sp)sp.textContent='Rendering… '+Math.round(f*100)+'%';mdOrbSet(st,f)})}catch(e){st.textContent='The bounce failed: '+(e&&e.message||e);return}if(cancel)return;ensureCtx();
-  const B={buf,id:addBuf(buf),len:buf.duration/(60/S.bpm),name:c.name+' bounce',color:t.color,src:t,c};P=peaks(buf);const T0=performance.now();done=true;
-  const rv=()=>{reveal=Math.min(1,(performance.now()-T0)/900);if(reveal<1&&!cancel)requestAnimationFrame(rv)};rv();if(!raf)loop();
-  st.innerHTML=`<b>${buf.duration.toFixed(1)} s of audio.</b> Drag the clip onto any track, or pick below.`;box.classList.add('ready');box.title='Drag me onto a track';for(const b of w.querySelectorAll('[data-bn]'))b.disabled=false;
+  const loop=()=>{if(cancel||!w.isConnected||w.hidden)return;draw();if(!done||reveal<1)raf=requestAnimationFrame(loop)};
   const close=()=>{cancel=true;w.hidden=true};
-  w.querySelector('.bnbt').onclick=e=>{const b=e.target.closest('[data-bn]');if(!b)return;const k=b.dataset.bn;if(k==='x'){close();return}if(k==='new'){close();bouncePlace(B,null,c.start,true);return}
-    if(k==='pick'){const r=b.getBoundingClientRect(),aud=S.tracks.filter(x=>x.kind==='audio');openMenu(r.left,r.bottom+4,[{head:'Put the bounce on…'},...aud.map(x=>({label:x.name,dot:x.color,act:()=>{close();bouncePlace(B,x,c.start,false)}})),'-',{label:'A new audio track below '+t.name,act:()=>{close();bouncePlace(B,null,c.start,true)}}])}};
-  box.onpointerdown=e=>{if(!done)return;e.preventDefault();e.stopPropagation();close();bounceCarry(B,e)}}
+  const go=async()=>{const my=++gen,idle=done&&reveal>=1,tap=sel('tap').value,tail=+sel('tail').value;done=false;P=null;prog=0;reveal=0;B=null;box.classList.remove('ready');box.title='';
+    for(const b of w.querySelectorAll('[data-bn="new"],[data-bn="pick"]'))b.disabled=true;for(const k of['tap','tail'])sel(k).disabled=true;
+    st.innerHTML=ldBadge(22,'Rendering…');if(!raf||idle)raf=requestAnimationFrame(loop);
+    let buf;try{buf=await bounceRender(t,c,f=>{if(my!==gen)return;prog=f;const sp=st.querySelector('.ldb span');if(sp)sp.textContent='Rendering… '+Math.round(f*100)+'%';mdOrbSet(st,f)},undefined,undefined,tail,tap)}catch(e){st.textContent='The bounce failed: '+(e&&e.message||e);for(const k of['tap','tail'])sel(k).disabled=false;return}if(cancel||my!==gen)return;ensureCtx();
+    const lb=ftx8Label(t,tap);B={buf,id:addBuf(buf),len:buf.duration/(60/S.bpm),name:c.name+' bounce'+(lb?', '+lb:''),color:t.color,src:t,c};P=peaks(buf);const T0=performance.now();done=true;
+    const rv=()=>{reveal=Math.min(1,(performance.now()-T0)/900);if(reveal<1&&!cancel)requestAnimationFrame(rv)};rv();if(!raf)loop();
+    st.innerHTML=`<b>${buf.duration.toFixed(1)} s of audio${lb?' ('+esc(lb)+')':''}.</b> Drag the clip onto any track, or pick below.`;box.classList.add('ready');box.title='Drag me onto a track';for(const b of w.querySelectorAll('[data-bn]'))b.disabled=false;for(const k of['tap','tail'])sel(k).disabled=false};
+  raf=requestAnimationFrame(loop);
+  for(const k of['tap','tail'])sel(k).onchange=go;
+  w.querySelector('.bnbt').onclick=e=>{const b=e.target.closest('[data-bn]');if(!b)return;const k=b.dataset.bn;if(k==='x'){close();return}if(!B)return;const keep=sel('keep').checked;if(k==='new'){close();bouncePlace(B,null,c.start,!keep);return}
+    if(k==='pick'){const r=b.getBoundingClientRect(),aud=S.tracks.filter(x=>x.kind==='audio');openMenu(r.left,r.bottom+4,[{head:'Put the bounce on…'},...aud.map(x=>({label:x.name,dot:x.color,act:()=>{close();bouncePlace(B,x,c.start,false)}})),'-',{label:'A new audio track below '+t.name,act:()=>{close();bouncePlace(B,null,c.start,!keep)}}])}};
+  box.onpointerdown=e=>{if(!done||!B)return;e.preventDefault();e.stopPropagation();close();bounceCarry(B,e)};
+  go()}
 function bouncePlace(B,dst,start,muteSrc){pushUndo();if(!dst){dst=mkTrack('audio',null,B.src.name+' bounce',B.color);S.tracks.splice(S.tracks.indexOf(B.src)+1,0,dst)}
   dst.clips.push(mkClip({start:Math.max(0,start),len:B.len,name:B.name,buf:B.id,dur:B.buf.duration,gain:0,fi:0,fo:0}));if(muteSrc)B.c.mute=true;selT=dst.id;changed(true);renderHeaders();toast(muteSrc?'Bounced to '+dst.name+'. The MIDI clip is muted.':'Bounce placed on '+dst.name+'.',{track:dst.id})}
 let CARRY=null;
@@ -8119,7 +8127,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.620',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.621',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -42093,6 +42101,23 @@ document.addEventListener('mouseover',e=>{const pw=e.target.closest&&e.target.cl
 function ftXfOff(){const t=curT();const e=t&&FTXF.get(t.id);if(!e){toast('No fair compare is running on this track.');return false}const f=(t.fx||[]).find(q=>q.id===e.fid);if(f)return ftXfToggle(t,f);FTXF.delete(t.id);return true}
 try{SCA.push({id:'fx.fairOff',g:'edit',l:'End fair compare: switch the compared device back on',d:'',ic:'M4 10h12M10 4v12',run:ftXfOff});SCM.set('fx.fairOff',SCA[SCA.length-1])}catch(e){}
 FT_HOOKS.fairCompare={toggle:ftXfToggle,gain:ftXfG,measure:ftXfMeasure,off:ftXfOff};
+/* v0.620 (task FT-X8): bounce with a tap point, and X9 freeze up to a device (AE3 picks X8, X9, S18's part). The Bounce window has three choices (it renders again when one changes):
+   Record from (before effects, after effects = as before, after the fader and pan, after any one device), Tail (1, 3, 6, 10 s) and "Keep the original clip playing" (otherwise the MIDI clip is muted
+   when the bounce goes to a new track, as before). Right-click on a track's freeze button: "Freeze up to <device>" records the chain up to that device and leaves the later ones live (frzCut
+   still stops it at a sidechain). Nothing changes without a click: the defaults give the old bounce bit for bit. "After the group" needs the mixing engine (lane K): left, see the log. Hook FT_HOOKS.bounceTap. */
+const FTX8={tails:[1,3,6,10]};
+const ftx8Label=(t,tp)=>{if(!tp||tp==='fx')return'';if(tp==='in')return'before effects';if(tp==='fader')return'after the fader';const f=t.fx.find(x=>x.id===String(tp).slice(2));return f?'after '+((FXDEF[f.type]||{}).name||f.type):''};
+function ftx8Chain(oc,t,tin,tp){/* the track's effect chain up to the tap point: returns the last node */
+  tp=tp||'fx';let prev=tin;if(tp==='in')return prev;const stopId=String(tp).slice(0,2)==='d:'?String(tp).slice(2):null;
+  for(const f of t.fx){if(f.on){const x=mkFxNode(oc,f.type);x.set(f.p);prev.connect(x.in);prev=x.out}if(stopId&&f.id===stopId)break}
+  if(tp==='fader'){const vol=oc.createGain(),pn=oc.createStereoPanner();vol.gain.value=t.vol;pn.pan.value=t.pan;prev.connect(vol);vol.connect(pn);prev=pn}
+  return prev}
+const frzCutTo=(t,m)=>{const c=frzCut(t);if(m&&m.upTo){const k=t.fx.findIndex(f=>f.id===m.upTo);if(k>=0)return Math.min(c,k+1)}return c};
+function ftx8FreezeMenu(t,x,y){const A=t.fx.filter(f=>f.on&&!MIDIFX.has(f.type));
+  if(!A.length){toast('This track has no sound effects to freeze up to. Click the button to freeze it.');return}
+  openMenu(x,y,[{head:'Freeze '+t.name},...A.map(f=>({label:'Freeze up to '+((FXDEF[f.type]||{}).name||f.type),sub:'the later effects stay live',act:()=>{if(!t.clips.some(c=>!c.mute)){toast('Nothing to freeze on this track.');return}freezeTrack(t,{upTo:f.id})}})),'-',{label:'Freeze all, as the button does',act:()=>freezeAsk(t)}])}
+hdrin.addEventListener('contextmenu',e=>{const b=e.target.closest&&e.target.closest('.zb[data-z="freeze"]');if(!b)return;const h=b.closest('.hdr'),t=h&&trkById(h.dataset.id);if(!t||t.frz)return;e.preventDefault();e.stopPropagation();const r=b.getBoundingClientRect();ftx8FreezeMenu(t,r.left,r.bottom+2)},true);
+FT_HOOKS.bounceTap={chain:ftx8Chain,label:ftx8Label,freezeMenu:ftx8FreezeMenu,state:FTX8};
 /* v0.346 (task FT-F18b): Kick and bass lab, part 2 (starred card F18, with AE3's X15 kick and bass lock).
    - A new effect, Phase Rotate (Stereo & utility): one native all-pass filter (BiquadFilterNode 'allpass', Q 0.5) placed so the sound is
      delayed in phase by Shift degrees at the Reference frequency (the kick's note), level unchanged at every frequency. Field p = {deg, hz}.
