@@ -10446,3 +10446,14 @@ Summary line: v0.540 FT-S4 released: draw fades, swells, dips and holds over a t
 - NB needs: nothing (a UI layout; 421Brain unaffected, checked with it on).
 - Test: 1) Click Controls above the tracks. 2) Drag the R (Read) button to the bottom right square of the track in the editor: it stays there alone, the squares around it stay empty. 3) Make the tracks tall (114 px or more): every track shows R bottom right. 4) Click a control in the editor and press the arrow keys: it moves one square. 5) Click Standard: back to the usual rows.
 - Summary: task UF4 released v0.593 (square-cell free grid in the Track controls editor, any control on any square, old layouts unchanged). UI fixes complete.
+
+## 4 December 2026, v0.594: task FT-F17 (Multi-shaper)
+- Built: a new effect, the Multi Shaper (Modulation group). Four drawn curves per cycle (1/4 note, 1/2 note, 1 bar, 2 bars), locked to the song like the Volume Shaper: Filter (low-pass cutoff 80 Hz to 20 kHz, with Resonance), Pan, Width (mono to 200%) and Crush (bit depth and sample-rate reduction). Each curve has its own switch; a curve that is off changes nothing (bit for bit). Same drawing, points, bends, snap and undo as the Volume Shaper; 13 presets (filter sweeps and pumps, ping-pong and auto pan, widen and mono drop, crush the last beat, a 2-bar build). Saved with the song as plain data.
+- Code: `tools/feature-lab/ft/ftF17.py` + `ftF17_block.js` (block before the Volume Shaper's style line), `FTMS`, `ftMs*`, worklet `al-ftms` (tempo helpers cut from the Volume Shaper's worklet text, no copy), `FT_HOOKS.multiShaper`, test `taskFT_F17.py` 15/15 (`# for: task FT-F17`).
+- Not in this step: note and hit triggers (the Volume Shaper has them), the native engine (web only for now, lane NB can port it like 'ftvs'), curves behind the waveform in the arrangement (lane A can read `FT_HOOKS.multiShaper.valueAt`).
+- Test:
+  1. Put a Multi Shaper on a pad or the bass; play: the default is a filter that opens once per bar.
+  2. Choose Curve > Pan, tick Pan, pick the preset Ping-pong 1/4: the sound jumps left and right every beat.
+  3. Choose Curve > Crush, tick Crush, drag the curve up near the end of the bar: the last beat gets lo-fi.
+  4. Untick all curves: the sound is as before. Undo after an edit brings the curve back.
+- Summary: task FT-F17 released v0.594 (Multi Shaper: filter, pan, width and crush curves per bar); next F19.

@@ -26,9 +26,10 @@ Plan: docs/features-build.md (table in section 4, log entries 'task FT' in docs/
 - P1F Push 1 fixes 1 to 7 (v0.578): `P1F`, `p1f*`, `FT_HOOKS.push1Use`, block after HF1's page block; test taskP1F.py
 - F14a Per-note slide and pressure (v0.582): `FTX`, `ftx*`, `FT_HOOKS.noteExpr`, note.nex, command note.expr, button prNx; test taskFT_F14a.py. F14b MPE input + MIDI export (v0.586): `FTMP`, `ftmp*`, `FT_HOOKS.mpe`, command midi.mpe, UI.ftMpe; wraps generic profile msg and noteOff; recStop keeps n.nex; midiBytes/midiOfClip carry nex; test taskFT_F14b.py
 - F41 Sing to notes (user request 4 Dec): `FTVC`, `ftvc*`, worklet al-vc, `FT_HOOKS.singToNotes`, command note.sing, button prVc; research docs/voice-to-notes-research.md; test taskFT_F41.py
+- F17 Multi Shaper (v0.594): `FTMS`, `ftMs*`, device 'ftms', worklet al-ftms (helpers cut from FTVS_WL), `FT_HOOKS.multiShaper`; curves in p.pts_flt/pan/wid/crs, switches p.on_*; bar lines only (no note/hit trigger yet); not in the native engine; test taskFT_F17.py
 ## Next (in this order; lane I2 (FT2) does F8, F7, F33, F28, F22, F39: skip)
 - (F25b done) Reference A/B part 2 (spectra overlaid, listening modes mono/side/sub/small speaker on one monitor stage for mix and reference, X21 difference line, X22 target curve; build on `FTR` and `FT_HOOKS.reference`; reference audio goes MON.out -> mixG -> destination, reference path bypasses MON today)
-- F36 is gated on the native track. Then the rest in table order: F17, F19, F23, F24, F22; X20, X8, F26, X10, F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
+- F36 is gated on the native track. Then the rest in table order: F19, F23, F24, F22; X20, X8, F26, X10, F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
 - A card that needs the user's pick first: publish its pick page, write the link and the line to paste in the log, go on.
 
 ## Rules of the lane

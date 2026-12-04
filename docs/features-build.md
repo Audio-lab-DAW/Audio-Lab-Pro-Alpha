@@ -106,7 +106,7 @@ Status column: open, **done vX.XXX**, or gated (waits for something outside lane
 ### Group T: sound tools
 | Step | What | Status |
 |---|---|---|
-| FT-F17 | Multi-shaper: filter, pan, width and crush curves per bar (the F16 curve editor). | open |
+| FT-F17 | Multi-shaper: filter, pan, width and crush curves per bar (the F16 curve editor). | done v0.594 |
 | FT-F19 | Step FX: stutter, reverse, gate, crush by step. | open |
 | FT-F23 | Slice audio to pads or the Sampler. | open |
 | FT-F24 | Multisample zones and round robin in the Sampler. | open |
