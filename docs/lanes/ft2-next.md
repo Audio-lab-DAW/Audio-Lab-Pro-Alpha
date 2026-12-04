@@ -26,8 +26,10 @@ Not ours: Push 1 and controllers (hooks only), F35, F40, F36, extensions. Never 
   421Brain: nbScene wrapped (split: track node = before rack, '<t>~rk<i>c<j>' chain groups, '<t>~rk<i>' after with vol/pan/sends), nbAutoList remapped (ftF33NbPlan). Command fx.rack, hook FT_HOOKS.racks. Test taskFT_F33a.py.
 - F33b (v0.613): macros p.m1..m4 (0..100), names p.mn, mappings p.mm=[{m,d,k,lo,hi}] (one macro per knob); `FTR33B`, `ftF33Eff` (played values), `ftF33Knob`, `ftF33Pre*` (UI.ftRackPre),
   `ftF33NbMacLanes` (nbAutoList + nbAutoSync wrapped), renderFx wrapped (ftF33MacDom: renderFx reuses knob elements, so names are set in the DOM). Hooks racks.macros, racks.presets; command fx.rackPreset. F33 COMPLETE.
+- F28a (v0.617): `FT28`, `ftF28*` at the END of the main block (after F33b); S.alb={v:1,it:[{id,n,buf,g,gap,fi,fo,fc,len,lu,pk,src}]}; `ftF28Layout` (t0,t1,total), `ftF28Env(it,len,x)` = gain x fades.
+  Hook FT_HOOKS.album; command album.page; plays on ctx.destination (stops on play.on). Tab render: switchProject + renderMixChunked/nbBounce. Test taskFT_F28a.py (render step uses a 2 s tone song: the demo crashes headless).
 ## Next
-- F28a (album sequence with gaps and fades), F28b (export), F22a, F22b, F39a.
+- F28b (export: WAV with cue sheet, DDP if feasible; reuse ftF28Layout/ftF28Env per sample), F22a, F22b, F39a.
 
 ## Rules (with lane I's in ft-next.md)
 - Lint: `node tools/release-gate/lint.js index.html` (acorn in tools/release-gate/.deps). Smoke: `python3 tools/release-gate/gate.py --here --quick --skip-ui --only c --scen none,keyboard --ref <installed>` (about 3 min; the full --quick is too long).
