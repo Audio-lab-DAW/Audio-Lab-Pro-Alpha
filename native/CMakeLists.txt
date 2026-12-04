@@ -10,7 +10,16 @@ endif()
 project(audiolab_native_lab LANGUAGES C CXX)
 # Everything here must round like JavaScript: no fused multiply-add, no fast-math (review RN5, A6). Targets that
 # want the opposite as a control set it themselves (alnative_fused, alrender_fused).
-add_compile_options(-ffp-contract=off -fno-fast-math)
+if(MSVC)
+  # task NB W1 (421Brain on Windows): clang-cl, LLVM's MSVC-compatible driver (Visual Studio's "ClangCL" toolset). It
+  # ignores the GCC spellings below, so the same rule goes through /clang: (checked: plain -ffp-contract=off is dropped
+  # and clang-cl would fuse). The 'fused' controls stay unfused on Windows. win_mathfix.h: see the file.
+  add_compile_options(/clang:-ffp-contract=off /clang:-fno-fast-math -Wno-unknown-argument -Wno-unused-command-line-argument
+    /FI${CMAKE_CURRENT_SOURCE_DIR}/common/win_mathfix.h)
+  add_compile_definitions(_USE_MATH_DEFINES NOMINMAX _CRT_SECURE_NO_WARNINGS)
+else()
+  add_compile_options(-ffp-contract=off -fno-fast-math)
+endif()
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(NOT CMAKE_BUILD_TYPE)
@@ -18,6 +27,7 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 
 # ---- test A: no SDK needed -------------------------------------------------------------------------
+if(NOT WIN32)   # task NB W1: Core Audio and the engine's socket; Windows gets them in W1b (pipe, CreateProcess) and W2 (WASAPI)
 add_executable(alnative alnative/main.cpp common/coreaudio.cpp)
 # The DSP must round exactly like JavaScript: no fused multiply-add, no fast-math.
 target_compile_options(alnative PRIVATE -ffp-contract=off)
@@ -46,6 +56,7 @@ add_executable(alringstress tests/ring_stress.cpp)
 if(NOT APPLE)
   target_link_libraries(alringstress PRIVATE pthread)
 endif()
+endif()   # NOT WIN32 (task NB W1)
 
 # ---- the engine core (task NB-N3a): ported devices, chains, offline render; no sound card needed ---------
 # The browser's maths functions (LLVM libc, header only), so ported devices give the browser's bits everywhere.
@@ -82,7 +93,10 @@ add_library(al_rustfft STATIC IMPORTED GLOBAL)
 set_target_properties(al_rustfft PROPERTIES IMPORTED_LOCATION ${AL_RUSTFFT_LIB})
 add_dependencies(al_rustfft al_rustfft_build)
 set_property(TARGET al_rustfft APPEND PROPERTY INTERFACE_LINK_LIBRARIES Threads::Threads ${CMAKE_DL_LIBS})
-if(NOT APPLE)
+if(WIN32)
+  # task NB W1: what Rust's standard library needs from Windows (cargo --print native-static-libs, msvc target)
+  set_property(TARGET al_rustfft APPEND PROPERTY INTERFACE_LINK_LIBRARIES kernel32 advapi32 ntdll userenv ws2_32 bcrypt synchronization)
+elseif(NOT APPLE)
   set_property(TARGET al_rustfft APPEND PROPERTY INTERFACE_LINK_LIBRARIES m)
 endif()
 add_executable(alnodes engine/alnodes.cpp)
@@ -155,14 +169,16 @@ target_link_libraries(aleqlincheck PRIVATE al_jsmath al_fdlibm)
 target_link_libraries(aletapecheck PRIVATE al_jsmath al_fdlibm)
 
 # the project document and its edit protocol (task NB-R7): the state the engine will own
-add_executable(aldoc engine/doc/aldoc.cpp)
+if(NOT WIN32)   # task NB W1: fsync, link and mkdtemp; Windows in W1b
+  add_executable(aldoc engine/doc/aldoc.cpp)
+endif()
 
 add_executable(almix engine/mix/almix.cpp)
 target_compile_options(almix PRIVATE -ffp-contract=off)   # the same bits as JavaScript and Chromium: no fused multiply-add
 target_link_libraries(almix PRIVATE al_fdlibm)   # the pan gains: fdlibm, as stereo_panner.cc
 
 # ---- tests B and C: need the VST 3 SDK ---------------------------------------------------------------
-if(VST3_SDK_ROOT)
+if(VST3_SDK_ROOT AND NOT WIN32)   # task NB W1: VST3 on Windows is part W4
   if(APPLE)
     enable_language(OBJC OBJCXX)
   endif()

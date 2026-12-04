@@ -46,8 +46,15 @@ namespace al {
 namespace cr {
 
 namespace vm {
+#if defined(_WIN32) && defined(_M_X64)
+// task NB W1: on Windows ask the system (clang-cl links no compiler runtime for __builtin_cpu_supports)
+extern "C" __declspec(dllimport) int __stdcall IsProcessorFeaturePresent(unsigned long feature);
+#endif
 inline bool cpuSupportsAVX() {
-#if (defined(__x86_64__) || defined(__i386__)) && (defined(__GNUC__) || defined(__clang__))
+#if defined(_WIN32) && defined(_M_X64)
+    static const bool s = IsProcessorFeaturePresent(39) != 0;   // PF_AVX_INSTRUCTIONS_AVAILABLE
+    return s;
+#elif (defined(__x86_64__) || defined(__i386__)) && (defined(__GNUC__) || defined(__clang__))
     static const bool s = __builtin_cpu_supports("avx");
     return s;
 #else

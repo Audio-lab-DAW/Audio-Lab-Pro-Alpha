@@ -15,8 +15,7 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
   shell nbPageToScreen + follow (desktop/native-engine.js), page block 'task NB N1 parts 2 and 3' (nbPfShow, NBF).
 - N2 (page v0.602): 421Brain always on in Native Test (block 'task NB N2', nbN2*); user's choices A-E logged (native-mac-build.md).
 - N2 rest (0.53, 4 Dec): FT-F17 Multi Shaper 'ftms' + FT-F19 Step FX 'ftsf' (core/dev_ftseq.h; fx_check 13 new lines). No tag for
-  v0.592/v0.602 requests (Mac mini likely asleep at night): retry 2 of v0.592 with 0.53.
-- native-app-68 = N2 rest (0.53). Build retry: tools/native-lab/ci_retry.sh in native-app.yml; publish re-runs alone (publish_from_run).
+  v0.592/v0.602 requests; native-app-68 = N2 rest (0.53). Build retry: ci_retry.sh, publish_from_run.
 - N1 part 1 (0.49, v0.580): keys from a plug-in window to the page (plug/plug_keys.h, plug_ui_mac.mm key monitor + ALPlugWindow,
   {ev:'key'} in desktop/native-engine.js EVENTS, page block 'task NB N1 part 1' nbKeyIn); selftest checks the key map.
 
@@ -26,8 +25,9 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
 1. N1 part 4 (after the user's test of 0.52): page overlays over a frame hide its panel, overlapping panels raise with their
    frame, resizable plug-ins (corner grip), Spaces/full screen checks; then drop the old floating window.
 2. N2 rest: no worklets in the page once 421Brain runs (Native Test); header scopes' sample snapshot per track (lane E's NB needs).
-3. N3 Windows: plan done (docs/native-windows-build.md, parts W1-W8). Next W1: MSVC build of the core + alengine (null
-   device), socket -> named pipe, fork -> CreateProcess, a hosted windows job in native-ci.yml; never touch the Mac path.
+3. N3 Windows: plan docs/native-windows-build.md (W1-W8). W1a written 4 Dec (clang-cl, job 'windows' in native-ci.yml):
+   FIRST check its run on GitHub and fix what fails. Next W1b: alengine + aldoc on Windows (null device, named pipe,
+   CreateProcess, fsync/link/mkdtemp); never touch the Mac path. clang-cl needs /clang:-ffp-contract=off.
 4. Then: new effects from lanes ('NB needs'), fixes from the user's Mac tests (RL1 first), builds. FT-F8b needs a native launch command
    (switch at the quantise point, no scene resend); UF needs costs:[{track,device,us}] in status.
 5. NOT the Quick Look extensions in the Native Test app (ids are the Developer Release's).

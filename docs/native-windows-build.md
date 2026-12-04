@@ -17,7 +17,7 @@ Windows piece is a new file or an `if(WIN32)` / `process.platform === 'win32'` b
 | Plug-in windows inside the app (N1) | `plug_ui_mac.mm` (`ALPlugPanel`, a borderless panel that follows the app's window) | `plug_ui_win.cpp`: a borderless owned window (`WS_POPUP`, owner = the app's HWND, passed by the shell) placed over the page's frame; a crashing plug-in still cannot take the app down (another process) |
 | Keys from a plug-in window (N1 part 1) | NSEvent key monitor | a keyboard hook on the plug-in window's thread, the same `{ev:'key'}` line |
 | Volume and mute of the device | Core Audio properties, `alvol.swift` | `IAudioEndpointVolume` (no helper exe needed) |
-| The compiler | clang | MSVC 2022 (the GitHub runner has it); `-ffp-contract=off` becomes `/fp:precise`, the GCC-only flags go behind `if(NOT MSVC)` |
+| The compiler | clang | clang-cl, LLVM's MSVC-compatible driver in Visual Studio 2022 (`-T ClangCL`; the vendored LLVM libc and the `__attribute__`s need clang). clang-cl IGNORES `-ffp-contract=off` (and would fuse), so the rule is passed as `/clang:-ffp-contract=off` (W1a) |
 
 Everything else (the engine core, every device, the mixer, export, the project reader, the checks in `tools/native-lab`) is plain C++17
 and should build as it is; the null device already runs it without a sound card on Linux and will on Windows too.
@@ -41,7 +41,12 @@ installer, runs the packaged app's headless self-check (a temporary settings fol
 publish job. A Windows failure never blocks the Mac build (separate job; publish takes what passed).
 
 ## Plan in parts
-- **W1** CMake on Windows: the engine core, the checks and `alengine` (null device only) build with MSVC; a job `native-windows` in
+- **W1a (written 4 Dec; its first GitHub run decides)** the core, every device, the instruments, the mixer and their checks build with clang-cl; job `windows` in
+  `native-ci.yml` runs dsp_check, the 13 device checks, Echo Tape, inst_check, song_check and fx_check. `common/win_mathfix.h` is
+  forced into each Windows compile (math_errhandling), `convolver.h` asks Windows for AVX. alengine, aldoc, alnative and VST3 are
+  left out on Windows until W1b, W2 and W4 (`if(NOT WIN32)` in native/CMakeLists.txt).
+- **W1b** alengine and aldoc on Windows with the null device: the named pipe, CreateProcess, fsync/link/mkdtemp; selftest on the runner.
+- **W1** (whole part) CMake on Windows: the engine core, the checks and `alengine` (null device only) build with MSVC; a job `native-windows` in
   `native-ci.yml` (hosted Windows runner) runs selftest, song_check and fx_check. Socket to named pipe, fork to CreateProcess.
 - **W2** WASAPI shared: device list, default output, open/close, rate and buffer reporting, the watcher (device added, removed,
   default changed), MMCSS on the render thread; recording input (R1 to R8) in shared mode.
