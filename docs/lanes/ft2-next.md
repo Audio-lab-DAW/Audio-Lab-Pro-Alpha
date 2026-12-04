@@ -29,8 +29,10 @@ Not ours: Push 1 and controllers (hooks only), F35, F40, F36, extensions. Never 
 - F28a (v0.617): `FT28`, `ftF28*` at the END of the main block (after F33b); S.alb={v:1,it:[{id,n,buf,g,gap,fi,fo,fc,len,lu,pk,src}]}; `ftF28Layout` (t0,t1,total), `ftF28Env(it,len,x)` = gain x fades.
   Hook FT_HOOKS.album; command album.page; plays on ctx.destination (stops on play.on). Tab render: switchProject + renderMixChunked/nbBounce. Test taskFT_F28a.py (render step uses a 2 s tone song: the demo crashes headless).
 - F28b (v0.619): `FT28B`, `ftF28b*` after F28a; Export… button and title input injected by wrapping ftF28Build/ftF28Paint; S.alb.n title. ftF28bMix (per sample), ftF28bMarks (CD frames 588), ftF28bCue, ftF28bFinish (sqExLimit + seeded TPDF). Command album.export (g project). Test taskFT_F28b.py (AJ helper awaits async JSON). F28 COMPLETE.
+- F22a (v0.622): `FT22`, `ftF22*` after F28b; spectral window on the selected audio clip (FT22.c, r0..r1 secs of the buffer via ftSlSec). Selection FT22.sel = shapes in clip secs and Hz
+  {k:'r'|'h'|'b',op:'a'|'s',...}; `ftF22MaskGrid(T,Fq,sel)`, `ftF22Process(kind 'keep'|'cut')` -> {F per channel, a, b samples, sr} (b renders through it). View uses Hann, editing sqrt-Hann. Hook FT_HOOKS.spectral; command audio.spectral. Test taskFT_F22a.py.
 ## Next
-- F22a (spectral view and selection), F22b, F39a.
+- F22b (edits: delete, gain, extract, heal; render into a new recording with PF_HOOKS.addAudio, one undo step, .421 round trip), then F39a.
 
 ## Rules (with lane I's in ft-next.md)
 - Lint: `node tools/release-gate/lint.js index.html` (acorn in tools/release-gate/.deps). Smoke: `python3 tools/release-gate/gate.py --here --quick --skip-ui --only c --scen none,keyboard --ref <installed>` (about 3 min; the full --quick is too long).
