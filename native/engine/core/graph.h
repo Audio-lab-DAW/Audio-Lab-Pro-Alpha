@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 #include "device.h"
+#include "fx_defaults.h"
 #if defined(__x86_64__) || defined(_M_X64)
 #include <xmmintrin.h>
 #endif
@@ -55,13 +56,28 @@ public:
         registerCoreDevices();
         auto it = deviceRegistry().find(type);
         if (it == deviceRegistry().end()) { err = "no native port of device '" + type + "' yet"; return false; }
-        ChainSlot s; s.type = type; s.params = params;
+        ChainSlot s; s.type = type; s.params = withDefaults(type, params);
         s.dev.reset(new WorkletShell(it->second(ctx_), ctx_));
         // processorOptions.p: the settings the worklet is created with
-        if (params.t == JValue::Object) s.dev->proc().init(params);
+        if (s.params.t == JValue::Object) s.dev->proc().init(s.params);
         s.dev->proc().ready();   // task NB FX run 47
         slots_.push_back(std::move(s));
         return true;
+    }
+    // task NB defaults (4 Dec, NP 5's 'NB needs' 2): a knob the scene leaves out gets the page's default (FXDEF, generated into
+    // fx_defaults.h), so a device given only some knobs plays as the page would show it, never NaN or a crash. Knobs the
+    // scene gives (null included) are kept as they are; a device the table does not know gets its settings unchanged.
+    static JValue withDefaults(const std::string& type, const JValue& params) {
+        if (params.t != JValue::Object && params.t != JValue::Undefined && params.t != JValue::Null) return params;
+        JValue v = params; bool any = false;
+        for (const FxDefault* d = kFxDefaults; d->type; d++) {
+            if (type != d->type) continue;
+            if (v.t != JValue::Object) { v = JValue(); v.t = JValue::Object; }
+            bool has = false; for (auto& kv : v.o) if (kv.first == d->key) { has = true; break; }
+            if (has) continue;
+            JValue n; n.t = JValue::Number; n.n = d->v; v.o.emplace_back(d->key, n); any = true;
+        }
+        return any ? v : params;
     }
     // task NB, N4: a device made elsewhere (a VST3 plug-in through plugHooks)
     void addMade(const std::string& type, const JValue& params, std::unique_ptr<Processor> proc) {

@@ -49,3 +49,4 @@ v0.630+: task NB N3 W6 part 1 (Windows Native Test installer, built for informat
 v0.635+: task NB N3 W6 part 2 + W7 (Windows installer published and in the updater's feed; Mac unchanged); ci_local PASS 12/12 + app 3/3; task NB 4 Dec W7
 v0.639+: NP 2's v0.636 Sampler zones (NB: please request a build) and task NB N3 W8 (Windows test list, docs only); ci_local PASS 13/13 + app 3/3; task NB 4 Dec W8
 v0.644+: task NB costs (alengine 0.54: per-track and per-device CPU in status for FT-F37) and NP 3 slides and pressure (NB: please request a build); ci_local PASS 15/15 + app 3/3; task NB 4 Dec costs
+v0.648+: task NB defaults (alengine 0.55: missing knobs take FXDEF defaults, the export lead includes the instruments' latency; NP 5's NB needs); ci_local PASS 18/18 + app 3/3; task NB 4 Dec defaults

@@ -96,6 +96,7 @@ struct BusNode {
     bool isSource() const { return inst || hasSrc || !aclips.empty(); }
     uint8_t liveHeld[128] = {};              // task NB, live notes: keys held now (played live, not from clips)
     int userDelay = -1;                      // the delay the scene asked for; prepare() adds the instruments' alignment
+    int ownLat = 0;                          // task NB defaults (NP 5): the source's own latency (instrument + devices), set by prepare()
     // task NB H29 (lane J's timing nudge, v0.471): this node's nudge in samples (the early shift plus its path's own nudges,
     // never below 0), added to the delay where the delay compensation sits; the same in playback and every render
     int nudge = 0;
@@ -228,6 +229,7 @@ struct BusGraph {
         for (auto& n : nodes) {
             if (n.userDelay < 0) n.userDelay = n.delay;
             const bool source = n.isSource();
+            n.ownLat = source ? lat(n) : 0;
             n.delay = n.userDelay + (source ? maxLat - lat(n) : 0) + std::max(0, n.nudge);
             n.playedDelay = source ? std::min(n.delay, std::max(0, n.nudge - std::max(0, nudgeLead))) : n.delay;   // task NB H29
             n.dlCur = n.delay; n.dlNext = n.delay; n.dlFade = 0;
@@ -250,7 +252,10 @@ struct BusGraph {
 
     // the latency the graph adds before a source's first sample is heard (the instruments' and look-ahead alignment)
     // (task NB H29: the nudges are left out of the maximum and the early shift is added: a track nudged late stays late)
-    int sourceDelay() const { int d = 0; for (auto& n : nodes) if (n.isSource()) d = std::max(d, n.delay - std::max(0, n.nudge)); return d + std::max(0, nudgeLead); }
+    // (task NB, NP 5's 'NB needs' 1, 4 Dec: plus the source's own latency: every source is heard maxLat after its notes, so a
+    // song whose instruments all report latency (Acid, Psy Bass: 20) is late by that much too, and a track beside a latent one
+    // was cut 20 frames early in an export: the lead is the alignment target, not the largest added delay)
+    int sourceDelay() const { int d = 0; for (auto& n : nodes) if (n.isSource()) d = std::max(d, n.delay - std::max(0, n.nudge) + n.ownLat); return d + std::max(0, nudgeLead); }
 
     // task NB, the bridge: jump to a frame while the engine plays. Notes before it are skipped, every instrument is
     // silenced; devices keep their state (their tails ring on, as after a jump in the app). No allocation: safe on the

@@ -87,6 +87,10 @@
 // alengine 0.31 (task NB run 34): the Pro EQ on lane L's SND-4 matched filters and true Butterworth cuts (dev_eq.h, written fresh).
 // alengine 0.29 (task NB, Next 2): the playback thread joins the device's audio workgroup while it plays (macOS: real-time policy
 // and os_workgroup of kAudioDevicePropertyIOThreadOSWorkgroup); status twoBuf.workgroup {joined,device,realtime,joins,leaves,rejoins,fails,why}.
+// alengine 0.55 (task NB defaults, NP 5's two 'NB needs', 4 Dec): a knob a scene leaves out gets the page's default (core/fx_defaults.h,
+//   made from FXDEF by tools/native-lab/make_fx_defaults.js); the lead (sourceDelay: export cut, recording placement) now
+//   includes the sources' own latency, so a song of latent instruments (Acid, Psy Bass) exports on time and a track beside one
+//   is no longer cut 20 frames early.
 // alengine 0.54 (task NB costs, UF and FT-F37's 'NB needs'): status "costs":[{track,device,us}]: per track the instrument
 //   ('instrument'), each device by the page's fx id (scene fx[k].id) and the rest ('track'), average render microseconds per
 //   device buffer since the previous status. Only the live graph times; the sound is the same bit for bit.
@@ -2029,7 +2033,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.54\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.55\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut

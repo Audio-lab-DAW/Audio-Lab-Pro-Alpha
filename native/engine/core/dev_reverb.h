@@ -23,9 +23,15 @@
 namespace al {
 namespace rvb {
 
+// task NB defaults (4 Dec): a decay that is not a number or below zero (a scene without the knob) gave a length of NaN or
+// below zero and crashed the engine (std::length_error): such a decay counts as 0, and at most 60 s of tail
+inline size_t irLenOf(double sr, double dec) {
+    const double s = sr * ((std::isfinite(dec) ? std::min(std::max(dec, 0.0), 54.5) : 0) * 1.1 + .1);
+    return (size_t)std::floor(std::max(1.0, s));
+}
 // irBuf(c, dec, damp) in index.html
 inline std::vector<std::vector<float>> irBuf(double sr, double dec, double damp, AppRandom& rnd) {
-    const size_t len = (size_t)std::floor(sr * (dec * 1.1 + .1));
+    const size_t len = irLenOf(sr, dec);
     std::vector<std::vector<float>> b(2, std::vector<float>(len));
     for (int ch = 0; ch < 2; ch++) {
         float* d = b[ch].data();
@@ -46,7 +52,7 @@ inline std::vector<std::vector<float>> irBuf(double sr, double dec, double damp,
 // a build-up (1 - exp(-t / 18 ms)) at the plain tail's energy, then 14 early reflections (4 ms + 7.5 ms k (1 + 0.35 r), the right
 // 1.1 ms later, gain 3 rms 0.87^k, sign alternating by k + side, spread 1, 0.5, 0.2) and the energy scaled back again.
 inline std::vector<std::vector<float>> irHiFi(double sr, double dec, double damp) {
-    const size_t len = (size_t)std::floor(sr * (dec * 1.1 + .1));
+    const size_t len = irLenOf(sr, dec);
     std::vector<std::vector<float>> b(2, std::vector<float>(len));
     for (int ch = 0; ch < 2; ch++) {
         uint32_t st = ch ? 5151u : 4141u;

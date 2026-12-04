@@ -11168,3 +11168,15 @@ Parts 1 and 2 of task FX are released (starred cards, Fit to headroom H36), so e
 - Checks: taskFT_F32b.py 31/31 (round trip with exact audio, a hand-written foreign file, .421 round trip), lint clean, smoke none+keyboard clean.
 - NB needs: loading VST3 and CLAP plug-ins named in a DAWproject (Vst3Plugin, ClapPlugin: deviceID and State) in 421Brain's plug-in host.
 - Summary: task FT-F32b (lane I2) released v0.648 (DAWproject import, round trip exact, other apps' files open with stand-ins and a report); list 2 complete, next from the end of lane I's list.
+
+## 4 December 2026: task NB defaults (NP 5's two 'NB needs'), alengine 0.55, no page change
+- Tag check: native-app-74 is out (the costs request of 16:58 UTC). Build requested now for this step (v0.648+).
+- Built: (1) a knob a scene leaves out gets the page's default: native/engine/core/fx_defaults.h is made from FXDEF by tools/native-lab/make_fx_defaults.js (53 devices, 441 knobs; lanes adding knobs: ask NB to re-run it) and Chain::add fills only missing keys; the Space reverb's tail length is also guarded (a NaN or negative decay crashed albus with std::length_error). (2) the lead (sourceDelay: what an export cuts, where a recorded take is placed) now includes the sources' own latency: a latent track (Acid, Psy Bass: 20 frames) beside a plain one was cut 20 frames early, and a song of latent instruments alone exported 20 frames late; now both start on time, stems equal the mix.
+- Code: core/graph.h (withDefaults), core/dev_reverb.h (irLenOf), mix/bus_graph.h (ownLat, sourceDelay). Check tools/native-lab/nb_defaults_check.py 13/13 (in ci_local.sh; fails 3 on the old code); fx_check 347/347.
+- ci_local: PASS 18/18 checks + the packaged app 3/3 runs on 2 cores.
+- Not done, for the scheduling chat: FT-F32b's 'NB needs' (VST3/CLAP from a DAWproject) is queued after FT-F8b's launch command.
+### Test on your Mac (after the next Native Test build)
+1. RL1 first (still untested): open a song, add a VST3 instrument, play notes: it sounds.
+2. A song with an Acid or Psy Bass track and a drum track: export it; in the WAV the bass starts on the beat with the drums (zoom in on the first note).
+3. Export stems of that song: each stem lines up with the mix when dropped back onto the timeline.
+- Summary line: task NB defaults: 421Brain fills missing knobs with the page's defaults (no more crash or NaN) and exports latent instruments on time (alengine 0.55); Native Test build requested; next FT-F8b's launch command, then the Windows page labels.
