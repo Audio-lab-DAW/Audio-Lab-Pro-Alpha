@@ -40,3 +40,4 @@ v0.620: Mouth Kit: beatbox into the microphone and a drum kit plays your hits li
 v0.622: Spectral editor: see an audio clip as a spectrogram, select by time, frequency, harmonics or brush, and hear the selection (command palette)
 v0.623: Mouth Kit records: arm its track and press Record to write your beatboxed hits as drum notes; it can also play another drum track
 v0.624: Spectral editor edits: Delete, Gain, Heal or Extract the selected sound; each edit is one Undo step
+v0.625: Export to a loudness target (-16 to -7 LUFS) with a true-peak ceiling, and export presets (streaming, club, CD, your own)

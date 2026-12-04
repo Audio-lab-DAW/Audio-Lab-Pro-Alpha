@@ -4447,6 +4447,7 @@ var SPLBG=(function(){var W=window,D=document,PI=Math.PI,TAU=PI*2,S=null,
       <section data-page="export" hidden>
         <p class="pmlink" title="Save, Save as and Open have one home in Settings: the Project file page. They are also in the logo menu and on ⌘S, ⇧⌘S and ⌘O.">Save the song as a .421 file: <button type="button" data-pmgo="files" title="Open the Project file page with Save, Save as and Open">Project file</button></p>
         <h4>Export audio mixdown</h4>
+        <div class="row exps"><label>Preset<select id="exPre"></select></label><button type="button" id="exPreS" title="Keep the current export choices under a name, on this computer">Save as preset…</button><button type="button" id="exPreD" title="Delete the preset that is picked (your own only)">Delete</button></div>
     <h4>File name</h4><div class="row"><input id="exName" type="text" value="Fortuan Pro mix" aria-label="File name"></div>
     <h4>Format</h4>
     <div class="fmtc" id="exFmt"><button data-f="wav" class="on"><b>WAV</b><small>Lossless and uncompressed. Opens everywhere.</small></button><button data-f="flac"><b>FLAC</b><small>Lossless and about half the size; decodes bit-identical to WAV.</small></button><button data-f="mp3"><b>MP3</b><small>Lossy and small. For sharing, not for mastering.</small></button></div>
@@ -4457,11 +4458,14 @@ var SPLBG=(function(){var W=window,D=document,PI=Math.PI,TAU=PI*2,S=null,
       <label id="exFlacL" hidden>FLAC compression<select id="exFlacC"><option value="1">Best (smaller file)</option><option value="0">Fast</option></select></label>
       <label id="exDitL">Dither<select id="exDit"><option value="tpdf">TPDF (recommended)</option><option value="ns">TPDF + noise shaping</option><option value="off">Off</option></select></label>
       <label>Normalize<select id="exNorm"><option value="off">Off (keep levels as mixed)</option><option value="-1">Peak to −1.0 dBFS</option><option value="-0.1">Peak to −0.1 dBFS</option></select></label>
+      <label>Loudness target<select id="exLufs"><option value="off">Off (keep levels as mixed)</option><option value="-16">-16 LUFS (Apple Music, podcasts)</option><option value="-14">-14 LUFS (Spotify, YouTube)</option><option value="-11">-11 LUFS (loud streaming master)</option><option value="-9">-9 LUFS (club, festival)</option><option value="-7">-7 LUFS (very loud)</option></select></label>
+      <label>True-peak ceiling<select id="exTp"><option value="-1" selected>-1.0 dBTP</option><option value="-1.5">-1.5 dBTP</option><option value="-2">-2.0 dBTP</option><option value="-0.5">-0.5 dBTP</option></select></label>
       <label>Range<select id="exRange"><option value="song">Whole song</option><option value="pos">From the playhead to the end</option></select></label>
       <label>Tail (reverb and delay ring-out)<select id="exTail"><option value="0">None</option><option value="1">1 s</option><option value="2" selected>2 s</option><option value="4">4 s</option><option value="8">8 s</option></select></label>
     </div>
     <div class="exseed"><span class="exsi" aria-hidden="true">🎲</span><label class="chk"><input type="checkbox" id="exSeedOn"> Fixed seed</label><input id="exSeedV" type="number" min="0" max="999999999" aria-label="Seed"><button type="button" id="exSeedN" title="Pick a new seed: random parts (noise, grains, round robin, dither) come out differently, then stay that way">New seed</button><small id="exSeedH">Same project + same seed = the same sound every export (any leftover difference is rounding inside the browser, below −110 dB).</small></div>
     <div class="exfastw"><input type="checkbox" id="exFast" hidden><button type="button" id="exFastB" class="exfast" aria-pressed="false"><span class="exfi"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 2 5 13.5h5.5L9.5 22 19 9.5h-5.8z"/></svg></span><span class="exft"><b>Fast render <em id="exFastS">Off</em></b><small id="exFastD">Background render: gentle on the CPU, you can keep working while it renders.</small></span></button></div>
+    <p class="hint" id="exLufsH">Loudness target: the mix is measured (integrated, BS.1770) and turned up or down to land on it; peaks above the ceiling are caught by the limiter, so a very loud target can fall short, and export-info.txt says what was reached. Stems are not changed.</p>
     <label class="chk"><input type="checkbox" id="exLim" checked> Safety limiter on the export (true peak: catches peaks above −1 dBTP)</label>
     <p class="hint" id="mdHgEx" hidden></p><p class="hint" id="exInfo"></p>
     <div class="exwave" id="exWave" hidden><canvas id="exWc"></canvas><span id="exWt"></span><b id="exWp"></b></div><div id="exDet"></div><button id="exCancel" class="exCx" hidden>✕ Cancel render</button>
@@ -7212,6 +7216,9 @@ const TIPS={
  '#exFast':'Fast render|On: the fastest export. It uses every CPU core and the app freezes until it is done. Off: a light render in the background while you keep working.|export',
  '#exLim':'Export limiter|Keeps the exported file from clipping by gently catching the loudest peaks.|limiter',
  '#exNorm':'Normalize|Turns the whole export up or down so its loudest peak lands exactly at the level you pick.',
+ '#exLufs':'Loudness target|Turns the whole mix up or down so its integrated loudness lands on the target you pick. The limiter holds the true-peak ceiling.',
+ '#exTp':'True-peak ceiling|The highest true peak the loudness target may reach.',
+ '#exPre':'Export preset|Picks a set of export choices in one go. Save your own with Save as preset.',
  '#exStems':'Stems|Also exports every track as its own file, named after the track, so you can mix them elsewhere.',
  '#bufSel':'Buffer size|How much audio is prepared at once. Smaller = buttons react faster but may crackle. Bigger = steadier.',
  '#rqSel':'Render blocks|How many samples every part of the engine calculates in one go. Bigger blocks waste less time between blocks, so the load drops; the sound is the same. Auto uses half the buffer, so the load meter keeps working.',  '#srSel':'Sample rate|How many samples per second. Automatic follows your device, so nothing is resampled.',
@@ -8127,7 +8134,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.624',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.625',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -9979,6 +9986,7 @@ function exRetryShow(r){let b=document.getElementById('exRetry');if(!b){b=docume
 function postProc(buf,bits,dith,norm,lim){const ch=[buf.getChannelData(0).slice(),buf.getChannelData(Math.min(1,buf.numberOfChannels-1)).slice()];let pk=0;const sqL=lim&&typeof sqExLimit==='function'?sqExLimit(ch,buf.sampleRate):null;
   for(const a of ch)for(let i=0;i<a.length;i++){const v=Math.abs(a[i]);if(v>pk)pk=v}
   if(norm!=='off'&&pk>0){const g=Math.pow(10,+norm/20)/pk;for(const a of ch)for(let i=0;i<a.length;i++)a[i]*=g;pk=Math.pow(10,+norm/20)}
+  try{const q=typeof ftlPost==='function'&&ftlPost(ch,buf.sampleRate);if(q)pk=q.pk}catch(e){}
   if(bits<32){const m=Math.pow(2,bits-1)-1,q=1/m,DR=UI.exSeed===false?Math.random:seedRng('dither|'+(S.seed||0)+'|'+bits);for(const a of ch){let e1=0;for(let i=0;i<a.length;i++){let x=a[i];if(dith==='ns')x-=e1;const d=dith==='off'?0:(DR()-DR())*q;let y=Math.round((x+d)*m)/m;y=y>1?1:y<-1?-1:y;if(dith==='ns')e1=y-x;a[i]=y}}}
   if(typeof sqExNote==='function')sqExNote(sqL,ch,bits);return{ch,pk}}
 function loadLame(){return new Promise((res,rej)=>{if(window.lamejs)return res(window.lamejs);const x=document.createElement('script');x.src='https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js';x.onload=()=>window.lamejs?res(window.lamejs):rej(new Error('no lamejs'));x.onerror=()=>rej(new Error('load'));document.head.appendChild(x)})}
@@ -25078,6 +25086,9 @@ const STT=[
 {"id":"exFlac","l":"FLAC compression","pg":"export","b":"Format","sc":"app","k":"UI.exOpt.exFlacC","c":"#exFlacC","t":"select","d":"1","w":"flac compression"},
 {"id":"exDither","l":"Dither","pg":"export","b":"Format","sc":"app","k":"UI.exOpt.exDit","c":"#exDit","t":"select","d":"tpdf","h":"Adds a tiny bit of noise when making 16-bit files, so quiet fades stay smooth instead of turning grainy.|dither","w":"dither noise shaping tpdf"},
 {"id":"exNorm","l":"Normalize","pg":"export","b":"Format","sc":"app","k":"UI.exOpt.exNorm","c":"#exNorm","t":"select","d":"off","h":"Turns the whole export up or down so its loudest peak lands exactly at the level you pick.","w":"normalize peak loudness"},
+{"id":"exLufs","l":"Loudness target","pg":"export","b":"Format","sc":"app","k":"UI.ftExp.lufs","c":"#exLufs","t":"select","d":"off","h":"Turns the whole mix up or down so its integrated loudness lands on the target you pick, with the limiter holding the true-peak ceiling.","w":"loudness lufs target streaming club"},
+{"id":"exTp","l":"True-peak ceiling","pg":"export","b":"Format","sc":"app","k":"UI.ftExp.tp","c":"#exTp","t":"select","d":"-1","h":"The highest true peak the loudness target may reach.","w":"true peak ceiling dbtp"},
+{"id":"exPre","l":"Export preset","pg":"export","b":"Format","sc":"app","k":"UI.ftExp.pre","c":"#exPre","t":"select","d":"","w":"export preset streaming club cd archive"},
 {"id":"exRange","l":"Export range","pg":"export","b":"Format","sc":"app","k":"UI.exOpt.exRange","c":"#exRange","t":"select","d":"song","w":"range whole song from playhead"},
 {"id":"exTail","l":"Export tail","pg":"export","b":"Format","sc":"app","k":"UI.exOpt.exTail","c":"#exTail","t":"select","d":"2","w":"tail reverb ring out"},
 {"id":"exSeedOn","l":"Fixed seed","pg":"export","b":"Format","sc":"app","k":"UI.exSeed","c":"#exSeedOn","t":"check","d":true,"w":"seed random repeatable"},
@@ -30693,7 +30704,7 @@ Object.assign(MX_HOOKS,{
    Storage: a value with no key of its own lives in UI.xtSet (differences only); with nothing changed UI.xtSet does not exist.
    Cost: nothing runs at start, per frame or per key. xtV(id, default) is one property test where a constant was. The list is built when the
    Workshop opens. Safe mode (DL4) will skip UI.xtSet. */
-const XT_SET_NS={"tips":"general.tips","wsStart":"general.wsStart","splash":"general.splash","tourBtn":"general.tourBtn","askClose":"general.askClose","outDev":"audio.outDev","buffer":"audio.buffer","renderBlocks":"audio.renderBlocks","rate":"audio.rate","headroom":"audio.headroom","recOffset":"audio.recOffset","keepAwake":"audio.keepAwake","chase":"editing.chase","limiter":"dac.limiter","ttFreq":"audio.ttFreq","ttVol":"audio.ttVol","ttKind":"audio.ttKind","ifMode":"dac.ifMode","devProfile":"dac.devProfile","bitPerfect":"dac.bitPerfect","rateFollow":"dac.rateFollow","dcBlock":"dac.dcBlock","ceiling":"dac.ceiling","steady":"dac.steady","inDev":"dac.inDev","inCh":"dac.inCh","inMon":"dac.inMon","outPair":"dac.outPair","balance":"dac.balance","mono":"dac.mono","swap":"dac.swap","scale":"appearance.scale","zsPreset":"navigation.zsPreset","zsSpeed":"navigation.zsSpeed","zsAnchor":"navigation.zsAnchor","zsInv":"navigation.zsInv","zsPinch":"navigation.zsPinch","layout":"layout.layout","map":"layout.map","viz":"layout.viz","vizDock":"layout.vizDock","trShrink":"layout.trShrink","dawLook":"appearance.dawLook","dawRecol":"appearance.dawRecol","mixer":"mixer.mixer","meters":"mixer.meters","glassTrans":"appearance.glassTrans","glassEdge":"appearance.glassEdge","bg":"appearance.bg","tintHue":"appearance.tintHue","tintAmt":"appearance.tintAmt","clipA":"appearance.clipA","grid":"appearance.grid","subTicks":"appearance.subTicks","bars4":"appearance.bars4","autosave":"project.autosave","asMin":"project.asMin","asFile":"project.asFile","exName":"export.exName","exFmt":"export.exFmt","exSr":"export.exSr","exBit":"export.exBit","exKbps":"export.exKbps","exFlac":"export.exFlac","exDither":"export.exDither","exNorm":"export.exNorm","exRange":"export.exRange","exTail":"export.exTail","exSeedOn":"export.exSeedOn","exSeed":"export.exSeed","exFast":"export.exFast","exLim":"export.exLim","exFolder":"export.exFolder","scSet":"keys.scSet","keys":"keys.keys","zoomStyle":"navigation.zoomStyle","follow":"navigation.follow","followResume":"navigation.followResume","phShape":"navigation.phShape","phColour":"navigation.phColour","phWidth":"navigation.phWidth","phTime":"navigation.phTime","lite":"performance.lite","fpsCap":"performance.fpsCap","fpsHud":"performance.fpsHud","noteCache":"performance.noteCache","fxSleep":"performance.fxSleep","bgFreeze":"performance.bgFreeze","aoFreeze":"performance.aoFreeze","aoVisuals":"performance.aoVisuals","density":"appearance.density","motion":"appearance.motion","caliper":"appearance.caliper","songLufs":"project.songLufs","songRoot":"project.songRoot","songScale":"project.songScale","songLane":"project.songLane","newBpm":"project.newBpm","newLufs":"project.newLufs","newLane":"project.newLane","scOn":"appearance.scOn","scOrb":"appearance.scOrb","playBuf":"audio.playBuf","outCheck":"audio.outCheck"};
+const XT_SET_NS={"tips":"general.tips","wsStart":"general.wsStart","splash":"general.splash","tourBtn":"general.tourBtn","askClose":"general.askClose","outDev":"audio.outDev","buffer":"audio.buffer","renderBlocks":"audio.renderBlocks","rate":"audio.rate","headroom":"audio.headroom","recOffset":"audio.recOffset","keepAwake":"audio.keepAwake","chase":"editing.chase","limiter":"dac.limiter","ttFreq":"audio.ttFreq","ttVol":"audio.ttVol","ttKind":"audio.ttKind","ifMode":"dac.ifMode","devProfile":"dac.devProfile","bitPerfect":"dac.bitPerfect","rateFollow":"dac.rateFollow","dcBlock":"dac.dcBlock","ceiling":"dac.ceiling","steady":"dac.steady","inDev":"dac.inDev","inCh":"dac.inCh","inMon":"dac.inMon","outPair":"dac.outPair","balance":"dac.balance","mono":"dac.mono","swap":"dac.swap","scale":"appearance.scale","zsPreset":"navigation.zsPreset","zsSpeed":"navigation.zsSpeed","zsAnchor":"navigation.zsAnchor","zsInv":"navigation.zsInv","zsPinch":"navigation.zsPinch","layout":"layout.layout","map":"layout.map","viz":"layout.viz","vizDock":"layout.vizDock","trShrink":"layout.trShrink","dawLook":"appearance.dawLook","dawRecol":"appearance.dawRecol","mixer":"mixer.mixer","meters":"mixer.meters","glassTrans":"appearance.glassTrans","glassEdge":"appearance.glassEdge","bg":"appearance.bg","tintHue":"appearance.tintHue","tintAmt":"appearance.tintAmt","clipA":"appearance.clipA","grid":"appearance.grid","subTicks":"appearance.subTicks","bars4":"appearance.bars4","autosave":"project.autosave","asMin":"project.asMin","asFile":"project.asFile","exName":"export.exName","exFmt":"export.exFmt","exSr":"export.exSr","exBit":"export.exBit","exKbps":"export.exKbps","exFlac":"export.exFlac","exDither":"export.exDither","exNorm":"export.exNorm","exLufs":"export.exLufs","exTp":"export.exTp","exPre":"export.exPre","exRange":"export.exRange","exTail":"export.exTail","exSeedOn":"export.exSeedOn","exSeed":"export.exSeed","exFast":"export.exFast","exLim":"export.exLim","exFolder":"export.exFolder","scSet":"keys.scSet","keys":"keys.keys","zoomStyle":"navigation.zoomStyle","follow":"navigation.follow","followResume":"navigation.followResume","phShape":"navigation.phShape","phColour":"navigation.phColour","phWidth":"navigation.phWidth","phTime":"navigation.phTime","lite":"performance.lite","fpsCap":"performance.fpsCap","fpsHud":"performance.fpsHud","noteCache":"performance.noteCache","fxSleep":"performance.fxSleep","bgFreeze":"performance.bgFreeze","aoFreeze":"performance.aoFreeze","aoVisuals":"performance.aoVisuals","density":"appearance.density","motion":"appearance.motion","caliper":"appearance.caliper","songLufs":"project.songLufs","songRoot":"project.songRoot","songScale":"project.songScale","songLane":"project.songLane","newBpm":"project.newBpm","newLufs":"project.newLufs","newLane":"project.newLane","scOn":"appearance.scOn","scOrb":"appearance.scOrb","playBuf":"audio.playBuf","outCheck":"audio.outCheck"};
 const XT_SET_OWN=[
  {id:'edit.undoSteps',l:'How many steps Undo keeps',t:'num',d:80,min:20,max:400,step:10,u:'steps',kind:'none',w:'undo history memory steps',
   h:'Undo keeps this many steps of the open project. More steps use more memory; the oldest step goes first.'},
@@ -31214,7 +31225,7 @@ const SQTP=new Function(SQTP_SRC+';return SQTP')();
 function sqTpScan(ch){const H=new Function(SQTP_SRC+';return SQTPH')(),r={tp:0,overs:0,clip:0};for(const a of ch){const n=a.length;for(let i=0;i<n;i++){const v=a[i]<0?-a[i]:a[i];if(v>r.tp)r.tp=v;if(v>=1)r.clip++;
    if(i>=6&&i+6<n){let mx=0;for(let k=i-5;k<=i+6;k++){const u=a[k]<0?-a[k]:a[k];if(u>mx)mx=u}if(mx*2.0229>r.tp||mx*2.0229>1)for(let p=0;p<48;p+=12){let s=0;for(let k=0;k<12;k++)s+=H[p+k]*a[i+6-k];if(s<0)s=-s;if(s>r.tp)r.tp=s;if(s>1)r.overs++}}}}return r}
 /* the export safety limiter (Q14): SQTP at -1 dBTP, only when the render goes above it (everything under the ceiling stays bit for bit) */
-function sqExLimit(ch,sr){const pre=sqTpScan(ch),ceil=-1;if(!(pre.tp>Math.pow(10,ceil/20)))return{on:false,pre};
+function sqExLimit(ch,sr,cdb){const pre=sqTpScan(ch),ceil=cdb==null?-1:cdb;if(!(pre.tp>Math.pow(10,ceil/20)))return{on:false,pre};
   const L=new SQTP(sr),p={gain:0,out:0,ceil:ceil-.02,look:1.5,rel:80};L.run(new Float32Array(1),new Float32Array(1),new Float32Array(1),new Float32Array(1),0,p);const lat=L.lat(),n=ch[0].length,B=4096,
    iL=new Float32Array(B),iR=new Float32Array(B),oL=new Float32Array(B),oR=new Float32Array(B),a=ch[0],b=ch[1],outA=new Float32Array(n),outB=a===b?outA:new Float32Array(n);
   for(let s=0;s<n+lat;s+=B){const m=Math.min(B,n+lat-s);for(let i=0;i<m;i++){const j=s+i;iL[i]=j<n?a[j]:0;iR[i]=j<n?b[j]:0}L.run(iL,iR,oL,oR,m,p);for(let i=0;i<m;i++){const j=s+i-lat;if(j>=0&&j<n){outA[j]=oL[i];if(outB!==outA)outB[j]=oR[i]}}}
@@ -42122,6 +42133,62 @@ function ftx8FreezeMenu(t,x,y){const A=t.fx.filter(f=>f.on&&!MIDIFX.has(f.type))
   openMenu(x,y,[{head:'Freeze '+t.name},...A.map(f=>({label:'Freeze up to '+((FXDEF[f.type]||{}).name||f.type),sub:'the later effects stay live',act:()=>{if(!t.clips.some(c=>!c.mute)){toast('Nothing to freeze on this track.');return}freezeTrack(t,{upTo:f.id})}})),'-',{label:'Freeze all, as the button does',act:()=>freezeAsk(t)}])}
 hdrin.addEventListener('contextmenu',e=>{const b=e.target.closest&&e.target.closest('.zb[data-z="freeze"]');if(!b)return;const h=b.closest('.hdr'),t=h&&trkById(h.dataset.id);if(!t||t.frz)return;e.preventDefault();e.stopPropagation();const r=b.getBoundingClientRect();ftx8FreezeMenu(t,r.left,r.bottom+2)},true);
 FT_HOOKS.bounceTap={chain:ftx8Chain,label:ftx8Label,freezeMenu:ftx8FreezeMenu,state:FTX8};
+/* v0.625 (task FT-F26): export to a loudness target and export presets. Two selects in the Export page next to Normalize: Loudness target (off, -16, -14, -11, -9, -7 LUFS) and True-peak
+   ceiling (-1.0, -1.5, -2.0, -0.5 dBTP), and a Preset row (built-in set-ups for streaming, Apple and podcasts, club masters, CD and an unchanged archive file, plus your own, saved on this
+   computer). The mix is measured as integrated loudness (BS.1770, gated, the same K-weighting as the Reference tracks) after rendering, turned up or down by the difference, and when
+   the lift pushes the true peak past the ceiling the export limiter (lane N's SQTP, ceiling argument added) catches it and the lift is repeated until the file lands within 0.15 LU of
+   the target or the lift reaches +15 dB. Stems are never changed by it. The result goes into export-info.txt, and a notification says so when the target could not be reached.
+   Names ftl*, FTL, hook FT_HOOKS.exportLoudness. UI.ftExp = {lufs, tp, pre}; user presets in UI.ftExpP. Nothing runs while idle. */
+const FTL={last:null};
+const FTL_BUILT=[
+ {n:'Streaming: Spotify, YouTube (-14 LUFS)',o:{fmt:'wav',exBit:'24',exDit:'tpdf',exNorm:'off',exLufs:'-14',exTp:'-1',exLim:true}},
+ {n:'Apple Music and podcasts (-16 LUFS)',o:{fmt:'wav',exBit:'24',exDit:'tpdf',exNorm:'off',exLufs:'-16',exTp:'-1',exLim:true}},
+ {n:'Club and festival master (-9 LUFS)',o:{fmt:'wav',exBit:'24',exDit:'tpdf',exNorm:'off',exLufs:'-9',exTp:'-1',exLim:true}},
+ {n:'CD master (16-bit, 44.1 kHz)',o:{fmt:'wav',exBit:'16',exSr:'44100',exDit:'ns',exNorm:'-0.1',exLufs:'off',exTp:'-1',exLim:true}},
+ {n:'Archive (32-bit float, nothing changed)',o:{fmt:'wav',exBit:'32',exNorm:'off',exLufs:'off',exLim:false}}];
+const FTL_IDS=['exSr','exBit','exKbps','exDit','exNorm','exLufs','exTp','exTail'];
+function ftlLufsCh(ch,sr){const n=ch[0].length,seg=Math.max(1,Math.round(sr*.1)),ns=Math.floor(n/seg);if(ns<4)return null;
+  const P=ch.slice(0,2).map(x=>{const y=kFilter(x,sr),p=new Float64Array(ns);for(let s=0;s<ns;s++){let a=0;for(let i=s*seg,e=i+seg;i<e;i++)a+=y[i]*y[i];p[s]=a/seg}return p});if(P.length<2)P.push(P[0]);
+  const B=[];for(let s=0;s+4<=ns;s++)B.push((P[0][s]+P[0][s+1]+P[0][s+2]+P[0][s+3]+P[1][s]+P[1][s+1]+P[1][s+2]+P[1][s+3])/4);
+  const L=z=>-.691+10*Math.log10(z),a=B.filter(z=>z>0&&L(z)>-70);if(!a.length)return null;const g=L(a.reduce((p,z)=>p+z,0)/a.length)-10,b=a.filter(z=>L(z)>g);if(!b.length)return null;return L(b.reduce((p,z)=>p+z,0)/b.length)}
+const ftlPeak=ch=>{let m=0;for(const a of ch)for(let i=0;i<a.length;i++){const v=a[i]<0?-a[i]:a[i];if(v>m)m=v}return m};
+function ftlGain(ch,db){const k=Math.pow(10,db/20);for(const a of ch)for(let i=0;i<a.length;i++)a[i]*=k}
+/* called from postProc after the peak normalize; changes ch in place; null when it did nothing */
+function ftlPost(ch,sr){FTL.last=null;const el=document.getElementById('exLufs');if(!el||el.value==='off'||(typeof EXR==='object'&&EXR&&EXR.stems))return null;
+  const T=+el.value,tp=+(document.getElementById('exTp').value||-1);let m=ftlLufsCh(ch,sr);if(m==null){FTL.last={skip:1};return null}
+  const m0=m,lin=Math.pow(10,tp/20);let tot=0,gr=0;
+  const lim=()=>{if(ftlPeak(ch)>lin&&typeof sqExLimit==='function'){const r=sqExLimit(ch,sr,tp);if(r&&r.on)gr=Math.max(gr,r.gr||0)}};
+  let g=clamp(T-m,-30,15);ftlGain(ch,g);tot=g;lim();m=ftlLufsCh(ch,sr);
+  for(let it=0;it<4&&m!=null&&Math.abs(T-m)>.15;it++){const g2=Math.min(T-m,15-tot);if(Math.abs(g2)<.02)break;ftlGain(ch,g2);tot+=g2;lim();m=ftlLufsCh(ch,sr)}
+  FTL.last={T,tp,m0,m1:m,gain:tot,gr,short:m==null||Math.abs(T-m)>.5};return{pk:ftlPeak(ch)}}
+const ftlF=v=>v==null?'-inf':(v>0?'+':'')+v.toFixed(1);
+function ftlReport(){const q=FTL.last;FTL.last=null;if(!q||q.skip)return q&&q.skip?'Loudness target: the mix is silent, nothing changed\n':'';
+  const txt=`Loudness target: ${q.T} LUFS, true-peak ceiling ${q.tp} dBTP\nLoudness before: ${q.m0.toFixed(1)} LUFS, changed by ${ftlF(q.gain)} dB${q.gr>.05?' (the limiter caught up to '+q.gr.toFixed(1)+' dB of peaks)':''}\nLoudness of the file: ${q.m1==null?'-inf':q.m1.toFixed(1)} LUFS\n`;
+  try{if(q.short)(window.OV_HOOKS&&OV_HOOKS.notify?OV_HOOKS.notify:toast)(window.OV_HOOKS&&OV_HOOKS.notify?{text:`Export loudness: reached ${q.m1==null?'-inf':q.m1.toFixed(1)} LUFS, not ${q.T}. Getting there would need more than +15 dB of lift or peaks past ${q.tp} dBTP.`}:`Export loudness: reached ${q.m1==null?'-inf':q.m1.toFixed(1)} LUFS, not ${q.T}.`)}catch(e){}
+  return txt}
+{const r0=sqExReport;sqExReport=function(){return r0.apply(this,arguments)+ftlReport()}}
+function ftlCapture(){const o={fmt:EX.fmt,exLim:!!$('#exLim').checked};for(const id of FTL_IDS){const e=document.getElementById(id);if(e)o[id]=e.value}return o}
+function ftlUser(){const a=UI.ftExpP;return Array.isArray(a)?a.filter(p=>p&&typeof p.n==='string'&&p.o&&typeof p.o==='object'):[]}
+function ftlList(){return FTL_BUILT.map((p,i)=>({id:'b'+i,n:p.n,o:p.o})).concat(ftlUser().map((p,i)=>({id:'u'+i,n:p.n,o:p.o,user:1})))}
+function ftlApply(o){if(!o)return;if(o.fmt){const b=document.querySelector('#exFmt [data-f="'+o.fmt+'"]');if(b)b.click()}
+  for(const id of FTL_IDS){const e=document.getElementById(id);if(!e||o[id]==null)continue;if([...e.options].some(x=>x.value===String(o[id])))e.value=String(o[id])}
+  if(typeof o.exLim==='boolean')$('#exLim').checked=o.exLim;for(const id of FTL_IDS){const e=document.getElementById(id);if(e)e.dispatchEvent(new Event('change',{bubbles:true}))}try{exUI()}catch(e){}}
+function ftlSaveUI(){const g=id=>(document.getElementById(id)||{}).value;const o={lufs:g('exLufs'),tp:g('exTp'),pre:g('exPre')};if(JSON.stringify(o)!==JSON.stringify(UI.ftExp||null)){UI.ftExp=o;saveUI()}}
+function ftlFill(sel){const L=ftlList();sel.innerHTML='<option value="">Preset: your own choices</option>'+L.map(p=>`<option value="${p.id}">${esc(p.n)}</option>`).join('')}
+function ftlMatch(){const sel=document.getElementById('exPre');if(!sel||!sel.value)return;const p=ftlList().find(q=>q.id===sel.value);if(!p){sel.value='';return}const c=ftlCapture();
+  for(const k in p.o)if(String(c[k])!==String(p.o[k])){if(k==='exSr'&&c.exSr==null)continue;sel.value='';return}}
+async function ftlSave(){const n=await askText('Name this export preset','My export');if(n==null)return;const nm=String(n).trim().slice(0,60);if(!nm)return;const a=ftlUser().filter(p=>p.n!==nm);a.push({n:nm,o:ftlCapture()});UI.ftExpP=a.slice(-20);saveUI();
+  const sel=document.getElementById('exPre');ftlFill(sel);const p=ftlList().find(q=>q.user&&q.n===nm);if(p)sel.value=p.id;ftlSaveUI();toast('Export preset "'+nm+'" saved on this computer.')}
+function ftlDelete(){const sel=document.getElementById('exPre'),p=ftlList().find(q=>q.id===sel.value);if(!p||!p.user){toast('Pick one of your own presets to delete it. The built-in ones stay.');return}
+  UI.ftExpP=ftlUser().filter(q=>q.n!==p.n);saveUI();ftlFill(sel);sel.value='';ftlSaveUI();toast('Preset "'+p.n+'" deleted.')}
+{const sel=document.getElementById('exPre'),sec=document.querySelector('#setBody section[data-page="export"]');
+ if(sel&&sec){ftlFill(sel);const o=UI.ftExp;if(o&&typeof o==='object'){const has=(e,v)=>e&&[...e.options].some(x=>x.value===String(v));if(has($('#exLufs'),o.lufs))$('#exLufs').value=o.lufs;if(has($('#exTp'),o.tp))$('#exTp').value=o.tp;if(has(sel,o.pre))sel.value=o.pre}
+  sel.addEventListener('change',()=>{const p=ftlList().find(q=>q.id===sel.value);if(p)ftlApply(p.o);ftlSaveUI()});
+  sec.addEventListener('change',e=>{if(e.target&&e.target.id!=='exPre'){ftlMatch();ftlSaveUI()}});
+  document.getElementById('exFmt').addEventListener('click',()=>setTimeout(ftlMatch,0));
+  document.getElementById('exPreS').onclick=ftlSave;document.getElementById('exPreD').onclick=ftlDelete}}
+try{SCA.push({id:'export.preset',g:'project',l:'Export presets…',d:'choose a built-in or saved export set-up, with a loudness target for streaming, club or CD',ic:'M4 5h12M4 10h12M4 15h12M7 3v4M13 8v4M9 13v4',run:()=>{try{if(typeof openSettings==='function')openSettings('export')}catch(e){}}});SCM.set('export.preset',SCA[SCA.length-1])}catch(e){}
+FT_HOOKS.exportLoudness={lufs:ftlLufsCh,post:ftlPost,presets:ftlList,apply:ftlApply,capture:ftlCapture};
 /* v0.346 (task FT-F18b): Kick and bass lab, part 2 (starred card F18, with AE3's X15 kick and bass lock).
    - A new effect, Phase Rotate (Stereo & utility): one native all-pass filter (BiquadFilterNode 'allpass', Q 0.5) placed so the sound is
      delayed in phase by Shift degrees at the Reference frequency (the kick's note), level unchanged at every frequency. Field p = {deg, hz}.

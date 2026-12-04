@@ -10855,3 +10855,14 @@ Summary line: FT-X8 v0.621: bounce tap points (before/after effects, fader, a de
 - ci_local: PASS 12/12 checks.
 - Test on your Mac: nothing new (Windows only); RL1 still first: add a VST3 instrument into an open song and play it.
 - Summary line: task NB N3 W3: 421Brain on Windows can now take a sound device for itself (WASAPI exclusive: its own rate and bit depth, no Windows mixing); the Mac build is unchanged.
+
+## 4 December 2026, v0.625: task FT-F26: export to a loudness target, export presets
+- Code: block "v0.625 (task FT-F26)" before the F18b block; tools/feature-lab/ft/ftF26.py + ftF26_block.js. Export page: Loudness target (off, -16, -14, -11, -9, -7 LUFS), True-peak ceiling (-1, -1.5, -2, -0.5 dBTP), Preset row (5 built-in set-ups, your own saved on this computer). `ftlPost` runs in `postProc` after the peak normalize; integrated BS.1770 loudness, lift or cut, limiter holds the ceiling, repeats until within 0.15 LU or +15 dB. Stems untouched. Result in export-info.txt, notification when short. Hook FT_HOOKS.exportLoudness, command export.preset, ids exLufs, exTp, exPre. Target off = bit for bit as before; no pinned level changed (0 dB).
+- For lane N: `sqExLimit(ch,sr,cdb)` got an optional ceiling argument (default -1, unchanged). Lane B: three rows added to the Export page registry (docs/settings-ids.md).
+- Not built here: X10 (group stems with returns) is next; X10 needs no lane B change beyond a checkbox.
+### Test: task FT-F26
+- Settings, Export: pick "Loudness target -14 LUFS" and export the mix; export-info.txt says the loudness before, the change and the loudness of the file (about -14).
+- Pick the preset "Club and festival master (-9 LUFS)": the choices change together; change the ceiling and the preset name drops back to "your own choices".
+- Save as preset…, name it, close and reopen Settings: it is in the list; Delete removes it.
+- Export stems with a target set: the stems are not changed.
+- Summary: task FT-F26 released v0.625 (export to a LUFS target with a true-peak ceiling, and export presets).
