@@ -473,6 +473,39 @@ jobs:
           ls build-vst3/VST3/Release | tee out/vst3-bundles.txt
           python tools/native-lab/vst3_engine_check.py build-vst3/Release/alengine_null.exe build-vst3/VST3/Release out/vst3 2>&1 | tee out/vst3-check.txt
           echo "windows W4: $(grep -c '^ok' out/vst3-check.txt) ok, $(grep -c '^FAIL' out/vst3-check.txt) FAIL" | tee -a "$GITHUB_STEP_SUMMARY"
+      # task NB N3 W6 part 1: the Windows Native Test installer (NSIS) with 421Brain inside, built here for information and
+      # kept as this run's artifact for 7 days; nothing is published and the Mac build is untouched (the release comes in W6 part 2).
+      - name: "W6: npm ci for the desktop app (3 tries, node_modules cleared between tries)"
+        continue-on-error: true
+        id: w6npm
+        working-directory: desktop
+        env:
+          ONNXRUNTIME_NODE_INSTALL: skip
+        run: |
+          . ../tools/native-lab/ci_retry.sh
+          al_retry_dl "npm ci" "rm -rf node_modules" npm ci
+      - name: "W6: package the Windows Native Test installer (for information)"
+        continue-on-error: true
+        if: steps.w6npm.outcome == 'success'
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          set -o pipefail
+          E=build-vst3/Release/alengine.exe; test -f "$E" || E=build/Release/alengine.exe
+          mkdir -p desktop/bin && cp "$E" desktop/bin/alengine.exe
+          node tools/native-lab/make_native_test_pkg.js | tee out/w6-pkg.txt
+          (cd desktop && node scripts/sync-app.js && npx electron-builder --win nsis --x64 --publish never) > out/w6-builder.txt 2>&1 || { tail -40 out/w6-builder.txt; exit 1; }
+          ls -la desktop/dist/*.exe | tee -a out/w6-pkg.txt
+          test -f desktop/dist/win-unpacked/resources/bin/alengine.exe && echo "the engine is inside the app" | tee -a out/w6-pkg.txt
+          echo "windows W6: installer $(ls desktop/dist/*Setup*.exe | xargs -n1 basename)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: native-windows-installer
+          path: desktop/dist/*Setup*.exe
+          if-no-files-found: ignore
+          retention-days: 7
       - name: "The mixer against the references made on Linux (for information: rounding of Windows' maths library)"
         continue-on-error: true
         run: python tools/native-lab/run_mix.py "$PWD/build/Release/almix.exe" out/mix | tail -3

@@ -46,9 +46,10 @@ const isFile = p => { try { return fs.statSync(p).isFile(); } catch (e) { return
 function enginePath(app) {
   const c = [];
   if (process.env.AL_ENGINE) c.push(process.env.AL_ENGINE);
-  if (app && app.isPackaged) c.push(path.join(process.resourcesPath, 'bin', 'alengine'));
-  c.push(path.join(__dirname, 'bin', 'alengine'));
-  c.push(path.join(__dirname, '..', 'native', 'build', 'alengine'));
+  const x = process.platform === 'win32' ? '.exe' : '';   // task NB N3 W6 part 1: alengine.exe on Windows
+  if (app && app.isPackaged) c.push(path.join(process.resourcesPath, 'bin', 'alengine' + x));
+  c.push(path.join(__dirname, 'bin', 'alengine' + x));
+  c.push(path.join(__dirname, '..', 'native', 'build', 'alengine' + x));
   return c.find(isFile) || null;
 }
 // task NB, 30 Nov (native-app-9 said "the bridge is not in this build"): the bridge must be inside the packaged app.
@@ -75,7 +76,9 @@ function findUtility(given) {
   try { const u = require('electron').utilityProcess; return u && typeof u.fork === 'function' ? u : null; } catch (e) { return null; }
 }
 // the Mac, or any machine when a test asks for it (the engine runs on the null device off the Mac, task NB-R2)
-const osOk = () => process.platform === 'darwin' || process.env.AL_ENGINE_TEST === '1';
+// task NB N3 W6 part 1: Windows too (only the Windows Native Test build carries alengine.exe; any other Windows build says
+// 'the engine is not in this build' as before); Linux stays for the checks only
+const osOk = () => process.platform === 'darwin' || process.platform === 'win32' || process.env.AL_ENGINE_TEST === '1';
 
 const EVENTS = ['volume', 'rate', 'buffer', 'exclusive', 'devices', 'default-output', 'format', 'sound-connected', 'sound-disconnected', 'stopped', 'restarted', 'gave-up', 'editor', 'pluglatency', 'bounce', 'meters', 'rec', 'key'];   // key: task NB N1, a key pressed in a plug-in window   // rec: alengine 0.16, a recording's peak blocks and problems   // task NB 0.9: a plug-in window closed, a plug-in's latency changed
 const COMMANDS = new Set(['input', 'devices', 'formats', 'open', 'close', 'volume', 'mute', 'status', 'clock', 'play', 'stop', 'loop', 'plugins', 'plugstate', 'pluglist', 'plugrenew', 'editor', 'params', 'auto', 'bouncecancel', 'twobuf', 'played', 'tap']);   // tap: task NB FX run 47, an analysis device's Reset   // played: task NB H29, the played-track rule   // twobuf: task NB H26, the two paths   // auto: the project's automation lanes (task NB, 30 Nov)   // params: live knobs into the playing project (task NB, 30 Nov)
@@ -213,7 +216,7 @@ function setup({ ipcMain, app, utilityProcess, dialog }) {
     if (eng) return { ok: true, already: true, pid: eng.pid };
     if (starting) return starting;
     const exe = enginePath(app), Bridge = loadBridge();
-    if (!osOk() || !exe || !Bridge) return { ok: false, error: !osOk() ? 'the native engine is Mac only for now' : !exe ? 'the engine is not in this build' : 'the bridge is not in this build' };
+    if (!osOk() || !exe || !Bridge) return { ok: false, error: !osOk() ? 'the native engine runs on a Mac or Windows only' : !exe ? 'the engine is not in this build' : 'the bridge is not in this build' };
     starting = (async () => {
       const e = new Bridge(exe);
       for (const n of EVENTS) e.on(n, m => { if (n === 'editor' && m && m.open === false) nbFrames.delete(String(m.key || '')); if (n === 'editor' && m && m.inApp) nbCss(m, owner); tell(n, m); });   // task NB N1 part 2: a closed panel stops following

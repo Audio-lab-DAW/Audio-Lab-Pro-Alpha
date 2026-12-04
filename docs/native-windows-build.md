@@ -94,6 +94,12 @@ publish job. A Windows failure never blocks the Mac build (separate job; publish
   the real test (W8).
 - **W5** ASIO: devices, buffer sizes, the driver's own panel button; built only when the ASIO SDK download succeeds.
 - **W6** The Windows Native Test app: shell changes, NSIS installer, headless self-check, `windows` job in native-app.yml, release asset.
+  Part 1 (4 Dec): the shell finds `alengine.exe` and lets 421Brain run on Windows (only the Windows Native Test build carries
+  it); `make_native_test_pkg.js` adds the Native Test NSIS installer (per user, choose the folder, `bin/alengine.exe` and its
+  version file in resources, `AudioLab-Pro-Native-Test-Setup-<version>.exe`); native-ci.yml's `windows` job builds it for
+  information and keeps it 7 days as the artifact `native-windows-installer`. Nothing published. Part 2: headless self-check
+  on the runner, the `windows` job in native-app.yml and the release asset. W5 (ASIO) waits for the user's yes on the SDK
+  licence (below).
 - **W7** The updater's `win` entry and a full update by installer.
 - **W8** The user's real install on his friend's PC: a short 'Test on Windows' list (install, play a song, pick the output, a VST3,
   record, export, update).

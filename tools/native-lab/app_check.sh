@@ -16,7 +16,7 @@ APP=$1; RUNS=${2:-1}; NP=${NODE_PATH:-/tmp/pw/node_modules}
 [ -x "$APP" ] || { echo "app_check: FAIL no packaged app at $APP"; exit 1; }
 burn=(); PIN=()
 if [ "${AL_LIKE_RUNNER:-}" = 1 ]; then
-  c=$(( $(nproc) < 2 ? $(nproc) : 2 )); PIN=(taskset -c 0-$((c - 1)))
+  c=$(( $(nproc) < 2 ? $(nproc) : 2 )); PIN=(taskset -c 0-$((c - 1))); export NB_CORES=$c
   echo "app_check: like the runner: pinned to $c core(s) of $(nproc)"
 fi
 trap 'for p in "${burn[@]}"; do kill $p 2>/dev/null; done' EXIT

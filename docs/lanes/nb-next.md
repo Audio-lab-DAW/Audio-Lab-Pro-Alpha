@@ -13,8 +13,7 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
 - P1F (0.51, page v0.588): bend/mod/pressure to VST3 without IMidiMapping: other channels, then by title (host/ctl_params.h).
 - N1 parts 2+3 (0.52, v0.592): in-app panel (plug_ui_mac.mm ALPlugPanel, plug/plug_frame.h, editor open inapp / frame / app),
   shell nbPageToScreen + follow (desktop/native-engine.js), page block 'task NB N1 parts 2 and 3' (nbPfShow, NBF).
-- N2 (page v0.602): 421Brain always on in Native Test (block 'task NB N2', nbN2*); choices A-E logged. N1 part 1 (0.49): plug_keys.h.
-- N2 rest (0.53, 4 Dec): FT-F17 Multi Shaper 'ftms' + FT-F19 Step FX 'ftsf' (core/dev_ftseq.h; fx_check 13 new lines). No tag for
+- N2 (v0.602, block 'task NB N2', nbN2*; choices A-E logged). N1 part 1 (0.49): plug_keys.h. N2 rest (0.53, 4 Dec): FT-F17 Multi Shaper 'ftms' + FT-F19 Step FX 'ftsf' (core/dev_ftseq.h; fx_check 13 new lines). No tag for
   v0.592/v0.602 requests; native-app-68 = N2 rest (0.53). Build retry: ci_retry.sh, publish_from_run.
 
 ## Next (the user's new direction, 3 Dec 22:51: fully native, Electron only the UI); N0 done 4 Dec, await his Zoom test
@@ -23,13 +22,14 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
 1. N1 part 4 (after the user's test of 0.52): page overlays over a frame hide its panel, overlapping panels raise with their
    frame, resizable plug-ins (corner grip), Spaces/full screen checks; then drop the old floating window.
 2. N2 rest: no worklets in the page once 421Brain runs (Native Test); header scopes' sample snapshot per track (lane E's NB needs).
-3. N3 Windows: plan docs/native-windows-build.md (W1-W8). W1a (4 Dec) core on clang-cl; W1b part 1 (4 Dec): alengine + aldoc
-   on Windows (engine/plat_win.*: named pipe, parent watch; doc.h MoveFileEx). W2 part 1 (4 Dec): common/wasapi.cpp (alengine
-   on Windows = WASAPI shared; alengine_null = null device for the checks). W3 (4 Dec): WASAPI exclusive via setHog. gh api cannot read runs from here: if a log
+3. N3 Windows (docs/native-windows-build.md W1-W8, all 4 Dec): W1 core clang-cl, alengine+aldoc (plat_win.*); W2 wasapi.cpp
+   (alengine_null = null device for checks); W3 exclusive via setHog. gh api cannot read runs from here: if a log
    line reports the 'windows' job failing, fix that first. Local check: apt mingw-w64 + rustup target x86_64-pc-windows-gnu
    (no wine; mingw: -D_USE_MATH_DEFINES -DNOMINMAX -include common/win_mathfix.h). W4 part 1 (4 Dec): VST3 host on Windows
    (host/proc_win.*, windows job 'W4' steps, for information). W4 part 2 (4 Dec): plug_ui_win.cpp (windows, panels, keys by scan
-   code plugKeyFromWinScan; shell dipToScreenPoint). Next: W5 ASIO, then W6 the Windows app + NSIS; Mac untouched.
+   code plugKeyFromWinScan; shell dipToScreenPoint). W6 part 1 (4 Dec): shell runs alengine.exe on win32, Native Test NSIS
+   (make_native_test_pkg.js b.win/b.nsis), native-ci windows job builds it (artifact native-windows-installer). Next: W6 part 2
+   (headless self-check on the runner, windows job in native-app.yml, release asset), W7 updater 'win'. W5 ASIO waits for his yes.
 4. Then: new effects from lanes ('NB needs'), fixes from the user's Mac tests (RL1 first), builds. FT-F8b needs a native launch command
    (switch at the quantise point, no scene resend); UF needs costs:[{track,device,us}] in status. NOT Quick Look in Native Test.
 ## Anchors

@@ -25,6 +25,14 @@ const engV = { from: 'bin/alengine-version.json', to: 'bin/alengine-version.json
 b.mac.extraResources.push(eng, engV);
 b.mac.target = [{ target: 'zip', arch: ['arm64'] }]; b.mac.artifactName = file;
 b.linux = Object.assign({}, b.linux, { target: ['dir'], extraResources: [eng, engV], artifactName: file, executableName: 'audiolab-native-test' });
+// task NB N3 W6 part 1: the Windows Native Test installer (NSIS, a normal full installer per user; built for information on
+// GitHub's Windows machine in native-ci.yml, not published yet). Its own appId keeps it apart from the Developer Release.
+const engW = { from: 'bin/alengine.exe', to: 'bin/alengine.exe' };
+if (b.win) {
+  b.win = Object.assign({}, b.win, { target: [{ target: 'nsis', arch: ['x64'] }], artifactName: file,
+    extraResources: (b.win.extraResources || []).filter(x => fs.existsSync(path.join(D, typeof x === 'string' ? x : x.from))).concat([engW, engV]) });
+  b.nsis = Object.assign({}, b.nsis, { artifactName: NAME.replace(/\s+/g, '-') + '-Setup-' + ver + '.${ext}', shortcutName: NAME, uninstallDisplayName: NAME });
+}
 b.publish = null;
 fs.writeFileSync(pj, JSON.stringify(p, null, 2) + '\n');
 console.log(NAME + ' ' + ver + ': ' + file);
