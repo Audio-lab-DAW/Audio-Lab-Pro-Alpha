@@ -21,6 +21,9 @@ Lint: `npm i --prefix tools/release-gate/.deps acorn@8.14.0; node tools/release-
 - UF3 v0.590 header pan goniometer: canvas .ufsc in each .zw>.lfpw over the dial svg; ufScTick (50 ms interval, early return when idle,
   fades 8 ticks after stop); reads N.aL/N.aR (NB hook gives 421Brain data); CSS #ufScCss hides header .w9pf; UF_HOOKS.scope. NB needs per-track samples.
 
+- UF4 v0.593 track controls grid: UI.hcz.pos {k:[col,row]} on a 7x4 square grid (UFG), hczGet/hczSet/hczMini/hczDragEnd/hczOpen/hczEdSync/lfHczLive
+  wrapped; headers get .ufgd + inline grid-column/row; drop commits on pointerup; presets/Reset clear pos. UF_HOOKS.grid/gridMove.
+  Open nit (not ours): Light theme editor copy of the track stays dark.
+
 ## Next
-- UF4 Track controls grid: square cells, any control in any cell, empty cells allowed; existing setting, old layouts unchanged.
-- After UF4: log 'UI fixes complete' and stop.
+- UI fixes complete (UF1 to UF4 released). Nothing left in this lane.

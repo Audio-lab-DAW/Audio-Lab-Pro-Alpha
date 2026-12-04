@@ -14,3 +14,4 @@ v0.588: Clip launcher: launch clips and scenes with quantise, stop per track, Ba
 v0.590: task UF3: every track's pan dial now shows a small stereoscope (like the mixer's stereo field) while the song plays, with 421Brain too
 v0.591: Clip launcher: Record to arrangement writes what you launch into the arrangement when you stop (one undo step).
 v0.592: VST3 windows open inside the app (a tab to drag, an X to close); the QWERTY piano keeps playing after a knob click (421Brain).
+v0.593: task UF4: Track controls: a square grid in the editor; put any control on any square, empty squares stay empty (a lone button bottom right stays there)
