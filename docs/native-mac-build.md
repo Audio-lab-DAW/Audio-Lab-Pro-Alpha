@@ -77,9 +77,22 @@ engine's UI thread for the popup).
 1. Keys from a plug-in window to the page (done, alengine 0.49, v0.580): the engine's key monitor sends {ev:'key', down, code, key,
    mods, rep}; text fields of the plug-in keep their keys; every key sent down is sent up (also on losing the keyboard or closing);
    Command-W closes the plug-in window; the page dispatches them as key events on the page (block 'task NB N1 part 1').
-2. The engine: borderless non-activating panel, `frame` and `above`, follow and hide; the old floating window stays as the fallback
-   until part 3 is out.
-3. The page: the mixer-style frame (grab tab, X), the hole, drag, overlays hide the panel.
+2. The engine (done, alengine 0.52, 4 Dec): `editor` `open` with `inapp:true` puts the plug-in in a borderless non-activating
+   panel (NSPanel, key only when the plug-in types into a text field), hidden until its first `frame` {key, x, y, w, h, show}
+   (screen points, top-left origin; the panel's top-left goes there, its size stays the plug-in's and is answered); a floating
+   window that gets a `frame` moves into a panel (the plug-in's view goes with it, still open); `app` {shown} hides and shows the
+   panels with the app; Settings' `behind`/`front` too; a plug-in that resizes itself sends {ev:'editor', open:true, inApp, width,
+   height}; Command-W closes a panel. Changed from the plan: the panel floats (floating level) while the app is in front and hides
+   whenever it is not, instead of ordering above the window number (simpler, the same to the eye, no window number needed).
+   The shell (desktop/native-engine.js) turns the page's hole (CSS px, `page:true`) into screen points (content bounds x zoom),
+   re-sends it when the app's window moves, resizes or goes full screen, and sends `app` on activate, resign, hide, minimise.
+   Not yet: a plug-in's own text field typed into while its panel is not key (custom-drawn fields, not NSTextField) gets no
+   keys; hover over a panel while the engine is inactive may not reach plug-ins that track the mouse only in the key window.
+3. The page (done, v0.592, block 'task NB N1 parts 2 and 3', mirrored in native/bridge/page-nb.js): "Open its window" opens the
+   plug-in with `inapp:true`; the frame has the mixer's tab above its right edge (grip, name, X) and a thin edge; drag by the tab;
+   X or Command-W closes; the hole follows the plug-in's own resizes; a frame partly outside the window hides its panel. An
+   older engine answers without `inApp` and keeps its floating window. Not yet: page menus and dialogs over a frame (the panel
+   stays on top of them; Settings already hides it), raising one panel over another when frames overlap.
 4. Resizable plug-ins, several at once, minimise, full screen and Spaces; then the old floating window goes.
 5. Windows: in docs/native-windows-build.md (N3).
 

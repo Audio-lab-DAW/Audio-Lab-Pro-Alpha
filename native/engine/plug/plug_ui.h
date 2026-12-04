@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 #include "plug_keys.h"
+#include "plug_frame.h"
 
 namespace al {
 class PluginInstance;
@@ -20,8 +21,9 @@ bool plugUiWindows();                               // true when windows can ope
 
 // These run on the main thread (call them through plugUiSync).
 // Opens the instance's window, or brings it to the front when open. onClosed: the user closed it (main thread).
+// inApp (task NB N1 part 2): a borderless non-activating panel, hidden until its first plugUiFrame; else the floating window.
 bool plugUiOpen(const std::string& key, const std::string& title, std::shared_ptr<PluginInstance> p, std::function<void()> onClosed,
-                int& width, int& height, std::string& err);
+                int& width, int& height, std::string& err, bool inApp = false);
 bool plugUiClose(const std::string& key);           // false when it was not open
 void plugUiCloseAll();
 std::vector<std::string> plugUiOpenKeys();
@@ -32,4 +34,12 @@ int plugUiBehind(bool behind);
 // on the main thread; every key sent down is sent up too (also when the window loses the keyboard or closes). Set it
 // before plugUiMain. Command-W closes the plug-in window itself.
 void plugUiKeySink(std::function<void(const PlugKey&)> sink);
+// task NB N1 part 2: the plug-in in the app. plugUiFrame puts the window's top-left corner at the frame's (x, y) (a floating
+// window becomes an in-app panel first) and shows or hides it (f.show); width and height: the plug-in's size. plugUiApp
+// hides the in-app panels while the app is in the background, hidden or minimised, and shows them again after. The panels
+// sit above the app's windows and never take the app's focus (clicking a knob keeps the QWERTY piano playing).
+bool plugUiFrame(const std::string& key, const PlugFrame& f, int& width, int& height, std::string& err);
+int plugUiApp(bool shown);
+// a plug-in resized its own view (main thread): the page makes the hole that size. Set it before plugUiMain.
+void plugUiSizeSink(std::function<void(const std::string& key, int width, int height)> sink);
 }  // namespace al

@@ -148,6 +148,7 @@
 #include "core/dev_tap.h"     // task NB FX run 47, the analysis devices
 #include "core/dev_md.h"   // task MD native: the headroom guard's read-out
 #include "plug/plug_keys.h"   // task NB N1: keys from a plug-in window
+#include "plug/plug_frame.h"  // task NB N1 part 2: the in-app panel's place
 #include "../host/ctl_params.h"   // task NB P1F: pitch bend and mod wheel by title
 #ifdef AL_WITH_VST3
 #include "plug/vst3_nodes.h"   // task NB, N4
@@ -291,6 +292,13 @@ static int selftest() {
               plugKeyName(0x7E, up.chars) == "ArrowUp" && plugKeyName(0x06, de.chars) == "y" && plugKeyCode(0x06) == std::string("KeyZ") && plugKeyName(0x37, "") == "Meta" &&
               plugKeyName(0x24, "\r") == "Enter" && plugKeyName(0x7A, "\xef\x9c\x84") == "F1" && plugKeyName(0x33, "\x7f") == "Backspace" && plugKeyCode(0x12) == std::string("Digit1"),
               "keys from a plug-in window: Mac key numbers to the page's code and key (task NB N1)");
+    }
+    {   // task NB N1 part 2: the in-app panel's frame
+        std::string e1, e2, e3, e4; PlugFrame ok; ok.x = -1440; ok.y = 120.5; ok.w = 800; ok.h = 600; PlugFrame nan = ok; nan.x = NAN;
+        PlugFrame tiny = ok; tiny.w = 0; PlugFrame far = ok; far.y = 2e5;
+        check(plugFrameOk(ok, e1) && !plugFrameOk(nan, e2) && !plugFrameOk(tiny, e3) && !plugFrameOk(far, e4) && !e2.empty() && !e3.empty() && !e4.empty() &&
+              plugFrameTopMac(0, 1117) == 1117 && plugFrameTopMac(120.5, 1117) == 996.5 && plugFrameTopMac(-300, 1117) == 1417,
+              "the in-app plug-in panel's frame: checked, and Electron's top-left y to the Mac's (task NB N1 part 2)");
     }
     {   // task NB P1F: a plug-in's pitch bend and mod wheel parameters by title when IMidiMapping gives none (Serum 2)
         using al::ctlTitleScore;
@@ -1923,7 +1931,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.51\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.52\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut
@@ -2117,7 +2125,10 @@ static int run() {
         }
         else if (c == "editor") {   // task NB, 0.9: the plug-in's own window
             const std::string a = m.has("action") ? m.str("action") : std::string("open");
-            say(re + vst3EditorJson(m.str("key"), a, [](const std::string& k) { say("{\"ev\":\"editor\",\"key\":" + jstr(k) + ",\"open\":false}"); }) + "}");
+            PlugEditorArgs ex;   // task NB N1 part 2: the in-app panel
+            ex.inApp = m.flag("inapp"); ex.shown = m.has("shown") ? m.flag("shown") : true;
+            ex.fr.x = m.num("x", NAN); ex.fr.y = m.num("y", NAN); ex.fr.w = m.num("w", NAN); ex.fr.h = m.num("h", NAN); ex.fr.show = m.has("show") ? m.flag("show") : true;
+            say(re + vst3EditorJson(m.str("key"), a, [](const std::string& k) { say("{\"ev\":\"editor\",\"key\":" + jstr(k) + ",\"open\":false}"); }, ex) + "}");
         }
 #endif
 #ifndef __APPLE__
@@ -2165,7 +2176,10 @@ int main(int argc, char** argv) {
 #endif
     if (argc > 1 && std::string(argv[1]) == "selftest") return selftest();
 #ifdef AL_WITH_VST3
-    plugUiKeySink([](const PlugKey& k) { say(plugKeyLine(k)); });   // task NB N1 part 1: keys from a plug-in window to the page
+    plugUiKeySink([](const PlugKey& k) { say(plugKeyLine(k)); });
+    plugUiSizeSink([](const std::string& k, int w, int h) {   // task NB N1 part 2: a plug-in in the app resized itself
+        say("{\"ev\":\"editor\",\"key\":" + jstr(k) + ",\"open\":true,\"inApp\":true,\"width\":" + std::to_string(w) + ",\"height\":" + std::to_string(h) + "}");
+    });   // task NB N1 part 1: keys from a plug-in window to the page
     return plugUiMain([] { return run(); });   // task NB, 0.9: on the Mac the main thread runs the plug-ins' windows
 #else
     return run();

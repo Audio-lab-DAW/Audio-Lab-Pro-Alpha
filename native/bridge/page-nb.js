@@ -216,10 +216,11 @@ function nbVstInProject(){const R=[];for(const t of S.tracks){if(t.inst&&t.inst.
   for(const f of S.mfx||[])if(f&&f.type==='vst3'&&f.p&&f.p.key)R.push({sp:f.p,where:'on the master',t:null});return R}
 async function nbVstWin(sp){const A=nbApi();if(!A){toast('VST3 plug-ins play in the Mac desktop app only.');return}
   if(!NBE.on){toast('Turn on View > Play Through 421Brain first: the engine opens the plug-in\'s window.');return}
-  if(!NBE.ready){toast('421Brain is still starting.');return}
-  let r=await A.cmd('editor',{key:sp.key,action:'open'});
-  if(r&&!r.ok&&/not loaded/.test(r.error||'')){await nbRun(()=>nbSend(true));r=await A.cmd('editor',{key:sp.key,action:'open'})}
-  if(!r||!r.ok)toast((sp.name||'The plug-in')+': '+((r&&r.error)||'its window did not open')+'.')}
+  if(!NBE.ready){toast('421Brain is still starting.',{settings:'audio'});return}
+  let r=await A.cmd('editor',{key:sp.key,action:'open',inapp:true});   /* task NB N1 part 3: inside the app (alengine 0.52); an older engine opens its floating window */
+  if(r&&!r.ok&&/not loaded/.test(r.error||'')){await nbRun(()=>nbSend(true));r=await A.cmd('editor',{key:sp.key,action:'open',inapp:true})}
+  if(!r||!r.ok){toast((sp.name||'The plug-in')+': '+((r&&r.error)||'its window did not open')+'.');return}
+  if(r.inApp&&typeof nbPfShow==='function')nbPfShow(sp,r)}
 function nbVstWinSel(){const L=nbVstInProject(),x=L.find(y=>y.t&&y.t.id===selT)||(L.length===1?L[0]:null);
   if(!x){toast(L.length?'Select the track with the plug-in first (or use View > VST3 Plug-ins…).':'No VST3 plug-in in this project.');return}nbVstWin(x.sp)}
 window.nbVstWin=nbVstWin;window.nbVstWinSel=nbVstWinSel;
@@ -946,4 +947,49 @@ setInterval(()=>{try{const st=NBE.on&&NBE.st;if(st&&st.uid&&st.uid!==NBO.uid){if
   const t=st.open?'421Brain plays through '+(st.device||'?')+(st.rate?' at '+st.rate+' Hz':'')+(st.onChosen===false?' (not the chosen output)':'')+'.':'421Brain plays nowhere: the chosen output is not open.';
   if(el.textContent!==t)el.textContent=t;el.title=st.uid?'Device UID: '+st.uid:''}catch(e){}},1000);
 /* end task NB N0 */
+/* ===== task NB N1 parts 2 and 3 (the user, 3 Dec 22:55: plug-in windows "Inside the app, mixer style": "the window is windowless,
+   but there is just like an X to close it on the right, and there is a tab to grab it"): 421Brain (alengine 0.52) keeps the plug-in
+   in a borderless panel that never takes the app's keyboard; this block draws its frame in the mixer's floating-window look (a tab
+   above the right edge with the grip and an X, a thin edge around the plug-in) and sends the hole's place in page px; the shell
+   turns it into screen points, and follows the app window's moves, full screen and the app going to the background. ===== */
+const NBF={m:new Map(),z:2147466000,n:0};
+(function(){if(document.getElementById('nbPfCss'))return;const st=document.createElement('style');st.id='nbPfCss';
+  st.textContent='.nbpf{position:fixed;box-sizing:content-box;border:1px solid rgba(255,255,255,.24);border-radius:0 0 6px 6px;background:#000;pointer-events:none}'+
+  '.nbpfh{position:absolute;top:-31px;right:-1px;height:30px;display:flex;align-items:center;gap:6px;padding:0 3px 0 12px;box-sizing:border-box;border-radius:10px 10px 0 0;background:rgb(var(--gtr2,30,33,42));border:1px solid rgba(255,255,255,.24);border-bottom:0;cursor:grab;pointer-events:auto;user-select:none;max-width:100%}'+
+  '.nbpfh::before{content:"";flex:none;width:22px;height:14px;border-radius:4px;background:radial-gradient(circle,rgba(255,255,255,.35) 1.1px,transparent 1.3px) 0 0/6px 5px;opacity:.7}'+
+  '.nbpfh span{font:var(--fw6,600) var(--fs1,11px) var(--ffu,system-ui);opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}'+
+  '.nbpfh.drag{cursor:grabbing}.nbpfx{flex:none;width:24px;height:24px;min-height:24px!important;padding:0!important;display:grid;place-items:center;border-radius:7px;background:transparent!important;border:0!important;cursor:pointer;opacity:.75}.nbpfx:hover{opacity:1;background:rgba(255,255,255,.1)!important}';
+  document.head.appendChild(st)})();
+/* the hole: the frame's inside (its 1px edge left out), in page px; show only while it lies fully in the window */
+function nbPfHole(f){const r=f.el.getBoundingClientRect(),x=r.left+1,y=r.top+1,w=f.w,h=f.h;
+  return{x,y,w,h,show:x>=0&&y>=0&&x+w<=innerWidth+1&&y+h<=innerHeight+1&&!document.hidden}}
+function nbPfSend(f){if(f.q)return;f.q=requestAnimationFrame(async()=>{f.q=0;const A=nbApi();if(!A||!NBF.m.has(f.key))return;
+  const o=Object.assign({key:f.key,action:'frame',page:true},nbPfHole(f));const r=await A.cmd('editor',o).catch(()=>null);
+  if(r&&!r.ok&&/not open|action is/.test(r.error||''))nbPfDrop(f.key,false);   /* closed meanwhile, or an engine without panels */
+  else if(r&&r.ok&&r.cssW)nbPfSize(f,r.cssW,r.cssH)})}
+function nbPfSize(f,w,h){w=Math.max(40,Math.round(w));h=Math.max(30,Math.round(h));if(w===f.w&&h===f.h)return;f.w=w;f.h=h;f.el.style.width=w+'px';f.el.style.height=h+'px';nbPfSend(f)}
+function nbPfDrop(key,tell){const f=NBF.m.get(key);if(!f)return;NBF.m.delete(key);if(f.q)cancelAnimationFrame(f.q);f.el.remove();
+  const A=nbApi();if(tell&&A)A.cmd('editor',{key,action:'close'}).catch(()=>{})}
+function nbPfShow(sp,r){let f=NBF.m.get(sp.key);
+  if(!f){const el=document.createElement('div');el.className='nbpf';el.dataset.key=sp.key;
+    el.innerHTML='<div class="nbpfh" title="Drag to move"><span></span><button class="nbpfx" title="Close (⌘W)"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>';
+    el.querySelector('span').textContent=sp.name||'Plug-in';
+    const w=Math.round(r.cssW||r.width||600),h=Math.round(r.cssH||r.height||400),o=24*(NBF.n++%8);
+    el.style.cssText='width:'+w+'px;height:'+h+'px;left:'+Math.max(4,Math.round((innerWidth-w)/2)+o)+'px;top:'+Math.max(40,Math.round((innerHeight-h)/2)+o)+'px;z-index:'+(++NBF.z);
+    document.body.appendChild(el);f={key:sp.key,el,w,h,q:0};NBF.m.set(sp.key,f);
+    const tab=el.querySelector('.nbpfh');
+    el.querySelector('.nbpfx').onclick=e=>{e.stopPropagation();nbPfDrop(sp.key,true)};
+    tab.onpointerdown=e=>{if(e.button!==0||e.target.closest('.nbpfx'))return;e.preventDefault();el.style.zIndex=++NBF.z;tab.classList.add('drag');
+      const x0=e.clientX-el.offsetLeft,y0=e.clientY-el.offsetTop;try{tab.setPointerCapture(e.pointerId)}catch(x){}
+      tab.onpointermove=m=>{el.style.left=Math.round(Math.min(innerWidth-60,Math.max(60-f.w,m.clientX-x0)))+'px';el.style.top=Math.round(Math.min(innerHeight-20,Math.max(31,m.clientY-y0)))+'px';nbPfSend(f)};
+      tab.onpointerup=tab.onpointercancel=()=>{tab.onpointermove=null;tab.classList.remove('drag');nbPfSend(f)}}}
+  else f.el.style.zIndex=++NBF.z;
+  if(r.cssW)nbPfSize(f,r.cssW,r.cssH);nbPfSend(f)}
+window.nbPfShow=nbPfShow;
+try{const A=nbApi();if(A&&A.on)A.on(e=>{if(!e||e.ev!=='editor'||!e.key)return;const f=NBF.m.get(e.key);if(!f)return;
+  if(e.open===false)nbPfDrop(e.key,false);else if(e.inApp&&e.cssW)nbPfSize(f,e.cssW,e.cssH)})}catch(e){}
+addEventListener('resize',()=>{for(const f of NBF.m.values())nbPfSend(f)});
+document.addEventListener('visibilitychange',()=>{for(const f of NBF.m.values())nbPfSend(f)});
+setInterval(()=>{if(NBF.m.size&&(!NBE.on||!NBE.ready))for(const k of[...NBF.m.keys()])nbPfDrop(k,false)},1000);   /* 421Brain stopped: its panels went with it */
+/* end task NB N1 parts 2 and 3 */
 /* ===== end of task NB's block ===== */

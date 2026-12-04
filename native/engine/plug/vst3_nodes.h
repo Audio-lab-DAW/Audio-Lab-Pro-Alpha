@@ -4,6 +4,7 @@
 #include <atomic>
 #include <string>
 #include <vector>
+#include "plug_frame.h"
 
 namespace al {
 void vst3Install();                 // fills plugHooks()
@@ -16,7 +17,9 @@ extern std::atomic<int> vst3Busy;
 std::string vst3ListJson();         // JSON array of the loaded instances
 std::string vst3ScanJson(const std::string& selfExe, const std::vector<std::string>& folders, int timeoutS);
 // 0.9 (VST3 part 3): the plug-in's window ("open", "close", "list"; onClosed when the user closes it) and latency changes
-std::string vst3EditorJson(const std::string& key, const std::string& action, std::function<void(const std::string&)> onClosed);
+// task NB N1 part 2: also "frame" (ex.fr: where the in-app panel goes, shown or not), "app" (ex.shown) and "open" with ex.inApp
+std::string vst3EditorJson(const std::string& key, const std::string& action, std::function<void(const std::string&)> onClosed,
+                           const PlugEditorArgs& ex = PlugEditorArgs());
 void vst3CloseAllWindows();
 std::string vst3TakeLatencyJson();
 // task NB RL1: set a plug-in up again (device thread off the graph); plug-ins that asked to be reloaded; how many are loaded

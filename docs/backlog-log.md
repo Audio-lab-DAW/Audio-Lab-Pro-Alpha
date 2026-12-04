@@ -10423,3 +10423,17 @@ Summary line: v0.540 FT-S4 released: draw fades, swells, dips and holds over a t
 - NB needs: nothing (song data only; 421Brain gets the new clips through changed()).
 - Test: (1) Open the Clip launcher, press From sections, then Record to arrangement (the dot turns red). (2) Make sure the song loop is off and launch a scene: playback starts. (3) Launch another scene, then Stop all, then press Stop. (4) The note says how many clips were recorded; press Back to arrangement and play: the arrangement plays what you launched. (5) Undo: the old arrangement is back.
 - Summary: task FT-F8c (lane I2) released v0.591 (Record to arrangement in the Clip launcher, one undo step; F8 complete); next F7 take lanes and comping.
+
+## 4 December 2026: task NB N1 parts 2 and 3 (plug-in windows inside the app, mixer style)
+- native-app-65 (P1F, 421Brain 0.51) is out; no retry needed.
+- Built (alengine 0.52, page v0.592): "Open its window" now puts the VST3 inside the app: 421Brain keeps the plug-in in a borderless panel that never takes the app's keyboard (a knob click leaves the QWERTY piano playing; only the plug-in's own text fields get keys), and the page draws the frame in the mixer's look: a tab above the right edge with the grip, the name and an X, a thin edge. Drag by the tab; X or Command-W closes; the frame follows the plug-in's own resizes; the panels follow the app window (moved, resized, full screen) and hide when the app goes to the background, is hidden or minimised, or Settings opens. An older engine keeps its floating window. Details in docs/native-mac-build.md parts 2 and 3.
+- Not yet (part 4): page menus or dialogs over a frame (the plug-in stays on top), overlapping plug-ins raising together, a corner grip for resizable plug-ins.
+- ci_local: PASS 12/12 checks + the packaged app 3/3 runs on 2 cores (one earlier run had nb_record_check 2 ms off once; 3 reruns clean, not touched by this step); lint clean; smoke none+keyboard clean.
+### Test on your Mac: task NB N1 parts 2 and 3 (in the next native test build, 421Brain 0.52)
+1. RL1 first: add a VST3 instrument into an open song, play a key: it sounds.
+2. N0: choose the Zoom, play an instrument and a VST3 (sound from the Zoom); switch to the Gryphon and back while playing.
+3. Open a VST3's window (View > VST3 Plug-ins > Open its window): it sits inside the app with a tab and an X on top right, no title bar.
+4. Turn a knob in it, then play the QWERTY piano at once: notes play without clicking the app first.
+5. Drag the tab, move and resize the app window, switch to another app and back, minimise: the plug-in stays in its frame and hides with the app.
+6. X and Command-W close it; open Settings: it hides, closes Settings: it is back.
+- Summary line: task NB N1 parts 2+3: VST3 windows open inside the app in a borderless frame with a grab tab and an X, the QWERTY piano keeps playing after a knob click (alengine 0.52, v0.592); ci_local PASS 12/12 + app 3/3; native build requested.

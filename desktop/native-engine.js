@@ -124,6 +124,17 @@ function readBounce(file, whole) {   // whole: a recording (alengine 0.16): the 
 // task NB-R4b (review C6, RN6 1.4): the engine refuses a device volume louder than the device has been unless the
 // command says confirm. Only the person at the Mac may give that: the page arrives through an update channel that is
 // not signed, so the shell drops a confirm the page sends and asks in its own dialog, then sends confirm itself.
+/* task NB N1 part 2 (the user, 3 Dec 22:55: plug-in windows "Inside the app, mixer style"): the page draws the frame and
+   sends its hole in CSS px of the page (x, y from the page's top-left, page: true); the engine wants screen points with a
+   top-left origin. Content bounds are Electron's (screen points of the page's area); zoom is webContents' zoom factor. */
+function nbPageToScreen(r, cb, zoom) {
+  const z = Number.isFinite(+zoom) && +zoom > 0 ? +zoom : 1;
+  if (!r || !cb) return null;
+  const n = k => Number.isFinite(+r[k]) ? +r[k] : NaN;
+  const o = { x: Math.round((cb.x + n('x') * z) * 2) / 2, y: Math.round((cb.y + n('y') * z) * 2) / 2, w: Math.round(n('w') * z), h: Math.round(n('h') * z) };
+  return [o.x, o.y, o.w, o.h].every(Number.isFinite) ? o : null;
+}
+
 function findDialog(given) {
   if (given !== undefined) return given;
   try { const d = require('electron').dialog; return d && typeof d.showMessageBox === 'function' ? d : null; } catch (e) { return null; }
@@ -150,6 +161,45 @@ function setup({ ipcMain, app, utilityProcess, dialog }) {
   const written = new Set();   // task NB: the audio clips already written for the engine
   const tap = { blocks: 0, frames: 0, firstAt: 0, lastAt: 0, worstGapMs: 0, notFloat: 0 };
   const tell = (ev, d) => { try { if (owner && !owner.isDestroyed()) owner.send('al:native-ev', Object.assign({ ev }, d || {})); } catch (e) { /* window gone */ } };
+  // task NB N1 part 2: the in-app plug-in panels follow the app's window (moved, resized) and hide with it (background, minimised)
+  const nbFrames = new Map();   // key -> { o: the page's last frame command, w: its BrowserWindow }
+  const nbCss = (r, wc) => {   // the plug-in's size in the page's CSS px (the engine answers screen points)
+    try { const z = (wc && !wc.isDestroyed() && wc.getZoomFactor()) || 1; if (r && r.width > 0 && r.height > 0) { r.cssW = r.width / z; r.cssH = r.height / z; } } catch (e) { /* ignore */ }
+    return r;
+  };
+  const nbFrameSend = (key, f) => {
+    if (!eng || !f || !f.w || f.w.isDestroyed()) return Promise.resolve({ ok: false, error: 'the engine is not running' });
+    let cb = null, z = 1;
+    try { cb = f.w.getContentBounds(); z = f.w.webContents.getZoomFactor(); } catch (e) { /* gone */ }
+    const s = nbPageToScreen(f.o, cb, z);
+    if (!s) return Promise.resolve({ ok: false, error: 'the frame needs x, y, w and h as numbers' });
+    return eng.send(Object.assign({ cmd: 'editor', action: 'frame', key, show: f.o.show !== false }, s)).then(r => nbCss(r, f.w.webContents));
+  };
+  let nbAppT = null;
+  const nbAppSoon = () => {   // one 'app' line after the focus settles (a blur then a focus between the app's own windows)
+    if (nbAppT) return;
+    nbAppT = setTimeout(() => {
+      nbAppT = null;
+      if (!eng || !nbFrames.size) return;
+      let shown = false;
+      try {
+        const { BrowserWindow } = require('electron');
+        const fw = BrowserWindow.getFocusedWindow();
+        const any = [...nbFrames.values()].some(f => f.w && !f.w.isDestroyed() && f.w.isVisible() && !f.w.isMinimized());
+        shown = !!fw && any;
+      } catch (e) { /* ignore */ }
+      eng.send({ cmd: 'editor', action: 'app', shown }).catch(() => {});
+      if (shown) for (const [k, f] of nbFrames) nbFrameSend(k, f).catch(() => {});
+    }, 60);
+  };
+  const nbWatched = new WeakSet();
+  const nbWatch = w => {
+    if (!w || nbWatched.has(w)) return; nbWatched.add(w);
+    const follow = () => { for (const [k, f] of nbFrames) if (f.w === w) nbFrameSend(k, f).catch(() => {}); };
+    for (const ev of ['move', 'resize', 'enter-full-screen', 'leave-full-screen']) w.on(ev, follow);
+    for (const ev of ['blur', 'focus', 'hide', 'show', 'minimize', 'restore']) w.on(ev, nbAppSoon);
+  };
+  try { app.on('did-become-active', nbAppSoon); app.on('did-resign-active', nbAppSoon); } catch (e) { /* not the Mac */ }
   const closePort = () => {
     if (port === 'feeder') { port = null; if (feeder) try { feeder.proc.postMessage({ type: 'disconnect' }); } catch (e) { /* gone */ } return; }
     if (port) { try { port.close(); } catch (e) { /* ignore */ } port = null; }
@@ -163,7 +213,7 @@ function setup({ ipcMain, app, utilityProcess, dialog }) {
     if (!osOk() || !exe || !Bridge) return { ok: false, error: !osOk() ? 'the native engine is Mac only for now' : !exe ? 'the engine is not in this build' : 'the bridge is not in this build' };
     starting = (async () => {
       const e = new Bridge(exe);
-      for (const n of EVENTS) e.on(n, m => tell(n, m));
+      for (const n of EVENTS) e.on(n, m => { if (n === 'editor' && m && m.open === false) nbFrames.delete(String(m.key || '')); if (n === 'editor' && m && m.inApp) nbCss(m, owner); tell(n, m); });   // task NB N1 part 2: a closed panel stops following
       e.on('stopped', m => { if (eng === e) { eng = null; if (wanted) recover(m); else closePort(); } });
       try { const r = await e.start(); eng = e; engMissed = 0; return Object.assign({ ok: true, feeder: !!UP }, r); }
       catch (x) { return { ok: false, error: String(x && x.message || x) }; }
@@ -290,7 +340,15 @@ function setup({ ipcMain, app, utilityProcess, dialog }) {
     if (!eng) return { ok: false, error: 'the engine is not running' };
     const oo = Object.assign({}, o && typeof o === 'object' ? o : {});
     delete oo.req; delete oo.confirm;   // task NB-R4b: the bridge numbers requests; only the shell's own dialog confirms a louder volume
+    if (name === 'editor' && oo.action === 'frame' && oo.page) {   // task NB N1 part 2: the page's hole, in page px
+      let w = null; try { w = require('electron').BrowserWindow.fromWebContents(e.sender); } catch (x) { /* ignore */ }
+      const key = String(oo.key || ''); const f = { o: oo, w };
+      nbFrames.set(key, f); nbWatch(w);
+      return nbFrameSend(key, f);
+    }
+    if (name === 'editor' && oo.action === 'close') nbFrames.delete(String(oo.key || ''));
     let r = await eng.send(Object.assign({}, oo, { cmd: name }), LONG[name]);
+    if (name === 'editor' && r && r.inApp) nbCss(r, e.sender);
     if (name === 'volume' && r.needsConfirm && eng) {
       const st = await eng.send({ cmd: 'status' });
       if (await askRaise(DLG, r.value, +oo.value, st && st.device)) r = eng ? await eng.send(Object.assign({}, oo, { cmd: 'volume', confirm: true })) : r;
@@ -469,4 +527,4 @@ function setup({ ipcMain, app, utilityProcess, dialog }) {
   return { enginePid: () => (eng && eng.proc ? eng.proc.pid : 0) };
 }
 
-module.exports = { setup, enginePath, writeProject, readBounce, PROJ_DIR };   // writeProject, PROJ_DIR: task NB (tools/native-lab/nb_scene_check.py)
+module.exports = { setup, enginePath, writeProject, readBounce, PROJ_DIR, nbPageToScreen };   // writeProject, PROJ_DIR: task NB (tools/native-lab/nb_scene_check.py)

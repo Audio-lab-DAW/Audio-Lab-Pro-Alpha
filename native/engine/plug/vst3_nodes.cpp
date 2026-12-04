@@ -280,7 +280,7 @@ std::string vst3ScanJson(const std::string& selfExe, const std::vector<std::stri
 }
 
 // 0.9: the plug-in's own window. action "open" (brings it to the front when open), "close", "list" (what is open).
-std::string vst3EditorJson(const std::string& key, const std::string& action, std::function<void(const std::string&)> onClosed) {
+std::string vst3EditorJson(const std::string& key, const std::string& action, std::function<void(const std::string&)> onClosed, const PlugEditorArgs& ex) {
     if (action == "list") {
         std::vector<std::string> k; plugUiSync([&] { k = plugUiOpenKeys(); });
         std::string s = "\"ok\":true,\"windows\":" + std::string(plugUiWindows() ? "true" : "false") + ",\"open\":[";
@@ -301,12 +301,22 @@ std::string vst3EditorJson(const std::string& key, const std::string& action, st
         int n = 0; plugUiSync([&] { n = plugUiBehind(action == "behind"); });
         return "\"ok\":true,\"changed\":" + std::to_string(n);
     }
-    if (action != "open") return "\"ok\":false,\"error\":\"action is open, close, list, behind or front\"";
+    if (action == "app") {   // task NB N1 part 2: the app went to the background, was hidden or minimised (false), or is back (true)
+        int n = 0; plugUiSync([&] { n = plugUiApp(ex.shown); });
+        return "\"ok\":true,\"changed\":" + std::to_string(n);
+    }
+    if (action == "frame") {   // task NB N1 part 2: the page's hole moved, showed or hid
+        int w = 0, h = 0; std::string err; bool ok = false;
+        plugUiSync([&] { ok = plugUiFrame(key, ex.fr, w, h, err); });
+        if (!ok) return "\"ok\":false,\"key\":" + jstr(key) + ",\"error\":" + jstr(err);
+        return "\"ok\":true,\"key\":" + jstr(key) + ",\"inApp\":true,\"shown\":" + (ex.fr.show ? "true" : "false") + ",\"width\":" + std::to_string(w) + ",\"height\":" + std::to_string(h);
+    }
+    if (action != "open") return "\"ok\":false,\"error\":\"action is open, close, list, behind, front, frame or app\"";
     if (!p) return "\"ok\":false,\"key\":" + jstr(key) + ",\"error\":" + jstr("this plug-in is not loaded in the engine: turn on the native engine first");
     int w = 0, h = 0; std::string err; bool ok = false;
-    BusyMark bm; plugUiSync([&] { ok = plugUiOpen(key, name.empty() ? std::string("Plug-in") : name, p, [key, onClosed] { if (onClosed) onClosed(key); }, w, h, err); });
+    BusyMark bm; plugUiSync([&] { ok = plugUiOpen(key, name.empty() ? std::string("Plug-in") : name, p, [key, onClosed] { if (onClosed) onClosed(key); }, w, h, err, ex.inApp); });
     if (!ok) return "\"ok\":false,\"key\":" + jstr(key) + ",\"error\":" + jstr(err);
-    return "\"ok\":true,\"key\":" + jstr(key) + ",\"open\":true,\"width\":" + std::to_string(w) + ",\"height\":" + std::to_string(h);
+    return "\"ok\":true,\"key\":" + jstr(key) + ",\"open\":true," + (ex.inApp ? "\"inApp\":true," : "") + "\"width\":" + std::to_string(w) + ",\"height\":" + std::to_string(h);
 }
 
 void vst3CloseAllWindows() { plugUiSync([] { plugUiCloseAll(); }); }
