@@ -10827,3 +10827,12 @@ Summary line: FT-X8 v0.621: bounce tap points (before/after effects, fader, a de
 - ci_local: PASS 12/12 checks (Mac and Linux code unchanged, so no new Mac build requested).
 - Test on your Mac: nothing new (Windows only); RL1 still first: add a VST3 instrument into an open song and play it.
 - Summary line: task NB N3 W2 part 1: 421Brain on Windows now plays and records through the computer's real sound devices (WASAPI shared mode), checked on GitHub's Windows machine; the Mac build is unchanged.
+
+## 4 December 2026, v0.623: task VX-4 (lane V): Mouth Kit records and plays another drum track
+- Code: block "v0.623 (task VX-4, lane V)" after vxkInit; tools/feature-lab/vx/vxP.py + vxP_block.js (wrappers of vxkHit, vxkTail, vxkPad, armTrack; a "Plays" choice on the device). Each hit becomes a pad note (36 kick, 38 snare, 42/46 hats, 39 clap, 37 rim, 45 tom, a sixteenth, velocity from the hit) placed at the hit's own moment from the transport clock; a hat that turns open changes its note. Test tools/ui-tests/taskVX_4.py 15/15 (fake microphone beatboxes K H S H K H S O: the take holds the pattern, hits 0.600 beats apart within 0.01, one undo step, Plays Drums writes the take on the Drums track, .421 round trip), taskVX_3 21/21, lint clean, smoke none clean.
+### Test: task VX-4
+- Add a Mouth Kit and arm its track (Listen turns on), put on headphones, press Record and beatbox: stop, and one clip holds your hits as drum notes in time.
+- Undo once: the whole take goes.
+- Add a Drum kit track, choose "Plays <that track>" on the Mouth Kit: your hits now play that kit, and Record writes the take on that track.
+- Save, reopen: the Plays choice is kept.
+- Summary: task VX-4 released v0.623 (Mouth Kit records hits as drum notes in time, one undo step; can play and record into another drum track); next VX-5 native (421Brain).
