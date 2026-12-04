@@ -31,8 +31,10 @@ Status: running (2 Dec 2026: the user, "anything planned for next week we can do
 - X10 Group stems (v0.628): `FTX10`, `ftx10*`, `FT_HOOKS.groupStems`, checkbox exStG, UI.ftX10; stem = full mix with the unit's tracks soloed (returns stay on); test taskFT_X10.py F29 Mix snapshots (v0.630): `FTSN2`, `ftsn*`, `S.snaps`, `FT_HOOKS.snapshots`, command mix.snaps; button in the master's .fhrow; test taskFT_F29.py
 - F30 Phrases and DJ check (v0.631): `FTPH`, `ftph*`, `S.phrase`, `FT_HOOKS.phrases`, command arr.phrases; test taskFT_F30.py; ruler lines left for lane A
 - F27 VCA faders (v0.633): `FT27`, `ftF27*`, `S.vca` [{id,n,db,mute}], `t.vca`, `FT_HOOKS.vca`, command mix.vca; ftF27G(t) multiplies at live vol node, renders, mxPaPlan curve, nbScene; trackRender wrapped (FT27.off); test taskFT_F27.py. F27b (VCA automation, grey line, Merge) left
+- F35a Send bundle and notes per bar (v0.637): `FTCO`, `ftco*`, `S.bnotes` [{id,bar,text,who,at,done}], `FT_HOOKS.bundle`, command file.bundle; bundle = pfSaveCopy embedAll; test taskFT_F35a.py; block before F30's. F35b left (no service fits the private-source rule). F40 logged native only (browser = one audio thread, measured in tools/engine-lab/ae2).
 ## Next (in this order; lane I2 (FT2) does F8, F7, F33, F28, F22, F39: skip)
 - Lane I2 also builds F37, F34, F32, F23: lane I skips them.
+- PART 1 COMPLETE except F36 (gated on native host) and F27b/X11 (left). Next: Part 3 extensions (docs/lanes/xt-next.md) when Parts 1 and 2 count as released.
 - (F25b done) Reference A/B part 2 (spectra overlaid, listening modes mono/side/sub/small speaker on one monitor stage for mix and reference, X21 difference line, X22 target curve; build on `FTR` and `FT_HOOKS.reference`; reference audio goes MON.out -> mixG -> destination, reference path bypasses MON today)
 - F36 is gated on the native track. Then the rest in table order: F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
 

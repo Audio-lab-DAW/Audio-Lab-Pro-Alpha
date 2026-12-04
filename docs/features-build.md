@@ -137,7 +137,7 @@ Status column: open, **done vX.XXX**, or gated (waits for something outside lane
 |---|---|---|
 | FT-F37 | CPU per track and per device. | done v0.635 (lane I2) |
 | FT-F39a/b | a, MIDI clock in and out and MIDI time code (on the controller layer); b, OSC in the desktop app and Ableton Link (Link needs a desktop helper; if not cheap, logged as left). | a **done v0.627**, b OSC **done v0.629** (Link left: GPL SDK) (lane I2) |
-| FT-F40 | Multicore audio: tracks on several audio worklets where the browser allows, or handed to the native track; measured first, then done or logged as native only. | open |
+| FT-F40 | Multicore audio: tracks on several audio worklets where the browser allows, or handed to the native track; measured first, then done or logged as native only. | **done as measured, native only**: the browser runs every AudioContext of a page on one real-time thread (tools/engine-lab/ae2/perf_load_result.json: four copies of the same song run out); render ahead (lane J) is the web's extra core; the native engine spreads the graph (NB L12) |
 
 ### Group L: the big ones last
 | Step | What | Status |
@@ -145,7 +145,7 @@ Status column: open, **done vX.XXX**, or gated (waits for something outside lane
 | FT-F8a/b/c | Clip launcher: a, clip slots and scenes beside the arrangement; b, launching with quantise and follow actions; c, recording the session into the arrangement. | a done v0.583, b done v0.588, c done v0.591 (lane I2) |
 | FT-C2d | Push 1 session mode with clip slots (after F8), and the Launchpad and APC grids moved to clips. | after F8 |
 | FT-F7a/b | Take lanes, loop recording and comping. | audio lanes by lane J (v0.434); a (note takes) done v0.595 (lane I2); b (recording over clips keeps them as takes) done v0.604 (lane I2); F7 complete |
-| FT-F35a/b | Collaboration: a, a project bundle to send (audio included) with notes per bar; b, live sharing if a service fits the private-source rule, otherwise logged as left. | open |
+| FT-F35a/b | Collaboration: a, a project bundle to send (audio included) with notes per bar; b, live sharing if a service fits the private-source rule, otherwise logged as left. | a **done v0.637** (Send bundle and notes per bar); b left: no service fits the private-source rule |
 
 **Count:** 40 cards (F38 is the C group) in 64 runs: 1 plan, 9 controller runs (C1a to C3c and C2d), 54 runs for the other 39 cards counted with their parts. When every row is done the log says "features complete".
 

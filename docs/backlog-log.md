@@ -11015,3 +11015,14 @@ voice instruments complete (task VX, lane V, 4 Dec): Sing Synth (v0.615, v0.618)
 2. Put two zones on the same range (the "=" button), round robin In turn: repeated notes alternate; At random: never the same twice in a row.
 3. Export the song: the zones are in the file as you heard them.
 - Summary: task NP 2 released v0.636: Sampler zones and round robin play in 421Brain (needs a Native Test build; NB please request); next NP 3 per-note slides and MPE.
+
+## 4 December 2026, v0.637: task FT-F35a (Send bundle and notes per bar) and FT-F40 (multicore, logged native only)
+- F35a: command "Send bundle and notes per bar" (file.bundle) opens a window: pin a note to a bar (default the playhead's bar), your name, list by bar with done ticks and delete, click a bar number to move the playhead, Copy notes as text, and Send bundle (one .421 with every audio file inside, the Save a copy path with embedAll). Notes live in S.bnotes (optional), one undo step each, travel with the song. Hook FT_HOOKS.bundle (lane A can draw note flags in the ruler from list). F35b (live sharing) is left: no service fits the private-source rule.
+- F40: measured already (tools/engine-lab/ae2/perf_load_result.json, docs/research-engine-performance.md): the browser runs all audio on one thread, so no multicore in the web engine; lane J's render ahead is its extra core; the native engine spreads the graph (NB L12). Logged as native only, no code.
+- Code: tools/feature-lab/ft/ftF35a.py + ftF35a_block.js (block "v0.637 (task FT-F35a)" before F30's), test tools/ui-tests/taskFT_F35a.py 13/13 (# for: task FT-F35a). Lint clean, start-up smoke passes. Light screenshot taken the same way as F30's window.
+### Test: task FT-F35a
+1. Command palette, "Send bundle and notes per bar": the window opens with the bar of the playhead filled in.
+2. Type "bass too loud" and Add note: it appears as Bar N; click the bar number and the playhead moves there; tick it done, then Undo.
+3. Save the song, reopen it: the notes are still there.
+4. Send bundle: a "... copy" .421 is saved; open it on a computer without your sample folders and every sound plays.
+- Summary: task FT-F35a released v0.637 (Send bundle and notes per bar; F35b left, F40 native only); Part 1 done except F36 (gated on native); next: Part 3 extensions.
