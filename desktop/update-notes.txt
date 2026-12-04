@@ -20,3 +20,4 @@ v0.647: polish pass, devices: Bass mono fits whole in the channel strip, blue on
 v0.649: task QA 3: settings rows of lane G (science switches), lane J (render ahead) and lane B (Safe volume) get stable ids, the Safe volume rows are in the settings table from start-up; 7 tests follow the gate's arguments
 v0.650: Bounce (with its tap point), Freeze and Bounce to new audio track are rendered by 421Brain when the native engine is on
 v0.651: polish pass, editors: the clip launcher's scene names and clip lines readable (wider columns, the arrow no longer takes half the name), clip lines readable on coloured clips
+v0.653: Routing map in the mixer (Routing on the master strip): every output, send and sidechain at once with latency; drag a track to re-route it

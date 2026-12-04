@@ -21,9 +21,11 @@ Never: F35, F40, F36, Push or controllers, extensions. Never fire a scheduled ta
   ({type,on,p} or {inst}). XSDs in tools/feature-lab/ft2/dawproject/ (lxml validates in taskFT_F32a.py).
 - F32b (v0.648): `FT32B`, `ftF32b*`, `ftF32Import*` after F32a's `FT_HOOKS.dawproject=` line. ftF32Import(file) -> {S,name,report} (reads every file first,
   then builds with S swapped); ftF32ImportFile opens it as a new project; command file.importDawproject; FT_HOOKS.dawproject.import/pick/read/importReport. Test taskFT_F32b.py.
+- X11 (v0.653): `FTX11`, `ftX11*` after F32b's `Object.assign(FT_HOOKS.dawproject,` line. Graph from MX_HOOKS.links (columns by depth), drag -> MX_HOOKS.setOut,
+  canLink refuses loops; command mix.routing after view.cpuPer; button [data-ftx11] in the master's .fhrow; FT_HOOKS.routing. Test taskFT_X11.py.
 ## Next
-- List 2 (F37, F34, F32, F23) COMPLETE. Next from the END of lane I's list (ft-next.md 'Next'): F27b VCA automation or X11, whichever lane I has not started
-  (check backlog-log for '(lane I)' first); never F35, F40, F36, Push, extensions. Lane F could route dropped .dawproject files to FT_HOOKS.dawproject.import.
+- List 2 (F37, F34, F32, F23) COMPLETE; X11 done. Next: F27b VCA automation (grey line, Merge; check backlog-log '(lane I)' first), then
+  X11b if wanted (drag a send onto a return). Never F35, F40, F36, Push, extensions. Lane F could route dropped .dawproject files to FT_HOOKS.dawproject.import.
 ## Rules (with lane I's in ft-next.md)
 - Lint: `NODE_PATH=tools/release-gate/.deps/node_modules node tools/release-gate/lint.js index.html`. Smoke: `python3 tools/release-gate/gate.py
   --here --quick --skip-ui --only c --scen none,keyboard --ref <desktop/app-version.json version>` (about 3 min; run with a long timeout).

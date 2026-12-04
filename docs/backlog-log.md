@@ -11218,3 +11218,14 @@ Parts 1 and 2 of task FX are released (starred cards, Fit to headroom H36), so e
 - Test: taskXT_DL7.py (10 checks), taskXT_DL1 passes again (21 of 21), DL5 and DL6 still pass.
 - Test for the user: (1) open the app, nothing looks different; (2) Settings > Workshop > Controls still lists the transport, track and mixer controls and hides one when asked; (3) open a track with a device and a piano roll, both work as before.
 - Summary line: task XT-DL7 done (v0.652: ids for the piano roll, the late buttons and all device knobs, 657 device ids listed); next DL8.
+
+## task FT-X11 (lane I2), v0.653: the Routing map
+Built: a Routing map window (command mix.routing, button Routing under Fit to headroom on the master strip, control id mixer.master.routing, hook FT_HOOKS.routing). It draws every link of the project once, read through lane K's MX_HOOKS (links, canLink, outOf, setOut, lat, pathLat, setPre, outMenu): tracks on the left, groups and returns by depth, the Master on the right. Outputs solid, sends dashed (yellow after the fader, blue before it), sidechain triggers dotted with the device's name; each track's latency, the delay added on each link, and the longest path in the head line. Drag a track onto a group, a return, another track or the Master to re-route it (a loop is refused with the reason, one undo step); click a track's dot for the output menu; right-click a send for before or after the fader. Nothing new is saved; nothing draws while idle. Script tools/feature-lab/ft2/ftX11.py; test tools/ui-tests/taskFT_X11.py 11/11.
+Test:
+1. Make two tracks, a group with one of them in it, and a return with a send from each; open the mixer and click Routing on the master strip.
+2. Check every output, send and sidechain shows once, sends in yellow or blue as in the mixer.
+3. Drag a track onto the group: it now plays into it; Undo puts it back.
+4. Drag the group onto a track inside it: refused, the line under the map says why.
+5. Right-click a send line and choose Before the fader: the mixer's ring turns blue.
+NB needs: nothing for the routing (421Brain's scene already follows mxDestT and the sends); the latency numbers are the web solver's (MX-2), so 421Brain could report its own per-link delays for the map. Lane H: the fitHeadroom selector in CONTROLS could add :not([data-ftx11]) (the map's row is appended after it, so the button ends up tagged mixer.master.routing).
+Summary: v0.653 FT-X11 (lane I2) Routing map: every link once, latency per path, drag to re-route (loops refused); 11/11, lint and smoke clean.
