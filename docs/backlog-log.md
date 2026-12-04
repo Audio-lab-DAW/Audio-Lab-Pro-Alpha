@@ -11211,3 +11211,10 @@ Parts 1 and 2 of task FX are released (starred cards, Fit to headroom H36), so e
 2. The clips' second line ("16 bars, 63 notes") ends in "…" when long and reads clearly on red, blue and yellow clips.
 3. Make the window narrower: the columns shrink back to 96 px and the launcher scrolls sideways.
 - Summary: task UP released v0.651: polish pass area 5 (editors): clip launcher scene names and clip lines whole and AA, wider columns; piano roll, Sing to notes, spectral editor clean; next area 6, Settings tabs.
+- Summary: task QA 3 released v0.649: stable settings ids for 11 rows (lanes G, J, B), Safe volume rows in the table from start-up, 7 tests read the gate's arguments; 7 of 11 queue tests pass, rest in docs/lanes/qa-queue.md.
+
+## 4 December 2026, v0.652: task XT-DL7, control ids part 2 (extensions, Part 3 of task FX)
+- Built: the 7 buttons of other lanes that had no id now have one (input monitoring, nudge, Throw, headroom guard, Fit to headroom, VCA, snapshots), and any control another lane adds later is tagged by one small observer (nothing runs while idle). The piano roll is a fourth area (`pianoroll.*`, 36 new rows in CONTROLS and docs/ids.md). Device controls carry an id made from the FXDEF keys, `device.<type>.<param>` (also power, remove, params, change, output gain; instruments `device.inst.<preset>.<control>`, the track device `device.track.<control>`), 657 ids kept in docs/ids-devices.txt. Menus are commands (DL2) and Settings rows have ids (DL3), so nothing more was needed there. No visible change, no audio change.
+- Test: taskXT_DL7.py (10 checks), taskXT_DL1 passes again (21 of 21), DL5 and DL6 still pass.
+- Test for the user: (1) open the app, nothing looks different; (2) Settings > Workshop > Controls still lists the transport, track and mixer controls and hides one when asked; (3) open a track with a device and a piano roll, both work as before.
+- Summary line: task XT-DL7 done (v0.652: ids for the piano roll, the late buttons and all device knobs, 657 device ids listed); next DL8.

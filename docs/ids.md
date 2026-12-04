@@ -15,7 +15,7 @@ reused** (section 9.4, rule 1).
 - The test: `python3 tools/ui-tests/taskXT_DL1.py` fails when a control in these areas has no id, when an id listed
   here is missing from `CONTROLS` (and from `CONTROL_ALIAS`), or when `CONTROLS` has an id that is not listed here.
 - Ids appear only in some states: `transport.tutorial` (only while the guided tour button is shown).
-- Still without ids (DL7, control ids part 2): devices and their knobs, the piano roll, menus, Settings rows.
+- DL7 (control ids part 2, v0.652): the piano roll is the fourth area (`pianoroll`, root `#pr`); device controls get `data-al` from the code (below); menus are commands (docs/commands.md), Settings rows have ids from DL3 (docs/settings-ids.md).
 
 ## Transport bar (`#tr`)
 
@@ -174,3 +174,50 @@ Not yet in `CONTROLS` (its areas are the transport, the track headers and the mi
 - `settings.theme.card`: a theme card, with `data-tm` = the theme id (0.342)
 - `settings.theme.follow`: Follow system appearance (0.342)
 - `settings.theme.icon`: Icon follows theme (0.342)
+
+## Added by XT-DL7 (v0.652)
+
+| Id | Control | Selector inside the area | Since |
+|---|---|---|---|
+| `track.inputMonitor` | Input monitoring button | `button.ltmon` | 0.652 |
+| `mixer.strip.nudgeEarlier` | channel Nudge earlier button | `.ltng .ltngE` | 0.652 |
+| `mixer.strip.nudgeLater` | channel Nudge later button | `.ltng .ltngL` | 0.652 |
+| `mixer.strip.throw` | channel Throw button | `.mx .ftth` | 0.652 |
+| `mixer.master.guard` | Headroom guard switch | `.mdhg .mdhgS` | 0.652 |
+| `mixer.master.guardReset` | Headroom guard Reset button | `.mdhg .mdhgR` | 0.652 |
+| `mixer.master.fitHeadroom` | Fit to headroom button | `.fhrow button:not([data-ft27]):not([data-ftsn])` | 0.652 |
+| `mixer.master.vca` | VCA faders button | `.fhrow [data-ft27]` | 0.652 |
+| `mixer.master.snapshots` | Mix snapshots button | `.fhrow [data-ftsn]` | 0.652 |
+| `pianoroll.tool.draw` | piano roll draw tool | `[data-tool=draw]` | 0.652 |
+| `pianoroll.tool.paint` | piano roll paint tool | `[data-tool=paint]` | 0.652 |
+| `pianoroll.tool.delete` | piano roll delete tool | `[data-tool=delete]` | 0.652 |
+| `pianoroll.tool.mute` | piano roll mute tool | `[data-tool=mute]` | 0.652 |
+| `pianoroll.tool.slice` | piano roll slice tool | `[data-tool=slice]` | 0.652 |
+| `pianoroll.tool.select` | piano roll select tool | `[data-tool=select]` | 0.652 |
+| `pianoroll.tool.move` | piano roll move tool | `[data-tool=move]` | 0.652 |
+| `pianoroll.tool.zoom` | piano roll zoom tool | `[data-tool=zoom]` | 0.652 |
+| `pianoroll.tool.scrub` | piano roll scrub tool | `[data-tool=scrub]` | 0.652 |
+| `pianoroll.edit.timing` | piano roll timing edit button | `[data-fm=timing]` | 0.652 |
+| `pianoroll.edit.length` | piano roll length edit button | `[data-fm=length]` | 0.652 |
+| `pianoroll.edit.shape` | piano roll shape edit button | `[data-fm=shape]` | 0.652 |
+| `pianoroll.snap` | piano roll Snap box | `#prSnap` | 0.652 |
+| `pianoroll.scaleRoot` | piano roll Scale root box | `#prRoot` | 0.652 |
+| `pianoroll.scale` | piano roll Scale box | `#prScale` | 0.652 |
+| `pianoroll.scaleLock` | piano roll Scale lock button | `#prLock` | 0.652 |
+| `pianoroll.chord` | piano roll Chord box | `#prChord` | 0.652 |
+| `pianoroll.ghost` | piano roll Ghost notes button | `#prGhost` | 0.652 |
+| `pianoroll.noteChance` | piano roll Note chance button | `#prNp` | 0.652 |
+| `pianoroll.generators` | piano roll Generators button | `#prGen` | 0.652 |
+| `pianoroll.slide` | piano roll Slide and pressure button | `#prNx` | 0.652 |
+| `pianoroll.sing` | piano roll Sing to notes button | `#prVc` | 0.652 |
+| `pianoroll.feel` | piano roll Feel button | `#prFeel` | 0.652 |
+| `pianoroll.devices` | piano roll Show devices button | `#prDev` | 0.652 |
+| `pianoroll.float` | piano roll Floating window button | `#prFloat` | 0.652 |
+| `pianoroll.fullscreen` | piano roll Full screen button | `#prFull` | 0.652 |
+| `pianoroll.close` | piano roll Close piano roll button | `#prClose` | 0.652 |
+
+## Device controls (written by the code, XT-DL7)
+
+- Effects: `device.<type>.<param>` with the `FXDEF` type and parameter key in camelCase (`device.compressor.ratio`), plus `device.<type>.power`, `.remove`, `.params` and `.<name of a select>` in the header.
+- Instruments: `device.inst.<preset>.<control>`; the track's own device: `device.track.<control>` (`device.track.vol`, `device.track.pan`).
+- The ids the `FXDEF` table can make are kept in `docs/ids-devices.txt`; `python3 tools/ui-tests/taskXT_DL7.py` fails when one of them disappears. Retire an id the same way as the others (`CONTROL_ALIAS`).

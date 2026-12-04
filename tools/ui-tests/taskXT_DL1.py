@@ -48,7 +48,7 @@ with sync_playwright() as p:
     T = J("CONTROLS.map(c=>[c[0],c[1],c[2]])")
     ids = [c[0] for c in T]
     ok(len(ids) == len(set(ids)), 'every id in CONTROLS is used once', len(ids))
-    bad = [i for i in ids if not re.match(r'^(transport|track|mixer)(\.[a-z][A-Za-z0-9]*)+$', i)]
+    bad = [i for i in ids if not re.match(r'^(transport|track|mixer|pianoroll)(\.[a-z][A-Za-z0-9]*)+$', i)]
     ok(not bad, 'ids are dotted, start with their area and use plain letters', bad)
     ok(all(c[2] and '—' not in c[2] and len(c[2]) <= 48 for c in T), 'every control has a plain name (no em dash)', [c for c in T if not c[2]])
     sel_err = J("CONTROLS.filter(c=>{try{document.querySelector(c[1]);return false}catch(e){return true}}).map(c=>c[0])")
