@@ -18,10 +18,20 @@ with sync_playwright() as p:
     t=R("[0,240,725,3723].map(s=>tmTime(s*S.bpm/60))");print('time read-outs',t);assert t==['00:00','04:00','12:05','1:02:03']
     R("(()=>{pos=0;V.x=-(800-X0)/V.ppb;dirty=true})()");pg.wait_for_timeout(300)
     d=R("(()=>{const s=$('#phFlag>s').getBoundingClientRect();return (s.left+s.right)/2-(X0+(curDisp()-V.x)*V.ppb+phCfg().w/2)})()");print('colon off the line by %.2f px'%d);assert abs(d)<.6
-    hid=[]
-    for bx in range(230,480,10):
-        R("(()=>{pos=0;V.x=-(%d-X0)/V.ppb;dirty=true})()"%bx);pg.wait_for_timeout(50);hid.append(R("$('#phFlag').style.visibility"))
-    print('read-out hidden behind the tabs:',all(h=='hidden' for h in hid));assert all(h=='hidden' for h in hid)
+    # task QA 1: the headers grew (X0 216 at 1600 px), so the first project tab and the plus button now end left of X0 and the playhead
+    # never passes under them at x 230 to 480. The check now takes every tab-bar item right of X0 from tmRects() (tabs, plus, the status and
+    # the buttons on the right) and asks for the read-out to be hidden inside each, and shown in a free gap between them.
+    rects=[r for r in R("tmRects()") if r[0]>R("X0")+4 and r[1]<1600-8];hid=[]
+    for a,b2 in rects:
+        for bx in (a+4,(a+b2)/2,b2-4):
+            R("(()=>{V.x=0;pos=(%.1f-X0)/V.ppb;dirty=true})()"%bx);pg.wait_for_timeout(50);hid.append(R("$('#phFlag').style.visibility"))
+    print('tab-bar items right of the headers',[[round(a),round(b2)] for a,b2 in rects]);assert rects,'no tab-bar item right of X0 to test'
+    print('read-out hidden behind the tabs:',all(h=='hidden' for h in hid),hid);assert all(h=='hidden' for h in hid)
+    edges=sorted([r for r in R("tmRects()")]);gap=None
+    for (a1,b1),(a2,b2) in zip(edges,edges[1:]):
+        if a2-b1>140 and b1+70>R("X0")+60: gap=b1+70;break
+    if gap:
+        R("(()=>{V.x=0;pos=(%.1f-X0)/V.ppb;dirty=true})()"%gap);pg.wait_for_timeout(80);vis=R("$('#phFlag').style.visibility");print('read-out shown in a free gap at %d:'%gap,vis!='hidden');assert vis!='hidden'
     print('clip of the arrangement',R("GB.clip"),'| strips canvas',R("!!(GB.col&&GB.col.style.display!=='none')"));assert 'polygon' not in R("GB.clip")
     for v,(x,y) in enumerate([(0,0),(40,250),(-30,0)]):
         R("(()=>{V.x=%s;V.y=%s;clampV();dirty=true})()"%(x,y));pg.wait_for_timeout(400);pg.screenshot(path=f'{out}/top{v}.png',clip={'x':0,'y':0,'width':520,'height':160})

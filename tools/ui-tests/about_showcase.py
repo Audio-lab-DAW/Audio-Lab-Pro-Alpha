@@ -23,19 +23,20 @@ with sync_playwright() as p:
         pg.evaluate("()=>{const n=document.getElementById('liteNote');n&&n.remove()}")
         pg.evaluate("()=>AudioLab.run('showAbout()')");pg.wait_for_timeout(1500)
         pg.screenshot(path=f'{OUT}/ad_{mode}_{W}_collapsed.png')
-        print(' tiles',pg.evaluate("()=>document.querySelectorAll('#splash .abT').length"),'button',pg.evaluate("()=>document.getElementById('abMore').textContent"),'scrollH',pg.evaluate("()=>{const s=document.getElementById('splash');return [s.clientHeight,s.scrollHeight]}"))
-        pg.click('#abMore');pg.wait_for_timeout(1200)
-        pg.screenshot(path=f'{OUT}/ad_{mode}_{W}_expanded.png')
+        # task QA 1: v0.359 (live fix "simpler About") removed the All features button (#abMore) and its expanded list; the window is one view now
+        nT=pg.evaluate("()=>document.querySelectorAll('#splash .abT').length");sc=pg.evaluate("()=>{const s=document.getElementById('splash');return [s.clientHeight,s.scrollHeight]}")
+        print(' tiles',nT,'more button',pg.evaluate("()=>!!document.getElementById('abMore')"),'scrollH',sc);assert nT>0,'no Under the hood tiles'
         pg.evaluate("()=>document.getElementById('splash').scrollTo(0,99999)");pg.wait_for_timeout(400)
-        pg.screenshot(path=f'{OUT}/ad_{mode}_{W}_expanded_end.png')
-        print(' rows',pg.evaluate("()=>document.querySelectorAll('#splash .abR').length"),'button',pg.evaluate("()=>document.getElementById('abMore').textContent"),'emdash',pg.evaluate("()=>document.querySelector('#splash .abC').textContent.includes('—')"),'overflowX',pg.evaluate("()=>{const s=document.getElementById('splash');return s.scrollWidth-s.clientWidth}"))
+        pg.screenshot(path=f'{OUT}/ad_{mode}_{W}_end.png')
+        em=pg.evaluate("()=>document.querySelector('#splash .abC').textContent.includes('\u2014')");ox=pg.evaluate("()=>{const s=document.getElementById('splash');return s.scrollWidth-s.clientWidth}")
+        print(' emdash',em,'overflowX',ox);assert not em,'em dash in the About text';assert ox<=0,'sideways scroll %s'%ox
         pg.keyboard.press('Escape');pg.wait_for_timeout(800)
-        print(' closed',pg.evaluate("()=>!document.getElementById('splash')"))
+        cl=pg.evaluate("()=>!document.getElementById('splash')");print(' closed',cl);assert cl,'Escape did not close the About window'
         if mode=='normal':
             pg.evaluate("()=>AudioLab.run(\"openSettings('general')\")");pg.wait_for_timeout(600)
             pg.evaluate("()=>document.getElementById('genHood').scrollIntoView()");pg.wait_for_timeout(300)
             pg.screenshot(path=f'{OUT}/ad_settings.png')
             pg.click('#genHood');pg.wait_for_timeout(1200)
-            print(' genHood opens about',pg.evaluate("()=>!!document.querySelector('#splash.ab .abF')"))
-        print(' errors after',errs)
+            gh=pg.evaluate("()=>!!document.querySelector('#splash.ab .abF')");print(' genHood opens about',gh);assert gh,'Settings > General > About did not open it'
+        print(' errors after',errs);assert not errs,errs
         c.close()

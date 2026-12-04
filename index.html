@@ -7881,7 +7881,7 @@ ${(I.kOpen!==false)?`<div class="plk2">${['morph','fenv','space','gain','uni','d
 function drawIV(){const t=curT();if(!t||!t.inst)return;const I=t.inst;for(const cv of IVZ){if(!cv.isConnected||!cvVis(cv))continue;const{g,w,h}=fit(cv),k=cv.dataset.k,tm=performance.now()/1000,hit=IHIT.get(I),age=hit&&ctx?ctx.currentTime-hit.w:9;
   g.fillStyle='#0a0b0f';g.fillRect(0,0,w,h);
   if(k==='sfx2'){sfDraw(g,w,h,I,tm,age,hit);continue}
-  if(PL2[k]){/* task LK: a new project's first instrument can lack these values; the cards threw every frame */const I2=I.lfo==null||I.res==null||I.lamt==null||I.morph==null||I.cut==null?Object.assign({morph:0,cut:1800,res:1,lfo:.3,lamt:0},I):I;const act=hit&&I2.a!=null?clamp(plEnvAt(I2,age,hit.dur),0,1):0;PL2[k](g,w,h,I2,tm,act,age,hit);continue}
+  if(PL2[k]){/* task LK: a new project's first instrument can lack these values; the cards threw every frame *//* task QA 1: only the poly synth cards (pl_) need these defaults; other drawers get the instrument itself, so their caches keyed by it (Sub's SBSCV and others) hold */const I2=k.startsWith('pl_')&&(I.lfo==null||I.res==null||I.lamt==null||I.morph==null||I.cut==null)?Object.assign({morph:0,cut:1800,res:1,lfo:.3,lamt:0},I):I;const act=hit&&I2.a!=null?clamp(plEnvAt(I2,age,hit.dur),0,1):0;PL2[k](g,w,h,I2,tm,act,age,hit);continue}
   if(k==='plant'){const cx=w*.5,cy=h*.5,R=Math.min(w,h)*.38,petals=Math.max(1,Math.round(I.uni)),sway=Math.sin(tm*I.lfo*2*Math.PI)*I.lamt/100,act=age<(hit?hit.dur+I.r:0)?1:0;
     const wf=(wv,x)=>wv==='sine'?Math.sin(x):wv==='triangle'?2/Math.PI*Math.asin(Math.sin(x)):wv==='square'?Math.sign(Math.sin(x)):((x/Math.PI)%2+2)%2-1;
     for(let L=petals;L>=1;L--){g.beginPath();const off=(L-(petals+1)/2)*I.det/400+tm*.1+sway*.4;for(let i=0;i<=180;i++){const a=i/180*Math.PI*2,x=a*3+off,v=wf(I.w1,x)*(1-I.morph)+wf(I.w2,x)*I.morph,rr=R*(.55+.32*v*(.4+I.cut/18000*.8)+.08*act*Math.sin(tm*20+L));const px=cx+Math.cos(a+off)*rr*(1+I.width/400),py=cy+Math.sin(a+off)*rr;i?g.lineTo(px,py):g.moveTo(px,py)}g.closePath();
@@ -8136,7 +8136,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.639',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.640',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -41840,7 +41840,7 @@ function ftSnMenu(cx,cy){openMenu(cx,cy,[{head:'Snap in the arrangement'},
   {head:'Grid lines'},{label:'Show sixteenth lines',check:UI.subTicks!==false,act:()=>{UI.subTicks=UI.subTicks===false?true:false;try{saveUI()}catch(e){}dirty=true;toast(UI.subTicks===false?'Sixteenth lines hidden.':'Sixteenth lines shown.')}}])}
 function ftSnNext(){const i=FTSN.list.findIndex(o=>o[0]===ftSnCur()),n=FTSN.list[(i+1)%FTSN.list.length][0];ftSnSet(n);toast('Snap: '+ftSnName(n));return true}
 function ftSnCtx(e){if((typeof RS!=='undefined'&&RS&&!RS.fake)||performance.now()-RSEND<450)return;const{x,y}=arrPt(e);if(x<X0||y<TY||y>=TY+RUL)return;
-  const P=loopX();if(P&&S.loopRange&&x>=P.x1-8&&x<=P.x2+8)return;e.preventDefault();e.stopImmediatePropagation();ftSnMenu(e.clientX,e.clientY)}
+  const P=loopX();if(P&&S.loopRange&&x>=P.x1-8&&x<=P.x2+8)return;/* task QA 1 (lane C's FT-F5): the Follow button sits on the ruler; its own menu (followMenu) keeps its right-click */if(typeof FB!=='undefined'&&FB&&x>=FB.x-2&&x<=FB.x+FB.w+2&&y>=FB.y-2&&y<=FB.y+FB.h+2)return;e.preventDefault();e.stopImmediatePropagation();ftSnMenu(e.clientX,e.clientY)}
 arr.addEventListener('contextmenu',ftSnCtx,true);
 try{SCA.push({id:'snap.menu',g:'edit',l:'Snap and grid menu',d:'',ic:'M4 4h12M4 10h12M4 16h12M7 3v14M13 3v14',run:()=>{const r=arr.getBoundingClientRect();ftSnMenu(r.left+r.width/2,r.top+TY+RUL+6);return true}});SCM.set('snap.menu',SCA[SCA.length-1]);
   SCA.push({id:'snap.next',g:'edit',l:'Snap: next step',d:'',ic:'M4 10h12M12 6l4 4-4 4',run:ftSnNext});SCM.set('snap.next',SCA[SCA.length-1])}catch(e){}

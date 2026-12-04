@@ -37,3 +37,9 @@ Plan: docs/design-round-2.md section 6, picks at its end (`A5 P4 B3 T3 | AC3 AW3
 - 2 Dec gate repairs run: fix 1 and 2 logged (tests/docs only). Next runs: only act on a NEW 'task RG' entry after v0.494/v0.479; smoke-4 (mackie-loop, mackie-loop-on, noise) needs its Actions log.
 - 3 Dec: gate fix 3 logged (stale Bass pin, two commands.md rows, SC_C2 timing). Next: only a NEW task RG entry after it.
 - 4 Dec: gate fix 4 logged (v0.613: shut Pro EQ strip CSS; tests meter, sideheaders, taskW, updwin, taskFT_C1b updated). Next: only a NEW task RG entry after it.
+
+## Task QA (full test sweep, from 4 Dec)
+- Set-up on a fresh clone: pip numpy scipy soundfile soxr librosa pillow matplotlib pyloudnorm; npm acorn into tools/release-gate/.deps; `npm ci` in desktop/; NODE_PATH=tools/release-gate/.deps/node_modules:/opt/npm-tools/node_modules (Playwright lives there); push via remote audio-lab-beta (the new name is refused).
+- Run: `gate.py --only a,cf,d,e,g` then `--only b --shard k/10` (two at a time, about 1 h per pair of shards).
+- QA 1 (v0.640): fixed about_showcase, playhead (+ftSnCtx), sub (+drawIV LK guard). Shards 1-2 run.
+- Queue: sideheaders, taskDS_T2, taskFT_F7b, taskIC6_electron, taskLT_5b, glass_gs1, taskAK, taskDV_1, taskFT_C1a, taskIN_X19; then shards 3 to 10.

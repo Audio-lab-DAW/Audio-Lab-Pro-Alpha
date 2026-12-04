@@ -11048,3 +11048,12 @@ voice instruments complete (task VX, lane V, 4 Dec): Sing Synth (v0.615, v0.618)
   5. Open a file: templates/genre/Techno starter.421 opens the same song.
 - NB needs: nothing new; the starters use only Kick designer, Psy Bass, Acid, Drum kit, the basic synth (pad, pluck), Pro EQ, Echo delay and Space reverb.
 - Summary: task FT-F34 (lane I2) released v0.639 (genre starter projects on the start screen and as .421 files; psytrance EU style, full-on, progressive, techno); next F32 DAWproject.
+
+## 4 December 2026, task QA 1 (lane A, the full test sweep, first pass; v0.640)
+- Gate repairs: no new 'task RG' entry after gate fix 4, nothing to repair.
+- Sweep set-up: whole gate run locally on v0.635 (lint, frame times, windows, export pins, light checks, save and reopen): all pass. UI tests: shards 1 and 2 of 10 done so far (about 66 of 328); tests that fail on the release build v0.628 too are not counted by the gate, so they are listed here.
+- Fixed in the app: (1) right-click on the Follow button opened the ruler's Snap menu instead of the follow modes (FT-F5's capture handler `ftSnCtx`, lane C; marked block skips the Follow button). (2) `drawIV`'s task LK guard handed every instrument drawer a fresh copy of the instrument each frame, so caches keyed by the instrument (Sub's `SBSCV`, also `pzBuf`, `vnTel`) never held and the Sub repainted every frame; the defaults now go only to the poly synth cards (`pl_`), lane A/LK area.
+- Tests updated: about_showcase.py (v0.359 live fix "simpler About" removed the All features button; now asserts tiles, no em dash, no sideways scroll, Escape, Settings link, no errors); playhead.py (headers grew to X0 216, so the fixed 230 to 480 px band is no longer under a tab; now checks every tab-bar item right of the headers plus a free gap where it must show).
+- Still failing, next runs: sideheaders (h262 shut Pro EQ), taskDS_T2 (amber dot class), taskFT_F7b (takes), taskIC6_electron (icns), taskLT_5b (render ahead with automation), glass_gs1, taskAK (hint), taskDV_1 (open widths), taskFT_C1a (controller toast), taskIN_X19 (LOW read-out green, new on v0.635), then shards 3 to 10.
+- Passed 3 fixed (about_showcase, playhead, sub), 10 still failing, 8 shards not run yet. Lint clean, smoke none+keyboard clean, duplicates only bpmAt and hsh.
+- For the scheduling chat: QA 1 v0.640: 2 app fixes (Follow right-click vs FT-F5 snap menu, lane C; instrument picture caches vs LK guard), 2 tests updated; 10 known failures queued, 8 of 10 shards still to run.
