@@ -2230,7 +2230,11 @@ int main(int argc, char** argv) {
 #ifdef AL_WITH_VST3
     { int code = 0; if (vst3ScannerChild(argc, argv, code)) return code; }   // the scanner child (--al-scan-one)
     vst3Install();
+#ifdef _WIN32
+    E.selfExe = alwin::selfPath();   // task NB N3 W4: the scanner child is this program on Windows too
+#else
     { char b[PATH_MAX]; E.selfExe = realpath(argv[0], b) ? b : argv[0]; }
+#endif
 #endif
     if (argc > 1 && std::string(argv[1]) == "selftest") return selftest();
 #ifdef AL_WASAPI

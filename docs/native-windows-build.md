@@ -74,6 +74,14 @@ publish job. A Windows failure never blocks the Mac build (separate job; publish
   sentence and plays nowhere. Inputs stay shared. Status json: transport "WASAPI exclusive", hogPid, rateSettable.
   Still to do: the test on a real Windows PC (W8); the page's exclusive switch label "Exclusive (WASAPI)" with W6.
 - **W4** VST3 on Windows: scan, load, state, the in-app plug-in window (plug_ui_win.cpp), keys back to the page.
+- **W4 part 1 (written 4 Dec)**: alhost and the engine's plug-in nodes build on Windows (`module_win32.cpp` from the SDK).
+  The scanner and the probe children go through CreateProcess (`host/proc_win.*`: no window, below-normal priority, no
+  error boxes, stdout in binary mode, killed after the time limit; an exit code from 0xC0000000 up or abort() = crashed).
+  Folders: `%LOCALAPPDATA%\Programs\Common\VST3`, then `%CommonProgramFiles%\VST3`; presets in Documents, AppData and
+  ProgramData "VST3 Presets". Both alengine and alengine_null host plug-ins; `alvst3` (the command line tool) stays Mac/Linux.
+  native-ci.yml's windows job builds it in `build-vst3` with the SDK's examples and runs vst3_engine_check.py on the null
+  engine (for information in its first runs). Still to do: W4 part 2, the plug-in window (plug_ui_win.cpp), keys back to
+  the page; paths with non-ASCII letters (getenv and std::string paths are the ANSI code page on Windows).
 - **W5** ASIO: devices, buffer sizes, the driver's own panel button; built only when the ASIO SDK download succeeds.
 - **W6** The Windows Native Test app: shell changes, NSIS installer, headless self-check, `windows` job in native-app.yml, release asset.
 - **W7** The updater's `win` entry and a full update by installer.

@@ -10894,3 +10894,9 @@ voice instruments complete (task VX, lane V, 4 Dec): Sing Synth (v0.615, v0.618)
 4. With a video or tape app sending time code, pick MIDI time code from it: Fortuan 4:2:1 jumps to its time and plays along; if it sounds early or late, move Timing offset.
 - Summary: task FT-F39a (lane I2) released v0.627 (MIDI clock and time code, sent with time stamps and followed: tempo, start, stop, position, chase). Next F39b (OSC), then lane I2 cards complete.
 
+
+## 4 December 2026: task NB N3 W4 part 1 (VST3 plug-ins on Windows)
+- Tag check: native-app-70 is the newest; the last request (W1b, 08:13 UTC) got its tag. VX-5's 'NB: please request a build' (v0.626) waits: ci_local.sh --app did not pass in this run (5 tries, each a different timing check on a slow machine here: nb_record_check placement 1.28 ms, nb_twobuf_check late blocks, the packaged app's knob and Record timing; every check passed in another try; no native code of the Mac or Linux path changed). The next run requests it after a pass.
+- VST3 hosting builds on Windows: SDK module_win32, the scanner and probe children through CreateProcess (native/host/proc_win.*: no window, no error boxes, killed after the limit, crash = exception code or abort), the VST3 and preset folders of Windows, alengine and alengine_null host plug-ins. native-ci.yml windows job: 'W4' steps build it with the SDK's examples and run vst3_engine_check.py on the null engine (for information in the first runs). Linux with the SDK here: vst3_engine_check 23/23, RL1 nb_vst3_late_add_check 17/17; MinGW compile of the Windows files clean.
+- Test on your Mac: nothing new (Windows only); RL1 still first: add a VST3 instrument into an open song and play it.
+- Summary line: task NB N3 W4 part 1: 421Brain on Windows can now find, load and play VST3 plug-ins (each scanned safely in its own process); the plug-in windows come next; the Mac build is unchanged.

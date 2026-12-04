@@ -449,6 +449,30 @@ jobs:
         run: |
           build/Release/alengine.exe devices 2>&1 | tee out/wasapi-devices.json | head -c 1500; echo
           python -c "import json; d=json.load(open('out/wasapi-devices.json')); print('wasapi:', len(d['devices']), 'devices, default output', d['defaultOutput'])" | tee -a "$GITHUB_STEP_SUMMARY"
+      # task NB N3 W4: VST3 on Windows in its own build folder (the core's build above stays without the SDK). For
+      # information in its first runs: the SDK's example plug-ins and the strict test synth built with clang-cl, scanned
+      # by the engine through a CreateProcess child, played in a project on the null device.
+      - name: "W4: get Steinberg's VST 3 SDK (MIT licence)"
+        continue-on-error: true
+        env:
+          VST3_SDK_TAG: v3.8.1_build_84
+        run: |
+          for i in 1 2 3; do
+            git clone --quiet --depth 1 --branch "$VST3_SDK_TAG" --recursive --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git "$RUNNER_TEMP/vst3sdk" && break
+            rm -rf "$RUNNER_TEMP/vst3sdk"; sleep $((i * 20))
+          done
+          test -d "$RUNNER_TEMP/vst3sdk/pluginterfaces"
+      - name: "W4: alengine with VST3 on Windows, the SDK's examples, the scan and a project with plug-ins (for information)"
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          SDK=$(cygpath -m "$RUNNER_TEMP/vst3sdk")
+          cmake -S native -B build-vst3 -G "Visual Studio 17 2022" -A x64 -T ClangCL -DVST3_SDK_ROOT="$SDK" > out/cmake-vst3.txt 2>&1 || { tail -60 out/cmake-vst3.txt; exit 1; }
+          cmake --build build-vst3 --config Release --parallel 4 --target alengine alengine_null mda-vst3 adelay al-strict-synth -- -m 2>&1 | tee out/build-vst3.txt | grep -E ' error |error:|LNK[0-9]+' | head -80 || true
+          ls build-vst3/Release/alengine_null.exe build-vst3/Release/alengine.exe
+          ls build-vst3/VST3/Release | tee out/vst3-bundles.txt
+          python tools/native-lab/vst3_engine_check.py build-vst3/Release/alengine_null.exe build-vst3/VST3/Release out/vst3 2>&1 | tee out/vst3-check.txt
+          echo "windows W4: $(grep -c '^ok' out/vst3-check.txt) ok, $(grep -c '^FAIL' out/vst3-check.txt) FAIL" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: "The mixer against the references made on Linux (for information: rounding of Windows' maths library)"
         continue-on-error: true
         run: python tools/native-lab/run_mix.py "$PWD/build/Release/almix.exe" out/mix | tail -3

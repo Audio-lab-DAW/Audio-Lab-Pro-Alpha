@@ -27,10 +27,10 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
    on Windows (engine/plat_win.*: named pipe, parent watch; doc.h MoveFileEx). W2 part 1 (4 Dec): common/wasapi.cpp (alengine
    on Windows = WASAPI shared; alengine_null = null device for the checks). W3 (4 Dec): WASAPI exclusive via setHog. gh api cannot read runs from here: if a log
    line reports the 'windows' job failing, fix that first. Local check: apt mingw-w64 + rustup target x86_64-pc-windows-gnu
-   (no wine; mingw: -D_USE_MATH_DEFINES -DNOMINMAX -include common/win_mathfix.h). Next: W4 VST3 on Windows; Mac path untouched.
+   (no wine; mingw: -D_USE_MATH_DEFINES -DNOMINMAX -include common/win_mathfix.h). W4 part 1 (4 Dec): VST3 host on Windows
+   (host/proc_win.*, windows job 'W4' steps, for information). Next: W4 part 2 plug-in window (plug_ui_win.cpp); Mac untouched.
 4. Then: new effects from lanes ('NB needs'), fixes from the user's Mac tests (RL1 first), builds. FT-F8b needs a native launch command
-   (switch at the quantise point, no scene resend); UF needs costs:[{track,device,us}] in status.
-5. NOT the Quick Look extensions in the Native Test app (ids are the Developer Release's).
+   (switch at the quantise point, no scene resend); UF needs costs:[{track,device,us}] in status. NOT Quick Look in Native Test.
 
 ## Anchors
 - Devices: engine/core/devices.cpp (registry), core/device.h. Keys: mix/scene_load.h keyNames. Plug-in windows: engine/plug/plug_ui*.

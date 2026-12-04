@@ -497,6 +497,12 @@ public:
 #if defined(__APPLE__)
         if (home) roots.push_back(std::string(home) + "/Library/Audio/Presets");
         roots.push_back("/Library/Audio/Presets");
+#elif defined(_WIN32)
+        // task NB N3 W4: the VST3 preset folders on Windows (Steinberg's 'Preset Locations')
+        (void)home;
+        if (const char* d = getenv("USERPROFILE")) roots.push_back(std::string(d) + "\\Documents\\VST3 Presets");
+        if (const char* d = getenv("APPDATA")) roots.push_back(std::string(d) + "\\VST3 Presets");
+        if (const char* d = getenv("ProgramData")) roots.push_back(std::string(d) + "\\VST3 Presets");
 #else
         if (home) roots.push_back(std::string(home) + "/.vst3/presets");
         roots.push_back("/usr/share/vst3/presets"); roots.push_back("/usr/local/share/vst3/presets");
@@ -632,6 +638,11 @@ public:
         if (home) v.push_back(std::string(home) + "/Library/Audio/Plug-Ins/VST3");
         v.push_back("/Library/Audio/Plug-Ins/VST3");
         v.push_back("/Network/Library/Audio/Plug-Ins/VST3");
+#elif defined(_WIN32)
+        // task NB N3 W4: the VST3 folders on Windows (Steinberg's 'Plug-in Locations'): the user's, then everyone's
+        (void)home;
+        if (const char* d = getenv("LOCALAPPDATA")) v.push_back(std::string(d) + "\\Programs\\Common\\VST3");
+        if (const char* d = getenv("CommonProgramFiles")) v.push_back(std::string(d) + "\\VST3");
 #else
         if (home) v.push_back(std::string(home) + "/.vst3");
         v.push_back("/usr/lib/vst3"); v.push_back("/usr/local/lib/vst3");

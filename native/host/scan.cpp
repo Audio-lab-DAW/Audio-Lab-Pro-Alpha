@@ -9,9 +9,13 @@
 #include <filesystem>
 #include <fcntl.h>
 #include <fstream>
+#ifdef _WIN32
+#include "proc_win.h"   // task NB N3 W4: the scanner child through CreateProcess
+#else
 #include <signal.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#endif
 
 namespace al {
 
@@ -19,6 +23,10 @@ std::string hostArch() {
 #if defined(__aarch64__) || defined(__arm64__)
     return "arm64";
 #elif defined(__x86_64__)
+    return "x86_64";
+#elif defined(_M_ARM64)   // task NB N3 W4: Windows (clang-cl)
+    return "arm64";
+#elif defined(_M_X64)
     return "x86_64";
 #else
     return "other";
@@ -60,7 +68,11 @@ static std::string clean(std::string s) { for (auto& c : s) if (c == '\t' || c =
 bool scannerChildMain(int argc, char** argv, int& exitCode) {
     if (argc < 3 || strcmp(argv[1], "--al-scan-one")) return false;
     std::string path = argv[2];
+#ifdef _WIN32
+    alwinproc::quietChild();   // task NB N3 W4: no error boxes; the parent stops a child that hangs
+#else
     alarm(argc > 3 ? atoi(argv[3]) : 30);   // a plug-in that hangs is stopped by the system
+#endif
     const char* crash = getenv("AL_TEST_CRASH_ON");   // test hook: pretend this bundle crashes while loading
     if (crash && *crash && path.find(crash) != std::string::npos) abort();
     ScanResult r = vst3Format()->scanInProcess(path);
@@ -84,6 +96,12 @@ ScanResult scanOutOfProcess(const std::string& selfExe, const std::string& bundl
         r.error = "built for " + r.archs + " only; this program is " + host + " (it would need a helper process running under Rosetta)";
         return r;
     }
+#ifdef _WIN32
+    // task NB N3 W4: the same child (--al-scan-one) through CreateProcess; the same lines back
+    auto c = alwinproc::run(selfExe, {"--al-scan-one", bundle, std::to_string(timeoutSeconds)}, timeoutSeconds, true);
+    r.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    std::string text = c.out;
+#else
     int fd[2];
     if (pipe(fd) != 0) { r.error = "could not start the scanner"; return r; }
     pid_t pid = fork();
@@ -100,6 +118,7 @@ ScanResult scanOutOfProcess(const std::string& selfExe, const std::string& bundl
     close(fd[0]);
     int status = 0; waitpid(pid, &status, 0);
     r.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+#endif
     bool ended = false;
     size_t pos = 0;
     while (pos < text.size()) {
@@ -114,6 +133,17 @@ ScanResult scanOutOfProcess(const std::string& selfExe, const std::string& bundl
             pi.isInstrument = f[7] == "1"; pi.isEffect = f[8] == "1"; r.plugins.push_back(pi);
         } else if (f[0] == "END") ended = true;
     }
+#ifdef _WIN32
+    if (!c.started) r.error = "the scanner could not be started";
+    else if (c.timedOut) { r.timedOut = true; r.error = "took longer than " + std::to_string(timeoutSeconds) + " seconds to load"; r.plugins.clear(); }
+    else if (c.crashed || (!ended && c.exitCode != 0)) {
+        char hex[16]; snprintf(hex, sizeof hex, "0x%08lX", c.exitCode);
+        r.crashed = true; r.error = std::string("crashed while loading (code ") + hex + ")"; r.plugins.clear();
+    }
+    else if (ended && r.error.empty()) r.ok = true;
+    else if (r.error.empty()) r.error = "the scanner gave no answer";
+    return r;
+#else
     if (WIFSIGNALED(status)) {
         int sig = WTERMSIG(status);
         if (sig == SIGALRM) { r.timedOut = true; r.error = "took longer than " + std::to_string(timeoutSeconds) + " seconds to load"; }
@@ -123,6 +153,7 @@ ScanResult scanOutOfProcess(const std::string& selfExe, const std::string& bundl
     else if (ended && r.error.empty()) r.ok = true;
     else if (r.error.empty()) r.error = "the scanner gave no answer";
     return r;
+#endif
 }
 
 std::string scanResultJson(const ScanResult& r) {

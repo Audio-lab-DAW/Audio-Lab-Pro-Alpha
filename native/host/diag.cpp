@@ -12,11 +12,15 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <thread>
+#ifdef _WIN32
+#include "proc_win.h"   // task NB N3 W4: the probe child through CreateProcess
+#else
 #include <fcntl.h>
 #include <signal.h>
 #include <sys/wait.h>
-#include <thread>
 #include <unistd.h>
+#endif
 
 namespace al {
 
@@ -157,7 +161,11 @@ bool probeChildMain(int argc, char** argv, int& exitCode, const std::function<vo
     PluginInfo pi; pi.format = "vst3"; pi.path = argv[2]; pi.uid = argv[3];
     double sr = atof(argv[4]); int block = atoi(argv[5]);
     std::string outFile = argv[6];
+#ifdef _WIN32
+    alwinproc::quietChild();   // task NB N3 W4: the parent stops a probe that hangs
+#else
     alarm(180);
+#endif
     std::string err;
     { auto p = vst3Format()->create(pi, err); if (p) pi = p->info(); }
     auto v = probeSilence(pi, sr, block, 2.0, true, idle);
@@ -171,6 +179,14 @@ bool probeChildMain(int argc, char** argv, int& exitCode, const std::function<vo
 }
 
 std::string probeOutOfProcess(const std::string& selfExe, const PluginInfo& info, double sr, int block, const std::string& outFile, int timeoutSeconds, std::string& err) {
+#ifdef _WIN32
+    // task NB N3 W4: the same child (--al-probe) through CreateProcess
+    { std::error_code ec; std::filesystem::remove(outFile + ".txt", ec); }
+    auto c = alwinproc::run(selfExe, {"--al-probe", info.path, info.uid, std::to_string(sr), std::to_string(block), outFile}, timeoutSeconds, false);
+    if (!c.started) { err = "could not start the probe"; return ""; }
+    if (c.timedOut) { err = "the probe took longer than " + std::to_string(timeoutSeconds) + " s and was stopped"; return ""; }
+    if (c.crashed || c.exitCode == 3) { char hex[16]; snprintf(hex, sizeof hex, "0x%08lX", c.exitCode); err = std::string("the probe crashed (code ") + hex + "): the plug-in crashed in one of the set-ups"; }
+#else
     unlink((outFile + ".txt").c_str());
     pid_t pid = fork();
     if (pid == 0) {
@@ -188,6 +204,7 @@ std::string probeOutOfProcess(const std::string& selfExe, const PluginInfo& info
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
     if (WIFSIGNALED(status)) { err = "the probe crashed (signal " + std::to_string(WTERMSIG(status)) + "): the plug-in crashed in one of the set-ups"; }
+#endif
     std::ifstream f(outFile + ".txt", std::ios::binary);
     std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
     if (text.empty() && err.empty()) err = "the probe gave no answer";

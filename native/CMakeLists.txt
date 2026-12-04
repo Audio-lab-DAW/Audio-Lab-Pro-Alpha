@@ -185,7 +185,7 @@ target_compile_options(almix PRIVATE -ffp-contract=off)   # the same bits as Jav
 target_link_libraries(almix PRIVATE al_fdlibm)   # the pan gains: fdlibm, as stereo_panner.cc
 
 # ---- tests B and C: need the VST 3 SDK ---------------------------------------------------------------
-if(VST3_SDK_ROOT AND NOT WIN32)   # task NB W1: VST3 on Windows is part W4
+if(VST3_SDK_ROOT)   # task NB N3 W4: also on Windows (module_win32, the scanner child through CreateProcess)
   if(APPLE)
     enable_language(OBJC OBJCXX)
   endif()
@@ -212,6 +212,8 @@ if(VST3_SDK_ROOT AND NOT WIN32)   # task NB W1: VST3 on Windows is part W4
   if(APPLE)
     list(APPEND AL_HOST_SOURCES ${VST3_SDK_ROOT}/public.sdk/source/vst/hosting/module_mac.mm)
     set_source_files_properties(${VST3_SDK_ROOT}/public.sdk/source/vst/hosting/module_mac.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+  elseif(WIN32)   # task NB N3 W4
+    list(APPEND AL_HOST_SOURCES ${VST3_SDK_ROOT}/public.sdk/source/vst/hosting/module_win32.cpp host/proc_win.cpp)
   else()
     list(APPEND AL_HOST_SOURCES ${VST3_SDK_ROOT}/public.sdk/source/vst/hosting/module_linux.cpp)
   endif()
@@ -220,6 +222,8 @@ if(VST3_SDK_ROOT AND NOT WIN32)   # task NB W1: VST3 on Windows is part W4
   target_link_libraries(alhost PUBLIC sdk_hosting)
   if(APPLE)
     target_link_libraries(alhost PUBLIC "-framework CoreFoundation" "-framework Foundation")
+  elseif(WIN32)   # task NB N3 W4: module_win32 finds the user's folders through the shell
+    target_link_libraries(alhost PUBLIC shell32 ole32)
   else()
     target_link_libraries(alhost PUBLIC dl pthread)
   endif()
@@ -230,14 +234,21 @@ if(VST3_SDK_ROOT AND NOT WIN32)   # task NB W1: VST3 on Windows is part W4
     add_subdirectory(testapp/strictsynth)
   endif()
 
+  if(NOT WIN32)   # task NB N3 W4: the command line host stays a Mac and Linux tool
   add_executable(alvst3 host/cli.cpp)
   target_link_libraries(alvst3 PRIVATE alhost)
+  endif()
 
   # task NB, N4: VST3 in the app. alengine hosts plug-ins when the SDK is there (engine/plug/vst3_nodes.cpp); without it
   # the engine builds as before and a project's plug-ins are named as left out.
   target_sources(alengine PRIVATE engine/plug/vst3_nodes.cpp)
   target_compile_definitions(alengine PRIVATE AL_WITH_VST3)
   target_link_libraries(alengine PRIVATE alhost)
+  if(WIN32)   # task NB N3 W4: the null-device engine the Windows checks run hosts plug-ins too (windows come in W4 part 2)
+    target_sources(alengine_null PRIVATE engine/plug/vst3_nodes.cpp engine/plug/plug_ui_other.cpp)
+    target_compile_definitions(alengine_null PRIVATE AL_WITH_VST3)
+    target_link_libraries(alengine_null PRIVATE alhost)
+  endif()
   # task NB, VST3 part 3: the plug-ins' own windows (the main thread runs the window loop on the Mac)
   if(APPLE)
     target_sources(alengine PRIVATE engine/plug/plug_ui_mac.mm)
