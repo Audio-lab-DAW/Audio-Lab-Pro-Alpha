@@ -10720,3 +10720,15 @@ The user's B9 design (4 Dec, "yes mark"), with the snappier SM brief. The logo a
 - docs/native-windows-build.md: what 421Brain uses that is Mac only and its Windows counterpart (WASAPI shared and exclusive, ASIO, MMCSS, named pipe, CreateProcess scan, VST3 and in-app plug-in windows on Windows, IAudioEndpointVolume), the app side (NSIS full installer, the updater's 'win' entry), GitHub's hosted Windows runner, parts W1 to W8, two choices for the user (code signing, the ASIO SDK licence). No code yet; the Mac build is untouched.
 - Test on your Mac: nothing new this step (RL1 stays first: add a VST3 instrument into an open song, it plays).
 - Summary line: task NB N3 part 1: the plan for 421Brain on Windows (WASAPI, ASIO, VST3, a normal installer, GitHub's Windows machine) in eight parts; W1 (the engine building on Windows) is next.
+
+## task FT-F33b (lane I2), v0.613: rack macros and rack presets
+- Built: every Rack has four macro knobs (in the device strip next to Output). Map on a device inside a chain ties one of its knobs to a macro; the range starts at the knob's current value and goes to the top, and From and To under Macros change it. Turning a mapped knob in the rack turns its macro. Macros can be renamed (double-click under Macros) and automated like any knob. Presets in the rack saves the whole rack (chains, devices, macros, mappings) under a name on this computer and loads it into any rack; command "Add a saved rack" (fx.rackPreset) puts one on the selected track. Undo and the .421 file keep it all. Also: the rack's CSS no longer touches lane I's reference-track buttons (same class name .ftrk).
+- Code: block "v0.613 (task FT-F33b)" after the F33a block, `ftF33b.py` + `ftF33b_block.js`, `FTR33B`, `ftF33Mm`, `ftF33Eff`, `ftF33Knob`, `ftF33Pre*`, `ftF33NbMacLanes`; data f.p.m1..m4, f.p.mn, f.p.mm=[{m,d,k,lo,hi}], presets in UI.ftRackPre; hooks FT_HOOKS.racks.macros, FT_HOOKS.racks.presets. Test `taskFT_F33b.py` 22/22, taskFT_F33a 24/24, lint clean, smoke none+keyboard clean.
+- NB needs: nothing new. 421Brain gets the mapped values in the chain nodes, and a macro lane is sent as one lane per mapped knob on its chain node.
+### Test: task FT-F33b
+1. Put a track's effects in a rack (command "Put the track's effects in a rack"), press Map on the filter, choose Macro 1 > Cutoff.
+2. Turn Macro 1 in the device strip: the filter opens or closes; the chain's Cutoff knob shows "M1" and moves with it.
+3. Open Macros: change From and To, double-click "Macro 1" to rename it, remove the mapping with the cross, then Undo.
+4. Presets > Save this rack as a preset; on another track run "Add a saved rack": the same chains and macros appear.
+5. Save the song as .421 and reopen it: macros, names and mappings are still there.
+- Summary: task FT-F33b (lane I2) released v0.613 (rack macros with ranges, automatable, 421Brain lanes; rack presets and command fx.rackPreset). F33 complete; next F28a album sequence.

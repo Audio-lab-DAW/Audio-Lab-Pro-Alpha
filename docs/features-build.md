@@ -128,7 +128,7 @@ Status column: open, **done vX.XXX**, or gated (waits for something outside lane
 ### Group W: workflow
 | Step | What | Status |
 |---|---|---|
-| FT-F33a/b | Racks: a, parallel chains in one device slot; b, rack macros and saving a rack as a preset. | open |
+| FT-F33a/b | Racks: a, parallel chains in one device slot; b, rack macros and saving a rack as a preset. | done (v0.609, v0.612, lane I2) |
 | FT-F32a/b | DAWproject: a, export; b, import. | open |
 | FT-F34 | Genre starter projects (145 BPM full-on, 138 progressive, DJ intro). | open |
 
