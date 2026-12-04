@@ -5007,7 +5007,7 @@ function syncGraph(){
     if(sig!==N.sig){N.sig=sig;mxDplCut(N);try{N.in.disconnect()}catch(e){}for(const[,x] of N.fxm){try{x.out.disconnect()}catch(e){}if(x.anOut)x.out.connect(x.an)}
       if(N.mxh){N.in.connect(N.mxcg);N.mxhIn=N.in}let prev=N.mxh||N.in;for(const f of t.fx){if(!f.on||(t.fxByp&&f.type!=='chord'&&f.type!=='arp'))continue;const x=N.fxm.get(f.id);prev=mxDplLink(N,t,f,x,prev)}prev.connect(N.pdc)}
     for(const f of t.fx)N.fxm.get(f.id).set(f.p);
-    N.vol.gain.setTargetAtTime(trkAudible(t,solo)?t.vol:0,ctx.currentTime,.01);
+    N.vol.gain.setTargetAtTime(trkAudible(t,solo)?t.vol*ftXfG(t):0,ctx.currentTime,.01);
     N.pan.pan.value=t.pan;N.ut.set(t);
     {const d=(PDC.get(t.id)||0)/ctx.sampleRate;if(d!==N.pdcV)mxPdcSet(N,d)}
   }
@@ -8119,7 +8119,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.615',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.616',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -42063,6 +42063,34 @@ function ftZnPaint(){const el=FTZN.el,I=FTZN.I;if(!el||el.hidden||!I)return;cons
 {const o=sampDev;sampDev=function(t,I,kn){const h=o(t,I,kn),n=(I.zones||[]).length;return typeof h==='string'?h.replace('<div class="smrow">','<div class="smrow"><button class="smtg'+(n?' on':'')+'" data-ftzn="'+t.id+'" title="Key and velocity zones with round robin">Zones'+(n?' '+n:'')+'</button>'):h}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ftzn]');if(!b)return;const t=typeof trkById==='function'?trkById(b.dataset.ftzn):null;if(t)ftZnOpen(t)});
 FT_HOOKS.zones={open:ftZnOpen,close:ftZnClose,add:ftZnAdd,spread:ftZnSpread,pick:ftZnPick,play:ftZnPlay,files:ftZnFiles,state:FTZN};
+/* v0.616 (task FT-X20): fair compare, a bypass with matched gain (AE3 pick X20). Alt + click on a device's on/off button switches it off AND lifts or lowers the track by the
+   level the device was adding, so you judge its sound and not its loudness. The difference is measured offline over the same bars as the level journey (loop, else 8 bars around
+   the playhead): the track's level after the device against the level going into it. The match lives in FTXF (not saved, not in exports, not in undo): it is dropped the moment the
+   device is switched on again, from any place. Nothing changes until the Alt click; without it the volume node gets a plain 1. Command fx.fairOff, hook FT_HOOKS.fairCompare.
+   Names ftXf*. Nothing runs while idle. */
+const FTXF=new Map();/* track id -> {fid, g (linear), db} */
+let FTXF_BUSY=false;
+function ftXfG(t){if(!FTXF.size||!t)return 1;const e=FTXF.get(t.id);if(!e)return 1;const f=(t.fx||[]).find(q=>q.id===e.fid);if(!f||f.on){FTXF.delete(t.id);return 1}return e.g}
+async function ftXfMeasure(t,f){const d=FXDEF[f.type]||{};if(d.midi)return null;const r=NI_jourRange(),m=await NI_jourMeasure(t,r.b0,r.b1),i=m.steps.findIndex(s=>s.f===f);if(i<0)return null;
+  const s=m.steps[i];let p=null;for(let j=i-1;j>=0;j--){const q=m.steps[j];if(q.rms!=null&&(q.k==='src'||q.k==='fx')){p=q;break}}
+  if(!p||s.rms==null||!(s.rms>-140)||!(p.rms>-140))return null;return s.rms-p.rms}
+async function ftXfToggle(t,f){if(FTXF_BUSY||!t||!f)return false;
+  if(!f.on){pushUndo();f.on=true;FTXF.delete(t.id);changed(true);try{renderFx()}catch(e){}return true}
+  const nm=(FXDEF[f.type]||{}).name||f.type;FTXF_BUSY=true;let db=null;
+  try{db=await ftXfMeasure(t,f)}catch(e){console.warn('Fortuan 4:2:1 fair compare',e)}finally{FTXF_BUSY=false}
+  if(!f.on)return false;pushUndo();f.on=false;FTXF.delete(t.id);
+  if(db!=null&&Math.abs(db)>=.1){db=clamp(db,-18,18);FTXF.set(t.id,{fid:f.id,g:Math.pow(10,db/20),db})}else db=null;
+  changed(true);try{renderFx()}catch(e){}
+  toast(db!=null?`${nm} is off and ${t.name} is ${db>0?'lifted':'lowered'} by ${Math.abs(Math.round(db*10)/10)} dB, the level ${nm} was adding. Switch ${nm} on again to hear it as it is.`
+    :`${nm} is off. There was no level to match here, so the track is not changed.`);return true}
+document.addEventListener('click',e=>{if(!e.altKey||e.button)return;const pw=e.target.closest&&e.target.closest('.pw');if(!pw)return;let t=null,f=null;
+  const sl=pw.closest('.slot[data-fid]');if(sl){const m=sl.closest('[data-tid]');t=m&&trkById(m.dataset.tid);f=t&&(t.fx||[]).find(q=>q.id===sl.dataset.fid)}
+  else{const dv=pw.closest('.dev[data-d="fx"][data-id]');if(dv){t=curT();f=t&&t.fx&&t.fx.find(q=>q.id===dv.dataset.id)}}
+  if(!f)return;e.stopPropagation();e.preventDefault();ftXfToggle(t,f)},true);
+document.addEventListener('mouseover',e=>{const pw=e.target.closest&&e.target.closest('.pw');if(pw&&pw.title==='On / off')pw.title='On / off. Alt + click: switch off with the level matched, for a fair compare'},true);
+function ftXfOff(){const t=curT();const e=t&&FTXF.get(t.id);if(!e){toast('No fair compare is running on this track.');return false}const f=(t.fx||[]).find(q=>q.id===e.fid);if(f)return ftXfToggle(t,f);FTXF.delete(t.id);return true}
+try{SCA.push({id:'fx.fairOff',g:'edit',l:'End fair compare: switch the compared device back on',d:'',ic:'M4 10h12M10 4v12',run:ftXfOff});SCM.set('fx.fairOff',SCA[SCA.length-1])}catch(e){}
+FT_HOOKS.fairCompare={toggle:ftXfToggle,gain:ftXfG,measure:ftXfMeasure,off:ftXfOff};
 /* v0.346 (task FT-F18b): Kick and bass lab, part 2 (starred card F18, with AE3's X15 kick and bass lock).
    - A new effect, Phase Rotate (Stereo & utility): one native all-pass filter (BiquadFilterNode 'allpass', Q 0.5) placed so the sound is
      delayed in phase by Shift degrees at the Reference frequency (the kick's note), level unchanged at every frequency. Field p = {deg, hz}.

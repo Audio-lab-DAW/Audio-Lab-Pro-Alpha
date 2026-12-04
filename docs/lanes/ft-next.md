@@ -27,10 +27,10 @@ Plan: docs/features-build.md (table in section 4, log entries 'task FT' in docs/
 - F19 Step FX (v0.603): `FTSF`, `ftSf*`, device 'ftsf', worklet al-ftsf, `FT_HOOKS.stepFx`; test taskFT_F19.py; not in the native engine
 - F23 Slice audio (v0.606): `FTSL`, `ftSl*`, `FT_HOOKS.slicer`, command smp.slice; pad type 'smp' {buf,s,e secs}; Sampler `I.slices` fractions (note 36+i); test taskFT_F23.py
 - F24 Sampler zones (v0.611): `FTZN`, `ftZn*`, `FT_HOOKS.zones`, I.zones/I.zrr, call at top of sampPlay, sampDev wrapped (Zones button); command smp.zones; test taskFT_F24.py; not in 421Brain
+- X20 Fair compare (v0.616): `FTXF`, `ftXf*`, `FT_HOOKS.fairCompare`, command fx.fairOff; Alt+click on .pw; volume sync at N.vol.gain uses ftXfG(t); test taskFT_X20.py
 ## Next (in this order; lane I2 (FT2) does F8, F7, F33, F28, F22, F39: skip)
 - (F25b done) Reference A/B part 2 (spectra overlaid, listening modes mono/side/sub/small speaker on one monitor stage for mix and reference, X21 difference line, X22 target curve; build on `FTR` and `FT_HOOKS.reference`; reference audio goes MON.out -> mixG -> destination, reference path bypasses MON today)
-- F36 is gated on the native track. Then the rest in table order: X20, X8, F26, X10, F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
-- A card that needs the user's pick first: publish its pick page, write the link and the line to paste in the log, go on.
+- F36 is gated on the native track. Then the rest in table order: X8, F26, X10, F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
 
 ## Rules of the lane
 - Edit scripts `tools/feature-lab/ft/ftXX.py` + `ftXX_block.js` (asserted anchors, re-runnable), tests `tools/ui-tests/taskFT_XX.py` with `# for: task FT-XX`

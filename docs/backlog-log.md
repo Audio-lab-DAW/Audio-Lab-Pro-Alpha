@@ -10751,3 +10751,7 @@ The user's B9 design (4 Dec, "yes mark"), with the snappier SM brief. The logo a
 4. Pick Rolling bass and hum one long low note while the song plays: a psy roll on the 16ths, without the beat.
 5. Draw a few notes in a clip on the track and play: they sound like the live synth.
 - Summary: task VX-1 released v0.615 (Sing Synth: hum a synth live, kept in key, 7 presets, display-first; notes and exports use the same engine); next VX-2 record and save.
+## 4 December 2026, v0.616: task FT-X20: fair compare, a bypass with matched gain (lane I/FX)
+- Built: Alt + click on a device's on/off button (device panel or mixer slot) switches it off and lifts or lowers the track by the level the device was adding (measured offline over the loop or 8 bars around the playhead, as in the level journey). Dropped when the device is switched on again; not saved, not in exports. Command fx.fairOff, `FT_HOOKS.fairCompare`, `ftXf*`, one small edit in the track volume sync. Playback without Alt is unchanged. Test `taskFT_X20.py` 8/8 (`# for: task FT-X20`), lint clean, smoke none clean.
+- Test: 1) Put a Compressor or EQ with a boost on a track and play it. 2) Alt + click its on/off button: it goes off and the track level stays the same. 3) Click the button again: the match ends. 4) Undo after Alt + click puts the device back on.
+- Summary line: task FT-X20 released v0.616 (fair compare: Alt + click bypass with matched level); next X8.
