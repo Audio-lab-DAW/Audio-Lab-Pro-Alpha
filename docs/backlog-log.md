@@ -10457,3 +10457,15 @@ Summary line: v0.540 FT-S4 released: draw fades, swells, dips and holds over a t
   3. Choose Curve > Crush, tick Crush, drag the curve up near the end of the bar: the last beat gets lo-fi.
   4. Untick all curves: the sound is as before. Undo after an edit brings the curve back.
 - Summary: task FT-F17 released v0.594 (Multi Shaper: filter, pan, width and crush curves per bar); next F19.
+## 4 December 2026, v0.595: task FT-F7a (lane I2): take lanes for notes
+- Lane J's take lanes (v0.434) covered audio only. Now loop recording on an instrument track keeps every pass as its own take lane in the same rows (newest on top); the track plays the last full pass. Drag across a lane to use that part, click a lane or its header to use all of it, Flatten, Hide/Show, Undo: all as for audio takes. Recording again over the same loop adds the new passes as more lanes. Controller moves (mod wheel, sustain) go with their pass. Each lane shows its notes; the used parts are bright.
+- The comp is ordinary MIDI clips (notes cut at each piece's end), so playback, export, freeze and 421Brain play it unchanged. Saved in the .421 file (t.tk with midi:1 and the notes per lane). The old way (every pass overdubbed into one take) stays one click away: command "Loop recording of notes: take lanes or one take" (rec.midiTakes), also in a take lane's right-click menu. Loop off: recording unchanged.
+- Checks: taskFT_F7a 15/15 (new), lint clean, start-up smoke none+keyboard clean. Script tools/feature-lab/ft2/ftF7a.py. Hook FT_HOOKS.takes {midi, mode, setMode, state}.
+- NB needs: nothing; the notes are recorded by the page and the comp is plain MIDI clips. If 421Brain ever records MIDI itself, tag each note with its loop pass (heard position going back = next pass) and hand the notes to the page the same way.
+Test:
+1. Arm an instrument track, loop bars 1 to 2, press Record and play a different phrase in each of 4 passes, press Stop: four "Take" rows appear under the track, the newest on top; the track plays the last full pass.
+2. In Take 1's row drag across beats 1 to 4: that part lights up and plays from take 1; the track now shows two clips.
+3. Cmd+Z: back to the last pass. Record two more passes over the same loop: they are added as Take 5 and 6.
+4. Right-click a take row: Loop recording of notes: one take lane per pass (untick it for the old overdub way). Flatten: the rows go, the clip stays.
+5. Save, reopen: the takes and the comp are back.
+- Summary: task FT-F7a (lane I2) released v0.595 (loop recording on instrument tracks into take lanes with comping, built on lane J's audio take lanes); next F7b (recording over clips keeps the old ones as takes), then F33a racks.

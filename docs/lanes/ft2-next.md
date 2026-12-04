@@ -14,8 +14,11 @@ Not ours: Push 1 and controllers (hooks only), F35, F40, F36, extensions. Never 
 - F8c (v0.591): Record to arrangement. `FTL8C` {arm,rec:{t0,tr:Map tid->[{k,sc,a,q}]}}, `ftF8c*`; wraps ftF8bStep (logs committed switches), start, stop (writes on stop, one undo), ftF8bDeco, ftF8Build.
   Hook clipSlots.record {arm,armed,recording,log}; command ses.record. Song loop on: nothing recorded. Test taskFT_F8c.py. F8 COMPLETE.
 
+- F7a (v0.595): note takes in lane J's take lanes (lane J did audio, v0.434). `FTF7`, `ftF7*` block after `FT_HOOKS.clipSlots.record=`; wraps recStart, noteOn, noteOff, ccLive, recStop (async), toast (hides 'Nothing was recorded' while takes made), ltTkApply (t.tk.midi), ltTkDraw, openMenu (take lane menu).
+  t.tk={id,midi:1,a,L,name,P:[{k,x0,x1,n,cc}],comp}; UI.ftF7ov=true = old overdub. Command rec.midiTakes, hook FT_HOOKS.takes. Test taskFT_F7a.py (loop via S.loopRange={a,b}; FTF7 is const: read through AudioLab.run).
+
 ## Next
-- F7 take lanes, loop recording and comping: check lane J's LT take lanes first (`LT_HOOKS.takeLanes`, ltTk*) and backlog-log; build only what is missing.
+- F7b: recording over existing clips without the loop keeps the old ones as takes (audio and notes, into t.tk); small, then F7 complete.
 - Then F33a racks, F33b, F28a, F28b, F22a, F22b, F39a.
 
 ## Rules (with lane I's in ft-next.md)
