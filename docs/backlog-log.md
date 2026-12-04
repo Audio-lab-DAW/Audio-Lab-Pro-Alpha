@@ -11057,3 +11057,14 @@ voice instruments complete (task VX, lane V, 4 Dec): Sing Synth (v0.615, v0.618)
 - Still failing, next runs: sideheaders (h262 shut Pro EQ), taskDS_T2 (amber dot class), taskFT_F7b (takes), taskIC6_electron (icns), taskLT_5b (render ahead with automation), glass_gs1, taskAK (hint), taskDV_1 (open widths), taskFT_C1a (controller toast), taskIN_X19 (LOW read-out green, new on v0.635), then shards 3 to 10.
 - Passed 3 fixed (about_showcase, playhead, sub), 10 still failing, 8 shards not run yet. Lint clean, smoke none+keyboard clean, duplicates only bpmAt and hsh.
 - For the scheduling chat: QA 1 v0.640: 2 app fixes (Follow right-click vs FT-F5 snap menu, lane C; instrument picture caches vs LK guard), 2 tests updated; 10 known failures queued, 8 of 10 shards still to run.
+
+## 4 December 2026: task NB N3 W8 ('Test on Windows' list) and a build for NP 2
+- Tag check: native-app-72 is out (the W7 request of 14:57 UTC). NP 2's v0.636 (Sampler zones, 'NB: please request a build') came after it: build requested now (v0.639+).
+- W8: docs/native-windows-build.md has the 'Test on Windows' list for the user's install on his friend's PC (install past SmartScreen, About, outputs, buffer and exclusive, a genre starter, a VST3 in its in-app window, record, export, save and reopen, the full update, uninstall). No code changed; Mac unchanged.
+- ci_local: PASS 13/13 checks + the packaged app 3/3 runs on 2 cores.
+### Test on your Mac
+1. RL1 first (still untested): open a song, add a VST3 instrument, play notes: it sounds.
+2. After the next Native Test build: task NP 2's list above (Sampler zones and round robin in 421Brain).
+### Test on Windows
+- The list in docs/native-windows-build.md ('Test on Windows (W8)'), with the newest native test pre-release that has a Setup.exe.
+- Summary line: task NB N3 W8: the 'Test on Windows' list is written for the friend's PC, and a Native Test build is requested for NP 2's Sampler zones; next the Windows page labels, then 'NB needs' (UF per-node costs, FT-F8b launch).

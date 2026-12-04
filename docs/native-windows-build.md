@@ -110,8 +110,31 @@ publish job. A Windows failure never blocks the Mac build (separate job; publish
   only `win`, skips up to four newest releases without a Windows build, checks size and sha256, and after the click and the app's quit
   runs the installer silently (`/S --updated --force-run`, per user, PowerShell script `swap.ps1` in `<userData>/native-update`), which
   starts the new app. No Go back on Windows (the installer replaces the app in place). Tests: native_feed_test.js, native_install_test.js.
-- **W8** The user's real install on his friend's PC: a short 'Test on Windows' list (install, play a song, pick the output, a VST3,
-  record, export, update).
+- **W8** The user's real install on his friend's PC: the 'Test on Windows' list below (written 4 Dec; nothing built for it).
+
+### Test on Windows (W8: the user, on a friend's Windows 10 or 11 PC, 64-bit)
+Take the newest native test pre-release on the Releases page that has a second file `AudioLab-Pro-Native-Test-Setup-<version>.exe`
+(one without it had a failed Windows job: take the one below it). No administrator password is needed: the app installs for the
+friend's user only, and its settings go to `%APPDATA%\AudioLab Studio`.
+1. Install: run the Setup.exe. Windows shows "Windows protected your PC" (the installer is not signed yet): More info > Run anyway.
+   Keep the folder or pick one, Install, Finish. The Start menu entry "AudioLab Pro Native Test" opens the app.
+2. Start: the start screen opens; About shows Fortuan Pro Native Test <version> and 421Brain <engine version>.
+3. Output: Settings > Audio lists the PC's outputs; pick each in turn and play a demo song: it plays on exactly that output.
+   Unplug headphones while playing: playback stops with one sentence; nothing jumps to the speakers by itself.
+4. Buffer and exclusive: change the buffer (128, 256, 512) while playing: it goes on, the latency line changes. Turn on the
+   exclusive-use row: other programs' sound pauses while the song plays and comes back when you turn it off or quit.
+5. Play: start screen > Genre starters > Psytrance, one minute: no clicks, the meters move, the CPU line stays low.
+6. VST3: install one free VST3 (into `C:\Program Files\Common Files\VST3`), VST3 Plug-ins… (command palette), Rescan: it is listed;
+   add it to a track: it sounds; open its window: it opens inside the app with the grab tab and the X; typing goes to the plug-in.
+7. Record: when Windows asks, allow the microphone (Settings > Privacy > Microphone > let desktop apps use it); arm a track,
+   record ten seconds: the take sits where it was played and plays back.
+8. Export: File > Export (WAV): the file plays in Windows' media player and sounds like the song.
+9. Save a .421, quit, start again, open it: everything is back, the VST3's settings too.
+10. Update (once a newer native test build is out): About > Check for updates says FULL UPDATE; click it: the app closes,
+    installs quietly and starts again on the new version; songs and settings are still there.
+11. Uninstall: Windows Settings > Apps > AudioLab Pro Native Test > Uninstall: the app goes; `%APPDATA%\AudioLab Studio` and the
+    saved songs stay (delete them by hand if the friend wants).
+If a step fails: a phone photo of the screen, the step number, and the Performance report's text (it has a 421Brain line).
 
 ## Choices for the user (nothing changes without his yes)
 - Whether to buy a code-signing certificate later (removes the SmartScreen warning; about 200 to 400 EUR a year).

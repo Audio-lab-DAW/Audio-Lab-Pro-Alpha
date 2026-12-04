@@ -12,8 +12,7 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
   strict open, nbOutSure, missing = plays nowhere + one sentence, Mac default only when chosen. Check nb_output_check (12). P1F (0.51): bend/mod/pressure to VST3 (host/ctl_params.h).
 - N1 parts 2+3 (0.52, v0.592): in-app panel (plug_ui_mac.mm ALPlugPanel, plug/plug_frame.h, editor open inapp / frame / app),
   shell nbPageToScreen + follow (desktop/native-engine.js), page block 'task NB N1 parts 2 and 3' (nbPfShow, NBF).
-- N2 (v0.602, block 'task NB N2', nbN2*; choices A-E logged). N1 part 1 (0.49): plug_keys.h. N2 rest (0.53, 4 Dec): FT-F17 Multi Shaper 'ftms' + FT-F19 Step FX 'ftsf' (core/dev_ftseq.h; fx_check 13 new lines). No tag for
-  v0.592/v0.602 requests; native-app-68 = N2 rest (0.53). Build retry: ci_retry.sh, publish_from_run.
+- N2 (v0.602, block 'task NB N2', nbN2*; choices A-E logged). N1 part 1 (0.49): plug_keys.h. N2 rest (0.53, 4 Dec): FT-F17 Multi Shaper 'ftms' + FT-F19 Step FX 'ftsf' (core/dev_ftseq.h; fx_check 13 new lines). No tag for v0.592/v0.602 requests; native-app-68 = N2 rest (0.53). Build retry: ci_retry.sh, publish_from_run.
 
 ## Next (the user's new direction, 3 Dec 22:51: fully native, Electron only the UI); N0 done 4 Dec, await his Zoom test
 0. Each run: git ls-remote --tags origin 'native-app-*'; no new tag and the last request (native/app-build-request.txt) > 60 min old:
@@ -29,7 +28,8 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
    code plugKeyFromWinScan; shell dipToScreenPoint). W6 part 1 (4 Dec): shell runs alengine.exe on win32, Native Test NSIS
    (make_native_test_pkg.js b.win/b.nsis), native-ci windows job builds it (artifact native-windows-installer). W6 part 2 (4 Dec):
    win_app_check.sh (silent install, self-check, uninstall); native-app.yml 'windows' job + release asset. W7 (4 Dec): manifest 'win'
-   (native_manifest.js --win), native-update.js isWin/forPlat/winScript (silent installer after quit). Next: W8 'Test on Windows' list. W5 ASIO waits for his yes.
+   (native_manifest.js --win), native-update.js isWin/forPlat/winScript (silent installer after quit). W8 (4 Dec): 'Test on Windows' list
+   in docs/native-windows-build.md. Then: page labels (Windows Sound settings for the rate, Exclusive (WASAPI)). W5 ASIO waits for his yes.
 4. Then: new effects from lanes ('NB needs'), fixes from the user's Mac tests (RL1 first), builds. FT-F8b needs a native launch command
    (switch at the quantise point, no scene resend); UF needs costs:[{track,device,us}] in status. NOT Quick Look in Native Test.
 ## Anchors
