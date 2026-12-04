@@ -34,7 +34,7 @@ while True:
     if not mm: break
     i += mm.end()
 rest = s[i:]
-assert re.match(r"\n*\}\n", rest), 'block closing brace after the anchor'
+assert ends or re.match(r"\n*\}\n", rest), 'block closing brace after the anchor'  # after a UF block other lanes' blocks may follow: still inside the main block
 s = s[:i] + '\n' + blk + '\n' + rest
 s = s.replace("const VERSION='%s'" % cur, "const VERSION='%s'" % VER, 1)
 for nm in re.findall(r"^function (uf\w+)\(", blk, re.M):
