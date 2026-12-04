@@ -16,7 +16,8 @@ end = '/* ===== end of task UF%s ===== */' % N
 old = re.search(r"/\* ===== v\d\.\d{3} \(task UF%s,.*?/\* ===== end of task UF%s ===== \*/\n" % (N, N), s, re.S)
 if old:
     vm = re.match(r"/\* ===== v(\d\.\d{3})", old.group(0)); keep = vm.group(1)
-    s = s[:old.start()] + s[old.end():]
+    a0 = old.start() - 1 if s[old.start()-1:old.start()] == '\n' else old.start()  # the blank line put before the block
+    s = s[:a0] + s[old.end():]
     if not VER: VER = keep if keep == cur else '0.%03d' % (int(cur[2:]) + 1)
 if not VER: VER = '0.%03d' % (int(cur[2:]) + 1)
 assert blk.startswith('/* ===== v0.000 (task UF%s,' % N), 'block header'
@@ -26,6 +27,8 @@ blk = blk.replace('/* ===== v0.000', '/* ===== v' + VER, 1)
 a = "/* ===== end of task NB's block ===== */\n"
 assert s.count(a) == 1, s.count(a)
 i = s.index(a) + len(a)
+ends = list(re.finditer(r"/\* ===== end of task UF\d+ ===== \*/\n", s))
+if ends: i = ends[-1].end()  # other lanes may put blocks between NB's and ours: go after the last UF block
 while True:
     mm = re.match(r"\n*(/\* ===== v\d\.\d{3} \(task UF\d+,.*?/\* ===== end of task UF\d+ ===== \*/\n)", s[i:], re.S)
     if not mm: break

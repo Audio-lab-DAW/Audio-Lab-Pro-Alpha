@@ -14,9 +14,11 @@ Lint: `npm i --prefix tools/release-gate/.deps acorn@8.14.0; node tools/release-
   UF_HOOKS.perf {open,close,report,costs,drops}, UF_HOOKS.costs, command view.performance. Native numbers from NBE.st.
   NB needs per-track/device costs in status.
 
+- UF2 v0.587 sizing: CSS #ufSzCss (3 ids) keeps .lfpw pan at every height (hides .lfps/.lfpf swaps), --spc spans always,
+  whole rows; ufMxFit wraps mxFit (outermost) shrinking --fh then .ufmxt hides .mxv. uf_edit.py inserts after last UF block.
+  Smoke needs `cd desktop && node scripts/sync-app.js` first, NODE_PATH incl. /opt/npm-tools/node_modules (playwright).
+
 ## Next
-- UF2 scaling: user's size 2194x1139 @1.75; every app zoom step and track height; which header/mixer controls appear/vanish
-  wrongly; why pan becomes the large pan when zoomed out; one rule. Screens before/after, dark + Light.
-- UF3 pan stereoscope in track headers, same data as the mixer strips' scope, drawn only while playing and visible.
+- UF3 pan stereoscope in track headers, same data as the mixer strips' scope (w9PanDraw/w9PanGeo, header .lfpw has a w9pf canvas already), drawn only while playing and visible.
 - UF4 Track controls grid: square cells, any control in any cell, empty cells allowed; existing setting, old layouts unchanged.
 - After UF4: log 'UI fixes complete' and stop.

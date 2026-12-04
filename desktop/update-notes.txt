@@ -9,3 +9,4 @@ Smoother freehand drawing (v0.354): a fast stroke in the piano roll paints every
 Settings, Audio (v0.345): a Signal path card: a light and one sentence say whether the sound is clean, processed or converted, with boxes from the engine to the device; what the browser cannot see is marked.
 Grab and fling (v0.344): drag the arrangement or the overview with the middle mouse button; let go while moving and it glides on, a click stops it.
 v0.584: task AK: a new output, buffer or sample rate in Settings stays until you change it (no more countdown that switched back); a quiet line offers Undo for a few seconds; 421Brain now plays through the output you chose
+v0.587: task UF2: track controls follow one sizing rule: the same pan at every track height (no more large pan when zoomed out), no half-cut or vanishing buttons; the mixer's pan and buttons always fit in their strips
