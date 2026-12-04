@@ -28,8 +28,9 @@ Not ours: Push 1 and controllers (hooks only), F35, F40, F36, extensions. Never 
   `ftF33NbMacLanes` (nbAutoList + nbAutoSync wrapped), renderFx wrapped (ftF33MacDom: renderFx reuses knob elements, so names are set in the DOM). Hooks racks.macros, racks.presets; command fx.rackPreset. F33 COMPLETE.
 - F28a (v0.617): `FT28`, `ftF28*` at the END of the main block (after F33b); S.alb={v:1,it:[{id,n,buf,g,gap,fi,fo,fc,len,lu,pk,src}]}; `ftF28Layout` (t0,t1,total), `ftF28Env(it,len,x)` = gain x fades.
   Hook FT_HOOKS.album; command album.page; plays on ctx.destination (stops on play.on). Tab render: switchProject + renderMixChunked/nbBounce. Test taskFT_F28a.py (render step uses a 2 s tone song: the demo crashes headless).
+- F28b (v0.619): `FT28B`, `ftF28b*` after F28a; Export… button and title input injected by wrapping ftF28Build/ftF28Paint; S.alb.n title. ftF28bMix (per sample), ftF28bMarks (CD frames 588), ftF28bCue, ftF28bFinish (sqExLimit + seeded TPDF). Command album.export (g project). Test taskFT_F28b.py (AJ helper awaits async JSON). F28 COMPLETE.
 ## Next
-- F28b (export: WAV with cue sheet, DDP if feasible; reuse ftF28Layout/ftF28Env per sample), F22a, F22b, F39a.
+- F22a (spectral view and selection), F22b, F39a.
 
 ## Rules (with lane I's in ft-next.md)
 - Lint: `node tools/release-gate/lint.js index.html` (acorn in tools/release-gate/.deps). Smoke: `python3 tools/release-gate/gate.py --here --quick --skip-ui --only c --scen none,keyboard --ref <installed>` (about 3 min; the full --quick is too long).
