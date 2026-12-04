@@ -61,6 +61,7 @@ srv.listen(0, '127.0.0.1', async () => {
     assert.strictEqual(fs.readFileSync(path.join(own, 'Contents', 'marker'), 'utf8'), '0.22');
     assert.strictEqual(fs.readFileSync(path.join(NU._t.prevOf(own), 'Contents', 'marker'), 'utf8'), '0.21');
     assert.ok(ev.some((x) => x.stage === 'download') && ev.some((x) => x.stage === 'unpack') && ev.some((x) => x.stage === 'restart'));
+    NU._t.setH({ app: { getVersion: () => '0.452.0', getPath: () => T }, quit: () => { quits++; } });   // task UPD: 'ok' only once the new app runs
     const li = NU._t.readLast(); assert.strictEqual(li.kind, 'full'); assert.strictEqual(li.to.engineVersion, '0.22'); assert.strictEqual(li.result, 'ok');
   });
   await t('go back: the previous app returns, the new one is kept as previous', async () => {

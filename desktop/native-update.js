@@ -191,6 +191,11 @@ function swapScript(own, next, keepAs, log) {
   return ['#!/bin/sh', 'PID=' + process.pid, 'OWN=' + q(own), 'NEXT=' + q(next), 'KEEP=' + q(keepAs), 'LOG=' + q(log),
     'n=0; while kill -0 "$PID" 2>/dev/null; do sleep 0.3; n=$((n+1)); [ $n -gt 6000 ] && exit 1; done',   // waits until the app has quit (30 min at most)
     'sleep 0.5', 'TMP="$OWN.swap.$$"',
+    // task UPD: only one swap at a time (a second Update click used to start a second script that undid the first); a lock left by a
+    // script that died is taken over after 35 minutes; with nothing to put in place the app is not touched
+    'LOCK="$(dirname "$LOG")/swap.lock"', 'if ! mkdir "$LOCK" 2>/dev/null; then if [ -n "$(find "$LOCK" -maxdepth 0 -mmin +35 2>/dev/null)" ]; then rm -rf "$LOCK"; mkdir "$LOCK" 2>/dev/null || exit 0; else exit 0; fi; fi',
+    'trap \'rmdir "$LOCK" 2>/dev/null\' EXIT',
+    '[ -d "$NEXT" ] || { echo "fail: nothing to install" > "$LOG"; exit 1; }',
     'if [ "$NEXT" = "$KEEP" ]; then mv "$OWN" "$TMP" || { echo "fail: own busy" > "$LOG"; exit 1; }; if mv "$KEEP" "$OWN"; then mv "$TMP" "$KEEP"; else mv "$TMP" "$OWN"; echo "fail: put back" > "$LOG"; exit 1; fi',
     'else rm -rf "$KEEP"; mv "$OWN" "$KEEP" || { echo "fail: own busy" > "$LOG"; exit 1; }; if mv "$NEXT" "$OWN"; then :; else mv "$KEEP" "$OWN"; echo "fail: put back" > "$LOG"; exit 1; fi; fi',
     '[ -x /usr/bin/xattr ] && /usr/bin/xattr -dr com.apple.quarantine "$OWN" 2>/dev/null',
@@ -201,12 +206,39 @@ function startSwap(own, next, keepAs, kind, b) {
   const dir = nuDir(), log = path.join(dir, 'swap.log'), sh = path.join(dir, 'swap.sh');
   fs.mkdirSync(dir, { recursive: true }); fs.rmSync(log, { force: true });
   fs.writeFileSync(sh, swapScript(own, next, keepAs, log), { mode: 0o755 });
-  fs.writeFileSync(path.join(dir, 'state.json'), JSON.stringify({ kind, from: { shell: H.app.getVersion(), engine: engineInstalled().engineVersion }, to: b || null, own, at: Date.now() }));
+  fs.writeFileSync(path.join(dir, 'state.json'), JSON.stringify({ kind, from: { shell: H.app.getVersion(), engine: engineInstalled().engineVersion }, to: b || null, own, at: Date.now(), pid: process.pid }));
   const p = cp.spawn('/bin/sh', [sh], { detached: true, stdio: 'ignore' }); p.unref();
-  return { script: sh, log };
+  const r = { script: sh, log, done: false }; p.on('exit', () => { r.done = true; }); p.on('error', () => { r.done = true; });
+  return r;
 }
 // Install the offered full build: { tag, sha256, busy } -> events 'al:nu-ev' { stage, got, size } and the answer
 // { ok, stage: 'restart', target, previous } or { ok:false, why: busy|playing|none|space|http|size|checksum|bundle|engine|same|cancelled|install, error }
+/* task UPD (the user, 4 Dec 02:43: "it says it's updated, but then it isn't"): install({ prepare: true }) downloads, checks and unpacks
+   the new app next to this one and stops there ({ ok, stage: 'ready' }); restart() then puts it in place and quits at once, without a
+   second save question (the page asked "Save and restart now?" first; before, the quit's own question sat hidden under the update
+   window, so nothing happened, and a second click started a second swap). A prepared build is remembered (prepared.json beside it)
+   and used again instead of a new download; the swap is started once per prepared build, however often Update is clicked. */
+let prepared = null, swapped = null;
+function swapOnce(own, next, keepAs, kind, to) { if (!swapped || swapped.next !== next || swapped.done) swapped = Object.assign(startSwap(own, next, keepAs, kind, to), { next }); return swapped; }
+const prepFile = () => path.join(nuDir(), 'prepared.json');
+function readPrepared(b) {
+  try {
+    const p = prepared || JSON.parse(fs.readFileSync(prepFile(), 'utf8'));
+    if (!p || !b || p.tag !== b.tag || p.sha256 !== b.sha256 || p.own !== ownBundle() || !fs.existsSync(p.next)) return null;
+    const eng = bundleEngine(p.next); if (eng && eng !== b.engineVersion) return null;
+    prepared = p; return p;
+  } catch (e) { return null; }
+}
+function restart(o) {
+  if (job) return { ok: false, why: 'busy', error: 'an update is still being prepared' };
+  if (o && o.busy) return { ok: false, why: 'playing', error: 'Stop playback, recording or the export first, then update.' };
+  const b = last && last.offered, p = b ? readPrepared(b) : prepared;
+  if (!p) return { ok: false, why: 'none', error: 'the new app is not downloaded yet; click Update again' };
+  swapOnce(p.own, p.next, prevOf(p.own), 'full', p.to);
+  const q = H.quitNow || H.quit;
+  if (q) setTimeout(() => { try { q(); } catch (e) { /* ignore */ } }, env('AL_NU_QUIT_MS') ? +env('AL_NU_QUIT_MS') : 300);
+  return { ok: true, stage: 'restart', target: p.own, previous: prevOf(p.own), script: swapped.script };
+}
 async function install(o, send) {
   if (job) return { ok: false, why: 'busy', error: 'an update is already being prepared' };
   if (o && o.busy) return { ok: false, why: 'playing', error: 'Stop playback, recording or the export first, then update.' };
@@ -214,6 +246,12 @@ async function install(o, send) {
   if (!b || (o && o.sha256 && o.sha256 !== b.sha256) || (o && o.tag && o.tag !== b.tag)) return { ok: false, why: 'none', error: 'no full update is on offer now; check for updates again' };
   const own = ownBundle();
   if (!own) return { ok: false, why: 'same', error: 'this app is not an installed .app, so it cannot replace itself' };
+  const ready = readPrepared(b);
+  if (ready) {   // task UPD: downloaded and checked before: no second download, no second swap
+    try { send({ type: 'progress', stage: 'download', got: b.size, size: b.size }); } catch (e) { /* window gone */ }
+    if (o && o.prepare) return { ok: true, stage: 'ready', target: own, previous: prevOf(own), reused: true };
+    return restartOld();
+  }
   const ac = new AbortController(); job = { stage: 'download', abort: () => ac.abort() };
   const prog = (x) => { try { send(Object.assign({ type: 'progress' }, x)); } catch (e) { /* window gone */ } };
   const dir = nuDir(), work = path.join(dir, 'work');
@@ -234,18 +272,24 @@ async function install(o, send) {
     const next = own + '.next'; fs.rmSync(next, { recursive: true, force: true });
     if (process.platform === 'darwin') await run('/usr/bin/ditto', [app, next]); else { try { fs.renameSync(app, next); } catch (x) { fs.cpSync(app, next, { recursive: true, verbatimSymlinks: true }); } }
     fs.rmSync(work, { recursive: true, force: true });
-    job.stage = 'restart';
-    const sw = startSwap(own, next, prevOf(own), 'full', { version: b.version, engineVersion: b.engineVersion, shell: b.shell, tag: b.tag });
-    prog({ stage: 'restart' });
+    prepared = { tag: b.tag, sha256: b.sha256, own, next, to: { version: b.version, engineVersion: b.engineVersion, shell: b.shell, tag: b.tag }, at: Date.now() };
+    try { fs.writeFileSync(prepFile(), JSON.stringify(prepared)); } catch (e) { /* kept in memory */ }
     job = null;
-    if (H.quit) setTimeout(() => { try { H.quit(); } catch (e) { /* ignore */ } }, env('AL_NU_QUIT_MS') ? +env('AL_NU_QUIT_MS') : 600);
-    return { ok: true, stage: 'restart', target: own, previous: prevOf(own), script: sw.script };
+    if (o && o.prepare) { prog({ stage: 'ready' }); return { ok: true, stage: 'ready', target: own, previous: prevOf(own) }; }
+    prog({ stage: 'restart' });
+    return restartOld();
   } catch (e) {
     job = null; try { fs.rmSync(work, { recursive: true, force: true }); } catch (x) { /* ignore */ }
     const r = { ok: false, why: e.why || (ac.signal.aborted ? 'cancelled' : 'install'), error: String(e.message || e) + (e.out ? ' (' + e.out.trim().slice(0, 200) + ')' : '') };
     prog({ stage: 'failed', why: r.why, error: r.error });
     return r;
   }
+}
+function restartOld() {
+  const p = prepared; if (!p) return { ok: false, why: 'none', error: 'nothing prepared' };
+  swapOnce(p.own, p.next, prevOf(p.own), 'full', p.to);
+  if (H.quit) setTimeout(() => { try { H.quit(); } catch (e) { /* ignore */ } }, env('AL_NU_QUIT_MS') ? +env('AL_NU_QUIT_MS') : 600);
+  return { ok: true, stage: 'restart', target: p.own, previous: prevOf(p.own), script: swapped.script };
 }
 // Go back to the previous app (kept next to this one for one version)
 function previous() { const own = ownBundle(); if (!own) return null; const p = prevOf(own); return fs.existsSync(p) ? { path: p, engine: bundleEngine(p) } : null; }
@@ -254,14 +298,21 @@ function rollback(o) {
   if (o && o.busy) return { ok: false, why: 'playing', error: 'Stop playback, recording or the export first.' };
   const own = ownBundle(), p = previous();
   if (!own || !p) return { ok: false, why: 'none', error: 'no previous app is kept next to this one' };
-  const sw = startSwap(own, p.path, p.path, 'back', null);
-  if (H.quit) setTimeout(() => { try { H.quit(); } catch (e) { /* ignore */ } }, env('AL_NU_QUIT_MS') ? +env('AL_NU_QUIT_MS') : 600);
+  const sw = swapOnce(own, p.path, p.path, 'back', null), q = (o && o.asked && H.quitNow) || H.quit;   // task UPD: asked = the page asked "Save and restart now?" already
+  if (q) setTimeout(() => { try { q(); } catch (e) { /* ignore */ } }, env('AL_NU_QUIT_MS') ? +env('AL_NU_QUIT_MS') : 600);
   return { ok: true, stage: 'restart', target: own, script: sw.script };
 }
 // after a restart: what the last swap did (shown once in the update window)
 function readLast() {
   try { const dir = nuDir(), st = JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8')); let log = ''; try { log = fs.readFileSync(path.join(dir, 'swap.log'), 'utf8').trim(); } catch (e) { /* not run */ }
-    lastInstall = { kind: st.kind, from: st.from, to: st.to, at: st.at, result: log || 'waiting' }; } catch (e) { lastInstall = null; }
+    let result = log || 'waiting';
+    // task UPD: never "updated" unless the new app is the one running; a swap that never ran (this is a new start, no log) says so
+    if (st.pid && st.pid !== process.pid) {
+      if (!log) result = 'fail: the new app was not put in place';
+      else if (log === 'ok' && st.kind === 'full' && st.to && st.to.shell && cmpV(H.app.getVersion(), st.to.shell) < 0) result = 'fail: the new app did not start (this is still ' + String(H.app.getVersion()).replace(/\.0$/, '') + ')';
+      if (log === 'ok' && st.kind === 'full') { try { fs.rmSync(prepFile(), { force: true }); } catch (e) { /* ignore */ } prepared = null; }
+    }
+    lastInstall = { kind: st.kind, from: st.from, to: st.to, at: st.at, result }; } catch (e) { lastInstall = null; }
   return lastInstall;
 }
 const isNativeTest = (name) => /Native Test/.test(String(name || ''));
@@ -289,6 +340,7 @@ function setup(h) {
   h.ipcMain.handle('al:nu-install', (e, o) => (ok() ? install(o || {}, (x) => e.sender.send('al:nu-ev', x)) : { ok: false, why: 'none', error: 'only the Native Test app installs native builds' }));
   h.ipcMain.handle('al:nu-cancel', () => { if (job && job.stage === 'download') { job.abort(); return true; } return false; });
   h.ipcMain.handle('al:nu-rollback', (e, o) => (ok() ? rollback(o || {}) : { ok: false, why: 'none' }));
+  h.ipcMain.handle('al:nu-restart', (e, o) => (ok() ? restart(o || {}) : { ok: false, why: 'none', error: 'only the Native Test app installs native builds' }));   // task UPD
 }
 
-module.exports = { feed, decide, lines, valid, cmpV, engineInstalled, setup, MANIFEST, LIMIT_MS, _t: { install, rollback, previous, readLast, swapScript, prevOf, setLast: (x) => { last = x; }, setH: (x) => { H = x; } } };
+module.exports = { feed, decide, lines, valid, cmpV, engineInstalled, setup, MANIFEST, LIMIT_MS, _t: { install, restart, rollback, previous, readLast, swapScript, prevOf, setLast: (x) => { last = x; }, setH: (x) => { H = x; }, reset: () => { prepared = null; swapped = null; job = null; } } };

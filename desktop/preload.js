@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('audiolabDesktop', {
   appName: () => ipcRenderer.invoke('al:app-name'),   // task NB: 'AudioLab Pro Developer Release' or 'AudioLab Pro Native Test'
   checkForUpdates: () => ipcRenderer.invoke('al:check-updates'),
   applyUpdate: () => ipcRenderer.invoke('al:apply-update'),
+  updateApplied: () => ipcRenderer.invoke('al:update-applied'),   // task UPD: { ok, want, got } after a page update, or null
   programVersion: () => ipcRenderer.invoke('al:program-version'),
   // developer setting "Load from folder": run index.html from a folder on disk and reload when it changes
   devFolder: { get: () => ipcRenderer.invoke('al:dev-folder-get'), set: (o) => ipcRenderer.invoke('al:dev-folder-set', o || {}) },
@@ -25,9 +26,11 @@ contextBridge.exposeInMainWorld('audiolabDesktop', {
   nativeUpdateInstall: (o) => ipcRenderer.invoke('al:nu-install', o || {}),
   nativeUpdateCancel: () => ipcRenderer.invoke('al:nu-cancel'),
   nativeUpdateRollback: (o) => ipcRenderer.invoke('al:nu-rollback', o || {}),
+  // task UPD: install({ prepare: true }) stops when the new app is ready; restart() puts it in place and quits once, without a second question
+  nativeUpdateRestart: (o) => ipcRenderer.invoke('al:nu-restart', o || {}),
   onNativeUpdate: (cb) => { const f = (e, x) => { try { cb(x); } catch (err) { /* ignore */ } }; ipcRenderer.on('al:nu-ev', f); return () => ipcRenderer.removeListener('al:nu-ev', f); },
   updateApp: () => ipcRenderer.invoke('al:update-app'),
-  installApp: () => ipcRenderer.invoke('al:install-app'),   // v0.207: Windows, install a downloaded new app now
+  installApp: (o) => ipcRenderer.invoke('al:install-app', o || {}),   // v0.207: Windows, install a downloaded new app now
   // torn-off projects in their own windows
   isFullScreen: () => ipcRenderer.invoke('al:is-fullscreen'),
   displayHz: () => ipcRenderer.invoke('al:display-hz'),

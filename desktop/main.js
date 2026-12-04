@@ -351,7 +351,7 @@ function waitForApp(tries = 0) {
   if (!win || win.isDestroyed()) return;
   win.webContents.executeJavaScript("!!(window.audiolabHost&&window.audiolabHost.ready())", true)
     .then((ok) => {
-      if (ok) { appReady = true; if (liveIndex && !lfDir() && !upState.ok) { upState.ok = true; writeMeta(upState); } flushPending(); }
+      if (ok) { appReady = true; if (liveIndex && !lfDir() && !upState.ok) { upState.ok = true; writeMeta(upState); } updVerify(); flushPending(); }
       else if (tries < 80) setTimeout(() => waitForApp(tries + 1), 250);
       else revertContent();
     })
@@ -513,7 +513,19 @@ function updWhy(e) {
   return 'unreachable';
 }
 // One check. download=false only looks; download=true also fetches the new version and keeps it ready for a restart. Always answers, never hangs.
+/* task UPD: a downloaded page that was not put in use yet (the restart did not happen) is remembered from meta.json, so Check for
+   updates offers "Restart now" for it instead of downloading it again and saying "updated" while the old page runs. */
+function updRecover() {
+  if (updReady) return;
+  try {
+    const m = readMeta(), cur = liveVer || app.getVersion();
+    if (!m.version || m.reverted || cmpV(m.version, cur) <= 0 || !fs.existsSync(upIndex())) return;
+    if (require('crypto').createHash('sha256').update(fs.readFileSync(upIndex())).digest('hex') !== m.sha256) return;
+    updReady = { version: m.version, notes: m.notes || '', size: m.size || 0 };
+  } catch (e) { /* nothing ready */ }
+}
 async function updDo(download) {
+  updRecover();
   const inst = liveVer || app.getVersion();
   const fin = (o) => { updLast = Object.assign({ installed: inst, app: app.getVersion(), at: Date.now() }, o); return updLast; };
   let m, ch = null;
@@ -542,7 +554,7 @@ async function updDo(download) {
   try {
     fs.mkdirSync(upDir(), { recursive: true });
     const tmp = upIndex() + '.part'; fs.writeFileSync(tmp, data); fs.renameSync(tmp, upIndex());
-    writeMeta({ version: m.version, sha256: sha, at: Date.now() });
+    writeMeta({ version: m.version, sha256: sha, at: Date.now(), notes: m.notes || '', size: m.size || data.length });
   } catch (e) { return fin(Object.assign({ status: 'error', reason: 'disk', error: String(e && e.message || e) }, base)); }
   updReady = { version: m.version, notes: m.notes || '', size: m.size || data.length };
   return fin(Object.assign({ status: 'ready' }, base));
@@ -607,11 +619,32 @@ function offerDialog() {
   dialog.showMessageBox(win, { type: 'info', buttons: ['Restart now', 'Later'], defaultId: 0, cancelId: 1, message: `Fortuan 4:2:1 ${v} is ready`, detail: (updReady.notes ? updReady.notes + '\n\n' : '') + 'Restarting takes a second and keeps your open projects. With "Later" it is used the next time you start AudioLab.' })
     .then((r) => { if (r.response === 0) applyContent(); });
 }
+/* task UPD: put the downloaded page in use and restart the window into it, once. Before, a restart that did not happen (or an
+   apply with nothing in memory) still let the page say "updated". Now: the version that is going to run is checked first (the file
+   is there and newer), the window is reloaded once (also when the page does not answer its "store everything" call within 1.5 s),
+   and after the reload the page's own VERSION (window.AudioLab.version; the page's consts live in a block) is compared with the one expected (updApplied, read by al:update-status). */
+let updApplied = null, updExpect = null, updReloading = false;
 function applyContent() {
+  updRecover();
   if (!updReady) return false;
-  updReady = null; pickContent();
-  if (win && !win.isDestroyed()) { appReady = false; win.webContents.executeJavaScript('try{window.audiolabHost&&window.audiolabHost.beforeReload&&window.audiolabHost.beforeReload()}catch(e){}', true).catch(() => {}).then(() => setTimeout(() => { if (win && !win.isDestroyed()) win.reload(); }, 300)); }
+  const want = updReady.version;
+  pickContent();
+  if (cmpV(liveVer, want) < 0 || !liveIndex) { updApplied = { ok: false, want, got: liveVer, why: 'the downloaded file is missing or did not pass its check' }; updReady = null; return false; }
+  updReady = null; updExpect = want;
+  if (win && !win.isDestroyed() && !updReloading) {
+    updReloading = true; appReady = false;
+    const store = win.webContents.executeJavaScript('try{window.audiolabHost&&window.audiolabHost.beforeReload&&window.audiolabHost.beforeReload()}catch(e){}', true).catch(() => {});
+    Promise.race([store, new Promise((r) => setTimeout(r, 1500))]).then(() => setTimeout(() => { updReloading = false; if (win && !win.isDestroyed()) win.webContents.reloadIgnoringCache(); }, 300));
+  }
   return true;
+}
+function updVerify() {
+  if (!updExpect || !win || win.isDestroyed()) return;
+  const want = updExpect; updExpect = null;
+  win.webContents.executeJavaScript("String((window.AudioLab&&window.AudioLab.version)||'')", true).then((got) => {
+    updApplied = { ok: !!got && cmpV(got, want) >= 0, want, got, at: Date.now() };
+    if (updApplied.ok) updLast = { status: 'current', installed: got, app: app.getVersion(), latest: want, at: Date.now() };
+  }).catch(() => {});
 }
 // From the menu, the hourly timer, and program versions older than v0.172 (their button calls this). Newer program versions show their own update window.
 async function checkUpdates(manual) {
@@ -628,8 +661,8 @@ async function checkUpdates(manual) {
   else say('Could not check for updates.', r.reason === 'offline' ? 'This computer is not connected to the internet.' : r.reason === 'timeout' ? 'GitHub did not answer in time. Try again in a moment.' : 'GitHub could not be reached (' + (r.error || 'unknown reason') + ').', 'warning');
 }
 ipcMain.handle('al:update-check', (e, o) => updCheck(!!(o && o.download)));
-ipcMain.handle('al:update-status', () => { let nat = null; try { nat = NM ? NM.status().offer : null; } catch (e) { nat = null; } return Object.assign({}, updLast, { installed: liveVer || app.getVersion(), app: app.getVersion(), ready: updReady ? updReady.version : null, platform: process.platform, native: nat }); });   // task MG1: native = the native build offered here, or null
-ipcMain.handle('al:install-app', () => { if (!autoUpdater) return false; askQuit(() => { quitOK = true; autoUpdater.quitAndInstall(); }); return true; });   // v0.207: "Restart and install" in the page's update window
+ipcMain.handle('al:update-status', () => { let nat = null; try { nat = NM ? NM.status().offer : null; } catch (e) { nat = null; } return Object.assign({}, updLast, { installed: liveVer || app.getVersion(), app: app.getVersion(), ready: updReady ? updReady.version : null, platform: process.platform, native: nat, applied: updApplied }); });   // task MG1: native = the native build offered here, or null
+ipcMain.handle('al:install-app', (e, o) => { if (!autoUpdater) return false; const go = () => { quitOK = true; quitting = true; hardExitSoon(); autoUpdater.quitAndInstall(); }; if (o && o.asked) go(); else askQuit(go); return true; });   // task UPD: asked = the page asked "Save and restart now?" already   // v0.207: "Restart and install" in the page's update window
 ipcMain.handle('al:update-app', () => { if (autoUpdater) { autoUpdater.checkForUpdates().catch(() => {}); return 'auto'; } shell.openExternal(RELEASES); return 'page'; });
 ipcMain.handle('al:version', () => app.getVersion());
 try { if (pfFiles) pfFiles.setup({ ipcMain, app, dialog, BrowserWindow }); } catch (e) { console.warn('pf-files', e); }   // task PF: al:file-stat, al:file-read
@@ -641,7 +674,7 @@ app.on('web-contents-created', (e, wc) => wc.on('page-title-updated', (ev, t) =>
 ipcMain.handle('al:program-version', () => liveVer || app.getVersion());
 /* task NB H25 (the Native Test app's full updater): the feed of native builds and the three versions (page, engine, shell); the page's update
    window and About read 'al:nu-check'. The Developer Release gets { nativeTest: false } and keeps its own updates. */
-try { let NU = null; try { NU = require('./native-update'); } catch (e) { NU = require('./app/native-update.js'); } NU.setup({ ipcMain, app, pageVersion: () => liveVer, name: () => relName(), quit: () => askQuit(() => { quitOK = true; quitting = true; app.quit(); }) }); } catch (e) { console.warn('native update', e && e.message); }
+try { let NU = null; try { NU = require('./native-update'); } catch (e) { NU = require('./app/native-update.js'); } NU.setup({ ipcMain, app, pageVersion: () => liveVer, name: () => relName(), quit: () => askQuit(() => { quitOK = true; quitting = true; app.quit(); }), quitNow: () => updQuitNow() }); } catch (e) { console.warn('native update', e && e.message); }
 
 /* ---------- DAC hardware volume (macOS Core Audio helper) ---------- */
 const { execFile } = require('child_process');
@@ -661,6 +694,7 @@ ipcMain.handle('al:dac-get', (e, uid) => alvol(['get', String(uid || 'default')]
 ipcMain.handle('al:dac-set', (e, uid, v) => alvol(['set', String(uid || 'default'), String(Math.max(0, Math.min(1, +v || 0)))]));
 ipcMain.handle('al:check-updates', () => checkUpdates(true));
 ipcMain.handle('al:apply-update', () => applyContent());
+ipcMain.handle('al:update-applied', () => updApplied);   // task UPD
 /* every device with its kind, channels, rate and the rates it offers; setting the device's own sample rate (v0.172) */
 ipcMain.handle('al:dac-info', () => alvol(['info']));
 ipcMain.handle('al:dac-rate', (e, uid, hz) => alvol(['rate', String(uid || 'default'), String(Math.round(+hz || 0))]));
@@ -794,6 +828,12 @@ const pageAnswers = (ms) => new Promise((res) => {
   const t = setTimeout(() => res(false), ms);
   win.webContents.executeJavaScript('1', true).then(() => { clearTimeout(t); res(true); }, () => { clearTimeout(t); res(false); });
 });
+/* task UPD: quit for an update the page already asked about ("Save and restart now?"): no second question, the docked windows come home
+   first (their places are kept), and the app ends within 3 s whatever holds it, so the swap script can put the new app in place */
+function updQuitNow() {
+  quitOK = true; quitting = true; hardExitSoon();
+  Promise.race([dockAll().catch(() => {}), new Promise((r) => setTimeout(r, 1500))]).then(() => app.quit());
+}
 function hardExitSoon() { const t = setTimeout(() => { try { app.exit(0); } catch (e) { process.exit(0); } }, 3000); if (t.unref) t.unref(); }
 function askQuit(go) {
   if (asking) { if (Date.now() - askedAt > 800 && askGo) { const g = askGo; askGo = null; asking = false; g(); } return; }   // Quit again: quit now

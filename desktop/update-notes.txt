@@ -19,3 +19,4 @@ v0.595: Loop recording on instrument tracks keeps every pass as its own take lan
 v0.596: Devices: Change moves to the side bar above Remove; one mini-device button left of the presets hides the picture (left half) or the controls (right half); both hidden folds the device.
 v0.597: task AS: the Assistant can use your own Claude API key in the desktop app on your Mac (key in the Keychain, Touch ID, tokens and a month total, a Monthly stop; ⚙ in the Assistant panel)
 v0.598: Push 1: brightness sliders (pads, both rows, buttons on, off, unused), knob read-outs while touched, song position on the swing knob; MIDI controllers is a tab in Settings.
+v0.599: Updates: one click on Update downloads, applies and restarts into the new version (asks "Save and restart now?" once; waits while playing, recording or exporting); the same update is no longer offered again.
