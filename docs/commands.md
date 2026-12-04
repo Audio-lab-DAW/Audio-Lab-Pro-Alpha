@@ -185,3 +185,4 @@ macros (DL8), toolbars, scripts (DL13) and the Assistant (DL15); docs/extensions
 | `chord.track` | Chord track and progressions… (lane C, task FT-F12) |  |  | 0.577 |
 | `smp.slice` | Slice the selected audio clip… (to drum pads or the Sampler) (task FT-F23) |  |  | 0.606 |
 | `smp.zones` | Sampler zones and round robin… (task FT-F24) |  |  | 0.611 |
+| `mix.snaps` | Mix snapshots (keep the mixer under a name and flip back) (lane C, task FT-F29) |  |  | 0.630 |

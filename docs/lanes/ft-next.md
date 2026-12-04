@@ -28,10 +28,10 @@ Status: running (2 Dec 2026: the user, "anything planned for next week we can do
 - X20 Fair compare (v0.616): `FTXF`, `ftXf*`, `FT_HOOKS.fairCompare`, command fx.fairOff; Alt+click on .pw; volume sync at N.vol.gain uses ftXfG(t); test taskFT_X20.py
 - X8 Bounce tap points + X9 freeze up to (v0.621): `FTX8`, `ftx8*`, `frzCutTo`, `FT_HOOKS.bounceTap`; bounceRender 7th arg = tap ('fx','in','fader','d:<fxId>'); freezeTrack mode {upTo:fxId}; test taskFT_X8.py; after-group left for lane K
 - F26 Export loudness target and presets (v0.625): `FTL`, `ftl*`, `FT_HOOKS.exportLoudness`, ids exLufs/exTp/exPre, command export.preset; hook `ftlPost` in postProc; `sqExLimit` got a ceiling argument; test taskFT_F26.py
-- X10 Group stems (v0.628): `FTX10`, `ftx10*`, `FT_HOOKS.groupStems`, checkbox exStG, UI.ftX10; stem = full mix with the unit's tracks soloed (returns stay on); test taskFT_X10.py
+- X10 Group stems (v0.628): `FTX10`, `ftx10*`, `FT_HOOKS.groupStems`, checkbox exStG, UI.ftX10; stem = full mix with the unit's tracks soloed (returns stay on); test taskFT_X10.py F29 Mix snapshots (v0.630): `FTSN2`, `ftsn*`, `S.snaps`, `FT_HOOKS.snapshots`, command mix.snaps; button in the master's .fhrow; test taskFT_F29.py
 ## Next (in this order; lane I2 (FT2) does F8, F7, F33, F28, F22, F39: skip)
 - (F25b done) Reference A/B part 2 (spectra overlaid, listening modes mono/side/sub/small speaker on one monitor stage for mix and reference, X21 difference line, X22 target curve; build on `FTR` and `FT_HOOKS.reference`; reference audio goes MON.out -> mixG -> destination, reference path bypasses MON today)
-- F36 is gated on the native track. Then the rest in table order: F29, F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
+- F36 is gated on the native track. Then the rest in table order: F30, F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
 
 ## Rules of the lane
 - Edit scripts `tools/feature-lab/ft/ftXX.py` + `ftXX_block.js` (asserted anchors, re-runnable), tests `tools/ui-tests/taskFT_XX.py` with `# for: task FT-XX`
