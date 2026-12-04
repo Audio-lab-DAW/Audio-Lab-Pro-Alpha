@@ -30,3 +30,4 @@ v0.607: task H31 step 5: low tracks drop their bottom control row first; with tw
 v0.608: task H31 step 6: Settings > Appearance > Layout, Track controls: Meter side and Colour strip next to Customise, the same layout as the editor
 v0.610: task FB: the last AudioLab names and logos say Fortuan 4:2:1; the 4:2:1 marks move calmly (Settings card, About with the splash's gravity circles, start screen, update window)
 v0.611: task FT-F24: Sampler zones: samples on key and velocity ranges, same range takes turns (round robin), Zones button on the Sampler
+v0.612: task SM: the Settings mark: the 4:2:1 logo orbits slowly at the left of the transport bar, tilts and spins on hover, lights up and zooms when Settings opens; Cmd+, / Ctrl+, opens and closes Settings

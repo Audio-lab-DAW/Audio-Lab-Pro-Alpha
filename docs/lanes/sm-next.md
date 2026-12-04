@@ -1,0 +1,12 @@
+# Task SM cheat sheet (the animated 4:2:1 Settings mark, prefix sm). Updated 4 Dec 2026.
+## Done
+- Released (see docs/backlog-log.md, 'task SM'). One block: tools/design-lab/sm/sm_block.js + sm_block.css, put in by sm_edit.py
+  (re-runnable; inside the app's big block, anchor: the block's end before `{const u=document.querySelector('#bUndo')`). Release: release_sm.py VERSION.
+- Test tools/ui-tests/taskSM.py (# for: task SM). Stills: tools/design-lab/sm/stills.py -> tools/design-lab/sm/stills/.
+## Anchors and hooks
+- #bLogo (class sm) holds canvas #smC (slot-wide, bar-high). renderLogo is reassigned to smMount (old atom button gone).
+- Settings open/closed is followed with a MutationObserver on #set[hidden]; SCM.get('settings').run = smToggle; Mod+, capture handler.
+- SM_HOOKS: state(), shadow(rm,Rm,Ro), shadows(), hold(v), lap(), toggle(), phi(), setPhi(v), K (constants).
+- Theme tokens read if set: --tm-mark-gold, --tm-mark-ice, --tm-mark-ring; ground = LOOK.tm.chrome.
+## Open notes
+- Nothing left. If the user wants timings changed: SM.K (tilt, lap, litOn, zIn, litOff, zOut, pIn, pOut, deg).

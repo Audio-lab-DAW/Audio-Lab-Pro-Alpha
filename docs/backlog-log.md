@@ -10694,3 +10694,19 @@ Summary line: FB released (v0.610): no AudioLab left in the visible app; Setting
 3. Add two files with no note names: they get the same range and take turns on every key press.
 4. Change a row's Low or High note and the map follows; undo takes it back; save and reopen keeps the zones.
 - Summary: task FT-F24 released v0.611 (Sampler zones: key and velocity ranges, round robin, Zones window); next X20 fair compare.
+
+## task SM: the animated 4:2:1 Settings mark, v0.612 (04 Dec 2026, 05:29 UTC)
+The user's B9 design (4 Dec, "yes mark"), with the snappier SM brief. The logo at the left end of the transport bar is no longer a tile: the mark sits loose on the bar (still a real button, aria-label Settings, aria-expanded follows Settings, focus ring for keyboard focus only).
+- Drawing (one canvas, slot-wide and bar-high, device pixels): orbits 3u/5u/7u, sun 0.9u, moons 0.5u/0.56u/0.72u; clock phi with inner 4 phi, middle 240 + 2 phi, outer 120 + phi; tilt S7 (c 1 -> 0.42, turn 18 degrees together). Small size: 1 px orbits, moons x2 and sun x1.5, back to the locked radii as it zooms.
+- States: idle orbit (one outer lap per 24 s, at most 30 redraws a second, paused when hidden or unfocused, still in Light mode); hover tilt 140 ms plus one quick lap 450 ms; press 0.94 in 60 ms, spring 1.03 back in 160 ms; open: light 90 ms, zoom 180 ms until the tilted outer orbit is 1.6 x the bar height, cut at the bar edges, soft fade at the slot's right edge (slot width unchanged); close: light off 90 ms, zoom out 160 ms, quick lap, untilt unless hovered. Reduced motion: still at the logo, 100 ms fades.
+- Light: terminators (cos a = s.v) on every moon, dark side close to the ground; extended-sun umbra and penumbra on every outer orbit (yP = -Rs + (rm + Rs) Ro/Rm, yU = Rs + (rm - Rs) Ro/Rm) and faint wedges on the ground, every frame.
+- Keys: Mod+, was already the Settings command (open only) and had no clash (no other command, key preset or desktop menu uses it); it now opens and closes Settings from anywhere (also in text fields) unless the user rebinds it. Escape closes Settings and returns focus to where it was. Palette: "Settings (open or close)".
+- Theme tokens (optional): --tm-mark-gold, --tm-mark-ice, --tm-mark-ring; defaults #F5C542, #8FD0F5, #6E7FC0 (darker on light themes); ground from LOOK.tm.
+- Code: `tools/design-lab/sm/sm_block.js` + `sm_block.css` via `sm_edit.py` (inside the app's block, before its end); `SM`, `sm*`, `SM_HOOKS`; renderLogo now mounts the mark (the old atom button and its glow are gone). Test `tools/ui-tests/taskSM.py` (# for: task SM). Stills: `tools/design-lab/sm/stills/` (dark and Light, idle, hover, press, open, closing, closed).
+- Test:
+  1. Look at the left end of the transport bar: the 4:2:1 mark orbits slowly, no tile around it.
+  2. Hover it: it tilts and makes one quick turn; move away: it lies flat again.
+  3. Click it: the sun lights up and the mark zooms to fill the bar's height while Settings opens; click again: it zooms out, makes a quick turn and lies flat.
+  4. Press Cmd+, (Ctrl+, on Windows) anywhere: Settings opens; press it again or Escape: Settings closes and the focus goes back.
+  5. Turn on Reduce motion in macOS: the mark stands still; hover and click only fade.
+- Summary: task SM released v0.612: the animated 4:2:1 Settings mark in the transport bar (orbit, hover tilt and lap, press spring, light and zoom on open, Cmd+, / Ctrl+, toggle); stills in tools/design-lab/sm/stills/.
