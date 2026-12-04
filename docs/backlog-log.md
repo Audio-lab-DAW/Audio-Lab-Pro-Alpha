@@ -10601,3 +10601,26 @@ Test:
 - Test: 1) Open Settings > Appearance, find Track controls under Layout. 2) Set Meter to Left: every track's meter moves left. 3) Click Customise…: the editor shows Left. 4) Hide the colour strip there, reopen Settings: Colour strip says Hidden. 5) Reset: both back.
 - H31 complete: drag any control to any square with the lit shape and ghost (UF4), meter left, colour strip hidden, word-free chips, bottom row first then the small set, the Settings mirror. UI fixes complete (lane U: UF1 to UF4 and H31 done).
 - Summary: task H31 step 6 released v0.608 (Meter side and Colour strip in Settings, same state as the editor). H31 complete. UI fixes complete: lane U's hourly task can be switched off.
+
+## 4 December 2026, task RG: release gate on GitHub, v0.599 nightly full suite failed (a warning, nothing blocked)
+- Snapshot e920113a9d (v0.599) against v0.582; run https://github.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha/actions/runs/47258165443 (logs in its artifacts).
+- Failed: b UI tests 1/10 (31 run, 0 skipped) [ui-1]: regressions: sideheaders.py, taskFT_F41.py
+- Failed: b UI tests 2/10 (29 run, 2 skipped) [ui-2]: regressions: taskFT_C1b.py, taskP1G.py, taskUF_3.py, updwin.py
+- Failed: b UI tests 5/10 (30 run, 1 skipped) [ui-5]: regressions: taskDV_3.py, taskFT_F8b.py
+- Failed: b UI tests 6/10 (30 run, 1 skipped) [ui-6]: regressions: preset_scroll.py, taskFT_F8c.py
+- Failed: b UI tests 8/10 (31 run, 0 skipped) [ui-8]: regressions: taskFT_C3c.py
+- Failed: b UI tests 9/10 (30 run, 0 skipped) [ui-9]: regressions: meter.py, taskW.py
+- Likely: meter.py: the test was last changed by: 92c1375f tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.jso
+- Likely: preset_scroll.py: the test was last changed by: 92c1375f tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.jso
+- Likely: sideheaders.py: the test was last changed by: 118943eb v0.596: task H30 (lane I): device frame buttons: Change moves to the side bar above Remove; one mini-
+- Likely: taskDV_3.py: the test was last changed by: 92c1375f tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.jso
+- Likely: taskFT_C1b.py: the test was last changed by: 32bfa5a1 v0.235: the mappings page (task FT-C1b, lane C): the Controllers window becomes the full page (styles
+- Likely: taskFT_C3c.py: the test was last changed by: 92c1375f tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.jso
+- Likely: taskFT_F41.py: 9dcdb9f1 v0.589: task FT-F41: Sing to notes (hum, chords and beatbox into the piano roll, live synth monitoring, key snapping)
+- Likely: taskFT_F8b.py: 3578b841 v0.588: task FT-F8b (lane I2): clip launcher part 2, launching clips and scenes with quantise (none, beat, 1/2/4 bars), stop per tr
+- Likely: taskFT_F8c.py: 5c789893 v0.591: task FT-F8c (lane I2): clip launcher part 3, Record to arrangement: launches, switches, follow actions and stops are logged
+- Likely: taskP1G.py: the test was last changed by: 2094a588 v0.598: task P1G: Push 1 second round: brightness sliders (pads, track select row, arm row, buttons o
+- Likely: taskUF_3.py: the test was last changed by: 8e06dfbf v0.590: task UF3: a stereoscope (goniometer) in every track header's pan dial, fed like the mixer str
+- Likely: taskW.py: the test was last changed by: 92c1375f tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.jso
+- Likely: updwin.py: the test was last changed by: 92c1375f tools and docs (task WS-F, lane Q): the Fractals test song in tools/test-songs (project, fractals.jso
+- Installed apps keep v0.582. The scheduling chat refires the lane named above; the gate runs again by itself at the next slot.
