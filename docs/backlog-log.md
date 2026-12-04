@@ -10710,3 +10710,8 @@ The user's B9 design (4 Dec, "yes mark"), with the snappier SM brief. The logo a
   4. Press Cmd+, (Ctrl+, on Windows) anywhere: Settings opens; press it again or Escape: Settings closes and the focus goes back.
   5. Turn on Reduce motion in macOS: the mark stands still; hover and click only fade.
 - Summary: task SM released v0.612: the animated 4:2:1 Settings mark in the transport bar (orbit, hover tilt and lap, press spring, light and zoom on open, Cmd+, / Ctrl+, toggle); stills in tools/design-lab/sm/stills/.
+
+## 4 December 2026: task NB build retry (the user, 4 Dec 06:15 Brussels: "yes nb retry")
+- Build check: native-app-68 is out (the N2 rest, alengine 0.53, with v0.602's page); no new build requested (the last request is under 60 minutes old). gh run list is refused here (the repository's new name is not in this session's GitHub access), so run ids of 47249811645 (v0.592, npm ci: onnxruntime-node download) and 47259053572 (v0.602, publish: HTTP 500) are taken from the user's message.
+- .github/workflows/native-app.yml + tools/native-lab/ci_retry.sh (self-test 13/13): npm ci, VST3 SDK, xvfb, Playwright: 3 tries (20/60 s), cleared between tries; ONNXRUNTIME_NODE_INSTALL=skip (its only download is CUDA for Linux, unused); every gh call in publish retries 10/30/60 s on 5xx, 429, network only; a half-made release is completed; publish re-runs alone (Re-run failed jobs, or Run workflow with publish_from_run = <run id>; kept files 30 days). Self-hosted safety unchanged; actionlint clean. Doc: native-mac-build.md "The build machine", Retries.
+- Summary line: task NB build retry: native builds retry transient GitHub and download errors by themselves, and a failed publish re-runs alone without a new Mac build.

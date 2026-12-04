@@ -34,16 +34,25 @@ on:
         type: choice
         options: [own, github]
         default: own
+      publish_from_run:
+        description: 'Publish only (no new build): the run id of an earlier run whose Mac job finished; its kept files are published'
+        type: string
+        default: ''
 
 permissions:
   contents: read
+
+# task NB build retry (4 Dec): onnxruntime-node's CPU binaries ship inside its npm package; its install script only
+# downloads the CUDA ones (Linux x64), which the app never uses: skip that download (its documented switch).
+env:
+  ONNXRUNTIME_NODE_INSTALL: skip
 
 jobs:
   # task NB, 30 Nov: packages the same app for Linux and plays a song through the PACKAGED app. The Mac app is only built
   # and published when this passes. task NB RL2 (2 Dec): the engine checks are tools/native-lab/ci_local.sh, the same
   # script task NB runs locally before every build request; a failing check names itself on the run's summary page.
   linux-packaged:
-    if: github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
+    if: github.event_name != 'pull_request' && github.event_name != 'pull_request_target' && !inputs.publish_from_run
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -57,18 +66,22 @@ jobs:
         run: |
           CI_JOBS=4 bash tools/native-lab/ci_local.sh
           mkdir -p desktop/bin && cp build/alengine desktop/bin/alengine
-      - run: npm ci
+      - name: "npm ci (task NB build retry: 3 tries, 20 s and 60 s pauses, node_modules cleared between tries)"
         working-directory: desktop
+        run: |
+          . ../tools/native-lab/ci_retry.sh
+          al_retry_dl "npm ci" "rm -rf node_modules" npm ci
       - name: Package the test app for Linux (the same files as the Mac app)
         run: |
           node tools/native-lab/make_native_test_pkg.js
           cd desktop && node scripts/sync-app.js && npx electron-builder --linux --x64 --publish never
       - name: The packaged app loads the engine, the bridge and the feeder, and plays a song
         run: |
-          sudo apt-get install -y -q xvfb > /dev/null
+          . tools/native-lab/ci_retry.sh
+          al_retry_dl "apt-get xvfb" "" sudo apt-get install -y -q xvfb > /dev/null
           H=$(mktemp -d); HOME=$H XDG_CONFIG_HOME=$H AL_NATIVE_SELFCHECK=$PWD/selfcheck.json timeout 90 xvfb-run -a desktop/dist/linux-unpacked/audiolab-native-test --no-sandbox > /dev/null 2>&1 || true
           node tools/native-lab/selfcheck_verify.js selfcheck.json || { echo "::error title=linux selfcheck::the packaged app did not load the engine, the bridge or the feeder"; exit 1; }
-          mkdir -p /tmp/pw && npm i --prefix /tmp/pw --no-save playwright@1.56.1 > /dev/null
+          mkdir -p /tmp/pw && al_retry_dl "npm i playwright" "rm -rf /tmp/pw/node_modules" npm i --prefix /tmp/pw --no-save playwright@1.56.1 > /dev/null
           # task NB RL3: one script with ci_local.sh --app; every FAIL line becomes its own ::error:: (the check's own words)
           NODE_PATH=/tmp/pw/node_modules bash tools/native-lab/app_check.sh desktop/dist/linux-unpacked/audiolab-native-test 1
       - name: A note for the run's summary (the Mac job's machine)
@@ -87,7 +100,7 @@ jobs:
     # SAFETY (task NB build machine): the self-hosted Mac never runs code from strangers: only this repository, never a PR.
     # task NB rename ready (2 Dec): the lock tests the OWNER, not the name, so it survives a rename of the repository
     # (Fortuan-Pro-4-2-1); a fork always has another owner, so it stays as safe
-    if: github.repository_owner == 'Audio-lab-DAW' && github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
+    if: github.repository_owner == 'Audio-lab-DAW' && github.event_name != 'pull_request' && github.event_name != 'pull_request_target' && !inputs.publish_from_run
     # both ways: the Mac mini by default; GitHub's hosted Mac only when the run was started by hand with machine: github
     runs-on: ${{ (github.event_name == 'workflow_dispatch' && inputs.machine == 'github') && 'macos-15' || fromJSON('["self-hosted","macOS","ARM64"]') }}
     timeout-minutes: 120   # a hung build ends; the wait in the queue (the Mac asleep) does not count
@@ -140,7 +153,9 @@ jobs:
           node -e 'if (+process.versions.node.split(".")[0] < 22) { console.log("::error title=build Mac::node 22 or newer is needed: brew install node"); process.exit(1) }'
           { echo "machine: $MACHINE"; echo "arch: $(uname -m)"; sw_vers; clang --version | head -1; cargo --version; cmake --version | head -1; echo "jobs: $JOBS"; } | tee machine.txt
       - name: "Get Steinberg's VST 3 SDK (MIT licence; task NB, N4, the engine hosts VST3 plug-ins)"
-        run: git clone --quiet --depth 1 --branch v3.8.1_build_84 --recursive --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git "$RUNNER_TEMP/vst3sdk"
+        run: |
+          . tools/native-lab/ci_retry.sh
+          al_retry_dl "VST3 SDK download" "rm -rf '$RUNNER_TEMP/vst3sdk'" git clone --quiet --depth 1 --branch v3.8.1_build_84 --recursive --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git "$RUNNER_TEMP/vst3sdk"
       - name: Build the engine (alengine, with VST3) and its checks
         run: |
           renice -n 10 -p $$ > /dev/null || true   # a build never gets in the way of the user's work on the Mac
@@ -172,8 +187,11 @@ jobs:
           fi
           [ "$bad" = 0 ] || exit 1
           mkdir -p desktop/bin && cp build/alengine desktop/bin/alengine && codesign --force --sign - desktop/bin/alengine
-      - run: npm ci
+      - name: "npm ci (task NB build retry: 3 tries, 20 s and 60 s pauses, node_modules cleared between tries)"
         working-directory: desktop
+        run: |
+          . ../tools/native-lab/ci_retry.sh
+          al_retry_dl "npm ci" "rm -rf node_modules" npm ci
       - name: Build the Core Audio volume helper
         working-directory: desktop
         run: |
@@ -227,6 +245,7 @@ jobs:
           node tools/native-lab/native_manifest.js "$Z" "$T" "${{ github.run_number }}" publish/native-test-manifest.json
           echo "$N $V (build ${{ github.run_number }})" > publish/title.txt
           echo "$T" > publish/tag.txt
+          echo "$GITHUB_SHA" > publish/sha.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
         with:
           name: audiolab-native-test
@@ -239,44 +258,81 @@ jobs:
         with:
           name: native-publish
           path: publish/
+          retention-days: 30   # task NB build retry: the publish job can run again later without a new Mac build
       - name: Leave nothing behind
         if: always()
         run: rm -rf "$RUNNER_TEMP"/vst3sdk* "$RUNNER_TEMP/tmp" "$RUNNER_TEMP/appdata" desktop/dist
 
   # The release, the manifest and the feed exactly as before (H25), from GitHub's Linux machine: the write token never
   # reaches the Mac mini.
+  # task NB build retry (4 Dec): it only downloads the Mac job's kept files, so it can run again on its own: "Re-run
+  # failed jobs" re-runs just this job (the Mac job is not rebuilt), or Run workflow with publish_from_run = <run id>.
+  # Every gh call retries on HTTP 5xx, 429 and network errors (tools/native-lab/ci_retry.sh), never on another 4xx;
+  # a release half made by a failed try is completed (assets uploaded again), not made twice.
   publish:
     needs: mac
-    if: github.event_name != 'pull_request' && github.event_name != 'pull_request_target' && (inputs.publish || github.event_name == 'push')
+    if: >-
+      !cancelled() && github.event_name != 'pull_request' && github.event_name != 'pull_request_target' &&
+      ((needs.mac.result == 'success' && (inputs.publish || github.event_name == 'push')) ||
+       (github.event_name == 'workflow_dispatch' && inputs.publish_from_run != '' && needs.mac.result == 'skipped'))
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       contents: write
+      actions: read   # only to download the kept files of an earlier run (publish_from_run)
     steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          sparse-checkout: tools/native-lab/ci_retry.sh
+          sparse-checkout-cone-mode: false
+          path: src
+      - if: ${{ !inputs.publish_from_run }}
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
         with:
           name: native-publish
           path: publish
+      - name: The run to publish from must be a run id
+        if: ${{ inputs.publish_from_run }}
+        env:
+          RID: ${{ inputs.publish_from_run }}
+        run: '[[ "$RID" =~ ^[0-9]+$ ]] || { echo "::error title=publish_from_run::not a run id: $RID"; exit 1; }'
+      - if: ${{ inputs.publish_from_run }}
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+        with:
+          name: native-publish
+          path: publish
+          run-id: ${{ inputs.publish_from_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish the pre-release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
+          . src/tools/native-lab/ci_retry.sh
           cd publish
           T=$(cat tag.txt); Z=$(ls *.zip | head -1)
+          S=$(cat sha.txt 2>/dev/null || echo "$GITHUB_SHA")
           # task NB, 30 Nov: every native test build is a pre-release that is never "Latest" (the normal app's updater
           # follows the latest FULL release), created last so it is the top entry of the Releases page.
-          gh release create "$T" --prerelease --latest=false --title "$(cat title.txt)" --notes-file notes.txt --target "$GITHUB_SHA" "$Z" native-test-manifest.json
+          # task NB build retry: a release that already exists (a half-finished earlier try or run) is completed instead
+          finish() { al_gh release upload "$T" "$Z" native-test-manifest.json --clobber && al_gh release edit "$T" --draft=false --prerelease --latest=false --title "$(cat title.txt)" --notes-file notes.txt; }
+          if al_gh release view "$T" --json tagName > /dev/null 2>&1; then
+            echo "release $T exists already: uploading its files again"; finish
+          elif ! al_gh release create "$T" --prerelease --latest=false --title "$(cat title.txt)" --notes-file notes.txt --target "$S" "$Z" native-test-manifest.json; then
+            sleep 10
+            al_gh release view "$T" --json tagName > /dev/null 2>&1 || { echo "::error title=publish::the release $T could not be created (see the gh lines above)"; exit 1; }
+            echo "release $T was half made by the failed try: completing it"; finish
+          fi
           ( F="$RUNNER_TEMP/feed"; rm -rf "$F"; mkdir -p "$F"; cp native-test-manifest.json "$F/native-test.json"; cd "$F"
             git init -q -b native-feed; git config user.name Audio-lab-DAW; git config user.email 360039460+Audio-lab-DAW@users.noreply.github.com
             git add native-test.json; git commit -qm "native feed: $T"
-            git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/$GITHUB_REPOSITORY.git" native-feed ) || echo "::warning title=native feed::the branch native-feed was not updated (the release asset still is)"
-          for t in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name | startswith("native-app-")) | select(.draft or (.prerelease | not)) | .tag_name'); do
+            AL_RETRY_SLEEP=10 al_retry_dl "native feed push" "" git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/$GITHUB_REPOSITORY.git" native-feed ) || echo "::warning title=native feed::the branch native-feed was not updated (the release asset still is)"
+          for t in $(al_gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name | startswith("native-app-")) | select(.draft or (.prerelease | not)) | .tag_name'); do
             [ "$t" = "$T" ] && continue
-            echo "tidy $t: published as a pre-release, not Latest"; gh release edit "$t" --draft=false --prerelease --latest=false || true
+            echo "tidy $t: published as a pre-release, not Latest"; al_gh release edit "$t" --draft=false --prerelease --latest=false || true
           done
           { echo "### Newest native test build: [$(cat title.txt)](https://github.com/$GITHUB_REPOSITORY/releases/tag/$T)"; echo; echo "Releases page, newest first:"; echo
-            gh api "repos/$GITHUB_REPOSITORY/releases?per_page=8" --jq '.[] | "- \(.tag_name): \(.name)\(if .prerelease then " (pre-release)" else "" end)\(if .draft then " (DRAFT)" else "" end)"'; } >> "$GITHUB_STEP_SUMMARY"
+            al_gh api "repos/$GITHUB_REPOSITORY/releases?per_page=8" --jq '.[] | "- \(.tag_name): \(.name)\(if .prerelease then " (pre-release)" else "" end)\(if .draft then " (DRAFT)" else "" end)"' || echo "(the list could not be read)"; } >> "$GITHUB_STEP_SUMMARY"
 
   # task NB: says on the run's summary page why no build came out, so a screenshot shows the cause.
   capacity-note:

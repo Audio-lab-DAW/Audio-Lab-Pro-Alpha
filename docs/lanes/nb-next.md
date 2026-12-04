@@ -18,6 +18,8 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
   plan + user's choices A-E in native-mac-build.md "Native only". Build requested 4 Dec ~03:35 UTC (= retry 1 of v0.592).
 - N2 rest (0.53, 4 Dec): FT-F17 Multi Shaper 'ftms' + FT-F19 Step FX 'ftsf' (core/dev_ftseq.h; fx_check 13 new lines). No tag for
   v0.592/v0.602 requests (Mac mini likely asleep at night): retry 2 of v0.592 with 0.53.
+- native-app-68 = N2 rest (0.53). Build retry (4 Dec): tools/native-lab/ci_retry.sh in native-app.yml (downloads 3 tries, gh
+  retries 5xx/429/network only, publish re-runs alone: publish_from_run). gh run list refused here (new repo name not in access).
 - N1 part 1 (0.49, v0.580): keys from a plug-in window to the page (plug/plug_keys.h, plug_ui_mac.mm key monitor + ALPlugWindow,
   {ev:'key'} in desktop/native-engine.js EVENTS, page block 'task NB N1 part 1' nbKeyIn); selftest checks the key map.
 
