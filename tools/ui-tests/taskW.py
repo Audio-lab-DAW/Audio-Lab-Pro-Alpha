@@ -19,7 +19,8 @@ def shot(pg,n,sel=None,pad=10):
 FT="""new Promise(res=>{let n=0,t0=0;const f=t=>{if(!t0)t0=t;if(++n<240)requestAnimationFrame(f);else{let a=performance.now();for(let i=0;i<40;i++)window.AudioLab.run('FRN=0;drawMixer();1');res(JSON.stringify({frame_ms:+((t-t0)/239).toFixed(2),drawMixer_ms:+((performance.now()-a)/40).toFixed(3)}))}};requestAnimationFrame(f)})"""
 with sync_playwright() as p:
     b,pg,errs=boot(p,dsf=2);print('version',run(pg,"VERSION"),'errors on load',errs)
-    pg.click('#mBtn');pg.wait_for_timeout(800);run(pg,"(()=>{UI.follow=false;pos=256;start();return 1})()");pg.wait_for_timeout(1200)
+    pg.click('#mBtn');pg.wait_for_timeout(800);run(pg,"(()=>{const w=document.getElementById('mixWin');w.style.height='780px';mxFit();return 1})()");pg.wait_for_timeout(500)  # v0.587 (UF2): in a short mixer the small picture goes; a taller mixer gets it back
+    run(pg,"(()=>{UI.follow=false;pos=256;start();return 1})()");pg.wait_for_timeout(1200)
     # the picture menu of one channel, live
     c=box(pg,'#mixWin .mx:nth-child(3) canvas.mxv');pg.mouse.click(c[0],c[1],button='right');pg.wait_for_timeout(900);shot(pg,'w_menu_channel.png','#w9m')
     print('menu for',run(pg,"W9.id"),'previews',run(pg,"W9.pv.length"),'preview pixels lit',run(pg,"W9.pv.map(cv=>{const d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]+d[i+1]+d[i+2]>60)n++;return n}).join(' ')"))

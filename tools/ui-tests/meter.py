@@ -47,9 +47,9 @@ with sync_playwright() as p:
     for v in ['over','mini','loud','st']:
         wsel(v);shot(pg,'.pinw','pinned_'+v)
     print('view after choosing in the window:',run(pg,"S.mfx.find(f=>f.type==='measure').p.view"))
-    wsel('mini');c=pg.evaluate("()=>{const r=document.querySelector('.pinw .duar').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}");pg.mouse.click(c[0],c[1]);pg.wait_for_timeout(1500)
+    wsel('mini');pg.click('.pinw .lfdh.lfdk');pg.wait_for_timeout(1500)  # v0.596 (H30): the arrow is gone; the right half of the mini-device button hides the controls
     shot(pg,'.pinw','pinned_mini_shut');print('pinned Minimal, parameters shut: window',pg.evaluate("()=>{const r=document.querySelector('.pinw').getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)]}"))
-    pg.mouse.click(c[0],c[1]);pg.wait_for_timeout(600)
+    pg.click('.pinw .lfdh.lfdk');pg.wait_for_timeout(600)
     # redraws per second and time per picture, pinned and in the panel, playing and stopped
     run(pg,"(()=>{const d=VIZX.measure;window.__md={n:0,t:0};VIZX.measure=function(){const t0=performance.now();d.apply(this,arguments);__md.t+=performance.now()-t0;__md.n++}})()")
     def rate(label,ms=3000):

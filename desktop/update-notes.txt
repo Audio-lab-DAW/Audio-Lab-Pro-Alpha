@@ -32,3 +32,4 @@ v0.610: task FB: the last AudioLab names and logos say Fortuan 4:2:1; the 4:2:1 
 v0.611: task FT-F24: Sampler zones: samples on key and velocity ranges, same range takes turns (round robin), Zones button on the Sampler
 v0.612: task SM: the Settings mark: the 4:2:1 logo orbits slowly at the left of the transport bar, tilts and spins on hover, lights up and zooms when Settings opens; Cmd+, / Ctrl+, opens and closes Settings
 v0.613: task FT-F33b: Rack macros (four knobs that move knobs inside the chains) and saved rack presets
+v0.614: gate fix 4: the shut Pro EQ's side strip stacks the mini-device button so it no longer covers the graph's right edge

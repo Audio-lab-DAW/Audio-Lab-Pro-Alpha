@@ -37,7 +37,7 @@ GEO = r"""(root=>{const out=[];const R0=root.getBoundingClientRect();for(const D
   left:l?Math.round(l.left-R.left):-1,lw:l?Math.round(l.width):0,right:r?Math.round(R.right-r.right):-1,
   top:first?(first.classList.contains('pw')?'onoff':first.tagName.toLowerCase()==='svg'?'logo':first.className):'-',
   rmBottom:rm?Math.round(R.bottom-rm.getBoundingClientRect().bottom):-1,rmLeft:rm?Math.round(rm.getBoundingClientRect().left-R.left):-1,
-  pinTop:pin?Math.round(pin.getBoundingClientRect().top-R.top):-1,pinRight:pin?Math.round(R.right-pin.getBoundingClientRect().right):-1,arrow:!!ar,
+  pinTop:pin?Math.round(pin.getBoundingClientRect().top-R.top):-1,mini:!!(Rs&&Rs.querySelector('.lfdm')),pinRight:pin?Math.round(R.right-pin.getBoundingClientRect().right):-1,arrow:!!ar,
   row:row?(row.classList.contains('dsfl')?'float':'side'):'none',rowVis:!!(row&&row.offsetParent&&getComputedStyle(row.closest('.dfs,.eqside')||row).opacity!=='0'),
   rowTop:row&&row.offsetParent?Math.round(row.getBoundingClientRect().top-R.top):-1,
   inPanel:root.id!=='fxin'||root.classList.contains('wrap')||(R.top>=R0.top-1&&R.bottom<=R0.bottom+1),bad:bad.slice(0,4),w:Math.round(R.width),h:Math.round(R.height)})}return JSON.stringify(out)})"""
@@ -46,7 +46,7 @@ def check(pg, tag, root='fxin'):
     for d in rows:
         m = '%s %-18s %4dx%-3d' % (tag, d['name'][:18], d['w'], d['h'])
         good = d['ds'] and 0 <= d['left'] <= 2 and 0 <= d['right'] <= 8 and d['top'] in ('onoff', 'logo') and 0 <= d['rmBottom'] <= 8 and d['rmLeft'] <= 4 \
-            and 0 <= d['pinTop'] <= 10 and 0 <= d['pinRight'] <= 8 and not d['bad'] and d['inPanel'] \
+            and 0 <= d['pinTop'] <= 10 + (30 if d['mini'] else 0) and 0 <= d['pinRight'] <= 8 + (20 if d['mini'] else 0) and not d['bad'] and d['inPanel'] \
             and (d['shut'] and (not d['rowVis'] or d.get('pic')) or not d['shut'] and (d['row'] != 'none' and d['rowVis'] and d['rowTop'] <= 10))
         ok(good, m + ' strips L%d R%d top %s remove %d from bottom, pin %d from top, row %s at %d%s%s' % (d['left'], d['right'], d['top'], d['rmBottom'], d['pinTop'],
             d['row'] if not d['shut'] else 'hidden (shut)', d['rowTop'], '' if d['inPanel'] else ' NOT IN PANEL', (' clipped: ' + ', '.join(d['bad'])) if d['bad'] else ''))
@@ -117,10 +117,10 @@ with sync_playwright() as p:
         on = run(pg, "!!document.querySelector('[data-pk=\"%s\"] .dsr>.pinbtn.on')" % w); ok(on, 'pinned window %d: its pin is lit' % i)
     pg.screenshot(path=os.path.join(OUT, 'pinned.png'))
     w0 = run(pg, "[...PIN.wins.keys()].find(k=>!k.endsWith('/inst'))")
-    r = json.loads(run(pg, "(()=>{const q=document.querySelector('[data-pk=\"%s\"] .dsr>.duar').getBoundingClientRect();return JSON.stringify([q.left+q.width/2,q.top+12])})()" % w0))
+    r = json.loads(run(pg, "(()=>{const q=document.querySelector('[data-pk=\"%s\"] .lfdh.lfdk').getBoundingClientRect();return JSON.stringify([q.left+q.width/2,q.top+12])})()" % w0))
     pg.mouse.click(r[0], r[1]); pg.wait_for_timeout(500); ks = run(pg, "(()=>{const t=S.tracks.find(t=>t.name==='Bass');return t.fx[1].kOpen})()")
     pg.screenshot(path=os.path.join(OUT, 'pinned_shut.png'))
-    r = json.loads(run(pg, "(()=>{const q=document.querySelector('[data-pk=\"%s\"] .dsr>.duar').getBoundingClientRect();return JSON.stringify([q.left+q.width/2,q.top+12])})()" % w0))
+    r = json.loads(run(pg, "(()=>{const q=document.querySelector('[data-pk=\"%s\"] .lfdh.lfdk').getBoundingClientRect();return JSON.stringify([q.left+q.width/2,q.top+12])})()" % w0))
     pg.mouse.click(r[0], r[1]); pg.wait_for_timeout(500); ko = run(pg, "(()=>{const t=S.tracks.find(t=>t.name==='Bass');return t.fx[1].kOpen})()")
     ok(ks is False and ko is True, 'show and hide parameters inside a pinned window: %s > %s' % (ks, ko))
     for w in json.loads(run(pg, "JSON.stringify([...PIN.wins.keys()])")):

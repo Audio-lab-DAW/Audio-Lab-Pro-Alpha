@@ -21,7 +21,9 @@ with sync_playwright() as p:
     R("FAKEMIDI.msg('Pad Box',[0x81,40,0])")
     # learn two mappings, one per device
     for dev, cc, k in (('Fake Keys', 21, kn[0]), ('Pad Box', 22, kn[1])):
+        R("closeSet()"); pg.wait_for_timeout(150)  # v0.598 (P1G): the page lives in a Settings tab; like a user, close Settings to click the knob, then come back
         R("midiLearn(true)"); pg.locator('#fxin [data-c=%s]' % json.dumps(k)).first.click(); R("FAKEMIDI.msg(%s,[0xB0,%d,64])" % (json.dumps(dev), cc)); R("midiLearn(false)")
+        R("ctlPage()"); pg.wait_for_timeout(300)
     pg.wait_for_timeout(200)
     ok(J(R, "document.querySelectorAll('#ctlWin .cmr:not(.h)').length") == 2, 'both mappings listed')
     pg.locator(W + ' select[data-k2=filter]').select_option('Pad Box'); pg.wait_for_timeout(100)
@@ -50,6 +52,8 @@ with sync_playwright() as p:
     pg.locator(W + ' select[data-k2=enc][data-m=%s]' % json.dumps(mid)).select_option('abs'); pg.wait_for_timeout(80)
     # feedback switch
     R("FAKEMIDI.sent.length=0"); R("(C=>{C.set(C.spec.v(.5));paintSel(%s)})(CT.get(%s))" % (json.dumps(kn[0]), json.dumps(kn[0]))); pg.wait_for_timeout(150)
+    try: pg.wait_for_function("()=>FAKEMIDI.sent.length>0", timeout=2000)  # as in taskFT_C1a: the 33 ms timer can be held longer while the Settings sheet is open
+    except Exception: pass
     ok(any(x['data'][:2] == [0xB0, 21] for x in J(R, "FAKEMIDI.sent")), 'feedback on: a mouse move is sent back')
     pg.locator(W + ' input[data-k2=fb][data-m=%s]' % json.dumps(mid)).uncheck(); pg.wait_for_timeout(80); R("FAKEMIDI.sent.length=0")
     R("(C=>{C.set(C.spec.v(.3));paintSel(%s)})(CT.get(%s))" % (json.dumps(kn[0]), json.dumps(kn[0]))); pg.wait_for_timeout(150)
@@ -64,12 +68,15 @@ with sync_playwright() as p:
     ok(abs(m['min'] - .2) < 1e-9, 'the range is kept')
     pg.locator(W + ' button[data-k2=relearn][data-m=%s]' % json.dumps(mid)).click(); pg.keyboard.press('Escape'); pg.wait_for_timeout(80)
     ok(J(R, "CTL.relearn") is None, 'Esc stops Learn again')
+    R("ctlPage()"); pg.wait_for_timeout(300)  # v0.598 (P1G): Esc also closes the Settings sheet the page lives in
     pg.locator(W + ' button[data-k2=relearn][data-m=%s]' % json.dumps(mid)).click(); R("FAKEMIDI.msg('Fake Keys',[0x90,61,90])"); R("FAKEMIDI.msg('Fake Keys',[0x80,61,0])"); pg.wait_for_timeout(80)
     m = J(R, "UI.ctl.maps.find(m=>m.id===%s)" % json.dumps(mid))
     ok(m['type'] == 'note' and m['num'] == 61 and m['take'] == 'jump', 'learned again with a key: it becomes a switch', m)
     # defaults for new mappings
     pg.locator(W + ' select[data-k2=dtake]').select_option('scale'); pg.locator(W + ' select[data-k2=dscope]').select_option('project'); pg.wait_for_timeout(80)
+    R("closeSet()"); pg.wait_for_timeout(150)  # v0.598 (P1G): Settings covers the knobs
     R("midiLearn(true)"); pg.locator('#fxin [data-c=%s]' % json.dumps(kn[2])).first.click(); R("FAKEMIDI.msg('Fake Keys',[0xB0,23,64])"); R("midiLearn(false)")
+    R("ctlPage()"); pg.wait_for_timeout(300)
     s = J(R, "{u:[UI.ctlTake,UI.ctlScope],p:S.ctl&&S.ctl.maps.map(m=>[m.num,m.take])}")
     ok(s['u'] == ['scale', 'project'] and s['p'] == [[23, 'scale']], 'defaults: new mappings take Scale and are kept in this project', s)
     R("UI.ctlTake='pickup';UI.ctlScope='global'"); R("ctlPagePaint()")
@@ -89,7 +96,7 @@ with sync_playwright() as p:
     ok(J(R, "__h.classList.contains('ctlpg')&&__h.querySelectorAll('.cmr:not(.h)').length===ctlAll().length&&!!__h.querySelector('.cmlast')"), 'FT_HOOKS.controllersPage draws the same page into a Settings page body')
     R("__h.remove();CTL.host=null")
     # feedback while playing follows automation (no drawing)
-    k3 = json.dumps(kn[2]); R("midiLearn(true)"); pg.locator('#fxin [data-c=%s]' % k3).first.click(); R("FAKEMIDI.msg('Fake Keys',[0xB0,24,0])"); R("midiLearn(false)")
+    k3 = json.dumps(kn[2]); R("closeSet()"); pg.wait_for_timeout(150); R("midiLearn(true)"); pg.locator('#fxin [data-c=%s]' % k3).first.click(); R("FAKEMIDI.msg('Fake Keys',[0xB0,24,0])"); R("midiLearn(false)"); R("ctlPage()"); pg.wait_for_timeout(300)
     R("start()"); pg.wait_for_timeout(300); R("FAKEMIDI.sent.length=0"); R("CT.get(%s).set(CT.get(%s).spec.v(.75))" % (k3, k3)); pg.wait_for_timeout(300)
     ok([0xB0, 24, round(.75 * 127)] in [x['data'] for x in J(R, "FAKEMIDI.sent")], 'while playing, a control moved without drawing (as automation does) is still sent back', J(R, "FAKEMIDI.sent.map(x=>x.data)"))
     R("stop()"); pg.wait_for_timeout(300); n0 = J(R, "CTL.pollN"); pg.wait_for_timeout(400)

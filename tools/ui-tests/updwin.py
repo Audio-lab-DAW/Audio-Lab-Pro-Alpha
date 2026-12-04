@@ -50,6 +50,7 @@ with sync_playwright() as p:
     pg.keyboard.press('Space');pg.wait_for_timeout(900);res['play-while-open-folds']=run(W)+' / badge: '+run(badge)+' / playing: '+str(run('play.on'))
     run('stop()');pg.wait_for_timeout(2500);res['reopens-after-stop']=run(W)[:60];run("document.getElementById('uywM')&&uywClose()")
     # Mac, new desktop app needed (older app 0.170: the icon changed since)
+    run("(()=>{if(typeof UPDZ!=='undefined'){clearInterval(UPDZ.wait);clearTimeout(UPDZ.tm);UPDZ.st='';UPDZ.run=null}})()")  # v0.599 (UPD): Restart now leaves its own state (a real app would be restarting); a fresh app starts clean
     run("(()=>{UYW.appV='';window.audiolabHost.appUpdate({version:'0.300',stage:'needed',auto:false,app:'0.170.0',notes:'This version needs the new desktop app.'})})()");pg.wait_for_timeout(700)
     res['mac-app']=run(W);pg.locator('#uywM .uyww').screenshot(path=f'{out}/mac-app.png')
     pg.click('#uywM [data-uy=dl]');pg.wait_for_timeout(200);res['mac-dl']=run("JSON.stringify(window.__calls)");run("uywClose()")

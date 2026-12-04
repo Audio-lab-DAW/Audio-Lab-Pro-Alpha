@@ -6081,6 +6081,9 @@ const lfTopFont=top=>clamp(top*.8,7.5,11.5);
  'body #fxin .dev.dev>.devb>.dvtr>.lfdm.lfdm{margin:0 2px 0 0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}',
  'body #fxin .dev.dev>.dsr>.lfdm.lfdm{flex-direction:column;height:auto;margin:0}body #fxin .dev.dev.dev>.dsr>.lfdm.lfdm>button.lfdh{width:22px!important;min-width:22px!important;max-width:22px!important;height:19px!important;min-height:19px!important}',
  'body #fxin .dev.dev.dev>.dsr>.lfdm.lfdm>button.lfdh+button.lfdh{box-shadow:inset 0 1px 0 rgba(255,255,255,.16)!important}',
+ /* task DS gate fix 4: the shut Pro EQ's strip is a column of buttons; the mini-device button stacks its two halves there too, so the strip stays as narrow as before and does not cover the graph's right edge and the 7th band */
+ 'body #fxin .dev.dev.dev.dvshut[data-dvt=eq]>.devb>.dvtr>.lfdm.lfdm{flex-direction:column;height:auto;margin:0}body #fxin .dev.dev.dev.dvshut[data-dvt=eq]>.devb>.dvtr>.lfdm.lfdm>button.lfdh{width:22px!important;min-width:22px!important;max-width:22px!important;height:19px!important;min-height:19px!important}',
+ 'body #fxin .dev.dev.dev.dvshut[data-dvt=eq]>.devb>.dvtr>.lfdm.lfdm>button.lfdh+button.lfdh{box-shadow:inset 0 1px 0 rgba(255,255,255,.16)!important}',
  /* Change on the side bar, above Remove */
  'body #fxin .dev.du.ds>.devh.dsl>.duchg.lfchg{display:inline-flex!important;align-items:center;justify-content:center;width:22px!important;min-width:22px!important;max-width:22px!important;height:22px!important;min-height:22px!important;padding:0!important;margin:0 0 4px!important;flex:none!important;color:#9aa0ad;background:transparent!important;border:0!important;border-radius:6px;box-shadow:none!important;cursor:pointer;font-size:0!important;line-height:0;writing-mode:horizontal-tb!important;transform:none!important;position:static!important}',
  'body #fxin .dev.du.ds>.devh.dsl>.duchg.lfchg:hover{color:#fff;background:rgba(255,255,255,.1)!important}body #fxin .dev.du.ds>.devh.dsl>.duchg.lfchg:focus-visible{outline:2px solid #7fb0ff;outline-offset:1px}',
@@ -8116,7 +8119,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.613',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.614',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
