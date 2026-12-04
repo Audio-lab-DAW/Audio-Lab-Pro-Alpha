@@ -1,0 +1,58 @@
+# 421Brain on Windows (task NB N3, 4 December 2026)
+
+The user (3 Dec 22:51 to 22:55): fully native, 421Brain on Mac and Windows, Electron only the UI. He tests the real install on a
+friend's Windows PC: a normal full installer, not a portable zip. Nothing here changes the Mac build or its behaviour: every
+Windows piece is a new file or an `if(WIN32)` / `process.platform === 'win32'` branch next to the Mac one.
+
+## What 421Brain uses today that is Mac or POSIX only
+| Piece | Today (Mac) | On Windows |
+|---|---|---|
+| Sound out and in | `native/common/coreaudio.cpp` (Core Audio: devices, rates, buffer, hog mode, volume, watcher, `OutputStream`, `recordInput`) | a new `native/common/wasapi.cpp` with the same `coreaudio.h` interface (the functions and structs stay; `uint32_t dev` becomes an index into a table of endpoint ids) |
+| Exclusive use of the device | hog mode (`setHog`) | WASAPI exclusive (event driven, `AUDCLNT_SHAREMODE_EXCLUSIVE`, the device's own format); shared mode is the default, like the Mac |
+| Pro interfaces | Core Audio drivers | ASIO (part W5): Steinberg's ASIO SDK is free but not open source; it is downloaded at build time like the VST3 SDK, never committed |
+| Real-time priority | the audio workgroup (`os_workgroup`) | MMCSS: `AvSetMmThreadCharacteristicsW(L"Pro Audio")` on the render thread, and on each worker thread of the parallel mix |
+| The sound socket (page to engine) | `AF_UNIX` socket in `engine_main.cpp` | a named pipe `\\.\pipe\alengine-<pid>` (Node's `net` speaks named pipes; Windows' own `AF_UNIX` works too, but Node does not use it) |
+| Plug-in scan in a child process | `fork` + `execl` in `native/host/scan.cpp` | `CreateProcessW` of the same exe with `--al-scan-one` |
+| VST3 | `.vst3` bundles in `/Library/Audio/Plug-Ins/VST3`, `module_mac.mm` | `C:\Program Files\Common Files\VST3`, the SDK's `module_win32.cpp`; the SDK builds on MSVC as it is |
+| Plug-in windows inside the app (N1) | `plug_ui_mac.mm` (`ALPlugPanel`, a borderless panel that follows the app's window) | `plug_ui_win.cpp`: a borderless owned window (`WS_POPUP`, owner = the app's HWND, passed by the shell) placed over the page's frame; a crashing plug-in still cannot take the app down (another process) |
+| Keys from a plug-in window (N1 part 1) | NSEvent key monitor | a keyboard hook on the plug-in window's thread, the same `{ev:'key'}` line |
+| Volume and mute of the device | Core Audio properties, `alvol.swift` | `IAudioEndpointVolume` (no helper exe needed) |
+| The compiler | clang | MSVC 2022 (the GitHub runner has it); `-ffp-contract=off` becomes `/fp:precise`, the GCC-only flags go behind `if(NOT MSVC)` |
+
+Everything else (the engine core, every device, the mixer, export, the project reader, the checks in `tools/native-lab`) is plain C++17
+and should build as it is; the null device already runs it without a sound card on Linux and will on Windows too.
+
+## The app side
+- `desktop/native-engine.js`: `osOk()` accepts `win32`; `enginePath` finds `resources\bin\alengine.exe`; the bridge uses the pipe name.
+- The page: the output list, the buffer rows and the latency line already come from 421Brain's answers; WASAPI and ASIO devices are named
+  with their API ("Speakers (Realtek) - WASAPI", "Focusrite USB ASIO - ASIO"), the exclusive switch says "Exclusive (WASAPI)".
+- Packaging: electron-builder `--win --x64` with the NSIS target (`desktop/package.json` already has one for the Developer Release), a
+  normal full installer per user (no admin prompt), Start menu entry, uninstaller. The Native Test app keeps its own name, appId and
+  settings folder (`<appData>\AudioLab Studio`); the installer file is named like the Mac zip with `-Setup.exe`.
+- Not signed at first: Windows SmartScreen will say "Windows protected your PC": More info, Run anyway (one line in the release notes).
+- The updater (H25): `native-test-manifest.json` gets a `win` entry (the Setup.exe, its size and sha256) next to the Mac one; a
+  Windows app reads only its own entry. A full update downloads the installer and runs it after the user's click (never while playing,
+  recording or exporting), the same rules as on the Mac. The manifest's existing fields and names do not change.
+
+## The build machine
+GitHub's hosted `windows-2025` runner (free for a public repository): a new job `windows` in `native-app.yml`, beside `mac`, never on
+the Mac mini. It builds the engine with MSVC, runs `alengine selftest`, song_check and fx_check against the null device, packages the
+installer, runs the packaged app's headless self-check (a temporary settings folder, no window) and hands the files to the same
+publish job. A Windows failure never blocks the Mac build (separate job; publish takes what passed).
+
+## Plan in parts
+- **W1** CMake on Windows: the engine core, the checks and `alengine` (null device only) build with MSVC; a job `native-windows` in
+  `native-ci.yml` (hosted Windows runner) runs selftest, song_check and fx_check. Socket to named pipe, fork to CreateProcess.
+- **W2** WASAPI shared: device list, default output, open/close, rate and buffer reporting, the watcher (device added, removed,
+  default changed), MMCSS on the render thread; recording input (R1 to R8) in shared mode.
+- **W3** WASAPI exclusive: the device's own format, event-driven buffers, the same strict "exactly the chosen output" rule as N0.
+- **W4** VST3 on Windows: scan, load, state, the in-app plug-in window (plug_ui_win.cpp), keys back to the page.
+- **W5** ASIO: devices, buffer sizes, the driver's own panel button; built only when the ASIO SDK download succeeds.
+- **W6** The Windows Native Test app: shell changes, NSIS installer, headless self-check, `windows` job in native-app.yml, release asset.
+- **W7** The updater's `win` entry and a full update by installer.
+- **W8** The user's real install on his friend's PC: a short 'Test on Windows' list (install, play a song, pick the output, a VST3,
+  record, export, update).
+
+## Choices for the user (nothing changes without his yes)
+- Whether to buy a code-signing certificate later (removes the SmartScreen warning; about 200 to 400 EUR a year).
+- Whether the ASIO SDK's licence terms are fine for him (Steinberg's free licence; it asks for a credit line in the About box).

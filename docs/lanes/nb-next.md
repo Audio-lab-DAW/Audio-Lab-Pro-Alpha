@@ -10,16 +10,13 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
 - 0.45 send lanes; 0.46 Clouds; 0.47 EQ dynamic bands + sidechains; 0.48 EQ Linear (native-app-62 = v0.574).
 - N0 (0.50, v0.585): exactly the chosen output: AK's block (akNbDev, akNbOut) matches and follows; block 'task NB N0' wraps them:
   strict open, nbOutSure, missing = plays nowhere + one sentence, Mac default only when chosen. Check nb_output_check (12).
-- native-app-63 = v0.580; native-app-64 = v0.585 (0.50).
 - P1F (0.51, page v0.588): bend/mod/pressure to VST3 without IMidiMapping: other channels, then by title (host/ctl_params.h).
 - N1 parts 2+3 (0.52, v0.592): in-app panel (plug_ui_mac.mm ALPlugPanel, plug/plug_frame.h, editor open inapp / frame / app),
   shell nbPageToScreen + follow (desktop/native-engine.js), page block 'task NB N1 parts 2 and 3' (nbPfShow, NBF).
-- N2 (page v0.602): Native Test app: 421Brain always on (block 'task NB N2', nbN2*), web engine only on a failed start + Retry;
-  plan + user's choices A-E in native-mac-build.md "Native only". Build requested 4 Dec ~03:35 UTC (= retry 1 of v0.592).
+- N2 (page v0.602): 421Brain always on in Native Test (block 'task NB N2', nbN2*); user's choices A-E logged (native-mac-build.md).
 - N2 rest (0.53, 4 Dec): FT-F17 Multi Shaper 'ftms' + FT-F19 Step FX 'ftsf' (core/dev_ftseq.h; fx_check 13 new lines). No tag for
   v0.592/v0.602 requests (Mac mini likely asleep at night): retry 2 of v0.592 with 0.53.
-- native-app-68 = N2 rest (0.53). Build retry (4 Dec): tools/native-lab/ci_retry.sh in native-app.yml (downloads 3 tries, gh
-  retries 5xx/429/network only, publish re-runs alone: publish_from_run). gh run list refused here (new repo name not in access).
+- native-app-68 = N2 rest (0.53). Build retry: tools/native-lab/ci_retry.sh in native-app.yml; publish re-runs alone (publish_from_run).
 - N1 part 1 (0.49, v0.580): keys from a plug-in window to the page (plug/plug_keys.h, plug_ui_mac.mm key monitor + ALPlugWindow,
   {ev:'key'} in desktop/native-engine.js EVENTS, page block 'task NB N1 part 1' nbKeyIn); selftest checks the key map.
 
@@ -29,8 +26,9 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
 1. N1 part 4 (after the user's test of 0.52): page overlays over a frame hide its panel, overlapping panels raise with their
    frame, resizable plug-ins (corner grip), Spaces/full screen checks; then drop the old floating window.
 2. N2 rest: no worklets in the page once 421Brain runs (Native Test); header scopes' sample snapshot per track (lane E's NB needs).
-3. N3 Windows: docs/native-windows-build.md, then CMake on Windows, WASAPI/ASIO back end, engine checks on a windows runner.
-4. Then: new effects from lanes, fixes from the user's Mac tests (RL1 first), builds. FT-F8b needs a native launch command
+3. N3 Windows: plan done (docs/native-windows-build.md, parts W1-W8). Next W1: MSVC build of the core + alengine (null
+   device), socket -> named pipe, fork -> CreateProcess, a hosted windows job in native-ci.yml; never touch the Mac path.
+4. Then: new effects from lanes ('NB needs'), fixes from the user's Mac tests (RL1 first), builds. FT-F8b needs a native launch command
    (switch at the quantise point, no scene resend); UF needs costs:[{track,device,us}] in status.
 5. NOT the Quick Look extensions in the Native Test app (ids are the Developer Release's).
 
