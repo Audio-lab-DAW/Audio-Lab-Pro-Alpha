@@ -22,7 +22,9 @@ if (!rd) throw new Error('engine ready line not found in engine_main.cpp');
 fs.mkdirSync(path.join(D, 'bin'), { recursive: true });
 fs.writeFileSync(path.join(D, 'bin', 'alengine-version.json'), JSON.stringify({ engine: 'alengine ' + rd[1], engineVersion: rd[1], protocol: +rd[2] }) + '\n');
 const engV = { from: 'bin/alengine-version.json', to: 'bin/alengine-version.json' };
-b.mac.extraResources.push(eng, engV);
+// task RN: the Fortuan icon next to 421Brain, so the plug-in host (alengine's plug-in windows) shows it (plug_ui_mac.mm)
+const rnIcon = { from: 'icon-assets/fortuan-icon.png', to: 'bin/fortuan-icon.png' };
+b.mac.extraResources.push(eng, engV, rnIcon);
 b.mac.target = [{ target: 'zip', arch: ['arm64'] }]; b.mac.artifactName = file;
 b.linux = Object.assign({}, b.linux, { target: ['dir'], extraResources: [eng, engV], artifactName: file, executableName: 'audiolab-native-test' });
 // task NB N3 W6 part 1: the Windows Native Test installer (NSIS, a normal full installer per user; built for information on

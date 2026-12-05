@@ -8170,7 +8170,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.677',BUILD='5 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.678',BUILD='5 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -20548,8 +20548,8 @@ function PS2_LEVELS(){const L={"sfx":{"psyriser":-0.7,"riserw":3.8,"riserdk":0.8
    version mark '-v' was the old default and now means the default). In the desktop app the host sets the Dock icon (Mac) or the window,
    taskbar and shortcut icons (Windows) and remembers the choice; in the browser the tab icon changes and localStorage remembers it.
    The pictures stay outside this file: desktop/icon-assets/picker/ on the website, audiolab://app/app-icons/ in the desktop app. */
-const APIC_WEB='desktop/icon-assets/picker/',APIC_KEY='audiolab-app-icon',APIC_DEF='earth-moon',APIC_OLD='ocean-yellow';
-function apicStored(){try{const id=localStorage.getItem(APIC_KEY);return id===APIC_OLD&&!localStorage.getItem(APIC_KEY+'-v')?null:id}catch(e){return null}}
+const APIC_WEB='desktop/icon-assets/picker/',APIC_KEY='audiolab-app-icon',APIC_DEF='fortuan',APIC_OLD='ocean-yellow';/* task RN: the Fortuan 4:2:1 icon */
+function apicStored(){try{const id=localStorage.getItem(APIC_KEY);return +(localStorage.getItem(APIC_KEY+'-v')||0)<3?null:id}catch(e){return null}}/* task RN: a choice saved before RN (-v below 3) gives the Fortuan icon */
 let apicData=null;
 function apicHost(){const d=window.audiolabDesktop;return d&&d.isDesktop?d:null}
 function apicFav(id,def){try{for(const l of document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]')){if(l.dataset.apic0==null)l.dataset.apic0=l.getAttribute('href')||'';l.setAttribute('href',!id||id===(def||APIC_DEF)?l.dataset.apic0:icFavSrc(id,l))}}catch(e){}}
@@ -20576,7 +20576,7 @@ function apicRender(){const box=document.getElementById('apicBox');if(!box||!api
 async function apicPick(id,by){const D=apicData;if(!D||!D.groups)return;const ic=D.groups.flatMap(g=>g.icons).find(i=>i.id===id);if(!ic||id===D.cur)return;
   const h=apicHost();
   if(h){try{const r=await h.setAppIcon(id);if(!r||!r.ok){toast('That icon could not be used.');return}D.cur=r.current||id}catch(e){toast('That icon could not be used.');return}}
-  else{D.cur=id;try{localStorage.setItem(APIC_KEY,id);localStorage.setItem(APIC_KEY+'-v','2')}catch(e){}apicFav(id,D.def)}
+  else{D.cur=id;try{localStorage.setItem(APIC_KEY,id);localStorage.setItem(APIC_KEY+'-v','3')}catch(e){}apicFav(id,D.def)}
   for(const b of document.querySelectorAll('#apicBox [data-apic]')){const on=b.dataset.apic===D.cur,it=D.groups.flatMap(g=>g.icons).find(i=>i.id===b.dataset.apic);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);if(it)b.title=apicTip(it,D)}
   toast('App icon: '+ic.name+'.');icPicked(id,by)}
 /* task IC14: the hook for lane S (themes): APIC_HOOKS.pick(id,by) loads the list if the Colours page has not yet, then picks;

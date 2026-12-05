@@ -1,10 +1,22 @@
 {
- "default": "earth-moon",
+ "default": "fortuan",
  "groups": [
   {
    "key": "dipole",
-   "name": "Dipole field",
+   "name": "Fortuan 4:2:1 and the field",
    "icons": [
+    {
+     "id": "fortuan",
+     "name": "Fortuan 4:2:1",
+     "file": "fortuan.png",
+     "small": {
+      "16": "small/fortuan-16.png",
+      "32": "small/fortuan-32.png",
+      "48": "small/fortuan-48.png"
+     },
+     "design_code": "docs/brand/fortuan-app-icon.png",
+     "added": "RN"
+    },
     {
      "id": "earth-moon",
      "name": "Earth and Moon",

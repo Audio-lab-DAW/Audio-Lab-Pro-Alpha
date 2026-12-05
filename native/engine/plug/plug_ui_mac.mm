@@ -183,6 +183,15 @@ int plugUiMain(const std::function<int()>& body) {
     @autoreleasepool {
         [NSApplication sharedApplication];
         [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
+        // task RN (5 Dec 2026): the plug-in host belongs to "Fortuan 4:2:1 Alpha": its name and the Fortuan icon (bin/fortuan-icon.png,
+        // next to this executable) wherever macOS shows it (Force Quit, a plug-in window's switcher); still no Dock icon (accessory).
+        @try {
+            [[NSProcessInfo processInfo] setProcessName:@"Fortuan 4:2:1 Alpha Plug-in Host"];
+            NSString* exe = [[NSBundle mainBundle] executablePath];
+            NSString* png = exe ? [[exe stringByDeletingLastPathComponent] stringByAppendingPathComponent:@"fortuan-icon.png"] : nil;
+            NSImage* icon = png ? [[NSImage alloc] initWithContentsOfFile:png] : nil;
+            if (icon) [NSApp setApplicationIconImage:icon];
+        } @catch (NSException* e) { /* the name and the icon are a nicety */ }
         gLoop = true;
         gKeyMon = [NSEvent addLocalMonitorForEventsMatchingMask:(NSEventMaskKeyDown | NSEventMaskKeyUp | NSEventMaskFlagsChanged)
                                                        handler:^NSEvent*(NSEvent* ev) { return onKey(ev); }];

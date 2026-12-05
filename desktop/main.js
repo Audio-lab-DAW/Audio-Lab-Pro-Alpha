@@ -175,14 +175,16 @@ function readIcons() {
 // IC4_ICON (task IC4, 27 Nov 2026): the default became J3 "Dipole Field". A choice saved before IC4 carries no version; if it is the
 // old default (Ocean Yellow) it meant "the default", so it now gives J3. Choices saved from IC4 on carry v: 2 and are kept as they are.
 // IC14 (28 Nov 2026): the default is G3 "Earth and Moon" (icons.json default). A user who picked J3 by hand keeps it (saved with v: 2).
-const IC4_ICON = { def: 'earth-moon' };
+// task RN (5 Dec 2026): the default is the Fortuan 4:2:1 icon (docs/brand/fortuan-app-icon.png). A choice saved before RN (v below 3, e.g.
+// copied from AudioLab Pro's settings folder) gives the Fortuan icon; choices made from RN on are saved with v: 3 and kept.
+const IC4_ICON = { def: 'fortuan' };
 function icDef() { return readIcons().default || IC4_ICON.def; }
 // IC14: icons the user removed from the picker (round 5) are listed under 'hidden': not shown, but a user who has one chosen keeps it.
 function findIcon(id) { const L = readIcons(); for (const g of L.groups || []) for (const ic of g.icons || []) if (ic.id === id) return ic; for (const ic of L.hidden || []) if (ic.id === id) return ic; return null; }
 function icHidden(id) { return (readIcons().hidden || []).some((ic) => ic.id === id); }
 const iconPrefFile = () => path.join(app.getPath('userData'), 'app-icon.json');
 function savedIcon() {
-  try { const j = JSON.parse(fs.readFileSync(iconPrefFile(), 'utf8')), id = j.id; if (!j.v && id === readIcons().previous_default) return icDef(); if (findIcon(id)) return id; } catch (e) { /* none saved */ }
+  try { const j = JSON.parse(fs.readFileSync(iconPrefFile(), 'utf8')), id = j.id; if ((+j.v || 0) < 3) return icDef(); if (findIcon(id)) return id; } catch (e) { /* none saved */ }
   return icDef();
 }
 let curIcon = null;
@@ -289,7 +291,7 @@ ipcMain.handle('al:app-icons', () => {
 ipcMain.handle('al:set-app-icon', (e, id) => {
   id = String(id || '');
   if (!findIcon(id)) return { ok: false, current: curIcon || savedIcon() };
-  try { fs.writeFileSync(iconPrefFile(), JSON.stringify({ id, v: 2 })); } catch (x) { /* still applied for this run */ }
+  try { fs.writeFileSync(iconPrefFile(), JSON.stringify({ id, v: 3 })); } catch (x) { /* still applied for this run */ }
   applyIcon(id, false);
   setTimeout(() => updateShortcuts(id), 50);
   return { ok: true, current: id };

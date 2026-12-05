@@ -23,3 +23,4 @@ v0.671: Sing Synth in 421Brain hears the microphone itself (its own pitch tracke
 v0.672: polish: the export page's preset row, the export progress pill and the Mastering page's column heads line up; rack chain names show whole on hover.
 v0.676: task RN 1: the updaters read the new repository name Fortuan421 first and fall back to the old one (safe for the user's rename)
 v0.677: safety stage for user devices (not visible yet)
+v0.678: task RN 2: the Fortuan 4:2:1 icon everywhere (app, Dock, installer, shortcuts, song files, website, the plug-in host); the earlier icons stay in the picker

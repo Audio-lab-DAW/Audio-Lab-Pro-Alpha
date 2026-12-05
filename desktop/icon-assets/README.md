@@ -1,3 +1,16 @@
+# Fortuan 4:2:1 icon assets (task RN, 5 December 2026)
+
+The user (5 Dec, 03:55 Brussels): "we're using this exact logo for all our shortcut icons on Mac and Windows for the app". The reference
+picture is `docs/brand/fortuan-app-icon.png` (a navy rounded square #1a1f3f, a gold centre dot #e2c85e inside a white ring, faint grey
+middle and outer rings, a white arc on the right half of the middle ring and on the top right quarter of the outer ring).
+- The vector: `tools/icon-lab/fortuan/fortuan-icon.svg` (numbers in `geom.py`); `python3 tools/icon-lab/fortuan/ship.py` writes every file
+  (icon.icns 16 pt to 512 pt @2x, 16 and 32 pixel-fitted; icon.ico 16 to 256; `fortuan/AppIcon-<n>.png` and `fortuan/full-<n>.png`;
+  the DMG background `build/background.png` and @2x; the song file icons `doc.*`; favicons and PWA icons; `fortuan-icon.png` for the
+  plug-in host next to 421Brain; the Icon Composer document `mac-icon/AppIcon.icon` with the fill #1a1f3f; the picker's default `fortuan`).
+- `python3 tools/icon-lab/fortuan/compare.py` lays the vector over the picture at 1024 px: mean difference 2.7 of 255, 93 % of pixels within
+  8 of 255, the white shapes overlap 93.5 %, the gold dot 97 % (the rest is the picture's own blur: it is 141 px wide).
+- A choice of icon saved before task RN (v below 3) gives the Fortuan icon; the earlier icons stay choosable in the picker.
+
 # AudioLab Pro icon assets: G3 "Earth and Moon" with the S3e small icon (task IC14, 28 November 2026)
 
 The user's final picks (`docs/app-icon-round-9.md`): main **G3** (E6e-1, the Moon on its orbit in the Earth's flattened field, with

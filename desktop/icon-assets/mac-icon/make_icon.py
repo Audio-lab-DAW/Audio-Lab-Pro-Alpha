@@ -22,6 +22,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', '..', 'tools', 'icon-lab', 'ic4', 'out', 'png', 'j3-layer-1024.png')
 OUT = os.path.join(HERE, 'AppIcon.icon')
 FILL = (0x13, 0x20, 0x44)
+if len(sys.argv) > 2:   # task RN: the fill as a second argument (#1a1f3f for the Fortuan 4:2:1 icon)
+    FILL = tuple(int(sys.argv[2].lstrip('#')[i:i + 2], 16) for i in (0, 2, 4))
 p = np.asarray(Image.open(SRC).convert('RGB')).astype(np.float64)
 assert p.shape == (1024, 1024, 3), p.shape
 F = np.array(FILL, dtype=np.float64)
