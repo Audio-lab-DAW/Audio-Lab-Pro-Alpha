@@ -9,3 +9,4 @@ v0.657 live fix: Track controls editor reworked (grid with snapping and make-roo
 Clicking automation right next to the playhead adds or grabs a point instead of the playhead (v0.407).
 Dragging or drawing automation points repaints only that lane, not the whole arrangement (v0.406).
 v0.694: Mouth Kit in 421Brain: the engine hears your beatbox itself and plays the pads at once (no page microphone; needs the next native build)
+v0.695: a Sampler made with Slice... To Sampler now plays its slices in 421Brain (no native build needed)
