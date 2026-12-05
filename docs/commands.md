@@ -119,6 +119,7 @@ macros (DL8), toolbars, scripts (DL13) and the Assistant (DL15); docs/extensions
 | `view.workshop` | Workshop: advanced settings by id |  |  | 0.295 |
 | `view.whatIsChanged` | What is changed: every customisation, with reset |  |  | 0.328 |
 | `view.controlsPicker` | Workshop: pick a control to hide, rename or move |  |  | 0.643 |
+| `view.commandsTab` | Workshop: commands, macros and my toolbar |  |  | 0.660 |
 | `view.themeNext` | Next theme (lane S, task TM1) |  |  | 0.342 |
 | `view.themePick` | Choose a theme… (opens Settings, Appearance, at the Theme block) (lane S, task TM1) |  |  | 0.342 |
 | `help.safeMode` | Restart in safe mode (or leave it) |  |  | 0.328 |
@@ -186,6 +187,7 @@ macros (DL8), toolbars, scripts (DL13) and the Assistant (DL15); docs/extensions
 | `chord.track` | Chord track and progressions… (lane C, task FT-F12) |  |  | 0.577 |
 | `smp.slice` | Slice the selected audio clip… (to drum pads or the Sampler) (task FT-F23) |  |  | 0.606 |
 | `smp.zones` | Sampler zones and round robin… (task FT-F24) |  |  | 0.611 |
+| `mix.routing` | Routing map (every output, send and sidechain at once) (lane I2, task FT-X11) |  |  | 0.653 |
 | `mix.snaps` | Mix snapshots (keep the mixer under a name and flip back) (lane C, task FT-F29) |  |  | 0.630 |
 
 ## Added by feature cards, listed at v0.643 (task XT-DL6 repaired taskXT_DL2)
@@ -226,3 +228,7 @@ macros (DL8), toolbars, scripts (DL13) and the Assistant (DL15); docs/extensions
 | `mix.vca` | VCA faders (move several tracks together without moving their faders) |  |  | 0.643 |
 | `export.groupStems` | Export stems by group… |  |  | 0.643 |
 | `view.performance` | Performance… |  |  | 0.643 |
+
+## Macros (task XT-DL8, v0.660)
+
+A macro is a command with the id `macro.<name>`, made in the Workshop (Commands tab) and kept in `UI.xtCmd` (the format of `commands.json`: `keys`, `when`, `toolbar`, `macros`). It is listed in the registry beside the others and runs as one undo step. `when` is one of `global`, `arrange`, `pianoroll`, `mixer`. Macro ids are made from the name by the user, so they are not listed here.

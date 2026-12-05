@@ -24,7 +24,7 @@ for l in open(IDS_MD, encoding='utf-8'):
     m = re.match(r'^\|\s*`([a-z]+(?:\.[A-Za-z0-9]+)+)`\s*\|', l)
     if m: REL.append(m.group(1))
 # controls that only exist in some states (named in docs/ids.md as such)
-COND = {'transport.tutorial'}
+COND = {'transport.tutorial', 'transport.userBar', 'pianoroll.devices', 'pianoroll.float'}
 INIT = "if(!sessionStorage.getItem('dl1')){sessionStorage.setItem('dl1','1');localStorage.setItem('audiolab-ui',JSON.stringify({splash:false,lat3:1}))}"
 # what counts as a control: anything a person can press, type into, drag or focus
 Q = "button,input,select,textarea,[data-c],[role=button],[role=slider],[role=tab],[contenteditable=true]"

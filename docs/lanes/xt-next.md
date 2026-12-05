@@ -1,5 +1,5 @@
 # Lane H (task XT, extensions and the Workshop): cheat sheet
-Status: resumes after the starred feature cards (F20, F25, F31) are released (2 Dec 2026, the user: anything planned for next week can be done this week). Run order: (DL6, DL7 done) DL8, EX2 to EX10 (safety-stage worklet before any user device makes sound; DL12's sandbox rules unchanged), then DL9 to DL15.
+Status: resumes after the starred feature cards (F20, F25, F31) are released (2 Dec 2026, the user: anything planned for next week can be done this week). Run order: (DL6, DL7, DL8 done) EX2 to EX10 (safety-stage worklet before any user device makes sound; DL12's sandbox rules unchanged), then DL9 to DL15.
 `taskXT_DL2.py` repaired 2 Dec (v0.500: docs/commands.md rows for lt.nudge*; it fails again whenever a lane adds a command without a row).
 
 ## Done (version)
@@ -11,8 +11,9 @@ Status: resumes after the starred feature cards (F20, F25, F31) are released (2 
 
 - DL7 control ids part 2 (v0.652): area `pianoroll` (#pr), 36 rows; `xtTagDevices`, `xtCamel`, `xtDevIdList` (device.<type>.<param>, docs/ids-devices.txt); one MutationObserver tags late controls; test taskXT_DL7.py; script tools/edits/taskXT_DL7.py
 
+- DL8 own toolbar, macros, keys by place (v0.660): `XTM`, `xtMc*`, `UI.xtCmd` (commands.json format), `XT_HOOKS.commands`, strip `#xtBar` (id transport.userBar), Workshop tab Commands (`view.commandsTab`); macro = `macro.<name>` in `xtCommands()`, `pushUndo` wrapped (one step); test taskXT_DL8.py; script tools/edits/taskXT_DL8.py
+
 ## Next (next week, in this order; plan: docs/extensions-plan.md 9.7 and 8)
-- DL8 own toolbar and macros, `when` for keys (plan 9.7)
 - EX2 to EX10 (theme files, device file format and checker, user device frame and My devices, the safety-stage worklet BEFORE any user device makes sound, script devices)
 - DL9 files (settings.json, project layer), DL10 other Workshop tabs, DL11 CSS, DL13 to DL15, Assistant tools, import card, script instruments
 

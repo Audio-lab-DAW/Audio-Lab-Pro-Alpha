@@ -14,7 +14,7 @@ reused** (section 9.4, rule 1).
 - Adding a control in these areas: give it a row in `CONTROLS` and a row here (with the version), or the test fails.
 - The test: `python3 tools/ui-tests/taskXT_DL1.py` fails when a control in these areas has no id, when an id listed
   here is missing from `CONTROLS` (and from `CONTROL_ALIAS`), or when `CONTROLS` has an id that is not listed here.
-- Ids appear only in some states: `transport.tutorial` (only while the guided tour button is shown).
+- Ids appear only in some states: `transport.tutorial` (only while the guided tour button is shown), `transport.userBar` (only when My toolbar has buttons).
 - DL7 (control ids part 2, v0.652): the piano roll is the fourth area (`pianoroll`, root `#pr`); device controls get `data-al` from the code (below); menus are commands (docs/commands.md), Settings rows have ids from DL3 (docs/settings-ids.md).
 
 ## Transport bar (`#tr`)
@@ -43,6 +43,7 @@ reused** (section 9.4, rule 1).
 | `transport.position` | position display | `.lcd:has(>#posBars)` | 0.266 |
 | `transport.clock` | clock display | `.lcd:has(>#posTime)` | 0.266 |
 | `transport.tutorial` | Tutorial mode button | `#bTut` | 0.266 |
+| `transport.userBar` | My toolbar (only when it has buttons) | `#xtBar` | 0.660 |
 | `transport.mixer` | Mixer button | `#mBtn` | 0.266 |
 | `transport.masterMeter` | master meter | `#mtr` | 0.266 |
 | `transport.clipWarning` | clip warning | `#niClipB` | 0.266 |
@@ -138,6 +139,7 @@ reused** (section 9.4, rule 1).
 | `mixer.strip.sendPrePost` | send before or after the fader ring (lane K, MX-1; named by XT-DL3) | `.mxsr .mxpp` | 0.295 |
 | `mixer.strip.output` | channel Output button (lane K, MX-1; named by XT-DL3) | `.mx:not(.master) .mxout` | 0.295 |
 | `mixer.master.monoLoss` | Mono loss button (lane D; named by XT-DL3) | `.mx.master [data-niml]` | 0.295 |
+| `mixer.master.routing` | Routing map button | `.fhrow [data-ftx11]` | 0.653 |
 
 ## Stem split (lane R, task SG2): written as `data-al` by the code itself
 
@@ -221,3 +223,12 @@ Not yet in `CONTROLS` (its areas are the transport, the track headers and the mi
 - Effects: `device.<type>.<param>` with the `FXDEF` type and parameter key in camelCase (`device.compressor.ratio`), plus `device.<type>.power`, `.remove`, `.params` and `.<name of a select>` in the header.
 - Instruments: `device.inst.<preset>.<control>`; the track's own device: `device.track.<control>` (`device.track.vol`, `device.track.pan`).
 - The ids the `FXDEF` table can make are kept in `docs/ids-devices.txt`; `python3 tools/ui-tests/taskXT_DL7.py` fails when one of them disappears. Retire an id the same way as the others (`CONTROL_ALIAS`).
+
+## Added by XT-DL8 (v0.660), for buttons that live fixes added to the track header
+
+| Id | Control | Selector inside the area | Since |
+|---|---|---|---|
+| `track.phase` | Invert phase button | `.zw .zph` | 0.660 |
+| `track.mono` | Mono button | `.zw .zmo` | 0.660 |
+| `track.monitorAuto` | Input monitor Auto button | `.zw .zna` | 0.660 |
+| `track.monitorIn` | Input monitor button | `.zw .zmn` | 0.660 |
