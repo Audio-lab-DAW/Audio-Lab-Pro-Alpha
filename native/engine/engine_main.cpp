@@ -87,6 +87,9 @@
 // alengine 0.31 (task NB run 34): the Pro EQ on lane L's SND-4 matched filters and true Butterworth cuts (dev_eq.h, written fresh).
 // alengine 0.29 (task NB, Next 2): the playback thread joins the device's audio workgroup while it plays (macOS: real-time policy
 // and os_workgroup of kAudioDevicePropertyIOThreadOSWorkgroup); status twoBuf.workgroup {joined,device,realtime,joins,leaves,rejoins,fails,why}.
+// alengine 0.60 (task NP 16, user devices in 421Brain): a new device type "xu" (core/dev_xu.h) plays a user device file's graph
+//   (blocks and wires worked out by the page's block 'task NP 16', npXuFx) behind the ported safety stage; 'caps' answers
+//   "userDev":true as well. No message changed.
 // alengine 0.59 (task VF, the in-app plug-in windows): editor 'frame' and 'open' (inapp) answer "resizable" (IPlugView canResize);
 // editor 'size' {key, w, h} (points, DIP on Windows) asks such a plug-in for that size (checkSizeConstraint, onSize) and answers the size taken.
 // alengine 0.58 (task NB tempo, NP 7's 'NB needs'): the scene may carry "tmap": [[line beat, song beat, bpm], ...] (the
@@ -2123,7 +2126,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.59\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.60\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut
@@ -2258,7 +2261,7 @@ static int run() {
         }   // task NB, automation in the engine
         else if (c == "live") { const std::string r = queueLive(m); if (!rq.empty() || r.compare(0, 9, "\"ok\":true") != 0) say(re + r + "}"); }   // task NB, live notes
         else if (c == "clips") say(re + clipsCmd(m) + "}");   // task NB launch (alengine 0.56)
-        else if (c == "caps") say(re + "\"ok\":true,\"instIn\":true}");   // task NP 13 (alengine 0.57): what this engine can do
+        else if (c == "caps") say(re + "\"ok\":true,\"instIn\":true,\"userDev\":true}");   // task NP 13 (alengine 0.57): what this engine can do
         else if (c == "params") say(re + queueParams(m.str("list"), (uint64_t)std::max(0.0, m.num("seq", 0))) + "}");   // task NB, live knobs
         else if (c == "play") {
             double beat = 0, inMs = 0; std::string e;

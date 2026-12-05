@@ -14,7 +14,9 @@ Voice instruments (VX) complete: keep vxsyn/vxkit working. Never request builds:
     (detector + classifier still in the page; hits go as live notes, which works).
 14. Spectral editor render (FT-F22b): JS STFT offline, works (new recording); native STFT only for speed, last.
 15. DONE v0.684 (page only): Reference A/B (FT-F25/F25c): reference heard = engine master 0 (npRfScene, live params); mix tap reads the
-    engine master (NBMC), holds while muted. Left: Mono/Side listening stage on the engine mix. 16. User devices (XT-EX4, not built yet).
+    engine master (NBMC), holds while muted. Left: Mono/Side listening stage on the engine mix.
+16. DONE v0.691, alengine 0.60: user devices (XT-EX4) as device "xu" (dev_xu.h; page npXuFx works out the formulas, engine runs
+    no user text; safety stage ported). Left: frame display/safety read-out (web analyser). 17. Script devices (XT-EX6): still dry.
 Works already (no change): take lanes and loop recording (FT-F7a/b), mastering export (FT-F28b), export to loudness (FT-F26:
 postProc on the rendered buffer), mix snapshots (FT-F29: song data), rack macros (F33b lanes), OSC (F39b), Step FX and Multi Shaper
 (NB), Push pitch bend to VST3 (NB P1F), the Assistant's tools (act through the page's functions).
@@ -26,7 +28,7 @@ postProc on the rendered buffer), mix snapshots (FT-F29: song data), rack macros
 - Run 9 (5 Dec): item 13 Sing Synth (native: instrument.h, vx_synth.cpp tracker, bus_graph.h inst input, engine 'caps'; np13.py +
   np13_block.js wrap nbMonMode, vxnSend, vxsListen, vxsStop; np_vxin_check 10/10, inst_check, taskNP_13 16/16). Needs a build.
   Next: Mouth Kit in 421Brain (port vxk detector/classifier to vx_kit.cpp, same hook) or 11 (MIDI clock, ask lane J); 12 after NB.
-- Run 9b: duplicate of 13 dropped. Item 13c (idea): drop the page mic for the Sing Synth (engine 'voice' frames for picture/takes).
+- Run 9b: duplicate of 13 dropped. 13c (idea): drop the page mic for the Sing Synth. Run 11: item 16 (np16.py, np_userdev_check 24/24).
 - Run 10 (5 Dec): item 15 (np15.py + np15_block.js; np_refab_check 11/11, taskNP_15 14/14; page only). Mouth Kit (13b) waited: task VF
   edited engine_main.cpp that hour. Next: 13b Mouth Kit: vx_kit.cpp wantsInput, detector+features (vxkFeatF/vxkWLF) + kNN with the pool
   from the page (new cmd 'vxk' {id,cfg}), hits back as {"ev":"vxk",...} fed into vxkFrame (page drops its worklet); then 11; 12 after NB.

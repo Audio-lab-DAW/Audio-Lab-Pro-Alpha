@@ -94,6 +94,13 @@ opened keeps 421Brain on and playing nowhere, in one sentence (N0). The Develope
   stops; other instruments ignore it and the input never replaces an instrument's sound (audio tracks unchanged). The Sing Synth's
   own tracker (the app's al-vxs YIN, range 'rng' low/mid/high) then plays the voice; the page stops sending cc 102/103 for that
   track (page block 'task NP 13'). Check: tools/native-lab/np_vxin_check.py (in ci_local.sh); inst_check 'vxsyn input'.
+- NP 16 (5 Dec, alengine 0.60): user devices (XT-EX4's .audiolabdevice files) play in 421Brain. No message changed: a NEW device
+  type "xu" (core/dev_xu.h) in the scene's fx lists; 'caps' also answers "userDev":true. p.g = the file's blocks and wires as JSON
+  text (blocks by index; from -1 = input, to -2 = output, a third field names the setting an lfo moves), p.v = every block's settings
+  worked out by the page from the file's formulas (the engine runs no user text), p.rs = the Reset safety count. Runs on 128-frame
+  blocks (GridDevice); a delay in a feedback loop is at least 128 frames, as in the browser; Chromium's biquad, compressor and
+  convolver; the safety stage (XT_SG) ported and always on, meters() gr/nan/trips/muted/held. An older engine skips the device
+  (plays dry). Page block 'task NP 16' (npXuFx, nbSkel wrapped). Check: tools/native-lab/np_userdev_check.py (in ci_local.sh).
 
 ## Plug-in windows inside the app (task NB N1, 3 December 2026; the user, 22:51 to 22:55 Brussels: "Inside the app, mixer style")
 

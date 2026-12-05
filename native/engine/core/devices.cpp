@@ -27,6 +27,7 @@
 #include "dev_cld.h"    // task NB FX run 51
 #include "dev_ftseq.h"  // task NB N2 rest: lane C's Multi Shaper and Step FX
 #include "dev_lfosh.h"  // task NB FX run 48
+#include "dev_xu.h"     // task NP 16 (lane V): user devices (.audiolabdevice files)
 
 namespace al {
 template <class T> static ProcessorFactory mk() { return [](RenderContext& c) { return std::unique_ptr<Processor>(new T(c)); }; }
@@ -114,5 +115,6 @@ void registerCoreDevices() {
     deviceRegistry()["clouds"] = mk<cld::Clouds>();   // task NB FX run 51: lane L's SND-19 Clouds (granular)
     deviceRegistry()["ftms"] = mk<ftx::MultiShaper>();   // task NB N2 rest: FT-F17 Multi Shaper
     deviceRegistry()["ftsf"] = mk<ftx::StepFx>();        // task NB N2 rest: FT-F19 Step FX
+    deviceRegistry()["xu"] = mk<xu::XuDevice>();          // task NP 16: a user device's graph behind its safety stage (dev_xu.h)
 }
 }  // namespace al
