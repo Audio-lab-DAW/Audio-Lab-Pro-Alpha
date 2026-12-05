@@ -11575,3 +11575,12 @@ Summary line: v0.687 XT-EX4 user device frame and My devices released; next EX6 
 2. Drag it onto the start screen (or the mixer area): same result.
 3. Drag a .wav and the .dawproject together onto a track: the wav asks first and lands in the current song, then the DAWproject opens as its own tab.
 - Summary: task FT-F32c (lane I2) released v0.688 (drop a .dawproject anywhere to open it; audio dropped with it lands as before); lane I's list used up, still waiting on the scheduling chat for new cards.
+
+## 5 December 2026, v0.689: task UP mixer (lane U, polish pass round 2, area 3)
+- Fixed: the master strip's Fit to headroom / VCA / Snapshots / Routing buttons had no style until the Fit to headroom window was opened once (#fhCss is only added in fhOpen): four plain 26 px buttons of different widths stacked down the strip; now a compact wrapping row of 18 px buttons with hover and focus. The master's LUFS/Peak read-out needed 140 px in a 124 px row, so the numbers shrank and ran under "LUFS" and "Peak" (under the clip dot); units 9 px muted, numbers never shrink. Block #upCss11 (tools/feature-lab/up/up11_block.js), test taskUP_11.py all ok, taskUP_3 all ok, lint clean.
+- Seen, left: the cable labels under the strips are 7.5 px (live fix) and cross the cable stems where a group gathers many tracks (lane K's cable drawing).
+### Test: task UP mixer
+1. Open the mixer without opening Fit to headroom: the master shows Fit to headroom on one line, VCA and Snapshots, then Routing, all the same height.
+2. Play a song: the master's top line reads "-15.8 LUFS  -6.0 Peak" with a space before each unit and nothing under the clip dot.
+3. Switch to a Light theme: the master row looks the same.
+Summary line: v0.689 UP mixer released (master button row styled from the start, LUFS/Peak no longer squeezed); next round 2 area 4 devices.
