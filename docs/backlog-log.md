@@ -11273,3 +11273,14 @@ Summary: v0.654 NP 7 (lane V) tempo maps play, export, record and make stems in 
 - Open the Mastering page (command "Mastering page"), add two songs, give the second a negative pause and fades: Play is heard on your chosen DAC (also with Exclusive on), with the crossfade and fades.
 - Click on the timeline while it plays: it jumps there. Press the song's Play: the album stops and the song plays normally. Stop the album, then play the song: it is the song (not the album).
 - Summary line: task NP 8 v0.658: the Mastering page's album plays through 421Brain (its own scene: one track per song, clip gain and fades, 60 bpm), the song waits and comes back after; np_album_check 16/16, taskNP_8 17/17; page only, no build needed. Next: FT-F8b launch once NB has the command, else racks.
+
+## 5 December 2026, v0.659: task UP Settings (lane U, polish pass area 6)
+- Swept all 13 Settings tabs (incl. MIDI controllers) and the Assistant's settings at 2194x1139 at 1.75x, dark and Light (Settings stays dark in both).
+- Fixed (CSS #upCss6, block tools/feature-lab/up/up6_block.js, marked overrides for lanes Q, AB2 and task AS): side list heads 3.5:1, the chosen Project/Export row white on orange 2.1:1, chosen segment buttons 4.2:1 (Mouse pointer 3.2:1), "not set" in Keyboard shortcuts, meter hints, MIDI controllers heads, Export hints, start screen drawings line and its buttons, Light: the version under the side drawing 2.4:1 (now theme ink); Output/Input device menus cut to "System defau", loudness targets cut to "(-14 L", About buttons broken over two lines, Quick routes labels squeezed beside their notes, the Assistant's Touch ID box alone above its sentence.
+- Left for task AS / GL: the Assistant panel's glass lets busy clip names show through under its text in both themes.
+- Test: taskUP_6.py all ok (11 fails on v0.658). Lint clean, smoke none+keyboard.
+### Test
+- Open Settings: the side list's Program, Working, Sound, Project heads are easy to read; pick Project: its row is orange with dark text.
+- Settings > Audio: the Output and Input device menus show "System default" whole; Settings > Project: the loudness target shows "(−14 LUFS)".
+- Settings > General: About's two buttons each on one line; Quick routes boxes sit at the start of their sentence.
+- Summary line: task UP 6 v0.659: Settings polished (13 tabs + Assistant settings, dark and Light): 12 contrast fixes, cut menus, About and Quick routes rows, Touch ID box; taskUP_6 all ok. Next: area 7 (About, start screen, update window, notifications, dialogs, menus, palette).
