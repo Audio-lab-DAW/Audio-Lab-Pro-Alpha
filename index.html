@@ -8161,7 +8161,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.664',BUILD='5 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.665',BUILD='5 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -45783,6 +45783,42 @@ function nbLTry(){if(!NBL.on||typeof FTL8B==='undefined'||!FTL8B.st||!FTL8B.st.s
 let nbLFull=null;
 {const _s=nbSend;nbLFull=_s;nbSend=function(force){if(!force){const p=nbLTry();if(p)return p}return _s.apply(this,arguments)}}
 /* end task NB launch */
+/* ===== task NB dawproject (FT-F32b's 'NB needs', page only): VST3 plug-ins named in a DAWproject load in 421Brain. Before,
+   "Open a DAWproject" left every plug-in out. Now a Vst3Plugin whose deviceID (the class id) is among the scanned VST3
+   plug-ins of this computer comes in as that plug-in (an instrument track or an effect in the chain, on/off kept), with its
+   sound: the State file (.vstpreset: 'Comp' and 'Cont' chunks) becomes the engine's own state form (ALV3), which 421Brain
+   gives the plug-in on load. Not scanned or not installed: left out and named in the report, as before. CLAP and VST2:
+   421Brain hosts neither, left out. Plug-in parameter automation stays left out. Hooks FT_HOOKS.dawproject.plugPre/plug
+   (three marked lines in lane I2's ftF32Import). Names nbDp... ===== */
+function nbDpHex(s){return String(s||'').replace(/[^0-9a-f]/gi,'').toUpperCase()}
+function nbDpB64(u){let o='';for(let i=0;i<u.length;i+=0x8000)o+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(o)}
+/* a .vstpreset (or our own ALV3 bytes) -> {cid, alv3 (Uint8Array) or null} */
+function nbDpPreset(u){if(!u||u.length<12)return null;u=u instanceof Uint8Array?u:new Uint8Array(u);const tag=String.fromCharCode(u[0],u[1],u[2],u[3]),dv=new DataView(u.buffer,u.byteOffset,u.byteLength);
+  if(tag==='ALV3')return{cid:'',alv3:u};if(tag!=='VST3'||u.length<48)return null;
+  const cid=nbDpHex(String.fromCharCode.apply(null,u.subarray(8,40))),lo=Number(dv.getBigUint64(40,true));if(!(lo>=48&&lo+8<=u.length))return{cid,alv3:null};
+  if(String.fromCharCode(u[lo],u[lo+1],u[lo+2],u[lo+3])!=='List')return{cid,alv3:null};const n=dv.getInt32(lo+4,true),C={};
+  for(let i=0;i<n&&i<64;i++){const e=lo+8+i*20;if(e+20>u.length)break;const id=String.fromCharCode(u[e],u[e+1],u[e+2],u[e+3]),of=Number(dv.getBigUint64(e+4,true)),sz=Number(dv.getBigUint64(e+12,true));
+    if(of>=0&&sz>=0&&of+sz<=u.length&&!C[id])C[id]=u.subarray(of,of+sz)}
+  if(!C.Comp)return{cid,alv3:null};const a=C.Comp,b=C.Cont||new Uint8Array(0),o=new Uint8Array(12+a.length+b.length),w=new DataView(o.buffer);
+  o.set([65,76,86,51]);w.setUint32(4,a.length,true);o.set(a,8);w.setUint32(8+a.length,b.length,true);o.set(b,12+a.length);return{cid,alv3:o}}
+async function nbDpPre(P,Z,R){const M=new Map();Object.defineProperty(R,'nbDp',{value:{st:M,ok:{},noScan:0},enumerable:false,configurable:true});
+  for(const d of P.getElementsByTagName('Vst3Plugin')){let st=null;for(const c of d.children)if(c.tagName==='State'){st=c;break}const p=st&&st.getAttribute('path');
+    if(!p||M.has(p)||st.getAttribute('external')==='true'||!Z.has(p))continue;M.set(p,null);try{M.set(p,nbDpPreset(await Z.get(p,64*2**20)))}catch(e){}}}
+function nbDpFind(cid){const L=(typeof NBV!=='undefined'&&NBV.list&&NBV.list.plugins)||null;if(!L||!cid)return L?undefined:null;return L.find(pl=>nbDpHex(pl.uid)===cid)}
+function nbDpPlug(dev,role,R,on){if(!dev||dev.tagName!=='Vst3Plugin'||!R)return null;const X=R.nbDp||{st:new Map(),ok:{},noScan:0};
+  let st=null;for(const c of dev.children)if(c.tagName==='State'){st=c;break}const S0=st&&X.st.get(st.getAttribute('path'));
+  const cid=nbDpHex(dev.getAttribute('deviceID'))||(S0&&S0.cid)||'',pl=nbDpFind(cid);if(pl===null){X.noScan++;return null}if(!pl)return null;
+  if(role==='inst'?!pl.instrument:(pl.instrument&&!pl.effect))return null;
+  const spec=nbVstSpec(pl);if(S0&&S0.alv3)spec.state=nbDpB64(S0.alv3);const k=pl.name+(S0&&S0.alv3?'':' (default sound)');X.ok[k]=(X.ok[k]||0)+1;
+  if(role==='inst')return Object.assign(JSON.parse(JSON.stringify(PRESETS.vst3)),{preset:'vst3',gain:0,vst3:spec});
+  return{id:nbVstKey(),type:'vst3',on:on!==false,p:spec}}
+function nbDpHook(){try{if(typeof FT_HOOKS==='object'&&FT_HOOKS.dawproject&&FT_HOOKS.dawproject.plug!==nbDpPlug)Object.assign(FT_HOOKS.dawproject,{plugPre:nbDpPre,plug:nbDpPlug})}catch(e){}}
+nbDpHook();setTimeout(nbDpHook,0);   /* FT_HOOKS.dawproject is made later in the file */
+try{if(typeof ftF32ImpReport==='function'){const _r=ftF32ImpReport;ftF32ImpReport=function(R){const L=_r.apply(this,arguments);try{const X=R&&R.nbDp;if(X){
+  const ok=Object.entries(X.ok).map(([k,n])=>n>1?k+' ×'+n:k);if(ok.length)L.splice(1,0,'VST3 plug-ins loaded for 421Brain: '+ok.join(', ')+'.');
+  if(X.noScan)L.push('VST3 plug-ins come in only after a VST3 scan on this computer (command VST3 plug-ins…, Scan again); scan, then open the file again.')}}catch(e){}return L};
+  if(FT_HOOKS.dawproject&&FT_HOOKS.dawproject.importReport===_r)FT_HOOKS.dawproject.importReport=ftF32ImpReport}}catch(e){}
+/* end task NB dawproject */
 /* ===== end of task NB's block ===== */
 /* ===== task AK (the user, 3 Dec 23:32): the chosen output goes to 421Brain every time =====
    Before: 421Brain was opened with {cmd:'open',rate} and no device, so it played through the system default (the Mac's speakers)
@@ -48679,6 +48715,7 @@ async function ftF32Import(file){const R={version:'',tracks:0,clips:0,notes:0,au
   for(const fe of P.getElementsByTagName('File')){const p=ftF32bStr(fe,'path');if(!p||auds.has(p))continue;auds.set(p,null);if(fe.getAttribute('external')==='true'||!Z.has(p))continue;
     try{const A=await PF_HOOKS.decodeAudio(await Z.get(p),p);if(A.resampled)R.resampled++;
       auds.set(p,{id:PF_HOOKS.addAudio(A.F,A.sr,p.split('/').pop().replace(/\.[a-z0-9]{2,5}$/i,'')),dur:A.len/A.sr});R.audio++}catch(e){}}
+  try{if(FT_HOOKS.dawproject.plugPre)await FT_HOOKS.dawproject.plugPre(P,Z,R)}catch(e){}   /* task NB dawproject: VST3 states read first */
   /* 2. the song */
   const T=ftF32bKid(P,'Transport'),te=ftF32bKid(T,'Tempo'),ts=ftF32bKid(T,'TimeSignature'),bpm=clamp(ftF32bNum(te,'value',120),20,999);
   if(ts&&(ftF32bNum(ts,'numerator',4)!==4||ftF32bNum(ts,'denominator',4)!==4))R.sig=ftF32bNum(ts,'numerator',4)+'/'+ftF32bNum(ts,'denominator',4);
@@ -48698,6 +48735,7 @@ async function ftF32Import(file){const R={version:'',tracks:0,clips:0,notes:0,au
         if(B.length>FT32B.MAXB){oth('EQ bands past the twelfth');B.length=FT32B.MAXB}if(B.length)m.p.bands=B;const og=ftF32bKid(dev,'OutputGain');if(og)m.p.out=num(og,'value',0);return m}
       const S2=FT32B.STD[tag];if(S2){const m=mkFx(S2[0]);m.on=on;for(const[el,[k,mul]]of Object.entries(S2[1])){const e=ftF32bKid(dev,el);if(!e)continue;
           const v=num(e,'value',null);if(v!=null)m.p[k]=v*mul;bind(k,e,mul,m)}return m}
+      const hp=FT_HOOKS.dawproject.plug&&FT_HOOKS.dawproject.plug(dev,'fx',R,on);if(hp)return hp;   /* task NB dawproject */
       const pk=FT32B.PLUG[tag],key=pk?nm+' ('+pk+')':nm;if(pk)R.plugins[key]=(R.plugins[key]||0)+1;else R.devices[key]=(R.devices[key]||0)+1;return null};
     const lin=(e,x)=>{const u=str(e,'unit');return u==='decibel'?(x<=-150?0:Math.pow(10,x/20)):x};
     const panOf=(e,x)=>{const u=str(e,'unit');return clamp(u==='normalized'||(u!=='linear'&&num(e,'min',0)>=0)?x*2-1:x,-1,1)};
@@ -48712,6 +48750,7 @@ async function ftF32Import(file){const R={version:'',tracks:0,clips:0,notes:0,au
       const ds=str(ch,'destination');if(ds)destQ.push({t,ds})};
     const instOf=devs=>{for(const d of devs){if(str(d,'deviceRole')!=='instrument')continue;const st=ftF32bKid(d,'State'),J=st?states.get(str(st,'path')):null;
         if(str(d,'deviceVendor')==='Fortuan'&&J&&J.inst&&PRESETS[J.inst.preset])return{inst:J.inst};
+        const hp=FT_HOOKS.dawproject.plug&&FT_HOOKS.dawproject.plug(d,'inst',R);if(hp)return{inst:hp};   /* task NB dawproject */
         const pk=FT32B.PLUG[d.tagName];return{foreign:(str(d,'deviceName')||str(d,'name')||d.tagName)+(pk?' ('+pk+')':'')}}return null};
     const standIn=(nm,col,why)=>{const pre=/drum|kit|kick|808|909|perc|battery|rack|beat/i.test(why||nm)?'drums':'saw',t=mkTrack('inst',pre,nm,col);if(pre==='drums')ensurePads(t.inst);
       const k=(why||'no instrument')+' → '+PRESETS[pre].name;R.stand[k]=(R.stand[k]||0)+1;return t};

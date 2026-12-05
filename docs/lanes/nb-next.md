@@ -6,8 +6,7 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
 ## Done (details in docs/backlog-log.md 'task NB' and docs/native-mac-build.md)
 - Runs 7-47: bridge, packaging, params, automation, bounce, record R1-R8, live notes, meters, VST3 (RL1 fixed in 0.21), H20, bend/mod,
   clip fades, H25 updater, H26 two buffers, H29 nudge, Acid v2, Psy Bass v2, H31 b, H30 Echo Tape, workgroup, RL2, RL3, build machine
-  (Mac mini runner), rename ready, every effect (50 of 50, 0.44), lane J's instruments (33 of 33), 421Brain step 1 (visible name).
-- 0.45 send lanes; 0.46 Clouds; 0.47 EQ dynamic bands + sidechains; 0.48 EQ Linear (native-app-62 = v0.574).
+  (Mac mini runner), rename ready, every effect (50 of 50, 0.44), lane J's instruments (33 of 33), 421Brain step 1 (visible name); 0.45-0.48 sends, Clouds, EQ dynamic/linear.
 - N0 (0.50, v0.585): exactly the chosen output: AK's block (akNbDev, akNbOut) matches and follows; block 'task NB N0' wraps them:
   strict open, nbOutSure, missing = plays nowhere + one sentence, Mac default only when chosen. Check nb_output_check (12). P1F (0.51): bend/mod/pressure to VST3 (host/ctl_params.h).
 - N1 parts 2+3 (0.52, v0.592): in-app panel (plug_ui_mac.mm ALPlugPanel, plug/plug_frame.h, editor open inapp / frame / app),
@@ -31,7 +30,8 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
    (native_manifest.js --win), native-update.js isWin/forPlat/winScript (silent installer after quit). W8 (4 Dec): 'Test on Windows' list
    in docs/native-windows-build.md. W9 (v0.655): page switch Exclusive (WASAPI / hog mode), block 'task NB W9'. W5 ASIO waits for his yes.
 4. Then: new effects from lanes ('NB needs'), fixes from the user's Mac tests (RL1 first), builds. FT-F8b launch done (0.56, v0.662: 'clips' cmd,
-   BusGraph::swapClips, block 'task NB launch' nbLTry; nb_launch_check). Next: FT-F32b VST3/CLAP from a DAWproject, NP 7 per-beat tempo. Costs 0.54;
+   BusGraph::swapClips, block 'task NB launch' nbLTry; nb_launch_check). FT-F32b done (v0.665, page: block 'task NB dawproject' nbDp*,
+   .vstpreset -> ALV3; CLAP not hosted). Next: NP 7 per-beat tempo in the scene, then a CLAP host if asked. Costs 0.54;
    defaults 0.55 (core/fx_defaults.h from make_fx_defaults.js: re-run when lanes add knobs; nb_defaults_check). NOT Quick Look.
 ## Anchors
 - Devices: engine/core/devices.cpp, core/device.h. Keys: mix/scene_load.h keyNames. Plug-in windows: engine/plug/plug_ui* (mac, win).

@@ -11332,3 +11332,12 @@ Summary: v0.654 NP 7 (lane V) tempo maps play, export, record and make stems in 
 - Turn on CPU per track and device: the track and the Rack show numbers with 421Brain on.
 - Automate the Rack's Output knob (a dip) and play, then export: the dip is heard in both.
 - Summary line: task NP 9 v0.664: racks read right in 421Brain (meters after the rack, CPU badges for chains, the Rack's Output lane plays and exports); np_racks_check 16/16, taskNP_9 16/16; page only, no build needed
+
+## 5 December 2026, v0.665: task NB dawproject (FT-F32b's 'NB needs': VST3 plug-ins from a DAWproject load in 421Brain), page only
+- Tag check: native-app-76 is out (the launch request of 01:42 UTC, alengine 0.56). No build for this step (page only; 421Brain already takes ALV3 states on load).
+- Built (block 'task NB dawproject', nbDp...; three marked hook lines in lane I2's ftF32Import: FT_HOOKS.dawproject.plugPre/plug): a Vst3Plugin whose deviceID is among this computer's scanned VST3 plug-ins comes in as that plug-in (instrument track or effect, on/off kept) with its sound (the .vstpreset's Comp/Cont chunks become the engine's ALV3 state). Not scanned or not installed: left out as before, the report names it and says to scan. CLAP and VST2 stay left out (421Brain hosts neither); plug-in automation stays left out.
+- Checks: tools/ui-tests/taskNB_dawproject.py 10/10 (`# for: task NB`), taskFT_F32b 31/31, lint clean, smoke none clean.
+### Test on your Mac (Native Test app, after the page update)
+- RL1 first: open a song, add a VST3 instrument from the browser while it is open and play: it sounds.
+- Run "VST3 plug-ins…" and Scan again. Export a song from Bitwig or Studio One as .dawproject with a VST3 synth (a saved sound) and a VST3 effect, then Mod+K "Open a DAWproject": the dialog lists them under "VST3 plug-ins loaded for 421Brain"; play: the synth has its saved sound, the effect is there.
+- Summary line: task NB dawproject v0.665: VST3 plug-ins named in a DAWproject (Bitwig, Studio One, Cubase) open in 421Brain with their saved sound when they are installed and scanned; CLAP left out; page only, no build.
