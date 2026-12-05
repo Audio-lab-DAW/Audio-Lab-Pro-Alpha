@@ -11419,3 +11419,14 @@ Summary line: v0.670 XT-EX3 device file format, checker and offline builder rele
 - Still failing, causes in docs/lanes/qa-queue.md: taskAN (Fractals levels pass now; the Zoom and scroll group's place in Settings, lanes B/U), taskCF_1 (map overlay does not leave on pointer exit, reduced motion; lane P).
 - Counts: 7 passed (4 confirmed, 3 fixed tests), 0 app fixes, 2 still failing. Lint clean (no page change).
 - Summary line: QA 7: lane A's design tests taskDS_A3, DS_B1a, DS_P2 follow the v0.359 and v0.456 live fixes and WS-F and pass (tests only); taskAN and taskCF_1 causes queued. Next: queue from taskAO.
+
+## task FT-F25c (lane I2), v0.673: Reference A/B, the rest of X21 (low-end punch needle, loop the loudest 8 bars)
+- Built: in the Reference tracks panel, under the band lights, a **Low-end punch** needle: below 120 Hz, the crest (highest peak against the average level, last 2 s) of the mix minus the reference's at the same moment, +/-6 dB, green within 1 dB, with words ("your low end hits harder" or "is flatter"). And **Loop the loudest 8 bars**: the song's loudest 8 bars (loudness map, 4 bar steps) become the loop (same loop as L, saved), and every reference's cue moves to its own loudest stretch of the same length, so each flip compares drop with drop. Command ref.loopLoud. Hook FT_HOOKS.reference.punch/crest/loudest/refLoudest/loopLoudest. Nothing runs while the panel is closed or stopped; playback unchanged.
+- Code: block after X11b's hook line; tools/feature-lab/ft2/ftF25c.py + ftF25c_block.js (wraps ftr2Build, ftr2Step, ftr2Paint). Test tools/ui-tests/taskFT_F25c.py 12/12 (a track against itself reads 0, sine 3 dB crest, loop and cue found, loop round-trips through .421). Lint clean, smoke none+keyboard clean.
+- Test:
+  1. Add a few clips, open Reference tracks (command ref.panel) and add a song with a clear drop.
+  2. Press "Loop the loudest 8 bars": the loop jumps to your loudest 8 bars and the reference's Start at shows Cue at its drop.
+  3. Press play and Shift+X between mix and reference: both play their drops on every pass.
+  4. Watch Low-end punch: a heavily limited mix leans to "flatter", a dry punchy kick to "harder".
+- NB needs: the needle and the spectra read MON.out, the web mix; with 421Brain playing, the engine should send the output's last 8192 samples (or low band peak and mean square) about 15 times a second. Reference playback itself is web audio only.
+- Summary: FT-F25c released v0.673 (punch needle and loop the loudest 8 bars; X21 complete); next F3 S-curve or ask the scheduling chat.

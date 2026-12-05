@@ -34,6 +34,7 @@ Status: running (2 Dec 2026: the user, "anything planned for next week we can do
 - F35a Send bundle and notes per bar (v0.637): `FTCO`, `ftco*`, `S.bnotes` [{id,bar,text,who,at,done}], `FT_HOOKS.bundle`, command file.bundle; bundle = pfSaveCopy embedAll; test taskFT_F35a.py; block before F30's. F35b left (no service fits the private-source rule). F40 logged native only (browser = one audio thread, measured in tools/engine-lab/ae2).
 ## Next (in this order; lane I2 (FT2) does F8, F7, F33, F28, F22, F39: skip)
 - Lane I2 also builds F37, F34, F32, F23: lane I skips them.
+- Lane I2 built F25c (punch needle, loop the loudest 8 bars: X21 done, v0.673): lane I skips it.
 - Lane I2 built X11 routing map (v0.653) and takes F27b next: lane I skips them.
 - PART 1 COMPLETE except F36 (gated on native host) and F27b/X11 (left). Part 3 extensions running (docs/lanes/xt-next.md): EX3 done v0.670, next EX4 then EX5 (safety stage before any user device sounds).
 - (F25b done) Reference A/B part 2 (spectra overlaid, listening modes mono/side/sub/small speaker on one monitor stage for mix and reference, X21 difference line, X22 target curve; build on `FTR` and `FT_HOOKS.reference`; reference audio goes MON.out -> mixG -> destination, reference path bypasses MON today)
