@@ -176,6 +176,8 @@ Not yet in `CONTROLS` (its areas are the transport, the track headers and the mi
 - `settings.theme.card`: a theme card, with `data-tm` = the theme id (0.342)
 - `settings.theme.follow`: Follow system appearance (0.342)
 - `settings.theme.icon`: Icon follows theme (0.342)
+- `settings.theme.saveFile`: Save look as a theme file (0.666)
+- `settings.theme.openFile`: Open theme file (0.666)
 
 ## Added by XT-DL7 (v0.652)
 

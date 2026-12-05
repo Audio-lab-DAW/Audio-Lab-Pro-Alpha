@@ -120,6 +120,8 @@ macros (DL8), toolbars, scripts (DL13) and the Assistant (DL15); docs/extensions
 | `view.whatIsChanged` | What is changed: every customisation, with reset |  |  | 0.328 |
 | `view.controlsPicker` | Workshop: pick a control to hide, rename or move |  |  | 0.643 |
 | `view.commandsTab` | Workshop: commands, macros and my toolbar |  |  | 0.660 |
+| `theme.saveFile` | Save my look as a theme file |  |  | 0.666 |
+| `theme.openFile` | Open a theme file |  |  | 0.666 |
 | `view.themeNext` | Next theme (lane S, task TM1) |  |  | 0.342 |
 | `view.themePick` | Choose a theme… (opens Settings, Appearance, at the Theme block) (lane S, task TM1) |  |  | 0.342 |
 | `help.safeMode` | Restart in safe mode (or leave it) |  |  | 0.328 |
@@ -232,3 +234,7 @@ macros (DL8), toolbars, scripts (DL13) and the Assistant (DL15); docs/extensions
 ## Macros (task XT-DL8, v0.660)
 
 A macro is a command with the id `macro.<name>`, made in the Workshop (Commands tab) and kept in `UI.xtCmd` (the format of `commands.json`: `keys`, `when`, `toolbar`, `macros`). It is listed in the registry beside the others and runs as one undo step. `when` is one of `global`, `arrange`, `pianoroll`, `mixer`. Macro ids are made from the name by the user, so they are not listed here.
+
+## Theme files (task XT-EX2, v0.666)
+
+`.audiolabtheme` is plain JSON read as data (`xtThCheck`): numbers clamped, colours moved until they read on the panels, unknown keys listed and ignored, nothing run. Applies background, tint, clip look, glass and track colours; mode, accent, second colour and layout are checked and kept in the file only. My themes: `UI.xtThemes` (12 at most). Hook `XT_HOOKS.themes`.

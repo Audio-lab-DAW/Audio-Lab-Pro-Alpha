@@ -11341,3 +11341,14 @@ Summary: v0.654 NP 7 (lane V) tempo maps play, export, record and make stems in 
 - RL1 first: open a song, add a VST3 instrument from the browser while it is open and play: it sounds.
 - Run "VST3 plug-ins…" and Scan again. Export a song from Bitwig or Studio One as .dawproject with a VST3 synth (a saved sound) and a VST3 effect, then Mod+K "Open a DAWproject": the dialog lists them under "VST3 plug-ins loaded for 421Brain"; play: the synth has its saved sound, the effect is there.
 - Summary line: task NB dawproject v0.665: VST3 plug-ins named in a DAWproject (Bitwig, Studio One, Cubase) open in 421Brain with their saved sound when they are installed and scanned; CLAP left out; page only, no build.
+
+## 5 December 2026, v0.666: task XT-EX2, theme files (extensions, Part 3 of task FX)
+- Built: Settings > Appearance > Theme got "Save look as a theme file", "Open theme file" and a My themes row (12 at most). A `.audiolabtheme` file (also dropped on the arrangement or page) is read as data: numbers clamped, colours nudged until they read on the panels (text 4.5:1, accent 3:1), unknown keys ignored and listed, newer formats refused; a card shows what was changed before Apply or Add to My themes. Applies background, tint, clips, glass and track colours. Accent, second colour, light mode and layout are checked and kept in the file but not applied yet (the Theme cards own accents and light looks, layout waits for the rules). Commands theme.saveFile, theme.openFile; `XT_HOOKS.themes`; test taskXT_EX2.py 20/20, lint clean. Electron smoke hangs in this container, start-up checked by the test instead.
+- Note for lane I2: taskXT_DL1 fails on mixer.vca.automate and mixer.vca.merge (F27b) missing in docs/ids.md and the scenario.
+### Test: task XT-EX2
+1. Settings, Appearance: change the Tint slider, press "Save look as a theme file" and check a .audiolabtheme file downloads.
+2. Move the sliders somewhere else, press "Open theme file", choose that file, press Apply: the sliders and glass return.
+3. Open the example tools/extension-lab/examples/jupiter.audiolabtheme: the card lists no changes; open webb or lab for corrected values.
+4. "Add to My themes": the name appears under the buttons; the x removes it.
+5. Drag a .audiolabtheme onto the arrangement: the same card appears.
+Summary line: v0.666 XT-EX2 theme files released (save, open, check card, My themes); next EX3 device file format.

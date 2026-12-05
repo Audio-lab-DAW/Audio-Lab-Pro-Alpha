@@ -13,8 +13,10 @@ Status: resumes after the starred feature cards (F20, F25, F31) are released (2 
 
 - DL8 own toolbar, macros, keys by place (v0.660): `XTM`, `xtMc*`, `UI.xtCmd` (commands.json format), `XT_HOOKS.commands`, strip `#xtBar` (id transport.userBar), Workshop tab Commands (`view.commandsTab`); macro = `macro.<name>` in `xtCommands()`, `pushUndo` wrapped (one step); test taskXT_DL8.py; script tools/edits/taskXT_DL8.py
 
+- EX2 theme files (v0.666): `XTTH`, `xtTh*`, `XT_HOOKS.themes`, `UI.xtThemes/xtThCur`, commands theme.saveFile/openFile; block after the mix.snaps command; test taskXT_EX2.py; script tools/edits/taskXT_EX2.py. Accent/mode/layout kept in file, not applied.
+
 ## Next (next week, in this order; plan: docs/extensions-plan.md 9.7 and 8)
-- EX2 to EX10 (theme files, device file format and checker, user device frame and My devices, the safety-stage worklet BEFORE any user device makes sound, script devices)
+- EX3 to EX10 ( device file format and checker, user device frame and My devices, the safety-stage worklet BEFORE any user device makes sound, script devices)
 - DL9 files (settings.json, project layer), DL10 other Workshop tabs, DL11 CSS, DL13 to DL15, Assistant tools, import card, script instruments
 
 ## Anchors and hooks
