@@ -70,7 +70,7 @@ struct BounceDelay : Processor {
         Set s; const int n = (int)std::lround(clampd(pnum(p, "taps", 10), 2, 24));
         const std::string shape = pstr(p, "shape", "faster"), sync = pstr(p, "sync", "1/4"), fit = pstr(p, "fit", "first");
         const double e = shape == "steady" ? 1 : clampd(pnum(p, "bounce", 70) / 100, .2, .97), b = sync != "free" ? sdiv(sync) : 0;
-        const double T = clampd(b > 0 ? b * 60 / std::max(20.0, c.bpm) : pnum(p, "time", 500) / 1000, .01, 6);
+        const double T = clampd(b > 0 ? b * 60 / std::max(20.0, double(c.bpm)) : pnum(p, "time", 500) / 1000, .01, 6);
         double d0 = T; if (fit == "round") { double sum = 0; for (int k = 0; k < n; k++) sum += std::pow(e, k); d0 = T / sum; }
         double gaps[24]; for (int k = 0; k < n; k++) gaps[k] = d0 * std::pow(e, k);
         if (shape == "slower") for (int k = 0; k < n / 2; k++) std::swap(gaps[k], gaps[n - 1 - k]);
@@ -98,10 +98,10 @@ struct BounceDelay : Processor {
         const double kd = 1 - std::exp(-kTau * clampd(pnum(p, "tone", 9000), 400, 18000) / sr);
         auto to = [&](Smoother& m, double v) { if (lastBpm == 0) m.snap(v); else m.set(v); };
         to(fbS, fb); to(dryS, mix < .5 ? 1 : 2 * (1 - mix)); to(wetS, mix < .5 ? 2 * mix : 1); to(kdS, kd);
-        lastBpm = c.bpm;
+        lastBpm = double(c.bpm);
     }
     void process(const float* L, const float* R, float* oL, float* oR, int n) override {
-        if (dirty || c.bpm != lastBpm) { targets(); dirty = false; }
+        if (dirty || double(c.bpm) != lastBpm) { targets(); dirty = false; }
         for (int i = 0; i < n; i++) {
             const double xl = L[i], xr = R ? R[i] : L[i], fb = fbS.tick(), dry = dryS.tick(), wet = wetS.tick(), kd = kdS.tick();
             double sl = 0, sr2 = 0;
@@ -157,7 +157,7 @@ struct VectorDelay : Processor {
         q.n = (int)std::lround(clampd(pnum(p, "num", 6), 1, 16)); q.sc = clampd(pnum(p, "sc", 100), 0, 200) / 100; q.spd = clampd(pnum(p, "spd", 100), 0, 400) / 100;
         const double mix = clampd(pnum(p, "mix", 35), 0, 100) / 100; kDry = mix < .5 ? 1 : 2 * (1 - mix); kWet = mix < .5 ? 2 * mix : 1;
         const std::string sync = pstr(p, "sync", "1/8 dotted"); const double b = sync != "free" ? sdiv(sync) : 0;
-        q.time = clampd(b > 0 ? b * 60 / std::max(20.0, c.bpm) : pnum(p, "time", 250) / 1000, .001, 4);
+        q.time = clampd(b > 0 ? b * 60 / std::max(20.0, double(c.bpm)) : pnum(p, "time", 250) / 1000, .001, 4);
         q.glide = clampd(pnum(p, "glide", 0), 0, 500) / 1000; kFb = clampd(pnum(p, "fb", 45), 0, 100) / 100 * .98;
         q.pit = clampd(pnum(p, "pitch", 0), -24, 24) + clampd(pnum(p, "fine", 0), -100, 100) / 100;
         kPan = clampd(pnum(p, "pan", 0), -1, 1); kGain = clampd(pnum(p, "gain", 80), 0, 100) / 100; kCut = std::log(clampd(pnum(p, "cut", 7000), 40, 18000)); q.q = clampd(pnum(p, "q", .7), .5, 12);
@@ -338,10 +338,10 @@ struct VectorDelay : Processor {
         if (dirty || first) { if (first) { first = false; } targets(); dirty = false; }
         for (int i0 = 0; i0 < n; i0 += BLK) {
             const int m = std::min(BLK, n - i0);
-            const double F = (double)c.currentFrame + i0, bps = std::max(20.0, c.bpm) / 60;
+            const double F = (double)c.currentFrame + i0, bps = std::max(20.0, double(c.bpm)) / 60;
             if (lastF >= 0 && std::fabs(F - lastF) > .5) nextBurst = -1;   // the song jumped (loop, locate): the emitter takes the grid from there
             lastF = F + m;
-            const double beat = c.beat0 + F / sr * bps, beats = (double)m / sr * bps;
+            const double beat = double(c.beat0) + F / sr * bps, beats = (double)m / sr * bps;
             const double a = 1 - std::exp(-(double)m / (.008 * sr));
             s.gain = gG.step(kGain, a); s.pan = gP.step(kPan, a); s.cut = std::exp(gC.step(kCut, a)); s.fb = gF.step(kFb, a); s.dry = gD.step(kDry, a); s.wet = gW.step(kWet, a);
             emit(beat, beats);

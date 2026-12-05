@@ -174,6 +174,19 @@ struct BusGraph {
     float master = 1, masterNow = 1;         // masterNow: see BusNode::volNow
     std::vector<int> masterFxMap;
     RenderContext ctx;
+    // task NB tempo (NP 7's 'NB needs'): the song's tempo map on the engine's line (scene 'tmap'); empty: none
+    std::vector<double> tmW, tmB, tmT;
+    // the rendering thread's tempo for the block at pos: the song's bpm there and the beat0 that puts pos on the song's beat
+    void tempoHere(size_t pos) {
+        if (tmW.empty()) { ctx.tempoOff(); return; }
+        const double lb = ctx.lineBpm(), w = ctx.beat0.base + (double)pos * lb / (60.0 * sr);
+        const size_t N = tmW.size(); size_t i = (size_t)(std::upper_bound(tmW.begin(), tmW.end(), w) - tmW.begin());
+        double b, t;
+        if (i == 0) { t = tmT[0]; b = tmB[0] - (tmW[0] - w) * t / lb; }
+        else if (i >= N) { t = tmT[N - 1]; b = tmB[N - 1] + (w - tmW[N - 1]) * t / lb; }
+        else { const double f = (w - tmW[i - 1]) / (tmW[i] - tmW[i - 1]); t = tmT[i - 1] + f * (tmT[i] - tmT[i - 1]); b = tmB[i - 1] + f * (tmB[i] - tmB[i - 1]); }
+        ctx.tempoHere(t, b - (double)pos * t / (60.0 * sr));
+    }
     std::unique_ptr<Chain> masterChain;
     std::vector<BusNode> nodes;
     std::vector<BusConn> masterIn;
@@ -385,7 +398,8 @@ struct BusGraph {
             }
             nd.chordFlush(Q);
             if (nd.instByp) { for (int i = 0; i < Q; i++) L[i] = R[i] = 0.f; } else
-            { nd.inst->songPos((long)pos, ctx.beat0);   // task NI run 6: the song's clock (the Fractal's pattern sits on the song's grid)
+            { if (!tmW.empty()) nd.inst->setTempo(ctx.bpm);   // task NB tempo
+            nd.inst->songPos((long)pos, ctx.beat0);   // task NI run 6: the song's clock (the Fractal's pattern sits on the song's grid)
             if (nd.inst->wantsInput()) {   // task NP 13: a monitored instrument that listens (the Sing Synth): this quantum's input, mono
                 if (monIn && nd.monOn) {
                     const bool k0 = nd.monC0 < monCh, k1 = nd.monC1 < monCh && nd.monC1 != nd.monC0; float* x = w[2];
@@ -406,6 +420,7 @@ struct BusGraph {
                         }
                     }
                     if (sync) for (const inst::ParamInfo& pi : nd.inst->params()) { const double a = nd.inst->get(pi.key); if (x.inst->get(pi.key) != a) x.inst->set(pi.key, a); }
+                    if (!tmW.empty()) x.inst->setTempo(ctx.bpm);   // task NB tempo
                     x.inst->songPos((long)pos, ctx.beat0);
                     x.inst->process(x.L.data(), x.R.data(), Q);
                     for (int i = 0; i < Q; i++) { const float gq = BusNode::nxGain(x, (long)pos + i); L[i] += x.L[i] * gq; R[i] += x.R[i] * gq; }
@@ -516,7 +531,7 @@ struct BusGraph {
     void renderQuantum(size_t pos, float* outL, float* outR) {
         const int Q = quantum;
         float* w[8] = {wL.data(), wR.data(), wtL.data(), wtR.data(), wvL.data(), wvR.data(), wsL.data(), wsR.data()};
-        ctx.currentFrame = (double)pos;
+        ctx.currentFrame = (double)pos; tempoHere(pos);   // task NB tempo
         for (int ni : topo) renderNode(ni, pos, w, ownL.data(), ownR.data(), monIn, true);
         mixMaster(Q, ownL.data(), ownR.data(), outL, outR);
     }
@@ -551,14 +566,14 @@ struct BusGraph {
     // them when it plays them, so the meters stay in time with the sound)
     void renderPlayback(size_t pos, const uint8_t* live) {
         float* w[8] = {pL.data(), pR.data(), ptL.data(), ptR.data(), pvL.data(), pvR.data(), psL.data(), psR.data()};
-        ctx.currentFrame = (double)pos;
+        ctx.currentFrame = (double)pos; tempoHere(pos);   // task NB tempo
         for (int ni : topo) if (!live[ni]) renderNode(ni, pos, w, ownL.data(), ownR.data(), nullptr, false);
     }
     // the live path's quantum: srcL/srcR already point at the queue for playback nodes and at oL/oR for live ones
     void renderLive(size_t pos, const uint8_t* live, const float* const* srcL, const float* const* srcR, float* outL, float* outR) {
         const int Q = quantum;
         float* w[8] = {wL.data(), wR.data(), wtL.data(), wtR.data(), wvL.data(), wvR.data(), wsL.data(), wsR.data()};
-        ctx.currentFrame = (double)pos;
+        ctx.currentFrame = (double)pos; tempoHere(pos);   // task NB tempo
         for (int ni : topo) {
             if (live[ni]) renderNode(ni, pos, w, srcL, srcR, monIn, true);
             else meterAdd(nodes[ni], srcL[ni], srcR[ni], Q);

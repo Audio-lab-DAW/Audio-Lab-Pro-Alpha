@@ -435,13 +435,13 @@ struct Vs : Processor {
     void process(const float* L, const float* R, float* oL, float* oR, int n) override {
         if (!u) { read(); u = true; }
         if (P.size() < 2) { for (int i = 0; i < n; i++) { oL[i] = L[i]; oR[i] = R[i]; } return; }
-        const double bpm = c.bpm > 1 ? c.bpm : 120, bpf = bpm / 60 / sr, F0 = winStart + winOff;
+        const double bpm = double(c.bpm) > 1 ? double(c.bpm) : 120, bpf = bpm / 60 / sr, F0 = winStart + winOff;
         const double kg = kOf(.001, sr), pkR = std::exp(-1 / (.04 * sr)), gap = std::round(.06 * sr);
         const bool sh = bn > 1 && !all;
         const float* kL = keyL ? keyL + keyPos : nullptr; const float* kR = keyR ? keyR + keyPos : kL;
         const long nT = (long)TB.size();
         for (int i = 0; i < n; i++) {
-            const double beat = c.beat0 + (F0 + i) * bpf;
+            const double beat = double(c.beat0) + (F0 + i) * bpf;
             double q;
             if (tg == 0) { q = beat / cyc + ph; q -= std::floor(q); }
             else {

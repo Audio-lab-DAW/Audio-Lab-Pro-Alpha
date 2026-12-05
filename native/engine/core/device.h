@@ -63,7 +63,30 @@ struct RenderContext {
     int quantum = 128;
     // The song's tempo and the beat the render starts at (S.bpm and SIDE_B0 in the app): the devices that run in time
     // with the song read them (the Sidechain device's pump, task NB-N3g).
-    double bpm = 120, beat0 = 0;
+    // task NB tempo (NP 7's 'NB needs', 5 Dec): with a tempo map the page puts every beat on the engine's straight line at the
+    // scene's bpm (the line), and the scene's 'tmap' says where the song really is; each block, the thread that renders it
+    // gets the song's own tempo and beat0 here (beat0 + currentFrame x bpm / 60 / rate = the song's beat at the block's
+    // start), so tempo-synced devices follow the map. One value per thread (the two buffers' threads render different
+    // frames); every other thread, and every song without a map, reads the scene's values (base), unchanged.
+    template <int I> struct ThreadTempo {
+        double base;
+        ThreadTempo(double d = 0) : base(d) {}
+        ThreadTempo& operator=(double d) { base = d; return *this; }
+        struct Slot { const void* who = nullptr; double v = 0; };
+        static Slot& slot() { static thread_local Slot s; return s; }
+        operator double() const { const Slot& s = slot(); return s.who == this ? s.v : base; }
+        void here(double v) { Slot& s = slot(); s.who = this; s.v = v; }
+        void off() { Slot& s = slot(); if (s.who == this) s.who = nullptr; }
+        bool on() const { return slot().who == this; }
+    };
+    ThreadTempo<0> bpm = 120;
+    ThreadTempo<1> beat0 = 0;
+    // the scene's tempo, the line every frame and beat of the engine is counted on (never the per-thread value)
+    double lineBpm() const { return bpm.base > 1 ? bpm.base : 120; }
+    void tempoHere(double b, double b0) { bpm.here(b); beat0.here(b0); }
+    void tempoOff() { bpm.off(); beat0.off(); }
+    // this thread renders a song with a tempo map now (bpm and beat0 are the song's own at this block)
+    bool tempoMapped() const { return bpm.on(); }
     // The app's RND() (apprandom.h): seeded as the app seeds it for an export or a test, so the devices that draw
     // random numbers when they are made (the Space reverb's impulse, task NB-N3i) draw the same ones in the same
     // order. Null: each such device uses a generator of its own (Math.random's role: any numbers).

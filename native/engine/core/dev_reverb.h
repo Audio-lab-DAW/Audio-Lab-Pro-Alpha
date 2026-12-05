@@ -137,7 +137,7 @@ struct SpaceReverb : shape::GridDevice {
         const double now = std::floor(ctx.currentFrame / Q) * Q;
         // SND-15 pre-delay sync: a note length at the song's tempo, at most 1 s; 'free' (or none) = the knob
         double pd = p.nnNum("predelay", 0) / 1000;
-        { const JValue& ps = p.at("psync"); if (ps.t == JValue::String && ps.s != "free") { const double m = tdl::TDelay::syncs(ps.s); if (m > 0) pd = std::min(1.0, m * 60 / std::max(1.0, ctx.bpm)); } }
+        { const JValue& ps = p.at("psync"); if (ps.t == JValue::String && ps.s != "free") { const double m = tdl::TDelay::syncs(ps.s); if (m > 0) pd = std::min(1.0, m * 60 / std::max(1.0, double(ctx.bpm))); } }
         for (auto& d : pre) d->setDelayTime(pd);
         { const double dk = p.nnNum("duck", 0) / 100; pDuck = std::isfinite(dk) ? std::min(1.0, std::max(0.0, dk)) : 0; }
         hp.setFrequency(p.num("lowcut"));

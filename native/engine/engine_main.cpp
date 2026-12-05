@@ -87,6 +87,8 @@
 // alengine 0.31 (task NB run 34): the Pro EQ on lane L's SND-4 matched filters and true Butterworth cuts (dev_eq.h, written fresh).
 // alengine 0.29 (task NB, Next 2): the playback thread joins the device's audio workgroup while it plays (macOS: real-time policy
 // and os_workgroup of kAudioDevicePropertyIOThreadOSWorkgroup); status twoBuf.workgroup {joined,device,realtime,joins,leaves,rejoins,fails,why}.
+// alengine 0.58 (task NB tempo, NP 7's 'NB needs'): the scene may carry "tmap": [[line beat, song beat, bpm], ...] (the
+// page's nbTmTable); each block the rendering thread's devices and instruments get the song's own tempo and beat (RenderContext).
 // alengine 0.57 (task NP 13, the Sing Synth's microphone in 421Brain): {"cmd":"caps"} answers {"ok":true,"instIn":true}. An
 //   instrument track listed in 'monitor' (mode in or auto) whose instrument listens (wantsInput: the Sing Synth 'vxsyn') gets the
 //   input's channel (two averaged) right before its block, and inputEnd() once monitoring stops; nothing else changes (the
@@ -581,7 +583,7 @@ static std::string clipsCmd(const Msg& m) {
     if (!nd.nx.empty()) return refuse("the track plays slides or pressure lanes");
     JValue v; std::string err; if (!parseJson(m.str("node"), v, err)) return refuse("node: " + err);
     std::unique_ptr<Eng::ClipSwap> c(new Eng::ClipSwap()); c->node = k;
-    const double fpb = g->sr * 60.0 / (g->ctx.bpm > 1 ? g->ctx.bpm : 120);
+    const double fpb = g->sr * 60.0 / g->ctx.lineBpm();
     if (v["clips"].t == JValue::Array) {
         if (!nd.inst) return refuse("the track has no instrument here");
         std::vector<SceneNpX> npX;
@@ -842,7 +844,7 @@ static void renderProject(float* L, float* R, int frames) {
         }
     }
     // task NB, recording: the graph frame of the next sample handed to the device, and now
-    if (on && !E.tbPrime) { E.outPub.store(E.playFrame.load(std::memory_order_relaxed) - (E.qFill - E.qRead) - E.waitFrames.load(std::memory_order_relaxed)); E.outFpb.store(g->sr * 60.0 / (g->ctx.bpm > 1 ? g->ctx.bpm : 120));
+    if (on && !E.tbPrime) { E.outPub.store(E.playFrame.load(std::memory_order_relaxed) - (E.qFill - E.qRead) - E.waitFrames.load(std::memory_order_relaxed)); E.outFpb.store(g->sr * 60.0 / g->ctx.lineBpm());
               E.outPubNs.store((int64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count()); }
     else E.outPub.store(-1);
     const bool two = E.tbState.load(std::memory_order_acquire) == 2;   // task NB H26
@@ -1285,7 +1287,7 @@ static void applyAutoSet(Eng::AutoSet* S, BusGraph* g, long long frame, bool for
     // volume, pan and the master glide over the quantum (BusNode::volNow): their target is the lane at the quantum's end, so
     // the glide draws the lane's own line; effects and instruments take the value at the quantum's middle (a step is then
     // heard at most half a quantum, 1.3 ms, from its beat)
-    const double bpf = (g->ctx.bpm > 1 ? g->ctx.bpm : 120) / (60.0 * g->sr), bEnd = (double)(frame + g->quantum) * bpf, bMid = ((double)frame + 0.5 * g->quantum) * bpf;
+    const double bpf = g->ctx.lineBpm() / (60.0 * g->sr), bEnd = (double)(frame + g->quantum) * bpf, bMid = ((double)frame + 0.5 * g->quantum) * bpf;
     for (auto& L : S->lanes) {
         if (own == 3) { if (!live || L.node < 0 || L.node >= (int)g->nodes.size() || !live[L.node]) continue; }   // task NB H26 step 3: one node's lanes
         else if (own && live) { const bool m = L.node < 0; const bool lv = m || (L.node < (int)g->nodes.size() && live[L.node]); if ((own == 1) != lv) continue; }
@@ -1312,7 +1314,7 @@ static bool cuRender(BusGraph* g, int k, uint64_t a) {
     for (auto& kk : nd.keys) { if (sa.live[kk.second]) return false; E.cuSrcL[kk.second] = sa.data.data() + (size_t)kk.second * 2 * Q; E.cuSrcR[kk.second] = E.cuSrcL[kk.second] + Q; }
     if (sa.frame != E.cuFrame) BusGraph::seekNode(nd, (size_t)sa.frame);   // the loop's wrap, as the queue made it
     Eng::AutoSet* S = E.autoCur; if (S && S->g == g) applyAutoSet(S, g, sa.frame, false, 3, E.cuMask.data());
-    g->ctx.currentFrame = (double)sa.frame;
+    g->ctx.currentFrame = (double)sa.frame; g->tempoHere((size_t)sa.frame);   // task NB tempo
     float* w[8] = {g->wL.data(), g->wR.data(), g->wtL.data(), g->wtR.data(), g->wvL.data(), g->wvR.data(), g->wsL.data(), g->wsR.data()};
     g->renderNode(k, (size_t)sa.frame, w, E.cuSrcL.data(), E.cuSrcR.data(), nullptr, false);
     float* d = E.cuRing.data() + (size_t)(a % (uint64_t)E.tbK) * 2 * Q;
@@ -1439,7 +1441,7 @@ static std::string loadProject(const std::string& path) {
            ",\"audioClips\":" + std::to_string(aclips) + ",\"rate\":" + jnum(sr) + ",\"latencyFrames\":" + std::to_string(lat) + ",\"loadMs\":" + jnum(ms) + ",\"skipped\":" + sk + plug;
 }
 static bool numArg(const Msg& m, const char* k, double lo, double hi, bool whole, double& out, std::string& err);
-static double framesPerBeat() { BusGraph* g = E.graph; const double bpm = g && g->ctx.bpm > 1 ? g->ctx.bpm : 120; return (g ? g->sr : E.rate.load()) * 60.0 / bpm; }
+static double framesPerBeat() { BusGraph* g = E.graph; const double bpm = g ? g->ctx.lineBpm() : 120; return (g ? g->sr : E.rate.load()) * 60.0 / bpm; }
 
 // task NB, export (alengine 0.11): see 'bounce' at the top. The scene is loaded here (command thread, tens of ms), the
 // rendering runs on its own thread so status, knobs and the shell's watchdog keep their answers.
@@ -1468,7 +1470,7 @@ static std::string bounceStart(const Msg& m, const std::string& re) {
     std::string amiss, aerr; Eng::AutoSet* AS = resolveAuto(m.has("auto") ? m.str("auto") : E.autoText, g.get(), amiss, aerr);
     if (!AS) return "\"ok\":false,\"error\":" + jstr("auto: " + aerr);
     const double loadMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
-    const double fpb = g->sr * 60.0 / (g->ctx.bpm > 1 ? g->ctx.bpm : 120);
+    const double fpb = g->sr * 60.0 / g->ctx.lineBpm();
     const long long f0 = std::llround(from * fpb), n = std::llround((to - from) * fpb) + std::llround(tail * g->sr);
     if (n <= 0 || n > 0x1fffffffLL) { delete AS; return "\"ok\":false,\"error\":\"the export is too long for one WAV file\""; }
     FILE* f = fopen(outp.c_str(), "wb");
@@ -2119,7 +2121,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.57\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.58\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut

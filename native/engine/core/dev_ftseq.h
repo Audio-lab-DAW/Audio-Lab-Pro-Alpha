@@ -62,7 +62,7 @@ struct MultiShaper : Processor {
     void process(const float* L, const float* R, float* oL, float* oR, int n) override {
         if (!u) { read(); u = true; }
         if (!any) { for (int i = 0; i < n; i++) { oL[i] = L[i]; oR[i] = R[i]; } return; }
-        const double bpm = c.bpm > 1 ? c.bpm : 120, bpf = bpm / 60 / sr, F0 = winStart + winOff;
+        const double bpm = double(c.bpm) > 1 ? double(c.bpm) : 120, bpf = bpm / 60 / sr, F0 = winStart + winOff;
         for (int i = 0; i < n; i++) {
             double q = (c.beat0 + (F0 + i) * bpf) / cyc + ph; q -= std::floor(q);
             double l = L[i], r = R[i];
@@ -110,9 +110,9 @@ struct StepFx : Processor {
     void process(const float* L, const float* R, float* oL, float* oR, int n) override {
         if (!u) { read(); u = true; }
         if (!act && !cur) { for (int i = 0; i < n; i++) { oL[i] = L[i]; oR[i] = R[i]; rl[wp & RM] = L[i]; rr[wp & RM] = R[i]; wp++; } idx = -1; return; }
-        const double bpm = c.bpm > 1 ? c.bpm : 120, bpf = bpm / 60 / sr, F0 = winStart + winOff, sps = sl * 60 / bpm * sr;
+        const double bpm = double(c.bpm) > 1 ? double(c.bpm) : 120, bpf = bpm / 60 / sr, F0 = winStart + winOff, sps = sl * 60 / bpm * sr;
         for (int i = 0; i < n; i++) {
-            const double beat = c.beat0 + (F0 + i) * bpf;
+            const double beat = double(c.beat0) + (F0 + i) * bpf;
             const long long sa = (long long)std::floor(beat / sl + 1e-9); const int ix = (int)(((sa % 16) + 16) % 16);
             const double l0 = L[i], r0 = R[i]; rl[wp & RM] = (float)l0; rr[wp & RM] = (float)r0;
             if (sa != idx) {   // a new step: start its effect (or fade the last one out)

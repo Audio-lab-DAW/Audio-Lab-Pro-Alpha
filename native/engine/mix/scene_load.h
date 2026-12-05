@@ -131,6 +131,19 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
     g.sr = opt.sr > 0 ? opt.sr : s["sr"].num(48000); g.quantum = opt.quantum > 0 ? opt.quantum : (int)s["quantum"].num(512); g.master = (float)s["master"].num(1); frames = (size_t)s["frames"].num(0);
     g.ctx.sampleRate = g.sr; g.ctx.quantum = g.quantum; g.ctx.taps = opt.taps;   // task NB FX run 47
     g.ctx.bpm = s["bpm"].num(120); g.ctx.beat0 = s["beat0"].num(0);   // the song's tempo (task NB-N3g)
+    // task NB tempo: the song's tempo map on the engine's line, [[line beat, song beat, bpm], ...] (w rising); not an array or
+    // not usable: no map (the song plays at the line's tempo, as before)
+    g.tmW.clear(); g.tmB.clear(); g.tmT.clear();
+    if (s["tmap"].t == JValue::Array && s["tmap"].a.size() <= 200000) {
+        bool good = true; double lw = -1e300;
+        for (const JValue& r : s["tmap"].a) {
+            if (r.t != JValue::Array || r.a.size() < 3) { good = false; break; }
+            const double w = r.a[0].num(NAN), b = r.a[1].num(NAN), t = r.a[2].num(NAN);
+            if (!std::isfinite(w) || !std::isfinite(b) || !(t >= 1 && t <= 2000) || !(w > lw)) { good = false; break; }
+            g.tmW.push_back(w); g.tmB.push_back(b); g.tmT.push_back(t); lw = w;
+        }
+        if (!good) { g.tmW.clear(); g.tmB.clear(); g.tmT.clear(); if (opt.skipped) opt.skipped->push_back("tmap (not usable: the song plays at its first tempo)"); }
+    }
     std::function<bool(const JValue&, std::unique_ptr<Chain>&)> chainOne = [&](const JValue& d, std::unique_ptr<Chain>& ch) -> bool {
         static std::vector<std::unique_ptr<AppRandom>> rnds;   // the app's RND() as the reference seeded it per device (task NB-N3i)
             g.ctx.appRandom = nullptr;
@@ -191,7 +204,7 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
             else if (!b.inst && opt.lenient) { if (opt.skipped) opt.skipped->push_back("instrument " + preset + " (track " + b.id + ")"); }
             else if (!b.inst) { err = "no native instrument for the preset '" + preset + "' (track " + b.id + ")"; return false; }
             b.instByp = n["inst"]["byp"].t == JValue::Bool && n["inst"]["byp"].b;   // task NB, item 5
-            if (b.inst) { b.inst->prepare(g.sr); b.inst->setTempo(g.ctx.bpm); b.inst->setJson(n["inst"]);
+            if (b.inst) { b.inst->prepare(g.sr); b.inst->setTempo(g.ctx.lineBpm()); b.inst->setJson(n["inst"]);
             // ---- task NI: the sample an instrument plays (the Sampler's own file, "sfile": written by the shell next to the
             // scene like an audio clip's, read at the engine's rate and kept in `cache`); a missing file: the track is silent
             if (n["inst"]["sfile"].t == JValue::String) {
@@ -216,7 +229,7 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
                 }
             }
             // ---- end task NP 2 ----
-            const double fpb = g.sr * 60.0 / (g.ctx.bpm > 1 ? g.ctx.bpm : 120);   // frames per beat
+            const double fpb = g.sr * 60.0 / g.ctx.lineBpm();   // frames per beat
             // task NP 3: the notes with a slide or pressure (nex), for the expression lanes below (not on a plug-in)
             // (task NB launch: the notes are read by sceneClipNotes, above loadScene)
             std::vector<SceneNpX> npX; const bool npOk = b.inst && preset != "vst3";
@@ -239,7 +252,7 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
                     for (size_t k = 0; k < ends.size(); k++) if (ends[k] <= x.on) { li = (int)k; break; }
                     if (li < 0 && ends.size() < 4) {
                         BusNode::NxLane L; L.inst = inst::makeInstrument(preset);
-                        if (L.inst) { L.inst->prepare(g.sr); L.inst->setTempo(g.ctx.bpm); L.inst->setJson(n["inst"]);
+                        if (L.inst) { L.inst->prepare(g.sr); L.inst->setTempo(g.ctx.lineBpm()); L.inst->setJson(n["inst"]);
                             if (npS.L) L.inst->setSample(npS.L, npS.R);
                             for (auto& z : npZ) L.inst->setZoneSample(z.first, z.second.L, z.second.R);
                             b.nx.push_back(std::move(L)); ends.push_back(0); li = (int)ends.size() - 1; }
@@ -268,7 +281,7 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
         }
         }
         if (n["aclips"].t == JValue::Array) {   // audio clips (task NB, the bridge)
-            const double fpb = g.sr * 60.0 / (g.ctx.bpm > 1 ? g.ctx.bpm : 120);
+            const double fpb = g.sr * 60.0 / g.ctx.lineBpm();
             if (!sceneAudioClips(n["aclips"], g.sr, fpb, dir, opt, b.aclips, err)) return false;
         }
         if (!chainOf(n["fx"], b.chain, &b.fxMap)) return false;

@@ -48,7 +48,7 @@ struct Side : Processor {
         pc.setAttack(.03); pc.setRelease(.12); pc.setRatio(20); pc.setThreshold(-40);
         sc.setAttack(.001); sc.setRelease(.25); sc.setRatio(12); sc.setThreshold(-36);
         // sync(-(SIDE_B0||0)*60/S.bpm), before set(): cur={} so the period is one beat
-        const double bpm = c.bpm;
+        const double bpm = double(c.bpm);
         const double P = 1 * 60 / bpm;
         double s = -(c.beat0) * 60 / bpm;
         const double now = 0 + .01;   // c.currentTime + .01 (an offline context at 0)
@@ -80,7 +80,8 @@ struct Side : Processor {
         pgG = (float)(pu > 0 ? pu * 2.2 : 0);
         dryG = (float)(1 + (pu < 0 ? pu * .6 : 0) + (su < 0 ? su * .5 : 0));
         sgG = (float)(su > 0 ? su * 3 : 0);
-        osc.setFrequency(1 / (syncBeats(p.at("sync")) * 60 / ctx.bpm), 0);
+        syncB = syncBeats(p.at("sync"));
+        osc.setFrequency(1 / (syncB * 60 / double(ctx.bpm)), 0);
         cP = pu > 0; cS = su > 0;
     }
     bool built = false;
@@ -88,8 +89,19 @@ struct Side : Processor {
     void set(const JValue& np) override { Processor::set(np); built = true; apply(); }
 
     // duck.gain for the quantum starting at qs: 0 + shaper(osc) + constant source
+    double syncB = 1;
     void gainQuantum(size_t qs, size_t Q) {
         g.assign(Q, 0.f); q1.assign(Q, 0.f); q2.assign(Q, 0.f);
+        if (ctx.tempoMapped()) {   // task NB tempo: a song with a tempo map pumps on the song's own beats (the sawtooth's phase
+            // from the song's beat at each frame: 0 at every sync step, as the oscillator started on a beat); no map: unchanged
+            const double b0 = ctx.beat0, bpf = double(ctx.bpm) / (60.0 * sr);
+            for (size_t i = 0; i < Q; i++) {
+                double ph = (b0 + ((double)qs + i) * bpf) / syncB; ph -= std::floor(ph);
+                q1[i] = (float)(ph < .5 ? 2 * ph : 2 * ph - 2);
+            }
+            cr::waveShape(q1.data(), g.data(), Q, curve);
+            return;
+        }
         osc.process(qs, Q, q1.data());          // silent or not, the shaper runs
         cr::waveShape(q1.data(), q1.data(), Q, curve);
         for (size_t i = 0; i < Q; i++) g[i] = g[i] + q1[i];

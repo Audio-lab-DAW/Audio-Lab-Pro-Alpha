@@ -175,10 +175,10 @@ struct EchoTape : Processor {
         else {
             double b = noteBeats(str(side ? "noteR" : "note", side ? str("note", "1/8").c_str() : "1/8"));
             if (sy == "Dotted") b *= 1.5; else if (sy == "Triplet") b *= 2.0 / 3;
-            s = b * 60.0 / std::max(20.0, c.bpm);
+            s = b * 60.0 / std::max(20.0, double(c.bpm));
         }
         // Lean: the whole echo later (back, +) or earlier (forward, -), a quarter of a beat at full; never under 1.5 ms
-        s += clampd(p.nnNum("lean", 0), -100, 100) / 100 * 0.25 * 60.0 / std::max(20.0, c.bpm);
+        s += clampd(p.nnNum("lean", 0), -100, 100) / 100 * 0.25 * 60.0 / std::max(20.0, double(c.bpm));
         if (p.truthy("unlock")) s *= side ? 1.0127 : 1.0063;   // tiny irregular offsets: repeats stop lining up
         return clampd(s, 0.0015, 4.0);
     }
@@ -196,7 +196,7 @@ struct EchoTape : Processor {
         if (mode == One) { tgt[0] = t0 * sr; tgt[1] = (t0 + offMs / 1000) * sr; }
         else if (mode == Pattern) {
             patBeats = clampd(p.nnNum("patlen", 2), 1, 8);
-            tgt[0] = tgt[1] = patBeats * 60.0 / std::max(20.0, c.bpm) * sr;   // the loop repeats the whole pattern
+            tgt[0] = tgt[1] = patBeats * 60.0 / std::max(20.0, double(c.bpm)) * sr;   // the loop repeats the whole pattern
             readPattern();
         } else { tgt[0] = t0 * sr; tgt[1] = secsFor(1) * sr; }
         const double lo = std::max(0.0015 * sr, kOs + 4.0);
@@ -254,7 +254,7 @@ struct EchoTape : Processor {
             else if (sh == "Swell") m = 0.3 + 0.7 * std::sin(kPi * x); else if (sh == "Dip") m = 1 - 0.7 * std::sin(kPi * x);
             else if (sh == "Cluster") taps[i].beats = patBeats * std::pow(clampd(taps[i].beats / patBeats, 0, 1), 1.6);
             taps[i].lev *= m;
-            taps[i].beats = clampd(taps[i].beats, 0.0015 * c.bpm / 60, patBeats);
+            taps[i].beats = clampd(taps[i].beats, 0.0015 * double(c.bpm) / 60, patBeats);
         }
         // Swing: every second tap later (or earlier) by Swing x its gap to the tap before / 3, never past its neighbours
         if (swingT != 0) for (size_t i = 1; i < n; i += 2) {
@@ -402,7 +402,7 @@ struct EchoTape : Processor {
             double y[2];
             if (mode == Pattern) {
                 // one line, read at every tap; the loop repeats the whole pattern (read at its length)
-                double acc[2] = {0, 0}; const double spb = 60.0 / std::max(20.0, c.bpm) * sr;
+                double acc[2] = {0, 0}; const double spb = 60.0 / std::max(20.0, double(c.bpm)) * sr;
                 for (size_t t = 0; t < taps.size(); t++) {
                     if (t < tapCur.size() && tapCur[t] != taps[t].beats) { tapCur[t] += clampd((taps[t].beats - tapCur[t]) * pc, -1.0 / (3 * spb), 1.0 / (3 * spb)); if (std::fabs(tapCur[t] - taps[t].beats) < 1e-9) tapCur[t] = taps[t].beats; }
                     const double at = t < tapCur.size() ? tapCur[t] : taps[t].beats;

@@ -71,10 +71,10 @@ struct Shaper : Processor {
     void process(const float* L, const float* R, float* oL, float* oR, int n) override {
         if (dirty) targets();
         if (pts.size() < 2) { for (int i = 0; i < n; i++) { oL[i] = L[i]; oR[i] = R[i]; } return; }
-        const double bpm = cx.bpm > 1 ? cx.bpm : 120, F0 = winStart + winOff;
+        const double bpm = double(cx.bpm) > 1 ? double(cx.bpm) : 120, F0 = winStart + winOff;
         const double cyc = cycBeats > 0 ? cycBeats * 60 / bpm : cycSec;   // seconds per cycle
         for (int i = 0; i < n; i++) {
-            const double sec = cx.beat0 * 60 / bpm + (F0 + i) / sr;   // the song's time
+            const double sec = double(cx.beat0) * 60 / bpm + (F0 + i) / sr;   // the song's time
             const double v = shEval(sec / cyc + ph0);
             if (!vInit) { val = v; vInit = true; } else val += (v - val) * kE;
             dC += (dT - dC) * kG; fC += (fT - fC) * kG;

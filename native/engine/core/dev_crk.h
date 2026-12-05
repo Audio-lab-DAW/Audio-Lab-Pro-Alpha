@@ -166,13 +166,13 @@ struct Fractal : Processor {
     double G_(const char* k, double d) const { const JValue& v = p.at(k); if (v.t == JValue::Null) return d; if (v.t == JValue::String && v.s.empty()) return d; const double x = Params::toNumber(v); return std::isfinite(x) ? x : d; }
     void readP() {
         static const double LD[8] = {35, 100, 65, 100, 50, 100, 75, 100};
-        const double bpm = c.bpm > 0 ? c.bpm : 120;
+        const double bpm = double(c.bpm) > 0 ? double(c.bpm) : 120;
         PatP P; P.n = (int)std::lround(dsp::clampd(G_("ns", 3), 2, 8));
         for (int i = 0; i < 8; i++) { char k[4] = {'l', (char)('1' + i), 0, 0}; P.lv[i] = dsp::clampd(G_(k, LD[i]) / 100, 0, 1); }
         P.d = dsp::clampd(G_("len", 45) / 100, .02, 1); P.sh = dsp::clampd(G_("shp", 15) / 100, 0, 1); P.sw = G_("sw", 0) / 100; P.rl = G_("rl", 0) / 100; P.rt = G_("rt", 0) / 100;
         P.seed = (int)std::lround(G_("seed", 1)); P.md = p.is("md", "s") ? 1 : 0; P.spr = G_("spr", 0) / 100;
         bool nsy; double nhz; rate(G_("spd", 35), bpm, nsy, nhz);
-        const double nt0 = -c.beat0 * 60 / bpm;
+        const double nt0 = -double(c.beat0) * 60 / bpm;
         const bool hard = !haveP || nt0 != t0 || nsy != sy || (nsy && nhz != hz);
         sy = nsy; hz = nhz; t0 = nt0;
         mix = dsp::clampd(G_("mix", 100) / 100, 0, 1); smS = G_("sm", .6) / 1000; pha = G_("pha", 0) / 100; phr = G_("phr", .3); phf = G_("phf", 40) / 100; dep = G_("dep", 0) / 1000;

@@ -76,7 +76,7 @@ struct Echo : Processor {
         const double sr = c.sampleRate;
         const std::string sync = p.at("sync").t == JValue::String ? p.at("sync").s : std::string("free");
         const double beats = syncBeats(sync);
-        double secs = beats > 0 ? beats * 60.0 / std::max(20.0, c.bpm) : p.nnNum("time", 0.25);
+        double secs = beats > 0 ? beats * 60.0 / std::max(20.0, double(c.bpm)) : p.nnNum("time", 0.25);
         secs = clampd(secs, 0.001, 4.0);
         const double f = clampd(p.nnNum("feedback", 40), 0, 99) / 100, w = clampd(p.nnNum("mix", 25), 0, 100) / 100;
         const double nlc = clampd(p.nnNum("lowcut", 150), 10, 5000), nhc = clampd(p.nnNum("highcut", 7000), 200, 22000);

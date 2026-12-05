@@ -264,9 +264,9 @@ struct AutoFilter : Processor {
         if (dirty) { targets(); dirty = false; }
         const double sr = cx.sampleRate;
         if ((int)det.size() < n) det.assign(n, 0);   // only for calls longer than 4096 (offline renders)
-        const double bpm = std::max(20.0, cx.bpm);
+        const double bpm = std::max(20.0, double(cx.bpm));
         if (beats > 0) {   // synced: the phase is the song position over the note length
-            const double b = cx.beat0 + ((double)cx.currentFrame) / sr * bpm / 60;
+            const double b = double(cx.beat0) + ((double)cx.currentFrame) / sr * bpm / 60;
             ph = b / beats - std::floor(b / beats);
         } else if (firstPh) ph = std::fmod(cx.currentTime() * rate, 1.0);
         firstPh = false;

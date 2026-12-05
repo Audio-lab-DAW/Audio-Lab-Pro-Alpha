@@ -46,6 +46,7 @@ CHECKS=(
   "nb_launch_check:out-launch"  # task NB launch: the clip launcher's clips swapped in on the frame, no reload (FT-F8b)
   "np_racks_check:out-npracks"  # task NP 9: racks (the page's ftF33NbSplit) with the Rack's Output lane on the chain nodes (npRkOutLanes)
   "np_vxin_check:out-npvxin"  # task NP 13: the Sing Synth hears the monitored input in 421Brain (its own tracker), plays the sung pitch
+  "nb_tempo_check:out-tempo"    # task NB tempo: tempo-synced devices follow the song's tempo map (the page's nbTmTable)
 )
 n=0; ok=0; failed=()
 for c in "${CHECKS[@]}"; do

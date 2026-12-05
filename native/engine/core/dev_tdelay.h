@@ -265,7 +265,7 @@ struct TDelay : shape::GridDevice {
     void apply() {
         const JValue& sy = p.at("sync");
         const bool synced = Params::truthy(sy) && !(sy.t == JValue::String && sy.s == "free");
-        const double tm = synced ? (sy.t == JValue::String ? syncs(sy.s) : NAN) * 60 / ctx.bpm : p.num("time");
+        const double tm = synced ? (sy.t == JValue::String ? syncs(sy.s) : NAN) * 60 / double(ctx.bpm) : p.num("time");
         const double fb = p.num("feedback") / 100, wd = p.num("width") / 100;
         const double now = std::floor(ctx.currentFrame / Q) * Q / ctx.sampleRate;   // c.currentTime at the quantum
         S[0].dt.setTarget(tm, now, .05);
