@@ -17,8 +17,10 @@ Status: resumes after the starred feature cards (F20, F25, F31) are released (2 
 
 - EX3 device files (v0.670): `XT_DV`, `xtDv*` (Check, Expr, Build, Vals, Read), `XT_HOOKS.devices`; builder not connected to any track; test taskXT_EX3.py; script tools/edits/taskXT_EX3.py
 
+- EX5 safety stage (v0.677): `XT_SG`, `XTSGWL`, `xtSgBuild`, `xtSgTest`, `XT_HOOKS.safety`, `XT_HOOKS.devices.buildSafe/test`; worklet `al-xtsg`; test taskXT_EX5.py. EX4 must connect only through buildSafe.
+
 ## Next (next week, in this order; plan: docs/extensions-plan.md 9.7 and 8)
-- EX4 to EX10 (user device frame and My devices, the safety-stage worklet BEFORE any user device makes sound, script devices)
+- EX4, EX6 to EX10 (user device frame and My devices, the safety-stage worklet BEFORE any user device makes sound, script devices)
 - DL9 files (settings.json, project layer), DL10 other Workshop tabs, DL11 CSS, DL13 to DL15, Assistant tools, import card, script instruments
 
 ## Anchors and hooks

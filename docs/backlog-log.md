@@ -11458,3 +11458,13 @@ Summary line: v0.670 XT-EX3 device file format, checker and offline builder rele
 - Likely: taskUP_7.py: the test was last changed by: 6c85615e v0.667: task UP About, start screen, dialogs, menus, palette (lane U, polish pass area 7): start scre
 - Likely: taskXT_DL5.py: the test was last changed by: aae93bdc v0.334: task XT-DL5 (lane H, extensions): right-click a control of the transport bar, track headers o
 - Installed apps keep v0.656. The scheduling chat refires the lane named above; the gate runs again by itself at the next slot.
+
+## 5 December 2026, v0.677: task XT-EX5, safety stage for user devices (extensions, Part 3 of task FX; done before EX4 so no user device can sound unchecked)
+- Built: a worklet `al-xtsg` (block "SAFETY STAGE FOR USER DEVICES", constants `XT_SG`, frozen) that every user device passes through: broken numbers (NaN, infinity) become silence, a limiter at -1 dB (instant attack, 60 ms release, hard clamp), an auto-mute (level above +12 dB for 50 ms mutes for 1.5 s), a watchdog (3 auto-mutes within 10 s hold the device muted until reset), a 10 ms fade in. Quiet sound passes bit for bit. `XT_HOOKS.devices.buildSafe(ctx, d, vals, onStat)` (async) builds the device with the stage behind it and reports `{gr, nan, trips, muted, held}` only when something happens; without audio worklets it refuses (silence). `XT_HOOKS.devices.test(d)` is the test run: 1.5 s of test sound offline and a plain-words verdict (ok, loud, very loud, broken numbers, silent). The raw `build` stays as it was; EX4 must use `buildSafe`. The CPU watchdog for scripts comes with EX6.
+- Code: block after the `XT_HOOKS.devices` line, one line added in `wlLoad`; script `tools/edits/taskXT_EX5.py` + `taskXT_EX5_block.js`; test `taskXT_EX5.py` 17/17 (`# for: task XT-EX5`), lint clean. Names use `XT_SG`/`xtSg*` because `XT_SAFE`/`xtSafe*` are safe mode.
+- 
+### Test: task XT-EX5
+1. Nothing changes on screen: open the app and play a song as usual.
+2. Optional, in the page console: `XT_HOOKS.devices.test(XT_HOOKS.devices.check({format:'audiolab.device',formatVersion:1,id:'u.l',params:[],blocks:[{id:'a',type:'gain',gain:4},{id:'b',type:'gain',gain:4},{id:'c',type:'gain',gain:4}],wires:[['in','a'],['a','b'],['b','c'],['c','out']]}).d).then(console.log)` says the device is very loud and the safety stage would mute it.
+3. Run `python3 tools/ui-tests/taskXT_EX5.py` for the 17 checks.
+Summary line: v0.677 XT-EX5 safety stage released (limiter, auto-mute, watchdog, bad numbers to silence, test run); next EX4 user device frame and My devices.
