@@ -16,7 +16,9 @@ def ok(c, m, d=''):
     N[0] += 1; print(('ok   ' if c else 'FAIL ') + m + (('   ' + str(d)[:300]) if d != '' else ''), flush=True)
     if not c: FAIL.append(m)
 INIT = "if(!localStorage.getItem('audiolab-ui'))localStorage.setItem('audiolab-ui',JSON.stringify({splash:false,lat3:1}))"
-OLDUI = "localStorage.setItem('audiolab-ui',JSON.stringify({splash:false,lat3:1,blur:30,glPlay:false,glBack:false,refr:0,trans:50,edge:60}))"
+# task QA 11: the app reads stored settings only when they carry the panel order (order of 4), so the old settings carry it too; edgeStd and std2 mark
+# the live fixes' one-time moves as done (they set Edge light off and Transparency 50 to 100 once for settings saved before), so the user's own choices stay
+OLDUI = "localStorage.setItem('audiolab-ui',JSON.stringify({order:['arr','fx','tr','map'],edgeStd:1,std2:1,splash:false,lat3:1,blur:30,glPlay:false,glBack:false,refr:0,trans:50,edge:60}))"
 BF = r"""()=>{let n=0,ex=[],all=0;for(const e of document.querySelectorAll('*')){all++;for(const ps of[null,'::before','::after']){const c=getComputedStyle(e,ps),v=c.backdropFilter||c.webkitBackdropFilter;if(v&&v!=='none'){n++;if(ex.length<6)ex.push((e.id||e.className||e.tagName)+(ps||''))}}}return{n,ex,all}}"""
 
 def boot(p, init=INIT, w=1600, h=1000, dsf=1):
@@ -51,7 +53,10 @@ with sync_playwright() as p:
     ok(not s['svg'] and s['gpv'] == 'undefined', 'no SVG lens filter in the page, the Glass preview code is gone', s)
     ok("mk('feImage'" not in SRC and 'function rfMap(' not in SRC and 'function gpvGet' not in SRC, 'no feImage map, no rfMap, no preview code in the file')
     decl = re.findall(r'(?:-webkit-)?backdrop-filter\s*:[^;}"\'`]*', SRC)
-    ok(len(decl) == 2 and all('none' in d for d in decl), 'the only backdrop-filter declarations left are the guard rule that sets it to none', decl)
+    # task QA 11: later releases wrote backdrop-filter rules again on purpose (v0.385 live fix: track headers; v0.467 OV H27: the Mixer's size label;
+    # v0.468 OV: the tooltip bar); none is !important, so the guard rule '*,*::before,*::after{backdrop-filter:none!important}' still wins (checked on screen below)
+    guard = re.search(r'\*,\*::before,\*::after\{backdrop-filter:none!important;-webkit-backdrop-filter:none!important', SRC)
+    ok(guard and all('none' in d or '!important' not in d for d in decl), 'the guard rule sets backdrop-filter to none everywhere and no other declaration can win over it', decl)
     r = pg.evaluate(BF)
     ok(r['n'] == 0, 'no element or pseudo element has a backdrop-filter (Full effects)', r)
     s = json.loads(R("JSON.stringify({on:GLE.on,lv:GLE.lv,cv:!!document.getElementById('glassCv'),back:(()=>{const c=document.getElementById('arrBack');return c?[c.width,c.height]:null})()})"))
@@ -71,8 +76,11 @@ with sync_playwright() as p:
     R("openSettings('perf')"); pg.wait_for_timeout(1500)
     s = json.loads(R("JSON.stringify({rows:[...document.querySelectorAll('#setBody section[data-page=perf] .pmr')].map(r=>r.dataset.pr),heads:[...document.querySelectorAll('#setBody section[data-page=perf] .pmh')].map(e=>e.textContent),hud:!!document.getElementById('fpsHudChk'),tip:(document.getElementById('fpsHudRow')||{}).title||'',caps:PMD,txt:document.querySelector('#setBody section[data-page=perf]').innerText})"))
     ok(not any(k in s['rows'] for k in ('refr', 'blur', 'glPlay', 'glBack')), 'Performance: the rows that changed nothing (Refraction, Blur, Softer blur while playing, Half-size picture) are gone', s['rows'])
-    ok(all(k in s['rows'] for k in ('edge', 'anim', 'ncOn', 'slpOn', 'gl_lv', 'gl_lens', 'gl_blur')), 'Performance: glass level, lens, frosting, edge light, animations, note cache, sleeping tracks are there', s['rows'])
-    ok('Other effects' in s['heads'] and not any('Windows, sheets and menus: other' in h for h in s['heads']), 'the heading of the remaining effects says "Other effects"', s['heads'])
+    # task QA 11: the v0.358 live fix took the "Other effects" list (Edge light, Animations) out of Performance (Edge light stays a card on the glass page, checked above)
+    # and moved the glass level, lens and frosting rows to the glass page; Performance keeps the Savers
+    glr = R("JSON.stringify([...document.querySelectorAll('#setBody section[data-page=glass] .pmr')].map(r=>r.dataset.pr))")
+    ok(all(k in s['rows'] for k in ('ncOn', 'slpOn')) and all(k in glr for k in ('gl_lv', 'gl_lens', 'gl_blur')), 'Performance: note cache, sleeping tracks; glass page: glass level, lens, frosting', [s['rows'], glr])
+    ok('Savers' in s['heads'] and not any('Windows, sheets and menus: other' in h for h in s['heads']), 'the remaining list is headed "Savers", no old heading', s['heads'])
     ok(not any('blur from a ready-made picture' in c or 'live blur' in c for c in s['caps']), 'the texts of the Light mode stops no longer describe the old blur', s['caps'])
     ok(s['hud'] and len(s['tip']) > 40, 'Performance: the "Frame-rate read-out on screen" switch is there, with a tooltip', s['tip'][:80])
     ok('—' not in s['txt'] and '—' not in s['tip'], 'no em dash in the Performance tab')
@@ -101,7 +109,7 @@ with sync_playwright() as p:
     moving = len(set(lv)) > 2 and R("document.getElementById('mtr').clientWidth>2")   # in some layouts the top bar has no room for it (then it is not drawn at all)
     ok((n_play > 50) if moving else True, 'it still moves while the song plays, where it is shown (%d drawings in 2 s; levels seen: %s; width %s)' % (n_play, sorted(set(lv))[:6], R("document.getElementById('mtr').clientWidth")), n_play)
     R("window.__pa=0;{const o=paintAtom;paintAtom=function(c){if(c&&c.id==='navAtomC')__pa++;return o.apply(this,arguments)}}")
-    R("openSettings('general')"); pg.wait_for_timeout(1000); R("__pa=0;window.__ab2=typeof AB2!=='undefined'?AB2.n.atom:0;window.__fr=FRN"); t0 = time.time(); pg.wait_for_timeout(3000); dt = time.time() - t0; pa = R("__pa+(typeof AB2!=='undefined'?AB2.n.atom-__ab2:0)") / dt; fr = R("FRN-__fr") / dt   # from v0.229 (task AB2) the card draws the fine atom itself, at most 30 a second
+    R("openSettings('general')"); pg.wait_for_timeout(1000); R("__pa=0;window.__ab2=typeof AB2!=='undefined'?AB2.n.atom:0;window.__fbm=typeof FBMK!=='undefined'?FBMK.n:0;window.__fr=FRN"); t0 = time.time(); pg.wait_for_timeout(3000); dt = time.time() - t0; pa = R("__pa+(typeof AB2!=='undefined'?AB2.n.atom-__ab2:0)+(typeof FBMK!=='undefined'?FBMK.n-__fbm:0)") / dt; fr = R("FRN-__fr") / dt   # from v0.229 (task AB2) the card draws the fine atom itself, at most 30 a second; task QA 11: since task FB (v0.610) the card shows the moving 4:2:1 mark (FBMK loop, at most 30 a second), the atom is hidden
     ok(0 < pa <= 62 and (fr < 70 or pa < fr * .9), 'the logo in Settings still moves, at most 60 pictures a second (%.1f a second at %.1f frames a second here)' % (pa, fr), pa)
     R("closeSet()"); pg.wait_for_timeout(500)
     s = json.loads(R("JSON.stringify({ls:!!document.querySelector('#bCap.ls'),an:document.getAnimations().filter(a=>a.playState==='running').map(a=>[a.animationName,Object.keys((a.effect.getKeyframes()[0])||{}).filter(k=>!/offset|easing|composite/.test(k))])})"))
