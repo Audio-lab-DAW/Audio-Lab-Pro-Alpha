@@ -31,12 +31,10 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
    in docs/native-windows-build.md. W9 (v0.655): page switch Exclusive (WASAPI / hog mode), block 'task NB W9'. W5 ASIO waits for his yes.
 4. Then: new effects from lanes ('NB needs'), fixes from the user's Mac tests (RL1 first), builds. FT-F8b launch done (0.56, v0.662: 'clips' cmd,
    BusGraph::swapClips, block 'task NB launch' nbLTry; nb_launch_check). FT-F32b done (v0.665, page: block 'task NB dawproject' nbDp*,
-   .vstpreset -> ALV3; CLAP not hosted). Tempo done (0.58, v0.675: 'tmap', nbTmTable, ThreadTempo, tempoHere; nb_tempo_check). Next: CLAP host if asked. Costs 0.54;
+   .vstpreset -> ALV3; CLAP not hosted). Tempo done (0.58, v0.675: 'tmap', nbTmTable, ThreadTempo, tempoHere; nb_tempo_check). NP 15 did Reference A/B (FT-F25c) in 421Brain. Next: CLAP host if asked. Costs 0.54;
    defaults 0.55 (core/fx_defaults.h from make_fx_defaults.js: re-run when lanes add knobs; nb_defaults_check). NOT Quick Look.
 ## Anchors
 - Devices: engine/core/devices.cpp, core/device.h. Keys: mix/scene_load.h keyNames. Plug-in windows: engine/plug/plug_ui* (mac, win). Lint: node tools/release-gate/lint.js.
 - Checks: tools/native-lab/ci_local.sh --app (20 checks + packaged app 3/3; run it in the background, it takes several minutes),
   fx_check.py, alengine selftest (lane V also bumps alengine: take the next number). Smoke: node tools/release-gate/smoke_electron.js (scenario none).
-- Push: audio-lab-beta URL if refused; gh api refused (ls-remote works). Lint deps: npm i --prefix tools/release-gate/.deps acorn@8.14.0.
-
-- task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.
+- Push: audio-lab-beta URL if refused; gh api refused (ls-remote works). Lint deps: npm i --prefix tools/release-gate/.deps acorn@8.14.0. ci_local retries nb_twobuf/nb_live once (timing, said out loud). Task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.

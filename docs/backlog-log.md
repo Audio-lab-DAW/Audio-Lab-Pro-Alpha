@@ -11557,3 +11557,10 @@ Summary line: v0.686 UP area 2 (round 2): Light header pan read-outs readable; n
 3. Press Test on the device: a sentence says what it did. Save file writes a .audiolabdevice file.
 4. Save the project, reload: the device is still there.
 Summary line: v0.687 XT-EX4 user device frame and My devices released; next EX6 to EX10 are script/import items moved to next week by the streamline doc, then DL9, DL10.
+
+## 5 December 2026: task NB check (build check after tasks RN, VF and NP 15), no page change
+- Tag check: no new tag since native-app-76 (my v0.675 request of 03:44 UTC; runs 77 to 79 failed: RN 5's log names 78 on the settings folder, RN fix names 79 at start). Task RN fix requested a build at 10:19 UTC with everything on main (VF's alengine 0.59 included), so no request of mine this run (gh api cannot read the runs from here: no run id).
+- Already done by others while I worked: the self-check's settings folder (RN 5 and 6) and Reference A/B's needle in 421Brain (NP 15); my copies were dropped.
+- Build hardening: nb_twobuf_check's workgroup pass failed in 2 of 5 full ci_local runs here (a missed block on the null device, 2 cores; alone 6 of 6 pass). ci_local.sh now gives nb_twobuf_check and nb_live_check ONE more try, prints "passed on a second try" and adds a GitHub warning, so a timing flake no longer fails the linux-packaged job.
+- ci_local PASS 24/24 + app 3/3 (before NP 15's check was added; the change is in the runner script only).
+- Summary line: task NB check: no tag since native-app-76 (runs 77 to 79 failed; RN fix's 10:19 request covers main); ci_local retries its two timing checks once, out loud; next CLAP host if asked, else 'NB needs'.

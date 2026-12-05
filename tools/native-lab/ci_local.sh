@@ -49,12 +49,22 @@ CHECKS=(
   "nb_tempo_check:out-tempo"    # task NB tempo: tempo-synced devices follow the song's tempo map (the page's nbTmTable)
   "np_refab_check:out-nprefab"  # task NP 15: Reference A/B in 421Brain: the master at 0 while the reference is heard, by params, no click
 )
-n=0; ok=0; failed=()
+n=0; ok=0; failed=(); retried=()
+RETRY_TIMING="nb_twobuf_check nb_live_check"   # timing checks on the null device: one more try each
 for c in "${CHECKS[@]}"; do
   name=${c%%:*}; dir=${c#*:}; n=$((n + 1))
   python3 "tools/native-lab/$name.py" build/alengine build/albus "$PWD/$dir" 2>&1 | tee "chk-$name.txt"; r=${PIPESTATUS[0]}
   # a check may print FAIL lines and still exit 0 (older scripts): a FAIL line counts as a failure too
   if [ "$r" = 0 ] && ! grep -qE '^FAIL' "chk-$name.txt"; then ok=$((ok + 1)); continue; fi
+  # task NB (5 Dec): the real-time checks on the null device (nb_twobuf_check's workgroup pass) can miss a block when the
+  # machine is busy (2 cores); such a check gets ONE more try, and passing on it is said out loud (a warning), never silently
+  case " $RETRY_TIMING " in *" $name "*)
+    echo "ci_local: $name failed once ($(grep -E '^FAIL' "chk-$name.txt" | head -1 | cut -c1-160)); trying it once more (timing check)"
+    python3 "tools/native-lab/$name.py" build/alengine build/albus "$PWD/$dir" 2>&1 | tee "chk-$name.txt"; r=${PIPESTATUS[0]}
+    if [ "$r" = 0 ] && ! grep -qE '^FAIL' "chk-$name.txt"; then ok=$((ok + 1)); retried+=("$name")
+      [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "::warning title=$name::failed once, passed on its second try (a timing check on a busy machine)"
+      continue; fi;;
+  esac
   first=$(grep -E '^FAIL|Error|Traceback|failed' "chk-$name.txt" | head -1); [ -n "$first" ] || first="exit code $r (see the log)"
   failed+=("$name")
   if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
@@ -70,6 +80,7 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ] && [ -s failed-checks.txt ]; then
     echo "The mac job is skipped because it needs this job. Task NB runs the same checks locally (tools/native-lab/ci_local.sh)."; } >> "$GITHUB_STEP_SUMMARY"
 fi
 if [ ${#failed[@]} != 0 ]; then echo "ci_local: FAIL $ok/$n: ${failed[*]}"; exit 1; fi
+[ ${#retried[@]} = 0 ] || echo "ci_local: note: passed on a second try: ${retried[*]}"
 if [ $APP = 0 ]; then echo "ci_local: PASS $ok/$n checks"; exit 0; fi
 # --app: package as native-app.yml's linux-packaged job does, then the packaged-app check 3 times on 2 cores
 mkdir -p desktop/bin && cp build/alengine desktop/bin/alengine
