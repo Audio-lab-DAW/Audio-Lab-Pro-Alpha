@@ -11363,3 +11363,10 @@ Summary line: v0.666 XT-EX2 theme files released (save, open, check card, My the
 - Right-click the logo: the shortcut chips (⇧⌘S, ⌘O) are clear, also on the highlighted row.
 - Press ⌘K: long commands like "Clip launcher: record to arrangement (on or off)" show whole.
 - Summary line: task UP 7 v0.667: About, start screen, update window, notifications, dialogs, menus, palette polished (dark and Light): 7 fixes, taskUP_7 all ok. Next: area 8 (mastering page, export windows, racks).
+
+## 5 December 2026, v0.668: task FT-X11b (lane I2)
+- Sends in the Routing map: Alt (Option) drag a track onto a return adds a send after the fader; drag a send's dashed line onto another return moves it with its level, before/after the fader and its automation lane; right-click a send adds Remove send. Loops, non-returns and a return already sent to are refused with the reason. One undo step each; same t.sends/t.sendPre as the mixer, so saving and renders need nothing new.
+- Code: `tools/feature-lab/ft2/ftX11b.py` + `ftX11b_block.js` (after F27b's hook line), `FTX11B`, `ftX11b*`, `FT_HOOKS.routing.addSend/moveSend/removeSend/canSend`. Test `taskFT_X11b.py` 10/10 (`# for: task FT-X11b`), lint clean, smoke none+keyboard clean.
+- Test: 1. Mixer, master strip, Routing. 2. Hold Alt and drag a track onto a return: a yellow dashed send appears. 3. Drag that dashed line onto another return: it moves there. 4. Right-click it, Remove send; Undo brings it back.
+- NB needs: nothing (sends already reach 421Brain through the scene).
+- Summary: task FT-X11b released v0.668 (add, move and remove sends in the Routing map); lane I's list is used up, next small follow-ups (F25b punch needle, F3 S-curve).

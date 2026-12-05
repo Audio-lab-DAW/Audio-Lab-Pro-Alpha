@@ -25,8 +25,10 @@ Never: F35, F40, F36, Push or controllers, extensions. Never fire a scheduled ta
   canLink refuses loops; command mix.routing after view.cpuPer; button [data-ftx11] in the master's .fhrow; FT_HOOKS.routing. Test taskFT_X11.py.
 - F27b (v0.663): `FT27B`, `ftF27b*` after X11's `FT_HOOKS.routing=` line; lane id vca:<vcaId> (dbN scale); ftF27G(t,b)/ftF27Gid(id,b) read the lane at beat b;
   one marked edit in mxPaPlan's volume curve; wraps paEnum, mxPaPlan, nbAutoList, nbAutoSync, paDrawLane (grey line), ftF27Paint/Open. Test taskFT_F27b.py.
+- X11b (v0.668): `FTX11B`, `ftX11b*` after F27b's `Object.assign(FT_HOOKS.vca,` line; wraps ftX11Down/Move/Up/Draw/Msg/Ctx; Alt drag adds a send, drag a send moves it
+  (level, pre, sd- lane), Remove send; FT_HOOKS.routing.addSend/moveSend/removeSend/canSend. Test taskFT_X11b.py.
 ## Next
-- List 2 COMPLETE; X11 and F27b done. Next: X11b if wanted (drag a send onto a return), else the next card from the end of lane I's list. Never F35, F40, F36, Push, extensions. Lane F could route dropped .dawproject files to FT_HOOKS.dawproject.import.
+- Lane I's list is used up (all cards built or forbidden). Next: small follow-ups left by earlier cards (F25b punch needle and loop of X21; F3 S-curve), else ask the scheduling chat. Never F35, F40, F36, Push, extensions. Lane F could route dropped .dawproject files to FT_HOOKS.dawproject.import.
 ## Rules (with lane I's in ft-next.md)
 - Lint: `NODE_PATH=tools/release-gate/.deps/node_modules node tools/release-gate/lint.js index.html`. Smoke: `python3 tools/release-gate/gate.py
   --here --quick --skip-ui --only c --scen none,keyboard --ref <desktop/app-version.json version>` (about 3 min; run with a long timeout).
