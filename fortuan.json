@@ -1,0 +1,27 @@
+{
+ "kind": "fortuan-alpha",
+ "name": "Fortuan 4:2:1 Alpha",
+ "version": "0.692",
+ "page": "0.692",
+ "engine": "alengine 0.60",
+ "engineVersion": "0.60",
+ "protocol": 1,
+ "shell": "0.692.0",
+ "tag": "native-app-81",
+ "build": 81,
+ "platform": "darwin-arm64",
+ "file": "Fortuan-4-2-1-Alpha-0.692-arm64.zip",
+ "size": 153955308,
+ "sha256": "8e0af1f4556856c037e48895643e08628448d4bca02c1fc16cfbee75ccf6d7fa",
+ "url": "https://github.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha/releases/download/native-app-81/Fortuan-4-2-1-Alpha-0.692-arm64.zip",
+ "notes": "421Brain 0.60 (the native engine) with page 0.692. Unsigned test build: the app reinstalls itself and restarts.",
+ "released": "2026-12-05T12:01:30.244Z",
+ "win": {
+  "platform": "win32-x64",
+  "file": "Fortuan-4-2-1-Alpha-Setup-0.692.exe",
+  "size": 161825058,
+  "sha256": "1fcbacd3e85786c195172e1fa624227b22bcf15c7e8777e0805fa5d952c6b459",
+  "url": "https://github.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha/releases/download/native-app-81/Fortuan-4-2-1-Alpha-Setup-0.692.exe"
+ },
+ "complete": true
+}
