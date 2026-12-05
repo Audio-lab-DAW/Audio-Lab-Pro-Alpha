@@ -290,6 +290,40 @@ struct BusGraph {
         }
     }
 
+    // ---- task NB launch (alengine 0.56, FT-F8b's 'NB needs'): a track's clips swapped while the song plays (the 'clips' command),
+    // on the thread that renders the node, just before its quantum at frame P (no reload, the devices and the instrument keep
+    // their state). A note the old clips hold at P (on before P, off at P or later) that the new clips do not hold the same way is
+    // ended at once (through the Chord), so nothing hangs; everything of the new list from P on plays as usual. The page sends a
+    // launch before its quantise point, where both lists agree, so a launch switches on the frame. No allocation (swaps).
+    static void sortNotes(std::vector<NoteEv>& v) {   // as prepare(): at one frame note offs, then controllers, then note ons
+        auto rk = [](const NoteEv& e) { return e.on == 0 ? 0 : e.on == 2 ? 1 : 2; };
+        std::stable_sort(v.begin(), v.end(), [&](const NoteEv& a, const NoteEv& b) { return a.frame != b.frame ? a.frame < b.frame : rk(a) < rk(b); });
+    }
+    static size_t firstAt(const std::vector<NoteEv>& v, long P) {
+        return (size_t)(std::lower_bound(v.begin(), v.end(), P, [](const NoteEv& e, long f) { return e.frame < f; }) - v.begin());
+    }
+    static bool holds(const std::vector<NoteEv>& v, const NoteEv& on, long P) {
+        for (size_t i = firstAt(v, on.frame); i < v.size() && v[i].frame == on.frame; i++) { const NoteEv& e = v[i]; if (e.on == 1 && e.pitch == on.pitch && e.frame + e.len >= P) return true; }
+        return false;
+    }
+    // notes/ac: the new lists (taken, the old ones handed back in them); returns how many sounding notes were ended
+    static int swapClips(BusNode& n, std::vector<NoteEv>* notes, std::vector<AClip>* ac, long P, int Q, double sr) {
+        (void)sr;
+        if (ac) n.aclips.swap(*ac);
+        int ended = 0;
+        if (notes) {
+            if (n.inst && !n.instByp) {
+                const size_t e0 = firstAt(n.notes, P);
+                for (size_t i = 0; i < e0; i++) { const NoteEv& e = n.notes[i]; if (e.on != 1 || e.len <= 0 || e.frame + e.len < P) continue;
+                    if (!holds(*notes, e, P) && !n.liveHeld[e.pitch & 127]) { n.nOff(0, e.pitch, Q); ended++; } }
+            }
+            n.notes.swap(*notes);
+            n.notePos = firstAt(n.notes, P);
+        }
+        return ended;
+    }
+    // ---- end task NB launch ----
+
     // sums the connections into L/R; returns whether the result is mono (one mono connection, or none)
     // task NB H26: srcL/srcR[i] is node i's output for this quantum (its own oL/oR, or the playback path's queue)
     bool sumInputs(const std::vector<BusConn>& in, float* L, float* R, float* tmpL, float* tmpR, int Q, bool& silentNone, const float* const* srcL, const float* const* srcR) {

@@ -43,7 +43,7 @@ CHECKS=(
   "np_tempo_check:out-nptempo"  # task NP 7: a tempo map on the engine's beat line (the page's npTmScene), kicks at their seconds
   "np_album_check:out-npalbum"  # task NP 8: the Mastering page album (the page's ftF28Layout and npAlScene): crossfade, gains, fades, play from a second
   "nb_defaults_check:out-defaults"  # task NB defaults: missing knobs take the page's defaults; the export lead includes the instruments' latency
-  "nb_defaults_check:out-defaults"  # task NB defaults: missing knobs take the page's defaults; the export lead includes the instruments' own latency
+  "nb_launch_check:out-launch"  # task NB launch: the clip launcher's clips swapped in on the frame, no reload (FT-F8b)
 )
 n=0; ok=0; failed=()
 for c in "${CHECKS[@]}"; do

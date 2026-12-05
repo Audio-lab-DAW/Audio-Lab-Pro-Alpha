@@ -992,4 +992,30 @@ addEventListener('resize',()=>{for(const f of NBF.m.values())nbPfSend(f)});
 document.addEventListener('visibilitychange',()=>{for(const f of NBF.m.values())nbPfSend(f)});
 setInterval(()=>{if(NBF.m.size&&(!NBE.on||!NBE.ready))for(const k of[...NBF.m.keys()])nbPfDrop(k,false)},1000);   /* 421Brain stopped: its panels went with it */
 /* end task NB N1 parts 2 and 3 */
+/* ===== task NB launch (alengine 0.56, FT-F8b's 'NB needs'): the clip launcher switches on the frame in 421Brain. Before, every
+   launch and switch sent the whole song again (a reload: the switch could land late). Now, when only the launched tracks' clips
+   changed since the last send, each of those tracks gets its new clips with the engine's 'clips' command (the scene's own clip
+   format, the same nbScene, also through task NP 7's tempo line); the engine swaps them in just before the track's next quantum,
+   and as the page sends a launch well before its point, where the old and the new clips agree, the switch is on the frame. A
+   refusal (an older engine or shell, slides or pressure, a new sound, anything else changed) sends the song as before. Nothing
+   else changes: clip edits and every other track still go the old way. Names nbL..., NBL. ===== */
+const NBL={on:true,n:0,fall:0,why:''};
+function nbLTry(){if(!NBL.on||typeof FTL8B==='undefined'||!FTL8B.st||!FTL8B.st.size||!NBE.sent||NBX.busy)return null;const A=nbApi();if(!A||!NBE.ready)return null;
+  let sc,old;try{sc=nbScene();old=JSON.parse(NBE.sent)}catch(e){return null}
+  if(sc.bufs.length||!old||!Array.isArray(old.nodes)||old.nodes.length!==sc.scene.nodes.length)return null;
+  const J=JSON.stringify,bare=x=>J(Object.assign({},x,{nodes:x.nodes.map(n=>{const o=Object.assign({},n);delete o.clips;delete o.aclips;return o})}));
+  if(bare(old)!==bare(sc.scene))return null;
+  const ch=[];sc.scene.nodes.forEach((n,i)=>{const o=old.nodes[i];if(J(n.clips)!==J(o.clips)||J(n.aclips)!==J(o.aclips))ch.push(n)});
+  if(!ch.length||ch.some(n=>!FTL8B.st.has(String(n.id))))return null;
+  const js=J(sc.scene),sk=nbSkel(sc.scene),tm=typeof npTmOn==='function'&&npTmOn();NBE.sent=js;NBP.sk=sk;
+  return(async()=>{for(const n of ch){let node={};if(n.clips)node.clips=n.clips;if(n.aclips)node.aclips=n.aclips;
+      const z=FTL8B.st.get(String(n.id)),nx=z&&z.nx;let at=nx&&nx.pass===play.pass?+nx.q:null;
+      if(tm){try{node=npTmScene({nodes:[node]}).nodes[0];if(at!=null)at=npTmW(at)}catch(e){}}
+      const o={n:String(n.id),node:J(node)};if(at!=null&&isFinite(at))o.at=at;
+      let r;try{r=await A.cmd('clips',o)}catch(e){r={ok:false,error:String(e&&e.message||e)}}
+      if(!r||!r.ok){NBL.fall++;NBL.why=(r&&r.error)||'no answer';if(/unknown command/.test(NBL.why))NBL.on=false;if(NBE.sent===js)NBE.sent='';return nbLFull(true)}}
+    NBL.n++})()}
+let nbLFull=null;
+{const _s=nbSend;nbLFull=_s;nbSend=function(force){if(!force){const p=nbLTry();if(p)return p}return _s.apply(this,arguments)}}
+/* end task NB launch */
 /* ===== end of task NB's block ===== */

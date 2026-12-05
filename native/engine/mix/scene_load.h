@@ -61,6 +61,68 @@ inline std::string sceneRel(const std::string& dir, const std::string& f) {
     bool abs = !f.empty() && (f[0] == '/' || f[0] == '\\' || (f.size() > 2 && f[1] == ':' && (f[2] == '/' || f[2] == '\\')));
     return abs ? f : dir + "/" + f;
 }
+// ---- task NB launch (alengine 0.56, FT-F8b's 'NB needs'): one node's clips as the engine reads them, shared by loadScene and the
+// 'clips' command (a track's clips swapped while the song plays, no reload). Notes with a slide or pressure (task NP 3) go to npX when given.
+struct SceneNpX { long on, off, len; int pitch; double vel; const JValue* ps; const JValue* pp; };
+inline void sceneClipNotes(const JValue& clips, double fpb, bool npOk, std::vector<NoteEv>& notes, std::vector<SceneNpX>* npX) {
+    if (clips.t != JValue::Array) return;
+    for (auto& c : clips.a) {
+        const double cs = c["s"].num(0), cl = c["l"].num(1e9), off = c["off"].num(0);
+        // the page's rule: a clip with its own pitch bend or mod wheel lane (pb, 1, 77, 73, 72) keeps it and ignores the slide
+        bool npOwn = false;
+        if (c["cc"].t == JValue::Object) for (const char* k : {"pb", "1", "77", "73", "72"}) { const JValue& L = c["cc"][k]; if (L.t == JValue::Array && !L.a.empty()) npOwn = true; }
+        for (auto& nt : c["notes"].a) {
+            if (nt["m"].t == JValue::Bool && nt["m"].b) continue;
+            const double ns = nt["s"].num(0), nl = std::max(1e-3, nt["l"].num(0.25));
+            if (ns < off || ns >= off + cl) continue;
+            const double endBeat = std::min(cs + ns - off + nl, cs + cl);   // cut at the clip's end
+            NoteEv on; on.frame = std::lround((cs + ns - off) * fpb); on.on = 1; on.pitch = (int)nt["p"].num(60); on.vel = nt["v"].num(0.8);
+            NoteEv offE = on; offE.on = 0; offE.frame = std::max(on.frame + 1, std::lround(endBeat * fpb));
+            on.len = offE.frame - on.frame;
+            if (npX && npOk && nt["nex"].t == JValue::Object) {   // task NP 3
+                const JValue& ps = nt["nex"]["ps"]; const JValue& pp = nt["nex"]["pp"];
+                const bool hs = !npOwn && ps.t == JValue::Array && !ps.a.empty(), hp = pp.t == JValue::Array && !pp.a.empty();
+                if (hs || hp) { npX->push_back({on.frame, offE.frame, on.len, on.pitch, on.vel, hs ? &ps : nullptr, hp ? &pp : nullptr}); continue; }
+            }
+            notes.push_back(on); notes.push_back(offE);
+        }
+        // alengine 0.19: the clip's lanes ("pb" 0..1 with 0.5 the middle, "<cc number>" 0..1), each point at its
+        // frame; at the clip's end the bend goes back to the middle and the mod wheel to 0
+        if (c["cc"].t == JValue::Object) for (auto& kv : c["cc"].o) {
+            const bool pb = kv.first == "pb"; int num = 0;
+            if (!pb) { if (kv.first.empty() || kv.first.find_first_not_of("0123456789") != std::string::npos) continue; num = std::atoi(kv.first.c_str()); if (num < 0 || num > 127) continue; }
+            bool any = false;
+            for (auto& q : kv.second.a) {
+                const double qb = q["b"].num(-1), qv = q["v"].num(pb ? .5 : 0);
+                if (qb < off || qb > off + cl) continue;
+                NoteEv e; e.on = 2; e.frame = std::lround((cs + qb - off) * fpb); e.ctl = pb ? 2 : 1; e.pitch = num;
+                e.vel = pb ? std::max(-1.0, std::min(1.0, qv * 2 - 1)) : std::max(0.0, std::min(1.0, qv));
+                notes.push_back(e); any = true;
+            }
+            if (any && (pb || num == 1)) { NoteEv e; e.on = 2; e.frame = std::lround((cs + cl) * fpb); e.ctl = pb ? 2 : 1; e.pitch = num; e.vel = 0; notes.push_back(e); }
+        }
+    }
+}
+// the audio clips of one node; a clip may name its sound by the page's "key" (the 'clips' command: the shell's safeKey rule,
+// <key>.wav next to the scene, as task NP 2's zones) instead of "file". lenient: a missing file is left out and named
+inline bool sceneAudioClips(const JValue& ac, double sr, double fpb, const std::string& dir, SceneOpts& opt, std::vector<AClip>& out, std::string& err) {
+    if (ac.t != JValue::Array) return true;
+    for (auto& c : ac.a) {
+        std::string fe = c["file"].str();
+        if (fe.empty() && c["key"].t == JValue::String) { fe = c["key"].s; for (char& ch : fe) if (!(std::isalnum((unsigned char)ch) || ch == '_' || ch == '.' || ch == '-')) ch = '_'; if (fe.size() > 80) fe.resize(80); fe += ".wav"; }
+        SceneOpts::Buf bf; const std::string p = sceneRel(dir, fe);
+        if (!loadAudioFile(p, sr, opt, bf, err)) { if (!opt.lenient) return false; if (opt.skipped) opt.skipped->push_back("audio " + fe + ": " + err); err.clear(); continue; }
+        AClip a; a.at = std::lround(c["at"].num(0) * fpb); a.off = std::lround(c["off"].num(0) * sr);
+        a.len = c["dur"].t == JValue::Number ? std::lround(c["dur"].n * sr) : (long)bf.L->size() - a.off;
+        a.gain = (float)c["gain"].num(1); a.L = bf.L; a.R = bf.R;
+        // task NB, clip fades: "fi"/"fo" in seconds, "ki"/"ko" the curve exponents (1 = straight)
+        a.fi = std::max(0L, std::min(a.len, std::lround(c["fi"].num(0) * sr))); a.fo = std::max(0L, std::min(a.len, std::lround(c["fo"].num(0) * sr)));
+        a.ki = (float)std::max(0.05, std::min(20.0, c["ki"].num(1))); a.ko = (float)std::max(0.05, std::min(20.0, c["ko"].num(1)));
+        if (a.len > 0) out.push_back(a);
+    }
+    return true;
+}
+// ---- end task NB launch (helpers) ----
 inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std::vector<std::pair<std::string, std::vector<int>>> extraOrder, std::string& err, SceneOpts opt = SceneOpts()) {
     std::ifstream f(path); if (!f) { err = "cannot read " + path; return false; }
     std::stringstream ss; ss << f.rdbuf();
@@ -156,48 +218,13 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
             // ---- end task NP 2 ----
             const double fpb = g.sr * 60.0 / (g.ctx.bpm > 1 ? g.ctx.bpm : 120);   // frames per beat
             // task NP 3: the notes with a slide or pressure (nex), for the expression lanes below (not on a plug-in)
-            struct NpXn { long on, off, len; int pitch; double vel; const JValue* ps; const JValue* pp; };
-            std::vector<NpXn> npX; const bool npOk = b.inst && preset != "vst3";
-            for (auto& c : n["clips"].a) {
-                const double cs = c["s"].num(0), cl = c["l"].num(1e9), off = c["off"].num(0);
-                // the page's rule: a clip with its own pitch bend or mod wheel lane (pb, 1, 77, 73, 72) keeps it and ignores the slide
-                bool npOwn = false;
-                if (c["cc"].t == JValue::Object) for (const char* k : {"pb", "1", "77", "73", "72"}) { const JValue& L = c["cc"][k]; if (L.t == JValue::Array && !L.a.empty()) npOwn = true; }
-                for (auto& nt : c["notes"].a) {
-                    if (nt["m"].t == JValue::Bool && nt["m"].b) continue;
-                    const double ns = nt["s"].num(0), nl = std::max(1e-3, nt["l"].num(0.25));
-                    if (ns < off || ns >= off + cl) continue;
-                    const double endBeat = std::min(cs + ns - off + nl, cs + cl);   // cut at the clip's end
-                    NoteEv on; on.frame = std::lround((cs + ns - off) * fpb); on.on = 1; on.pitch = (int)nt["p"].num(60); on.vel = nt["v"].num(0.8);
-                    NoteEv offE = on; offE.on = 0; offE.frame = std::max(on.frame + 1, std::lround(endBeat * fpb));
-                    on.len = offE.frame - on.frame;
-                    if (npOk && nt["nex"].t == JValue::Object) {   // task NP 3
-                        const JValue& ps = nt["nex"]["ps"]; const JValue& pp = nt["nex"]["pp"];
-                        const bool hs = !npOwn && ps.t == JValue::Array && !ps.a.empty(), hp = pp.t == JValue::Array && !pp.a.empty();
-                        if (hs || hp) { npX.push_back({on.frame, offE.frame, on.len, on.pitch, on.vel, hs ? &ps : nullptr, hp ? &pp : nullptr}); continue; }
-                    }
-                    b.notes.push_back(on); b.notes.push_back(offE);
-                }
-                // alengine 0.19: the clip's lanes ("pb" 0..1 with 0.5 the middle, "<cc number>" 0..1), each point at its
-                // frame; at the clip's end the bend goes back to the middle and the mod wheel to 0
-                if (c["cc"].t == JValue::Object) for (auto& kv : c["cc"].o) {
-                    const bool pb = kv.first == "pb"; int num = 0;
-                    if (!pb) { if (kv.first.empty() || kv.first.find_first_not_of("0123456789") != std::string::npos) continue; num = std::atoi(kv.first.c_str()); if (num < 0 || num > 127) continue; }
-                    bool any = false;
-                    for (auto& q : kv.second.a) {
-                        const double qb = q["b"].num(-1), qv = q["v"].num(pb ? .5 : 0);
-                        if (qb < off || qb > off + cl) continue;
-                        NoteEv e; e.on = 2; e.frame = std::lround((cs + qb - off) * fpb); e.ctl = pb ? 2 : 1; e.pitch = num;
-                        e.vel = pb ? std::max(-1.0, std::min(1.0, qv * 2 - 1)) : std::max(0.0, std::min(1.0, qv));
-                        b.notes.push_back(e); any = true;
-                    }
-                    if (any && (pb || num == 1)) { NoteEv e; e.on = 2; e.frame = std::lround((cs + cl) * fpb); e.ctl = pb ? 2 : 1; e.pitch = num; e.vel = 0; b.notes.push_back(e); }
-                }
-            }
+            // (task NB launch: the notes are read by sceneClipNotes, above loadScene)
+            std::vector<SceneNpX> npX; const bool npOk = b.inst && preset != "vst3";
+            sceneClipNotes(n["clips"], fpb, npOk, b.notes, &npX);
             // ---- task NP 3: the expression lanes (see BusNode::NxLane). A path [[t, v], ...] (t 0..1 along the note) is read with
             // straight lines between its points, as the page's ftxAt; the bend is sent every 64 frames (the instrument glides 5 ms)
             if (!npX.empty()) {
-                std::stable_sort(npX.begin(), npX.end(), [](const NpXn& a, const NpXn& z) { return a.on < z.on; });
+                std::stable_sort(npX.begin(), npX.end(), [](const SceneNpX& a, const SceneNpX& z) { return a.on < z.on; });
                 auto at = [](const JValue& P, double t, double def) {
                     if (P.t != JValue::Array || P.a.empty()) return def;
                     auto T = [&](size_t i) { return P.a[i].a.size() > 0 ? P.a[i].a[0].num(0) : 0.0; };
@@ -207,7 +234,7 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
                     return V(P.a.size() - 1);
                 };
                 std::vector<long> ends;
-                for (const NpXn& x : npX) {
+                for (const SceneNpX& x : npX) {
                     int li = -1;
                     for (size_t k = 0; k < ends.size(); k++) if (ends[k] <= x.on) { li = (int)k; break; }
                     if (li < 0 && ends.size() < 4) {
@@ -242,17 +269,7 @@ inline bool loadScene(const std::string& path, BusGraph& g, size_t& frames, std:
         }
         if (n["aclips"].t == JValue::Array) {   // audio clips (task NB, the bridge)
             const double fpb = g.sr * 60.0 / (g.ctx.bpm > 1 ? g.ctx.bpm : 120);
-            for (auto& c : n["aclips"].a) {
-                SceneOpts::Buf bf; std::string fe = c["file"].str(), p = sceneRel(dir, fe);
-                if (!loadAudioFile(p, g.sr, opt, bf, err)) { if (!opt.lenient) return false; if (opt.skipped) opt.skipped->push_back("audio " + fe + ": " + err); err.clear(); continue; }
-                AClip a; a.at = std::lround(c["at"].num(0) * fpb); a.off = std::lround(c["off"].num(0) * g.sr);
-                a.len = c["dur"].t == JValue::Number ? std::lround(c["dur"].n * g.sr) : (long)bf.L->size() - a.off;
-                a.gain = (float)c["gain"].num(1); a.L = bf.L; a.R = bf.R;
-                // task NB, clip fades: "fi"/"fo" in seconds, "ki"/"ko" the curve exponents (1 = straight)
-                a.fi = std::max(0L, std::min(a.len, std::lround(c["fi"].num(0) * g.sr))); a.fo = std::max(0L, std::min(a.len, std::lround(c["fo"].num(0) * g.sr)));
-                a.ki = (float)std::max(0.05, std::min(20.0, c["ki"].num(1))); a.ko = (float)std::max(0.05, std::min(20.0, c["ko"].num(1)));
-                if (a.len > 0) b.aclips.push_back(a);
-            }
+            if (!sceneAudioClips(n["aclips"], g.sr, fpb, dir, opt, b.aclips, err)) return false;
         }
         if (!chainOf(n["fx"], b.chain, &b.fxMap)) return false;
         if (n["fx"].t == JValue::Array) {   // task NB costs: each slot's page id (fx[k].id; the status command's costs name it)

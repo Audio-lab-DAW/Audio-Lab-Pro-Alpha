@@ -30,11 +30,11 @@ packaging, bridge, build for everyone; reviews other lanes' native changes when 
    win_app_check.sh (silent install, self-check, uninstall); native-app.yml 'windows' job + release asset. W7 (4 Dec): manifest 'win'
    (native_manifest.js --win), native-update.js isWin/forPlat/winScript (silent installer after quit). W8 (4 Dec): 'Test on Windows' list
    in docs/native-windows-build.md. W9 (v0.655): page switch Exclusive (WASAPI / hog mode), block 'task NB W9'. W5 ASIO waits for his yes.
-4. Then: new effects from lanes ('NB needs'), fixes from the user's Mac tests (RL1 first), builds. FT-F8b needs a native launch command
-   (switch at the quantise point, no scene resend). Costs done (0.54, v0.644). Defaults done (0.55: missing knobs = FXDEF defaults,
-   core/fx_defaults.h from make_fx_defaults.js (re-run when lanes add knobs); lead includes sources' latency; nb_defaults_check). NOT Quick Look.
+4. Then: new effects from lanes ('NB needs'), fixes from the user's Mac tests (RL1 first), builds. FT-F8b launch done (0.56, v0.662: 'clips' cmd,
+   BusGraph::swapClips, block 'task NB launch' nbLTry; nb_launch_check). Next: FT-F32b VST3/CLAP from a DAWproject, NP 7 per-beat tempo. Costs 0.54;
+   defaults 0.55 (core/fx_defaults.h from make_fx_defaults.js: re-run when lanes add knobs; nb_defaults_check). NOT Quick Look.
 ## Anchors
 - Devices: engine/core/devices.cpp, core/device.h. Keys: mix/scene_load.h keyNames. Plug-in windows: engine/plug/plug_ui* (mac, win).
-- Checks: tools/native-lab/ci_local.sh --app (15 checks + packaged app 3/3; run it in the background, it takes several minutes),
+- Checks: tools/native-lab/ci_local.sh --app (20 checks + packaged app 3/3; run it in the background, it takes several minutes),
   fx_check.py, alengine selftest. Smoke: node tools/release-gate/smoke_electron.js (scenario none).
 - Push: audio-lab-beta URL if the new name is refused; gh api refused (ls-remote works). Lint: npm i --prefix tools/release-gate/.deps acorn@8.14.0; node tools/release-gate/lint.js.

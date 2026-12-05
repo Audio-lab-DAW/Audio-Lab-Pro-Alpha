@@ -87,6 +87,12 @@
 // alengine 0.31 (task NB run 34): the Pro EQ on lane L's SND-4 matched filters and true Butterworth cuts (dev_eq.h, written fresh).
 // alengine 0.29 (task NB, Next 2): the playback thread joins the device's audio workgroup while it plays (macOS: real-time policy
 // and os_workgroup of kAudioDevicePropertyIOThreadOSWorkgroup); status twoBuf.workgroup {joined,device,realtime,joins,leaves,rejoins,fails,why}.
+// alengine 0.56 (task NB launch, FT-F8b's 'NB needs': the clip launcher switches on the frame): {"cmd":"clips","n":"<track id>",
+//   "node":"{\"clips\":[...],\"aclips\":[...]}","at":<beat>} gives one track new clips (the scene's format; an audio clip may name
+//   its sound by "key": <key>.wav next to the scene) while the song plays: read on the command thread, swapped in by the thread that
+//   renders the track just before its next quantum (BusGraph::swapClips), no reload. "at": the launch point the page sends it for
+//   (only counted: 'late' when it came after it). Refused with "reload":true when it cannot be swapped (a track with slides or
+//   pressure lanes, a missing sound): the page then sends the project. status "launch":{in,applied,late,ended,dropped,refused}.
 // alengine 0.55 (task NB defaults, NP 5's two 'NB needs', 4 Dec): a knob a scene leaves out gets the page's default (core/fx_defaults.h,
 //   made from FXDEF by tools/native-lab/make_fx_defaults.js); the lead (sourceDelay: export cut, recording placement) now
 //   includes the sources' own latency, so a song of latent instruments (Acid, Psy Bass) exports on time and a track beside one
@@ -379,6 +385,12 @@ struct Eng {
     // gen: the project they were resolved against (a reload makes older ones stale). parDone: the last seq applied.
     struct ParMsg { int node = -1; int kind = 0; int slot = -1; double v = 0; JValue p; uint64_t gen = 0; uint64_t seq = 0; };
     std::mutex parM; std::vector<ParMsg> parQ; uint64_t gen = 0;
+    // task NB launch (alengine 0.56): clips waiting to be swapped in (command thread fills, a render thread swaps under try_lock,
+    // the command thread frees what is done: no allocation or freeing on a render thread)
+    struct ClipSwap { int node = -1; uint64_t gen = 0; long long at = -1; bool hasNotes = false, hasAc = false; int state = 0;   // 0 waiting, 1 done, 2 dropped
+        std::vector<NoteEv> notes; std::vector<AClip> ac; };
+    std::mutex clipM; std::vector<std::unique_ptr<ClipSwap>> clipQ; std::atomic<int> clipPend{0};
+    std::atomic<uint64_t> clipIn{0}, clipApplied{0}, clipLate{0}, clipEnded{0}, clipDropped{0}, clipRefused{0};
     std::atomic<uint64_t> parDone{0}, parApplied{0}, loads{0};
     // task NB, item 6: the last slow blocks (over half the device's buffer time) and what was going on then
     struct Slow { std::atomic<uint32_t> us{0}, budgetUs{0}, why{0}; std::atomic<int64_t> atMs{0}; };
@@ -534,6 +546,71 @@ static void applyParamsOwn(BusGraph* g, bool playbackPath, const uint8_t* live) 
     E.parQ.resize(keep);   // never grows: no allocation
     E.parApplied += n; if (last > E.parDone.load(std::memory_order_relaxed)) E.parDone = last;
     if (n) E.autoDirty = true;   // task NB, automation: an automated value the page set gets the lane's value back at the next quantum
+}
+
+// task NB launch (alengine 0.56): the waiting clips of the nodes this thread renders, before the quantum at frame P.
+// mode 0: every node (one path); 1: the device's thread on the two paths (its live nodes); 2: the playback thread (live: its mask)
+static void applyClips(BusGraph* g, long long P, int mode, const uint8_t* live) {
+    if (E.clipPend.load(std::memory_order_acquire) == 0) return;
+    std::unique_lock<std::mutex> l(E.clipM, std::try_to_lock);
+    if (!l.owns_lock()) return;
+    int pend = 0;
+    for (auto& up : E.clipQ) {
+        Eng::ClipSwap& c = *up; if (c.state) continue;
+        if (!g || c.gen != E.gen || c.node < 0 || c.node >= (int)g->nodes.size()) { c.state = 2; E.clipDropped++; continue; }
+        const bool mine = mode == 0 ? true : mode == 1 ? (cbOwns(c.node) && c.node != E.cuK) : !(live && live[c.node]);   // a node catching up (H26 step 3) waits
+        if (!mine) { pend++; continue; }
+        const int ended = BusGraph::swapClips(g->nodes[c.node], c.hasNotes ? &c.notes : nullptr, c.hasAc ? &c.ac : nullptr, (long)P, g->quantum, g->sr);
+        if (c.at >= 0 && P > c.at) E.clipLate++;
+        E.clipEnded += (uint64_t)ended; E.clipApplied++; c.state = 1;
+    }
+    E.clipPend.store(pend, std::memory_order_release);
+}
+// the command: read the track's clips (command thread), queue them; done and dropped swaps are freed here
+static std::string clipsCmd(const Msg& m) {
+    BusGraph* g = E.graph;
+    auto refuse = [](const std::string& why) { E.clipRefused++; return "\"ok\":false,\"reload\":true,\"error\":" + jstr(why); };
+    if (!g || E.source.load() != 4) return refuse("no project");
+    if (E.bouncing.load()) return refuse("exporting");
+    const int k = g->find(m.str("n")); if (k < 0) return refuse("no track " + m.str("n"));
+    const BusNode& nd = g->nodes[k];
+    if (!nd.nx.empty()) return refuse("the track plays slides or pressure lanes");
+    JValue v; std::string err; if (!parseJson(m.str("node"), v, err)) return refuse("node: " + err);
+    std::unique_ptr<Eng::ClipSwap> c(new Eng::ClipSwap()); c->node = k;
+    const double fpb = g->sr * 60.0 / (g->ctx.bpm > 1 ? g->ctx.bpm : 120);
+    if (v["clips"].t == JValue::Array) {
+        if (!nd.inst) return refuse("the track has no instrument here");
+        std::vector<SceneNpX> npX;
+        sceneClipNotes(v["clips"], fpb, true, c->notes, &npX);
+        if (!npX.empty()) return refuse("the clips have slides or pressure");
+        BusGraph::sortNotes(c->notes); c->hasNotes = true;
+    }
+    if (v["aclips"].t == JValue::Array) {
+        if (nd.inst || nd.hasSrc) return refuse("the track is not an audio clip track here");
+        SceneOpts o; o.lenient = false; o.sr = g->sr; o.cache = &E.audioCache;
+        const std::string dir = E.projPath.find('/') == std::string::npos ? "." : E.projPath.substr(0, E.projPath.rfind('/'));
+        if (!sceneAudioClips(v["aclips"], g->sr, fpb, dir, o, c->ac, err)) return refuse(err);
+        c->hasAc = true;
+        if (nd.aclips.empty() && !c->ac.empty()) return refuse("the track had no audio clips (its graph place may differ)");
+    }
+    if (!c->hasNotes && !c->hasAc) return refuse("no clips");
+    c->at = m.has("at") ? (long long)std::llround(m.num("at") * fpb) : -1;
+    const size_t notes = c->notes.size(), ac = c->ac.size();
+    {
+        std::lock_guard<std::mutex> l(E.clipM);   // the render threads only try this lock
+        c->gen = E.gen;
+        for (auto& o : E.clipQ) if (o->state == 0 && o->node == k) { o->state = 2; E.clipDropped++; }   // a newer list for the same track wins
+        E.clipQ.erase(std::remove_if(E.clipQ.begin(), E.clipQ.end(), [](const std::unique_ptr<Eng::ClipSwap>& o) { return o->state != 0; }), E.clipQ.end());
+        E.clipQ.push_back(std::move(c));
+        int pend = 0; for (auto& o : E.clipQ) if (o->state == 0) pend++;
+        E.clipPend.store(pend, std::memory_order_release);
+    }
+    E.clipIn++;
+    return "\"ok\":true,\"notes\":" + std::to_string(notes) + ",\"audioClips\":" + std::to_string(ac);
+}
+static std::string clipsStatus() {
+    return ",\"launch\":{\"in\":" + std::to_string(E.clipIn.load()) + ",\"applied\":" + std::to_string(E.clipApplied.load()) + ",\"waiting\":" + std::to_string(E.clipPend.load()) +
+           ",\"late\":" + std::to_string(E.clipLate.load()) + ",\"ended\":" + std::to_string(E.clipEnded.load()) + ",\"dropped\":" + std::to_string(E.clipDropped.load()) + ",\"refused\":" + std::to_string(E.clipRefused.load()) + "}";
 }
 
 static void applyAuto(BusGraph* g, long long frame);   // task NB, automation in the engine (below)
@@ -791,6 +868,7 @@ static void renderProject(float* L, float* R, int frames) {
             E.tbLiveN.store(nl, std::memory_order_relaxed); E.tbPlayN.store((int)N - nl, std::memory_order_relaxed);
             applyLiveDeferred(g);
             applyAuto(g, pf);
+            applyClips(g, pf, 1, nullptr);   // task NB launch
             monFetch(g);
             g->renderLive((size_t)pf, E.cbLive.data(), E.cbSrcL.data(), E.cbSrcR.data(), E.qL.data(), E.qR.data());
             E.tbR.store(r + 1, std::memory_order_release);
@@ -802,6 +880,7 @@ static void renderProject(float* L, float* R, int frames) {
             const long long la = E.loopA.load(std::memory_order_relaxed), lb = E.loopB.load(std::memory_order_relaxed);
             if (la >= 0 && lb > la && pf >= lb) { g->seek((size_t)la); pf = la; }
             applyAuto(g, pf);   // task NB, automation in the engine
+            applyClips(g, pf, 0, nullptr);   // task NB launch
             monFetch(g);        // task NB, input monitoring
             g->renderQuantum((size_t)pf, E.qL.data(), E.qR.data());
             E.qRead = 0; E.qFill = g->quantum;
@@ -1015,6 +1094,7 @@ static void tbWorker() {
             Eng::AutoSet* S = E.autoW.load(std::memory_order_acquire); E.autoWUse.store(S);
             if (S == E.autoW.load(std::memory_order_acquire) && S) applyAutoSet(S, g, pos, false, 2, live.data());
         }
+        applyClips(g, pos, 2, live.data());   // task NB launch
         g->renderPlayback((size_t)pos, live.data());
         Eng::TbSlot& sl = E.tbQ[w % (uint64_t)E.tbK];
         sl.frame = pos; sl.n = Q; if (la >= 0 && lb > la && pos < lb && pos + Q > lb) sl.n = (int)(lb - pos);   // the loop's end, to the frame
@@ -1331,6 +1411,7 @@ static std::string loadProject(const std::string& path) {
     E.qL.assign(g->quantum, 0.f); E.qR.assign(g->quantum, 0.f); E.qRead = E.qFill = 0;
     g->costsInit();   // task NB costs: the live graph times its nodes and devices
     E.graph = g.release(); E.projPath = path; E.loads++; E.graphLead = (double)lat;   // task NB, recording: takes are placed without the lead
+    { std::lock_guard<std::mutex> cl(E.clipM); for (auto& o : E.clipQ) if (o->state == 0) { o->state = 2; E.clipDropped++; } E.clipPend.store(0); }   // task NB launch: the new project has its clips
     { std::lock_guard<std::mutex> pl(E.parM); E.gen++; for (auto& m : E.parQ) if (m.seq > E.parDone) E.parDone = m.seq; E.parQ.clear(); }   // the new project has every value already
     {   // task NB, meters: which node is which slot in this project
         std::string ids = "["; for (size_t i = 0; i < E.graph->nodes.size() && i < (size_t)Eng::MTN; i++) ids += (i ? "," : "") + jstr(E.graph->nodes[i].id);
@@ -1870,6 +1951,7 @@ static std::string statusJson() {
         ",\"targetMs\":" + jnum(std::round(E.ring.target * 10000.0 / E.rate.load()) / 10) + ",\"worstGapMs\":" + jnum(std::round(E.worstGapUs.load() / 100.0) / 10) +
         ",\"droppedTimes\":" + std::to_string(E.ring.skips.load()) + ",\"droppedFrames\":" + std::to_string(E.ring.skippedFrames.load()) + ",\"silentFrames\":" + std::to_string(E.ring.silentFrames.load()) + ",\"connected\":" + tf(E.sockClient.load()) +
         ",\"clock\":" + jstr(E.ring.follow.load() ? "follow" : "exact") + ",\"ppm\":" + jnum(E.ring.ppmMilli.load() / 1000.0) + ",\"ppmMin\":" + jnum(E.ring.ppmMinMilli.load() / 1000.0) + ",\"ppmMax\":" + jnum(E.ring.ppmMaxMilli.load() / 1000.0) + "}";
+    s += clipsStatus();   // task NB launch
     return s;
 }
 
@@ -2033,7 +2115,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.55\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.56\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut
@@ -2167,6 +2249,7 @@ static int run() {
             else { E.inHoldNs = steadyNs() + (int64_t)(ms * 1e6); say(re + "\"ok\":true}"); }
         }   // task NB, automation in the engine
         else if (c == "live") { const std::string r = queueLive(m); if (!rq.empty() || r.compare(0, 9, "\"ok\":true") != 0) say(re + r + "}"); }   // task NB, live notes
+        else if (c == "clips") say(re + clipsCmd(m) + "}");   // task NB launch (alengine 0.56)
         else if (c == "params") say(re + queueParams(m.str("list"), (uint64_t)std::max(0.0, m.num("seq", 0))) + "}");   // task NB, live knobs
         else if (c == "play") {
             double beat = 0, inMs = 0; std::string e;
