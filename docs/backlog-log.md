@@ -11643,3 +11643,16 @@ Summary line: v0.689 UP mixer released (master button row styled from the start,
 4. Paste a script with `fetch(in0)`: it is refused, no Add button.
 5. Switch to Settings list and back to Make: your text is still there.
 - Summary: task XT-EX7 released v0.693 (Workshop Make tab: theme, device and script text with live checker and Test run); next EX8 (Assistant tools), EX9, EX10, then DL9 to DL15.
+
+## 5 December 2026, v0.694: task NP 13b (lane V): the Mouth Kit listens in 421Brain
+- Built: with 421Brain on, the Mouth Kit's Listen opens no page microphone or worklet: its track goes in the engine's input monitoring (In, Settings' channels) and the native kit (vx_kit.cpp, alengine 0.61) finds each hit (the al-vxk detector), measures it (vxkFeatF's 21 features, ported) and picks the pad by the k = 3 nearest vote over the examples the page sends, then plays it on the frame of the decision; the open-hat ring-out and choke too. Hits, ring-outs and the input level come back as {"ev":"vxk"} lines into vxkFrame: pads light, confidence, recording into takes, teaching (the engine's 12/20/30 ms features), Plays another track (the page plays those). Older engine or 421Brain off: as before.
+- Also fixed: the shell's command list lacked 'caps', so NP 13's Sing Synth input never switched on in the app; 'caps' and 'vxk' added (commands) and 'vxk' (events). New messages only, noted in docs/native-mac-build.md.
+- Code: native/instruments/vx_kit.cpp + vx_kit_io.h, engine_main.cpp ('vxk' command, drain in the meter thread, caps vxk), nulldevice.cpp (AL_NULL_INPUT_HITS for checks), desktop/native-engine.js (lists); page block 'task NP 13b' (npVk*, tools/feature-lab/np/np13b.py).
+- Checks: tools/native-lab/np_vxk_check.py 17/17 (in ci_local: teaches with 12/20/30 ms features and plays nothing, sorts boom/ts/tsss 13 of 13, sane level, no NaN, same pad 750 ms later within 3 ms, kick low and hats bright, play false silent, an older page's kit does not listen); tools/ui-tests/taskNP_13b.py 19/19; taskNP_13 16/16, taskVX_3/4/5 pass; ci_local PASS 27/27 + app 3/3 (nb_params_check timed out once while UI tests ran beside it, 14/14 alone); lint clean; smoke none clean.
+- NB: please request a build (alengine 0.61 and the shell's command list).
+- Test on your Mac (after the next native build):
+  1. Add a Mouth Kit, press Listen (headphones on), beatbox: the pads light and the kit plays at once.
+  2. Teach the kick (8 times), then beatbox: your kick is picked.
+  3. Arm the track and record: the hits are written as notes in the take.
+  4. Add a Sing Synth, press Listen and sing: it follows your voice (NP 13 now switches on).
+- Summary line: task NP 13b v0.694: Mouth Kit's beatbox detector and classifier run in 421Brain (alengine 0.61, 'vxk' command and event), and the shell now passes 'caps' so NP 13's Sing Synth input works in the app; np_vxk_check 17/17, taskNP_13b 19/19, ci_local 27/27 + app 3/3, lint and smoke clean; NB: please request a build.

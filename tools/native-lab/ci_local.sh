@@ -49,6 +49,7 @@ CHECKS=(
   "nb_tempo_check:out-tempo"    # task NB tempo: tempo-synced devices follow the song's tempo map (the page's nbTmTable)
   "np_refab_check:out-nprefab"  # task NP 15: Reference A/B in 421Brain: the master at 0 while the reference is heard, by params, no click
   "np_userdev_check:out-npuserdev"  # task NP 16: user devices (.audiolabdevice) as the engine's "xu" behind the safety stage: echo, filter, lfo, reverb, safety
+  "np_vxk_check:out-npvxk"  # task NP 13b: the Mouth Kit hears the monitored input in 421Brain: teaches, sorts boom/ts/tsss, plays on time
 )
 n=0; ok=0; failed=(); retried=()
 RETRY_TIMING="nb_twobuf_check nb_live_check"   # timing checks on the null device: one more try each

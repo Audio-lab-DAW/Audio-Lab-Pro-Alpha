@@ -229,6 +229,17 @@ static void nullLoop(uint32_t dev, const float* L, const float* R, uint32_t n) {
     // first channel (the second silent), so monitoring can be heard without a feedback loop
     static const double toneHz = getenv("AL_NULL_INPUT_TONE") ? atof(getenv("AL_NULL_INPUT_TONE")) : 0.0; static double ph = 0;
     if (toneHz > 0) for (uint32_t i = 0; i < n; i++) { o0[i] = (float)(0.25 * std::sin(ph * 6.283185307179586)); o1[i] = 0.f; ph += toneHz / s->rate; if (ph >= 1) ph -= 1; }
+    // task NP 13b (alengine 0.61, the Mouth Kit's checks): AL_NULL_INPUT_HITS=<ms> makes the input a mouth-sound pattern on the
+    // first channel: every <ms> a hit, in turn a low "boom" (a kick), a short "ts" (a closed hat) and a long "tsss" (an open hat)
+    static const double hitMs = getenv("AL_NULL_INPUT_HITS") ? atof(getenv("AL_NULL_INPUT_HITS")) : 0.0; static uint64_t hf = 0; static uint32_t hs = 12345;
+    if (hitMs > 0) for (uint32_t i = 0; i < n; i++, hf++) {
+        const uint64_t per = (uint64_t)(s->rate * hitMs / 1000); const uint64_t k = hf / per, f = hf % per; const double t = f / (double)s->rate;
+        hs = hs * 1103515245u + 12345u; const double z = ((hs >> 9) & 0xffff) / 32768.0 - 1;
+        double y = 0; const int c = (int)(k % 3);
+        if (c == 0) y = .5 * std::sin(6.283185307179586 * 70 * t * (1 + 1.2 * std::exp(-t / .008))) * std::exp(-t / .06);
+        else y = .3 * z * std::exp(-t / (c == 1 ? .016 : .25)) * (t < .4 ? 1 : 0);
+        o0[i] = (float)y; o1[i] = 0.f;
+    }
     s->fn(s->user, s->ptrs.data(), 2, (int)n);
     s->callbacks++; s->framesTotal += n;
 }

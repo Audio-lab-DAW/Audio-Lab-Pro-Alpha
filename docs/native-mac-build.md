@@ -101,6 +101,13 @@ opened keeps 421Brain on and playing nowhere, in one sentence (N0). The Develope
   blocks (GridDevice); a delay in a feedback loop is at least 128 frames, as in the browser; Chromium's biquad, compressor and
   convolver; the safety stage (XT_SG) ported and always on, meters() gr/nan/trips/muted/held. An older engine skips the device
   (plays dry). Page block 'task NP 16' (npXuFx, nbSkel wrapped). Check: tools/native-lab/np_userdev_check.py (in ci_local.sh).
+- NP 13b (5 Dec, alengine 0.61): the Mouth Kit's beatbox detector and classifier in 421Brain. No message changed. NEW: command
+  {"cmd":"vxk","track":"<id>","cfg":"<json>"} (thr, D 12/20/30, teach, play, lo/hi velocity range, ex [[class 0-6, 21 features]]);
+  event {"ev":"vxk","n":"<id>"} with "m" (input level, 25 a second while monitored) or "h" (a hit: pk, ago ms, D, then cls, conf,
+  v, played, or fs {12,20,30} while teaching) or "tl"/"r" (the ring-out 80 ms later); 'caps' also answers "vxk":true; the scene's
+  vxkit carries "npvk" (its track id; without it the kit does not listen). The shell's lists gain 'caps' and 'vxk' (commands) and
+  'vxk' (events): 'caps' was missing there, so NP 13's Sing Synth input only works from this build on. Null device: AL_NULL_INPUT_HITS=<ms>
+  (a boom / ts / tsss pattern) for checks. Page block 'task NP 13b' (npVk*). Check: tools/native-lab/np_vxk_check.py (in ci_local.sh).
 
 ## Plug-in windows inside the app (task NB N1, 3 December 2026; the user, 22:51 to 22:55 Brussels: "Inside the app, mixer style")
 
