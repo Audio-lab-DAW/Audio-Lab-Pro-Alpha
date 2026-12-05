@@ -15,7 +15,8 @@ Voice instruments (VX) complete: keep vxsyn/vxkit working. Never request builds:
     shell lacked 'caps' in COMMANDS (NP 13 never switched on in the app): added with 'vxk'.
 14. Spectral editor render (FT-F22b): JS STFT offline, works (new recording); native STFT only for speed, last.
 15. DONE v0.684 (page only): Reference A/B (FT-F25/F25c): reference heard = engine master 0 (npRfScene, live params); mix tap reads the
-    engine master (NBMC), holds while muted. Left: Mono/Side listening stage on the engine mix.
+    engine master (NBMC), holds while muted. 15b DONE v0.697, alengine 0.62: 'listen' (np_listen.h): MON's Mono/Swap/Dim/bal/DC
+    + the panel's modes on the engine output (npLs*).
 16. DONE v0.691, alengine 0.60: user devices (XT-EX4) as device "xu" (dev_xu.h; page npXuFx works out the formulas, engine runs
     no user text; safety stage ported). Left: frame display/safety read-out (web analyser). 17. Script devices (XT-EX6): still dry.
 Works already (no change): take lanes and loop recording (FT-F7a/b), mastering export (FT-F28b), export to loudness (FT-F26:
@@ -28,10 +29,10 @@ postProc on the rendered buffer), mix snapshots (FT-F29: song data), rack macros
 - Run 9 (5 Dec): item 13 Sing Synth (native: instrument.h, vx_synth.cpp tracker, bus_graph.h inst input, engine 'caps'; np13.py +
   np13_block.js wrap nbMonMode, vxnSend, vxsListen, vxsStop; np_vxin_check 10/10, inst_check, taskNP_13 16/16). Needs a build.
   Next: Mouth Kit in 421Brain (port vxk detector/classifier to vx_kit.cpp, same hook) or 11 (MIDI clock, ask lane J); 12 after NB.
-- Run 9b: duplicate of 13 dropped. 13c (idea): drop the page mic for the Sing Synth. Run 11: item 16 (np16.py, np_userdev_check 24/24).
-- Run 10 (5 Dec): item 15 (np15.py + np15_block.js; np_refab_check 11/11, taskNP_15 14/14; page only).
+- Run 9b: duplicate dropped. 13c (idea): no page mic for the Sing Synth. Run 10: item 15 (np15.py). Run 11: item 16 (np16.py).
 - Run 12 (5 Dec): item 13b (np13b.py + np13b_block.js; np_vxk_check 17/17, taskNP_13b 19/19; null device AL_NULL_INPUT_HITS).
-  Next: 15b Mono/Side listening stage on the engine mix (small), then 11 (MIDI clock, ask lane J); 12 after NB.
+- Run 13 (5 Dec): item 15b (np15b.py + np15b_block.js; np_listen_check 14/14, taskNP_15b 14/14). Next: 11 (MIDI clock, ask lane J);
+  12 after NB; output ceiling limiter (UI.ceil, web limSet) on the engine output is not ported either (check first).
 ## Anchors
 - nbScene (wrappers stack; racks split nodes '<track>~rk<i>', the last carries the fader), nbKnobs/nbVals (live params from the lite
   scene), nbBounce/nbBounceOk (export), niSmpInst (instrument to engine), FTXF/ftXfG (fair compare).

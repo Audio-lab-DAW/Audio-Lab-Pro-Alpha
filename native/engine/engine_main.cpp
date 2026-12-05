@@ -87,6 +87,10 @@
 // alengine 0.31 (task NB run 34): the Pro EQ on lane L's SND-4 matched filters and true Butterworth cuts (dev_eq.h, written fresh).
 // alengine 0.29 (task NB, Next 2): the playback thread joins the device's audio workgroup while it plays (macOS: real-time policy
 // and os_workgroup of kAudioDevicePropertyIOThreadOSWorkgroup); status twoBuf.workgroup {joined,device,realtime,joins,leaves,rejoins,fails,why}.
+// alengine 0.62 (task NP 15b, the listening stage in 421Brain): new command {"cmd":"listen","mode":"stereo|mono|side|sub|small",
+//   "mono":b,"swap":b,"bal":-100..100,"dim":b,"dc":b} (mix/np_listen.h): the master strip's Mono, Swap, Dim, balance, DC blocker and
+//   the Reference panel's listening modes on what the project plays (live only, after the meters' samples; exports untouched;
+//   all off = not one sample touched). 'caps' answers "listen":true. No message changed.
 // alengine 0.61 (task NP 13b, the Mouth Kit's detector in 421Brain): a monitored Mouth Kit track ('vxkit' with "npvk", its
 //   track id, in the scene) hears the input; the native kit finds, measures, sorts and plays each hit (instruments/vx_kit.cpp).
 //   New command {"cmd":"vxk","track":"<id>","cfg":"<json>"} (gate thr, window D 12/20/30 ms, teach, velocity lo/hi, play, the
@@ -177,6 +181,8 @@
 #include "core/dev_tap.h"     // task NB FX run 47, the analysis devices
 #include "core/dev_md.h"   // task MD native: the headroom guard's read-out
 #include "../instruments/vx_kit_io.h"   // task NP 13b: the Mouth Kit's settings in, its hits out
+#include "mix/np_listen.h"   // task NP 15b: the listening stage (Mono, Side, Swap, Dim...) on what the project plays
+static al::np::Listen NPL;
 #include "plug/plug_keys.h"   // task NB N1: keys from a plug-in window
 #include "plug/plug_frame.h"  // task NB N1 part 2: the in-app panel's place
 #include "../host/ctl_params.h"   // task NB P1F: pitch bend and mod wheel by title
@@ -943,6 +949,7 @@ static void render(void*, float** out, int, int frames) {
         uint64_t w = E.mrW.load(std::memory_order_relaxed);
         for (int i = 0; i < frames; i++) { const size_t k = (size_t)(w + i) & (Eng::MRN - 1); E.mrL[k] = out[0][i]; E.mrR[k] = out[1][i]; }
         E.mrW.store(w + (uint64_t)frames, std::memory_order_release);
+        NPL.process(out[0], out[1], frames, E.rate.load());   // task NP 15b: after the meters' samples, as the web's MON
     }
     E.inRender.store(0);
 }
@@ -2133,7 +2140,7 @@ static int run() {
 #else
     const char* backend = "null";
 #endif
-    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.61\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
+    say("{\"ev\":\"ready\",\"engine\":\"alengine 0.62\",\"devices\":\"" + std::string(backend) + "\",\"rateContract\":true,\"protocol\":1,\"pid\":" + std::to_string((int)getpid()) + "}");
     // task NB (the user's report of 30 Nov: the test app did not quit): the engine never outlives the app. If the app
     // is gone (it was force quit, or crashed, and our stdin stays open because a child holds it) the engine ends
     // within a quarter of a second; and a shutdown that hangs (a device or a plug-in that does not let go) is cut
@@ -2268,7 +2275,13 @@ static int run() {
         }   // task NB, automation in the engine
         else if (c == "live") { const std::string r = queueLive(m); if (!rq.empty() || r.compare(0, 9, "\"ok\":true") != 0) say(re + r + "}"); }   // task NB, live notes
         else if (c == "clips") say(re + clipsCmd(m) + "}");   // task NB launch (alengine 0.56)
-        else if (c == "caps") say(re + "\"ok\":true,\"instIn\":true,\"userDev\":true,\"vxk\":true}");
+        else if (c == "caps") say(re + "\"ok\":true,\"instIn\":true,\"userDev\":true,\"vxk\":true,\"listen\":true}");
+        else if (c == "listen") {   // task NP 15b (alengine 0.62): the listening stage on what the project plays
+            const int md = al::np::listenMode(m.has("mode") ? m.str("mode") : std::string("stereo")); const double bal = m.num("bal", 0);
+            if (md < 0) say(re + "\"ok\":false,\"error\":\"mode is stereo, mono, side, sub or small\"}");
+            else if (!std::isfinite(bal) || bal < -100 || bal > 100) say(re + "\"ok\":false,\"error\":\"bal is -100 to 100\"}");
+            else { NPL.want.store(al::np::listenPack(md, m.flag("mono"), m.flag("swap"), m.flag("dim"), m.flag("dc"), (int)std::lround(bal)));
+                   NPL.changes++; say(re + "\"ok\":true,\"word\":" + std::to_string(NPL.want.load()) + "}"); } }
         else if (c == "vxk") {   // task NP 13b (alengine 0.61): a Mouth Kit track's gate, window, teaching and examples
             al::JValue v; std::string e; const bool ok = al::parseJson(m.str("cfg"), v, e) && v.t == al::JValue::Object && al::inst::vxkSetCfg(m.str("track"), v, e);
             say(re + (ok ? std::string("\"ok\":true}") : "\"ok\":false,\"error\":" + jstr(e.empty() ? "cfg is not an object" : e) + "}")); }   // task NP 13 (alengine 0.57): what this engine can do
