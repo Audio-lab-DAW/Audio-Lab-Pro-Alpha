@@ -31,7 +31,9 @@ with sync_playwright() as p:
         # pick the track by clicking its tab (scroll the tab row so it can be clicked)
         R("(()=>{const b=[...document.querySelectorAll('#fxTitle .fxsc button')].find(b=>b.title.startsWith(%s+':'));b.scrollIntoView({inline:'center',block:'nearest'});return 1})()" % json.dumps(name)); pg.wait_for_timeout(250)
         x, y = json.loads(R("(()=>{const b=[...document.querySelectorAll('#fxTitle .fxsc button')].find(b=>b.title.startsWith(%s+':'));if(!b)return '[0,0]';const r=b.getBoundingClientRect();return JSON.stringify([r.left+r.width/2,r.top+r.height/2])})()" % json.dumps(name)))
-        if x: M.click(x, y); pg.wait_for_timeout(500)
+        # v0.359 live fix: a click on the tab that is already selected hides the devices, so the tab is clicked only for another track (task QA 6)
+        if x and R("(()=>{const t=curT();return !!t&&t.name===%s})()" % json.dumps(name)): pass
+        elif x: M.click(x, y); pg.wait_for_timeout(500)
         else: print('    (tab gone; tabs: %s)' % R("[...document.querySelectorAll('#fxTitle .fxsc button')].length+' '+document.querySelector('#fxTitle').innerHTML.slice(0,300)"))
         if not R("(()=>{const t=curT();return !!t&&t.name===%s})()" % json.dumps(name)): R("(()=>{selectTrack(S.tracks.find(t=>t.name===%s).id);return 1})()" % json.dumps(name)); pg.wait_for_timeout(300)
     def place(q, nth=0):

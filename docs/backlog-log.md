@@ -11370,3 +11370,11 @@ Summary line: v0.666 XT-EX2 theme files released (save, open, check card, My the
 - Test: 1. Mixer, master strip, Routing. 2. Hold Alt and drag a track onto a return: a yellow dashed send appears. 3. Drag that dashed line onto another return: it moves there. 4. Right-click it, Remove send; Undo brings it back.
 - NB needs: nothing (sends already reach 421Brain through the scene).
 - Summary: task FT-X11b released v0.668 (add, move and remove sends in the Routing map); lane I's list is used up, next small follow-ups (F25b punch needle, F3 S-curve).
+
+## 5 December 2026, task QA 6 (lane A, full test sweep, queue from loopbar), v0.669
+- Gate repairs: no new 'task RG' entry after gate fix 4, nothing to repair.
+- App: About scrolled by 17 px at 1280 x 720 (the 184 px mark of the v0.359 live fix and the 36 px top padding); on screens up to 800 px high its column now has 22 px top and 6 px bottom padding, so it fits (CSS block 'task QA 6' after `#splash.ab.ab2>.abC`, About, lane F).
+- Tests that follow on-purpose changes: preset_scroll.py clicks a track tab only for another track (v0.359 live fix: a click on the tab already selected hides the devices). taskAB1.py: three canvases (task FB v0.610 draws the moving 4:2:1 system, the atom is hidden), atom 184 points (v0.359), the random set of task SC-B v0.332 (Earth 3 in 5, orbit and arcs 1 in 5), no All features list (v0.359, as about_showcase since QA 1), the nav logo is the Settings mark (task SM v0.612), canvas pixels measured against the drawn box (UI zoom 0.9 at 1280 x 720), and the v0.358 glass check marked done so a slow test machine does not switch the Light level on mid-test (the test's localStorage had no `order`, so the app never read it).
+- Counts: 4 queue tests run. Pass now: preset_scroll (0 failures), taskAB1 (201 of 201). Pass when run alone (load, no change): loopbar, taskAG. Queue next: taskAN (Fractals level pins), taskAO.
+- Duplicates: only bpmAt and hsh (known). Lint clean, quick smoke none clean.
+- Summary line: QA 6 v0.669: About fits at 720 px without scrolling (lane F, block 'task QA 6'); preset_scroll and taskAB1 follow v0.359, FB, SC-B and SM and pass; loopbar and taskAG pass alone. Next: taskAN, taskAO.

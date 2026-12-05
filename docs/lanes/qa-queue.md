@@ -4,10 +4,6 @@ From the full sweep of task QA 2 (4 Dec 2026, v0.631, 2 tests at a time on 2 cor
 
 - glass_gs1.py: (QA 5: runs with the GV switches off, Settings on Appearance; 64 checks, 6 fail: free-edge lens on the headers, transport rim, rectangle list resent on scroll/zoom, playhead-only frames, Follow centre redraws, Light tint 0; look whether H2-era code or load)
 - glass_gs2.py: (QA 5: GV switches off, Settings text; 48 checks, 3 fail: display flats upload 25280 px (limit size/16), rectangle list resent while scrolling and playing, mixer drag flat pyramids rebuilt each frame)
-- loopbar.py: (QA 5: varies run to run with a second test running: jump error 0.07 to 0.4 beat against 0.06; run alone next)
-- preset_scroll.py: FAIL playing: Lead, instrument preset menu devices 0 > 0 > 0, tabs 0 > 0 > 0, DEVICE OUT OF VIEW
-- taskAB1.py: FAIL corner_1280x720@1: two canvases, picture and atom 3
-- taskAG.py: playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
 - taskAN.py: FAIL Fractals levels unchanged
 - taskAO.py: FAIL Full effects: mouse at rest for 130 s, Settings open: the button logo moved in 0 of 26 samples, the Setti
 - taskAO_electron.js: FAIL Play while hidden: sound on, drawing off, the power blocker is on

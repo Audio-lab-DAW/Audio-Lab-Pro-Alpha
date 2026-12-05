@@ -2048,6 +2048,8 @@ html.aobg *,html.aobg *::before,html.aobg *::after{animation-play-state:paused!i
 body #splash.ab.ab2{--abfg:#e8eef9;--abmut:#a3b3cd;--abdim:#8fa0bb;--abline:rgba(122,170,255,.22);--abacc:#6ed0ee;--abfield:#7aaaff;--abmono:var(--ffu);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;place-items:start center;align-content:start;background:#05080e;border-color:rgba(122,170,255,.18);color:var(--abfg);scrollbar-color:rgba(122,170,255,.3) transparent;font-family:var(--ffu)}
 body #splash.ab.ab2>canvas.abBg{grid-area:1/1;position:sticky;top:0;left:0;justify-self:stretch;align-self:start;width:100%!important;height:var(--abh,100%)!important;aspect-ratio:auto!important;object-fit:fill;margin:0!important;display:block;pointer-events:none;background:none}
 body #splash.ab.ab2>.abC{grid-area:1/1;position:relative;z-index:1;width:100%;min-height:var(--abh,0);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(22px,5vh,48px) 16px 20px}
+/* task QA 6 (About, lane F): at 720 px and less the 184 px mark of the v0.359 About left 17 px to scroll; on short screens the column's top and bottom padding is tighter so About fits without scrolling */
+@media (max-height:800px){body #splash.ab.ab2>.abC{padding-top:22px;padding-bottom:6px}}
 body #splash.ab.ab2 .abx{background:rgba(10,15,24,.85)!important;border:1px solid var(--abline)!important;border-radius:8px!important;color:#c9d6ea!important;box-shadow:none!important;font-size:var(--fs3)}
 body #splash.ab.ab2 .abx:hover{border-color:rgba(122,170,255,.5)!important;color:#fff!important}
 #splash.ab2 .abAtom{width:184px;height:184px;flex:none;display:block;aspect-ratio:auto}
@@ -8168,7 +8170,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.668',BUILD='5 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.669',BUILD='5 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
