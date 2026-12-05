@@ -3,15 +3,8 @@ Beside task NB (NB owns the build, the bridge protocol and Windows). Prefix np/N
 Voice instruments (VX) complete: keep vxsyn/vxkit working. Never request builds: write 'NB: please request a build' in the log.
 
 ## The list (in the order the user hits it first; checked in the code 4 Dec)
-1. DONE v0.632: fair compare (FT-X20): the matched gain (FTXF) never reached 421Brain (nbScene vol = t.vol): A/B was unfair. Page only.
-2. DONE v0.636: Sampler zones and round robin (FT-F24): scene npz + zrr, Sampler::setZoneSample, np_zones_check. Needs a build.
-3. DONE (clips, NP 3): per-note slides and pressure (FT-F14a) on expression lanes. Left: live MPE (FT-F14b) bend/pressure per
-   held note needs a live message (ask NB: e.g. {cmd:'nx',track,pitch,st,press}); recorded MPE notes already play (nex).
-4. DONE by NB (v0.662, alengine 0.56 'clips' command): clip launcher launching on the frame (FT-F8b).
-5. DONE v0.646: stems in 421Brain (block 'task NP 5': npStemCut on the bounce's scene; group stems already went as the mix).
-6. DONE v0.650: Bounce with a tap point, Freeze (all/without effects/up to a device), Bounce to new track, MIDI dropped on audio.
-7. DONE v0.654: tempo maps (play, export, stems, record, loop, lanes) via the page's warp w(b)=secOf(b)*bpm/60 (npTmApi).
-8. DONE v0.658: Mastering page album playback (FT-F28a) through 421Brain (npAlScene: one track per song, 60 bpm, clip fades).
+1-8 DONE (v0.632-v0.662): fair compare (1), Sampler zones (2), slides/pressure in clips (3; live MPE needs a live message from NB),
+   launcher by NB (4), stems (5), Bounce tap/Freeze (6), tempo maps (7, npTmApi), Mastering album (8, npAlScene).
 9. DONE v0.664: racks read right (meters after the rack, CPU badges, the Rack's Output lane on the chain nodes). Left: meters
    per chain, lanes of devices inside a chain (the web engine has none either).
 10. DONE by NB (v0.644, alengine 0.54 costs); racks' chains fold into their track and Rack since NP 9.
@@ -20,6 +13,8 @@ Voice instruments (VX) complete: keep vxsyn/vxkit working. Never request builds:
 13. DONE (Sing Synth) v0.671, alengine 0.57: input hook (wantsInput/input/inputEnd via 'monitor'), native tracker; 'caps'. Left: Mouth Kit
     (detector + classifier still in the page; hits go as live notes, which works).
 14. Spectral editor render (FT-F22b): JS STFT offline, works (new recording); native STFT only for speed, last.
+15. DONE v0.684 (page only): Reference A/B (FT-F25/F25c): reference heard = engine master 0 (npRfScene, live params); mix tap reads the
+    engine master (NBMC), holds while muted. Left: Mono/Side listening stage on the engine mix. 16. User devices (XT-EX4, not built yet).
 Works already (no change): take lanes and loop recording (FT-F7a/b), mastering export (FT-F28b), export to loudness (FT-F26:
 postProc on the rendered buffer), mix snapshots (FT-F29: song data), rack macros (F33b lanes), OSC (F39b), Step FX and Multi Shaper
 (NB), Push pitch bend to VST3 (NB P1F), the Assistant's tools (act through the page's functions).
@@ -31,9 +26,10 @@ postProc on the rendered buffer), mix snapshots (FT-F29: song data), rack macros
 - Run 9 (5 Dec): item 13 Sing Synth (native: instrument.h, vx_synth.cpp tracker, bus_graph.h inst input, engine 'caps'; np13.py +
   np13_block.js wrap nbMonMode, vxnSend, vxsListen, vxsStop; np_vxin_check 10/10, inst_check, taskNP_13 16/16). Needs a build.
   Next: Mouth Kit in 421Brain (port vxk detector/classifier to vx_kit.cpp, same hook) or 11 (MIDI clock, ask lane J); 12 after NB.
-- Run 9b (parallel firing, same hour): built 13 again, dropped on rebase. Its idea is item 13c: with the track heard, drop the page's
-  mic and al-vxs tracker (N2: no worklets); the engine sends the frames for picture and takes (a 'voice' message, ~40 ms poll).
-
+- Run 9b: duplicate of 13 dropped. Item 13c (idea): drop the page mic for the Sing Synth (engine 'voice' frames for picture/takes).
+- Run 10 (5 Dec): item 15 (np15.py + np15_block.js; np_refab_check 11/11, taskNP_15 14/14; page only). Mouth Kit (13b) waited: task VF
+  edited engine_main.cpp that hour. Next: 13b Mouth Kit: vx_kit.cpp wantsInput, detector+features (vxkFeatF/vxkWLF) + kNN with the pool
+  from the page (new cmd 'vxk' {id,cfg}), hits back as {"ev":"vxk",...} fed into vxkFrame (page drops its worklet); then 11; 12 after NB.
 ## Anchors
 - nbScene (wrappers stack; racks split nodes '<track>~rk<i>', the last carries the fader), nbKnobs/nbVals (live params from the lite
   scene), nbBounce/nbBounceOk (export), niSmpInst (instrument to engine), FTXF/ftXfG (fair compare).
