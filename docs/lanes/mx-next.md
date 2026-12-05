@@ -19,3 +19,5 @@ Long plan: docs/mixing-build.md (open only the step's section). Owns `syncGraph`
 - Dual Path Latency does not cover the browser Compressor's fixed 6 ms (Compressor, OTT, Multiband) or the 2048-sample devices without a Mix knob (Pitch & Formant, Pitch Correction, Resonance Suppressor).
 - Lane I: `MX_HOOKS.devLat(t,f).text` on device hover, `MX_HOOKS.scBadge` in the title strip. Lane C: `pathLat()`, `links()[].lat` for the routing map. Lane E: band listen (X17) with `MX_HOOKS.bandFilter`.
 - taskMX_2's no-click check fails about one run in three in headless Chromium (recorder block edges, not the engine).
+
+- task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.

@@ -3,3 +3,5 @@
 - Tools: tools/design-lab/fb/fb_edit.py (index.html, asserted anchors, re-runnable; block source fb_block.js, fbmTilt copied from ovLgMark), fb_desktop.py, fb_shoot.py (screens + DOM scan); test tools/ui-tests/taskFB.py.
 - Loop: FBMK (entries, IntersectionObserver, 30 fps cap, blur/hidden pause, fbmStill); places are found by fbmLand (body MutationObserver, About via #splash, start screen #wsS subtree for A0).
 - Open: native C++ null device names and the VST3 test app still say AudioLab (need NB and a native build); the transport Settings button is task B9's.
+
+- task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.

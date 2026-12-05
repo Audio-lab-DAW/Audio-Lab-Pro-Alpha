@@ -10,3 +10,5 @@
 - Theme tokens read if set: --tm-mark-gold, --tm-mark-ice, --tm-mark-ring; ground = LOOK.tm.chrome.
 ## Open notes
 - Task PL (v0.683) changed SM.K (tilt 250, lap 800, litOn 400, zIn 450, litOff 300, zOut 350, fill .85) and added moon-on-moon shadows; edit through tools/design-lab/pl/pl_edit.py (sm_edit.py would move the block).
+
+- task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.

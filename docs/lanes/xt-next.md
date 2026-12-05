@@ -32,3 +32,5 @@ Status: resumes after the starred feature cards (F20, F25, F31) are released (2 
 ## Open notes
 - Right-click on a transport control shows the bar's existing menu with the ADVANCED group at the end.
 - Lane F's OV3 can now use DL5's rules.
+
+- task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.

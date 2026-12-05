@@ -1,0 +1,154 @@
+# Task RN step 5 (5 Dec 2026): every GitHub release title, before -> after (tags unchanged). Applied by Actions > Release titles (task RN) > Run workflow; the newest release becomes Latest.
+native-app-76 | AudioLab Pro Native Test 0.662 (build 76) -> Fortuan 4:2:1 Alpha 0.662 (build 76)
+native-app-75 | AudioLab Pro Native Test 0.648 (build 75) -> Fortuan 4:2:1 Alpha 0.648 (build 75)
+native-app-74 | AudioLab Pro Native Test 0.644 (build 74) -> Fortuan 4:2:1 Alpha 0.644 (build 74)
+native-app-73 | AudioLab Pro Native Test 0.640 (build 73) -> Fortuan 4:2:1 Alpha 0.640 (build 73)
+native-app-72 | AudioLab Pro Native Test 0.635 (build 72) -> Fortuan 4:2:1 Alpha 0.635 (build 72)
+native-app-71 | AudioLab Pro Native Test 0.630 (build 71) -> Fortuan 4:2:1 Alpha 0.630 (build 71)
+native-app-70 | AudioLab Pro Native Test 0.620 (build 70) -> Fortuan 4:2:1 Alpha 0.620 (build 70)
+native-app-69 | AudioLab Pro Native Test 0.617 (build 69) -> Fortuan 4:2:1 Alpha 0.617 (build 69)
+native-app-68 | AudioLab Pro Native Test 0.609 (build 68) -> Fortuan 4:2:1 Alpha 0.609 (build 68)
+native-app-65 | AudioLab Pro Native Test 0.588 (build 65) -> Fortuan 4:2:1 Alpha 0.588 (build 65)
+native-app-64 | AudioLab Pro Native Test 0.585 (build 64) -> Fortuan 4:2:1 Alpha 0.585 (build 64)
+native-app-63 | AudioLab Pro Native Test 0.580 (build 63) -> Fortuan 4:2:1 Alpha 0.580 (build 63)
+native-app-62 | AudioLab Pro Native Test 0.574 (build 62) -> Fortuan 4:2:1 Alpha 0.574 (build 62)
+native-app-61 | AudioLab Pro Native Test 0.571 (build 61) -> Fortuan 4:2:1 Alpha 0.571 (build 61)
+native-app-60 | AudioLab Pro Native Test 0.568 (build 60) -> Fortuan 4:2:1 Alpha 0.568 (build 60)
+native-app-59 | AudioLab Pro Native Test 0.565 (build 59) -> Fortuan 4:2:1 Alpha 0.565 (build 59)
+native-app-57 | AudioLab Pro Native Test 0.555 (build 57) -> Fortuan 4:2:1 Alpha 0.555 (build 57)
+native-app-56 | AudioLab Pro Native Test 0.551 (build 56) -> Fortuan 4:2:1 Alpha 0.551 (build 56)
+native-app-55 | AudioLab Pro Native Test 0.547 (build 55) -> Fortuan 4:2:1 Alpha 0.547 (build 55)
+native-app-54 | AudioLab Pro Native Test 0.545 (build 54) -> Fortuan 4:2:1 Alpha 0.545 (build 54)
+native-app-53 | AudioLab Pro Native Test 0.542 (build 53) -> Fortuan 4:2:1 Alpha 0.542 (build 53)
+native-app-52 | AudioLab Pro Native Test 0.539 (build 52) -> Fortuan 4:2:1 Alpha 0.539 (build 52)
+native-app-51 | AudioLab Pro Native Test 0.538 (build 51) -> Fortuan 4:2:1 Alpha 0.538 (build 51)
+native-app-50 | AudioLab Pro Native Test 0.536 (build 50) -> Fortuan 4:2:1 Alpha 0.536 (build 50)
+native-app-49 | AudioLab Pro Native Test 0.531 (build 49) -> Fortuan 4:2:1 Alpha 0.531 (build 49)
+native-app-48 | AudioLab Pro Native Test 0.527 (build 48) -> Fortuan 4:2:1 Alpha 0.527 (build 48)
+native-app-47 | AudioLab Pro Native Test 0.524 (build 47) -> Fortuan 4:2:1 Alpha 0.524 (build 47)
+native-app-46 | AudioLab Pro Native Test 0.522 (build 46) -> Fortuan 4:2:1 Alpha 0.522 (build 46)
+native-app-45 | AudioLab Pro Native Test 0.516 (build 45) -> Fortuan 4:2:1 Alpha 0.516 (build 45)
+native-app-44 | AudioLab Pro Native Test 0.509 (build 44) -> Fortuan 4:2:1 Alpha 0.509 (build 44)
+native-app-28 | AudioLab Pro Native Test 0.429 (build 28) -> Fortuan 4:2:1 Alpha 0.429 (build 28)
+native-app-27 | AudioLab Pro Native Test 0.425 (build 27) -> Fortuan 4:2:1 Alpha 0.425 (build 27)
+native-app-26 | AudioLab Pro Native Test 0.419 (build 26) -> Fortuan 4:2:1 Alpha 0.419 (build 26)
+native-app-9 | AudioLab Native Test 9 -> Fortuan 4:2:1 Alpha 0.383 (build 9)
+native-app-8 | AudioLab Native Test 8 -> Fortuan 4:2:1 Alpha 0.378 (build 8)
+native-app-7 | AudioLab Native Test 7 -> Fortuan 4:2:1 Alpha 0.377 (build 7)
+native-app-6 | AudioLab Native Test 6 -> Fortuan 4:2:1 Alpha 0.373 (build 6)
+native-app-25 | AudioLab Pro Native Test 0.416 (build 25) -> Fortuan 4:2:1 Alpha 0.416 (build 25)
+native-app-11 | AudioLab Pro Native Test 0.390 -> Fortuan 4:2:1 Alpha 0.390 (build 11)
+native-app-10 | AudioLab Pro Native Test 0.389 -> Fortuan 4:2:1 Alpha 0.389 (build 10)
+v0.370.0 | 0.370.0 -> Fortuan 4:2:1 Alpha 0.370
+v0.358.0 | 0.358.0 -> Fortuan 4:2:1 Alpha 0.358
+native-app-5 | AudioLab Native Test 5 -> Fortuan 4:2:1 Alpha 0.373 (build 5)
+native-app-2 | AudioLab Native Test 2 -> Fortuan 4:2:1 Alpha 0.370 (build 2)
+native-app-1 | AudioLab Native Test 1 -> Fortuan 4:2:1 Alpha 0.369 (build 1)
+v0.270.0 | 0.270.0 -> Fortuan 4:2:1 Alpha 0.270
+v0.223.0 | 0.223.0 -> Fortuan 4:2:1 Alpha 0.223
+native-lab-8 | AudioLab VST3 test 0.8 -> Fortuan 4:2:1 Alpha lab test 8 (VST3 host, not the app)
+native-lab-7 | AudioLab VST3 test 0.7 -> Fortuan 4:2:1 Alpha lab test 7 (VST3 host, not the app)
+native-lab-5 | AudioLab VST3 test (native lab, not the app) -> Fortuan 4:2:1 Alpha lab test 5 (VST3 host, not the app)
+native-lab-4 | AudioLab VST3 test (native lab, not the app) -> Fortuan 4:2:1 Alpha lab test 4 (VST3 host, not the app)
+native-lab-3 | AudioLab VST3 test (native lab, not the app) -> Fortuan 4:2:1 Alpha lab test 3 (VST3 host, not the app)
+native-lab-2 | AudioLab VST3 test (native lab, not the app) -> Fortuan 4:2:1 Alpha lab test 2 (VST3 host, not the app)
+native-lab-1 | AudioLab VST3 test (native lab, not the app) -> Fortuan 4:2:1 Alpha lab test 1 (VST3 host, not the app)
+v0.219.0 | 0.219.0 -> Fortuan 4:2:1 Alpha 0.219
+v0.218.0 | 0.218.0 -> Fortuan 4:2:1 Alpha 0.218
+v0.217.0 | 0.217.0 -> Fortuan 4:2:1 Alpha 0.217
+v0.216.0 | 0.216.0 -> Fortuan 4:2:1 Alpha 0.216
+v0.213.0 | 0.213.0 -> Fortuan 4:2:1 Alpha 0.213
+v0.211.0 | 0.211.0 -> Fortuan 4:2:1 Alpha 0.211
+v0.210.0 | 0.210.0 -> Fortuan 4:2:1 Alpha 0.210
+v0.209.0 | 0.209.0 -> Fortuan 4:2:1 Alpha 0.209
+v0.208.0 | 0.208.0 -> Fortuan 4:2:1 Alpha 0.208
+v0.207.0 | 0.207.0 -> Fortuan 4:2:1 Alpha 0.207
+v0.206.0 | 0.206.0 -> Fortuan 4:2:1 Alpha 0.206
+v0.205.0 | 0.205.0 -> Fortuan 4:2:1 Alpha 0.205
+v0.204.0 | 0.204.0 -> Fortuan 4:2:1 Alpha 0.204
+v0.203.0 | 0.203.0 -> Fortuan 4:2:1 Alpha 0.203
+v0.202.0 | 0.202.0 -> Fortuan 4:2:1 Alpha 0.202
+v0.201.0 | 0.201.0 -> Fortuan 4:2:1 Alpha 0.201
+v0.200.0 | 0.200.0 -> Fortuan 4:2:1 Alpha 0.200
+v0.199.0 | 0.199.0 -> Fortuan 4:2:1 Alpha 0.199
+v0.198.0 | 0.198.0 -> Fortuan 4:2:1 Alpha 0.198
+v0.197.0 | 0.197.0 -> Fortuan 4:2:1 Alpha 0.197
+v0.196.0 | 0.196.0 -> Fortuan 4:2:1 Alpha 0.196
+v0.195.0 | 0.195.0 -> Fortuan 4:2:1 Alpha 0.195
+v0.194.0 | 0.194.0 -> Fortuan 4:2:1 Alpha 0.194
+v0.193.0 | 0.193.0 -> Fortuan 4:2:1 Alpha 0.193
+v0.192.0 | 0.192.0 -> Fortuan 4:2:1 Alpha 0.192
+v0.191.0 | 0.191.0 -> Fortuan 4:2:1 Alpha 0.191
+v0.190.0 | 0.190.0 -> Fortuan 4:2:1 Alpha 0.190
+v0.189.0 | 0.189.0 -> Fortuan 4:2:1 Alpha 0.189
+v0.188.0 | 0.188.0 -> Fortuan 4:2:1 Alpha 0.188
+v0.187.0 | 0.187.0 -> Fortuan 4:2:1 Alpha 0.187
+v0.186.0 | 0.186.0 -> Fortuan 4:2:1 Alpha 0.186
+v0.185.0 | 0.185.0 -> Fortuan 4:2:1 Alpha 0.185
+v0.184.0 | 0.184.0 -> Fortuan 4:2:1 Alpha 0.184
+v0.183.0 | 0.183.0 -> Fortuan 4:2:1 Alpha 0.183
+v0.182.0 | 0.182.0 -> Fortuan 4:2:1 Alpha 0.182
+v0.178.0 | 0.178.0 -> Fortuan 4:2:1 Alpha 0.178
+v0.177.0 | 0.177.0 -> Fortuan 4:2:1 Alpha 0.177
+v0.176.0 | 0.176.0 -> Fortuan 4:2:1 Alpha 0.176
+v0.175.0 | 0.175.0 -> Fortuan 4:2:1 Alpha 0.175
+v0.174.0 | 0.174.0 -> Fortuan 4:2:1 Alpha 0.174
+v0.173.0 | 0.173.0 -> Fortuan 4:2:1 Alpha 0.173
+v0.172.0 | 0.172.0 -> Fortuan 4:2:1 Alpha 0.172
+v0.171.0 | 0.171.0 -> Fortuan 4:2:1 Alpha 0.171
+v0.170.0 | 0.170.0 -> Fortuan 4:2:1 Alpha 0.170
+v0.169.0 | 0.169.0 -> Fortuan 4:2:1 Alpha 0.169
+v0.168.0 | 0.168.0 -> Fortuan 4:2:1 Alpha 0.168
+v0.167.0 | 0.167.0 -> Fortuan 4:2:1 Alpha 0.167
+v0.166.0 | 0.166.0 -> Fortuan 4:2:1 Alpha 0.166
+v0.165.0 | 0.165.0 -> Fortuan 4:2:1 Alpha 0.165
+v0.164.0 | 0.164.0 -> Fortuan 4:2:1 Alpha 0.164
+v0.163.0 | 0.163.0 -> Fortuan 4:2:1 Alpha 0.163
+v0.162.0 | 0.162.0 -> Fortuan 4:2:1 Alpha 0.162
+v0.161.0 | 0.161.0 -> Fortuan 4:2:1 Alpha 0.161
+v0.160.0 | 0.160.0 -> Fortuan 4:2:1 Alpha 0.160
+v0.159.0 | 0.159.0 -> Fortuan 4:2:1 Alpha 0.159
+v0.158.0 | 0.158.0 -> Fortuan 4:2:1 Alpha 0.158
+v0.157.0 | 0.157.0 -> Fortuan 4:2:1 Alpha 0.157
+v0.156.0 | 0.156.0 -> Fortuan 4:2:1 Alpha 0.156
+v0.155.0 | 0.155.0 -> Fortuan 4:2:1 Alpha 0.155
+v0.154.0 | 0.154.0 -> Fortuan 4:2:1 Alpha 0.154
+v0.153.0 | 0.153.0 -> Fortuan 4:2:1 Alpha 0.153
+v0.152.0 | 0.152.0 -> Fortuan 4:2:1 Alpha 0.152
+v0.151.0 | 0.151.0 -> Fortuan 4:2:1 Alpha 0.151
+v0.150.0 | 0.150.0 -> Fortuan 4:2:1 Alpha 0.150
+v0.149.0 | 0.149.0 -> Fortuan 4:2:1 Alpha 0.149
+v0.148.0 | 0.148.0 -> Fortuan 4:2:1 Alpha 0.148
+v0.147.0 | 0.147.0 -> Fortuan 4:2:1 Alpha 0.147
+v0.146.0 | 0.146.0 -> Fortuan 4:2:1 Alpha 0.146
+v0.145.0 | 0.145.0 -> Fortuan 4:2:1 Alpha 0.145
+v0.144.0 | 0.144.0 -> Fortuan 4:2:1 Alpha 0.144
+v0.143.0 | 0.143.0 -> Fortuan 4:2:1 Alpha 0.143
+v0.142.0 | 0.142.0 -> Fortuan 4:2:1 Alpha 0.142
+v0.141.0 | 0.141.0 -> Fortuan 4:2:1 Alpha 0.141
+v0.140.0 | 0.140.0 -> Fortuan 4:2:1 Alpha 0.140
+v0.139.0 | 0.139.0 -> Fortuan 4:2:1 Alpha 0.139
+v0.138.0 | 0.138.0 -> Fortuan 4:2:1 Alpha 0.138
+v0.137.0 | 0.137.0 -> Fortuan 4:2:1 Alpha 0.137
+v0.136.0 | 0.136.0 -> Fortuan 4:2:1 Alpha 0.136
+v0.135.0 | 0.135.0 -> Fortuan 4:2:1 Alpha 0.135
+v0.134.0 | 0.134.0 -> Fortuan 4:2:1 Alpha 0.134
+v0.133.0 | 0.133.0 -> Fortuan 4:2:1 Alpha 0.133
+v0.131.0 | 0.131.0 -> Fortuan 4:2:1 Alpha 0.131
+v0.130.0 | 0.130.0 -> Fortuan 4:2:1 Alpha 0.130
+v0.129.0 | 0.129.0 -> Fortuan 4:2:1 Alpha 0.129
+v0.128.0 | 0.128.0 -> Fortuan 4:2:1 Alpha 0.128
+v0.127.0 | 0.127.0 -> Fortuan 4:2:1 Alpha 0.127
+v0.126.0 | 0.126.0 -> Fortuan 4:2:1 Alpha 0.126
+v0.125.0 | 0.125.0 -> Fortuan 4:2:1 Alpha 0.125
+v0.124.0 | 0.124.0 -> Fortuan 4:2:1 Alpha 0.124
+v0.123.0 | 0.123.0 -> Fortuan 4:2:1 Alpha 0.123
+v0.122.0 | 0.122.0 -> Fortuan 4:2:1 Alpha 0.122
+v0.121.0 | 0.121.0 -> Fortuan 4:2:1 Alpha 0.121
+v0.120.0 | 0.120.0 -> Fortuan 4:2:1 Alpha 0.120
+v0.119.0 | 0.119.0 -> Fortuan 4:2:1 Alpha 0.119
+v0.118.0 | 0.118.0 -> Fortuan 4:2:1 Alpha 0.118
+v0.117.0 | 0.117.0 -> Fortuan 4:2:1 Alpha 0.117
+v0.116.0 | 0.116.0 -> Fortuan 4:2:1 Alpha 0.116
+v0.115.0 | 0.115.0 -> Fortuan 4:2:1 Alpha 0.115
+v0.114.0 | 0.114.0 -> Fortuan 4:2:1 Alpha 0.114

@@ -15,3 +15,5 @@ S18 (v0.442): `ST18` card `st18Fx` after `st7Bk` on General: tick boxes per page
 ST5 (pages, tick, go, sec), ST10 (card, row, hold, outName, open, live), ST11 (setups; build/paint wrap openSettings), ST12 (state/paint). Cards are built once on the first openSettings after ST10.build; each step wraps openSettings and ST5.tick once.
 Lane J: arming may change output and input first (S11). Lane F: `#st11Note` can move into OV5's notify.
 Open: hardware check on the user's Mac (device names, helper read-out) is still the user's.
+
+- task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.

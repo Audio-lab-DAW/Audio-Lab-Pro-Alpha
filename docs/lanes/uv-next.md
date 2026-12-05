@@ -36,3 +36,5 @@ Plan: docs/view-build.md (status table at the top). Research: docs/research-ux-s
 - Tests only where audio, saving or a shared hook changes; each with a `# for: task UV-<n>` line.
 - Never fire this or any other scheduled task (the user's pace rule); the task starts twice a day by itself. Stop when H8, H16, H19 and H23 are released.
 - Check scripts: run a drag in Chromium (Linux: the free key is Ctrl, not Meta).
+
+- task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.

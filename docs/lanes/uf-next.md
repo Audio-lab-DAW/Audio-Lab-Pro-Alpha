@@ -38,3 +38,5 @@ takes, spectral; 6 Settings tabs; 7 About, start screen, update window, notifica
 - The Assistant panel's glass shows clip names through its text (task AS / GL engine).
 - Export file name default 'Fortuan Pro mix' (not 4:2:1; ':' is not file-safe): ask the user. Lane F: some palette commands put a sentence in their key field (ovKeyTx). Lane A: group lane hint runs across summary bars.
 ## Next: round 2, area 2 (headers, arrangement, clips). Check the gate's newest 'task RG' entry for taskUP_* first.
+
+- task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.

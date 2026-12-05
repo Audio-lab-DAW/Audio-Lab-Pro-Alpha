@@ -140,3 +140,8 @@ If a step fails: a phone photo of the screen, the step number, and the Performan
 ## Choices for the user (nothing changes without his yes)
 - Whether to buy a code-signing certificate later (removes the SmartScreen warning; about 200 to 400 EUR a year).
 - Whether the ASIO SDK's licence terms are fine for him (Steinberg's free licence; it asks for a credit line in the About box).
+
+## Task RN (5 December 2026): the names on Windows
+The installer is `Fortuan-4-2-1-Alpha-Setup-<version>.exe`; it installs "Fortuan 4:2:1 Alpha" (Apps list) with the Start menu and desktop shortcuts
+"Fortuan 4-2-1 Alpha" (a ':' is not allowed in a file name) and the Fortuan icon; settings in `%APPDATA%\Fortuan 4-2-1 Alpha`, copied once from
+`%APPDATA%\AudioLab Studio`. The updater reads `fortuan-manifest.json` (its `win` entry). The older names above are superseded.

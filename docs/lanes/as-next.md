@@ -4,3 +4,5 @@
 - Tests: tools/ui-tests/taskAS_core.js (node), taskAS_electron.js (xvfb, AL_AS_TEST=1 memory key store, AL_AS_API_BASE fake API).
 - Next: Windows Credential Manager (winStub in as-assistant.js); prompt caching of AISYS + tools; refresh the price table when models change; maybe a "Reset month" button.
 - Notes: the key never goes to the page; the page cannot read it back. Lane M's point_at/start_lesson tools reach the API automatically through AITOOLS.
+
+- task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.

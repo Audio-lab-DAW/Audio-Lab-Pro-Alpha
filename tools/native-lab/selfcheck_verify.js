@@ -6,6 +6,8 @@ const a = JSON.parse(require('fs').readFileSync(process.argv[2], 'utf8'));
 console.log(JSON.stringify(a, null, 2));
 const bad = [];
 for (const k of ['engine', 'bridge', 'feeder', 'packaged']) if (!a[k]) bad.push(k + ' is false');
-if (!/[\\/]AudioLab Studio$/.test(a.userData || '')) bad.push('the settings folder moved: ' + a.userData);
+// task RN (5 Dec 2026): the app 'Fortuan 4:2:1 Alpha' keeps its settings in '<appData>/Fortuan 4-2-1 Alpha' (copied once from AudioLab Studio)
+const rnDir = /fortuan 4[-:]2[-:]1 alpha/i.test(String(a.name || '')) ? /[\\/]Fortuan 4-2-1 Alpha$/ : /[\\/]AudioLab Studio$/;
+if (!rnDir.test(a.userData || '')) bad.push('the settings folder moved: ' + a.userData);
 if (bad.length) { console.error('the packaged app cannot run the native engine: ' + bad.join('; ')); process.exit(1); }
 console.log('the packaged app loads the engine, the bridge (' + a.bridgeFrom + ') and the feeder; settings in ' + a.userData);

@@ -38,3 +38,5 @@ lint needs `npm i --prefix tools/release-gate/.deps acorn@8.14.0`. UI tests: run
 ## Anchors
 packProject, unpackProject, writeProject, openProjectFile, openProjectBlob, autosaveOne (index.html ~10040-10330); audiolabHost (~10990);
 desktop/main.js findAudiolabArg, openFileInApp (~370), pfFiles.setup (~628).
+
+- task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.

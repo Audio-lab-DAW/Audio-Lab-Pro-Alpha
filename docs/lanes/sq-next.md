@@ -13,3 +13,5 @@ Hooks: `SQ_HOOKS.of/proj/reg/dc/chip/useAll/resample/resampleNow/warm/pitched/pi
 Tests: tools/ui-tests/taskSQ1.py, taskSQ3.py, taskSQ3b.py, taskSQ3b2.py, taskSQ4.py. Before a push: lint + smoke (the Electron smoke does not start in the cloud container; use a Chromium start-and-play there).
 
 Notes: lane L owns the worklets (our lines are guarded); lane K owns renderMix and fxLat (we only wrap); lane F the notifications (OV_HOOKS.notify).
+
+- task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.

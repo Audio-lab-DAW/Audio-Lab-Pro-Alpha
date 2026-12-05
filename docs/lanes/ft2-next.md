@@ -37,3 +37,5 @@ Never: F35, F40, F36, Push or controllers, extensions. Never fire a scheduled ta
   --here --quick --skip-ui --only c --scen none,keyboard --ref <desktop/app-version.json version>` (about 3 min; run with a long timeout).
 - Tests reuse taskFT_F25a.py's head (boot). Light screenshots: emulate_media light + `UI.tmFollow=true;tmApply('blueprint')`.
 - .421 round trip in tests: `pfPack(curP())` then `unpackProject(new File([blob],'x.421')).project`.
+
+- task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.

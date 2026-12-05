@@ -40,3 +40,5 @@ OV7c v0.493: device racks show an amber insertion line and one label (Move/Copy 
 - Gate tools: `npm install --prefix tools/release-gate/.deps acorn@8.14.0`, `npm ci` in desktop/; lint `node tools/release-gate/lint.js` from repo root; smoke `xvfb-run -a python3 tools/release-gate/gate.py --quick --here --only c --scen none`.
 - Clone lands on detached HEAD: `git checkout main`.
 - Anchors: tokens `ovLook`/`ovMs` (~24294), menus `ovM*` (~25330), palette `ovPal*` (~27390), tags `ovT3*` (~28975); `askChoice` is the block anchor for new code.
+
+- task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.

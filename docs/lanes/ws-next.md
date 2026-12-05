@@ -12,3 +12,5 @@ Start screen complete (WS-3 logged). Nothing is left to build; the scheduled tas
 - Pushing: the new repository name is refused for a scheduled run's git proxy; the old name (https://github.com/Audio-lab-DAW/audio-lab-beta) pushes fine.
 - main moves fast: re-run the release script on a fresh main with VERSION = highest + 0.001, then push at once.
 - If the user wants a drawing removed or added: one entry in WSR4 (FN, PAL, BAND, NAME, SET); Settings follows WS.SET.
+
+- task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.

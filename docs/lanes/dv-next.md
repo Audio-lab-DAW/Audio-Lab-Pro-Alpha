@@ -32,3 +32,5 @@ Spec: docs/devices-display-first.md sections 7 (picks, starting states, rule) an
 
 ## Open notes
 - Big synths: Wavetable's dot and Venom's dots could carry chips (DV-12). Basic instruments' cutoff label sits under the eye's pill.
+
+- task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.

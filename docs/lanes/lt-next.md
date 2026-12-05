@@ -38,3 +38,5 @@ Plan: docs/latency-build.md (status table at the top). Research: docs/research-e
 - Push to the old repo name audio-lab-beta (the proxy refuses Audio-Lab-Pro-Alpha in scheduled runs; clone works). Other lanes take the same VERSION often: reset to origin/main and redo with +0.001.
 - Short log entry, short notification; artifact and project doc once a day at most (first release after 20:00 Brussels).
 - Never fire this task or any other (the user's pace rule, 28 Nov 22:20 Brussels): each lane starts on its own schedule.
+
+- task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.

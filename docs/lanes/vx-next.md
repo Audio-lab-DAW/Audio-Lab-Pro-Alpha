@@ -28,3 +28,5 @@ Research and design: docs/research-voice-instruments.md (section 3 is the design
 ## Open notes
 - Recording: push {p,s,l,v} into REC.notes; recStop subtracts recOff+ltRecSec, so add ltRecSec back (vxsRecClose). Reuse for the kit.
 - NB needs (later): an instrument input hook (`wantsInput`) so the trackers can move into 421Brain; the page frames use the live 'cc' path today.
+
+- task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.

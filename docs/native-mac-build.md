@@ -234,6 +234,15 @@ The user (5 Dec, 03:46 to 03:55 Brussels): the repository becomes **github.com/A
 5. Scheduled tasks are scoped to the repository by name: if a task reports "GitHub access to this repository is not enabled", add Fortuan421 to it in a claude.ai chat (the old name keeps redirecting meanwhile).
 6. GitHub Pages: a project site moves to `audio-lab-daw.github.io/Fortuan421/` and the old Pages address does not redirect; the app itself does not use Pages.
 
+## One app: Fortuan 4:2:1 Alpha (task RN, 5 December 2026)
+
+The user's choices A to C of 'Native only' are made: the native app (421Brain always on) is THE app.
+- Names: shown "Fortuan 4:2:1 Alpha" (Dock and menu bar: CFBundleName, CFBundleDisplayName, and InfoPlist.strings written by afterPack.js because a ':' cannot be in the .app's file name); title and About "Fortuan 4:2:1 (VERSION) Alpha" from the running page; productName and files "Fortuan 4-2-1 Alpha" (`Fortuan-4-2-1-Alpha-<V>-arm64.zip` for the updater, `.dmg` to install by hand, `Fortuan-4-2-1-Alpha-Setup-<V>.exe`); bundle id `com.fortuan.421`; desktop/rn-rename.js.
+- Settings: `<appData>/Fortuan 4-2-1 Alpha`; on the first start everything in `<appData>/AudioLab Studio` is copied (never moved or deleted; not the caches, locks, the old downloaded page or the recorded takes, which stay readable where they are), once, with the note "Your settings from AudioLab Pro were copied". The Keychain item of the Assistant is read by `security` and needs nothing.
+- Feed: `fortuan-manifest.json` (kind `fortuan-alpha`) on the same `native-app-<run>` releases and `fortuan.json` on the native-feed branch; the newest build is the Latest release. Native Test apps installed before read only `native-test-manifest.json`, which new builds no longer publish, so they get no more full updates; their last page shows "Fortuan 4:2:1 Alpha replaces this app" with Download (Releases, Latest) and "Your settings come along", and offers no more page updates.
+- The plug-in host (alengine's plug-in windows) names itself "Fortuan 4:2:1 Alpha Plug-in Host" and shows the Fortuan icon (`bin/fortuan-icon.png`); it stays an accessory (no Dock icon).
+- desktop.yml (the Developer Release) makes no more releases. The Linux test executable keeps the internal name `audiolab-native-test`.
+
 ## Renaming the engine (task NB 421Brain, 3 December 2026)
 
 The user (3 Dec, 05:01 Brussels): "The engine right now is called alengine and I'd like to change it to 421Brain". Step 1 (done, v0.541): every name the user can see says 421Brain (About and the update window, Settings > Audio lines, device panels, messages, the performance report, the View menu item "Play Through 421Brain", release notes). Step 2 (not done; the user decides): the names below stay `alengine`. A code name cannot start with a digit, so it would be `brain421`.

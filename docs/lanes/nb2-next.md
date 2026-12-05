@@ -22,3 +22,5 @@ Owns: native/instruments/ and its tests, .github/workflows/native-instruments.ym
 ## Notes for NB's bridge
 - Link OBJECT library al_instruments; call setJson off the audio thread (the Kick renders hits there).
 - Pass a clip note's length to noteOn; add latency() to the track's delay compensation.
+
+- task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.

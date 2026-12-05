@@ -10,3 +10,5 @@ Plan: docs/themes-build.md (TM1..TM5 table at the top). Picks A1 B1 C2(N) D2 E2 
 - Push: origin new name is refused for this routine; push to https://github.com/Audio-lab-DAW/audio-lab-beta.git (works, redirects).
 - Local checks: npm install --prefix tools/release-gate/.deps acorn@8.14.0 playwright; (cd desktop && npm ci); node desktop/scripts/sync-app.js; xvfb-run -a -s "-screen 0 4000x2200x24" node tools/release-gate/smoke_electron.js --secs 20 --scen none,keyboard
 - Edit scripts need a fresh file after rebase; VERSION = highest on main + 0.001.
+
+- task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.

@@ -22,3 +22,5 @@ Note: `md` names are shared with lane G's MD1 (mdOrb, mdJob): new top-level name
 - Retire the older 'Sidechain' pump effect (fx 'side', browser nodes) now that the Volume Shaper does all it does?
 - A Mix knob was not added: for a pure volume change Mix equals Depth. Want it anyway for habit?
 - Show the lengths 1/16 and 1/8 as a repeated pattern on a full beat instead of one tiny cycle?
+
+- task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.
