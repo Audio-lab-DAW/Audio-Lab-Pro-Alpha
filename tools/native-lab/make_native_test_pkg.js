@@ -17,7 +17,9 @@ if (!ver) throw new Error('VERSION not found in index.html');
 const pj = path.join(D, 'package.json'), p = JSON.parse(fs.readFileSync(pj, 'utf8')), b = p.build;
 p.productName = b.productName = NAME; b.appId = RN.BUNDLE_ID; p.rnDisplayName = SHOWN;
 p.description = b.copyright = SHOWN;
-b.mac.extendInfo = Object.assign({}, b.mac.extendInfo, { CFBundleName: SHOWN, CFBundleDisplayName: SHOWN, LSHasLocalizedDisplayName: true,
+// CFBundleName must stay the productName: Electron finds its helper apps by it ('<CFBundleName> Helper.app'; build 79 stopped at start with
+// another name). The Dock and Finder take CFBundleDisplayName (also written as InfoPlist.strings by afterPack.js).
+b.mac.extendInfo = Object.assign({}, b.mac.extendInfo, { CFBundleDisplayName: SHOWN, LSHasLocalizedDisplayName: true,
   NSMicrophoneUsageDescription: SHOWN + ' needs audio input access to record and to list your audio output devices.' });
 b.files = Array.from(new Set((b.files || []).concat(['rn-rename.js'])));
 const file = NAME.replace(/\s+/g, '-') + '-' + ver + '-${arch}.${ext}';   // e.g. AudioLab-Pro-Native-Test-0.387-arm64.zip

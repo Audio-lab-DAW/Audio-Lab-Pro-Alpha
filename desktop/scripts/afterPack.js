@@ -33,7 +33,7 @@ exports.default = async function (context) {
   const shown = key('CFBundleDisplayName');
   if (shown && shown !== context.packager.appInfo.productFilename) {
     for (const l of fs.readdirSync(res).filter((n) => /\.lproj$/.test(n)).concat(['en.lproj'])) {
-      try { fs.mkdirSync(path.join(res, l), { recursive: true }); fs.writeFileSync(path.join(res, l, 'InfoPlist.strings'), 'CFBundleDisplayName = "' + shown + '";\nCFBundleName = "' + shown + '";\n'); } catch (e) { /* that language keeps the file name */ }
+      try { fs.mkdirSync(path.join(res, l), { recursive: true }); fs.writeFileSync(path.join(res, l, 'InfoPlist.strings'), 'CFBundleDisplayName = "' + shown + '";\n'); /* never CFBundleName: Electron finds its helpers by it */ } catch (e) { /* that language keeps the file name */ }
     }
     console.log('  • shown name: ' + shown);
   }

@@ -18,7 +18,9 @@ if (AL_SELFCHECK && !process.env.AL_TEST_APPDATA) { try { app.setPath('appData',
    Any other build (the tests' unpackaged app, AudioLab Pro) keeps the old folder. */
 let RN = null; try { RN = require('./rn-rename'); } catch (e) { try { RN = require('./app/rn-rename.js'); } catch (e2) { RN = null; } }
 const RN_APP = !!(RN && RN.isNewApp(app.getName()));
-if (RN_APP) { try { app.setName(RN.NAME); } catch (e) {} }
+// the Mac takes its names from Info.plist (CFBundleName stays the file-safe productName: Electron finds its helper apps by it; the Dock and
+// Finder show CFBundleDisplayName); Windows and Linux take app.name
+if (RN_APP && process.platform !== 'darwin') { try { app.setName(RN.NAME); } catch (e) {} }
 try { app.setPath('userData', path.join(app.getPath('appData'), RN_APP ? RN.FILE : 'AudioLab Studio')); } catch (e) {}
 let rnCopy = null;
 if (RN_APP && !AL_SELFCHECK) { try { rnCopy = RN.copyOld(app.getPath('appData'), app.getPath('userData')); } catch (e) { rnCopy = { copied: false, why: String(e && e.message || e) }; } }
