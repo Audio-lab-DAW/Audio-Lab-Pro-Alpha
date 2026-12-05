@@ -21,3 +21,4 @@ v0.661: task QA 5: a pinned device no longer throws while the page loads (pinned
 v0.669: task QA 6: About fits at 720 px without scrolling; preset_scroll and taskAB1 tests follow on-purpose changes
 v0.671: Sing Synth in 421Brain hears the microphone itself (its own pitch tracker in the engine; needs the next Native Test build)
 v0.672: polish: the export page's preset row, the export progress pill and the Mastering page's column heads line up; rack chain names show whole on hover.
+v0.676: task RN 1: the updaters read the new repository name Fortuan421 first and fall back to the old one (safe for the user's rename)

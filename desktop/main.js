@@ -22,7 +22,19 @@ const relName = () => { const n = app.getName() || ''; return /native/i.test(n) 
 
 const SCHEME = 'audiolab';
 const HOST = 'app';
-const RELEASES = 'https://github.com/Audio-lab-DAW/Audio-Lab-Beta/releases/latest';
+const RELEASES = 'https://github.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha/releases/latest';
+/* task RN: a web link (Releases, the repository page) goes to the new name Fortuan421 once that answers, else to the current name, which
+   GitHub redirects after the rename. Checked once per run, 4 s at most. */
+let rnWebRepo = null;
+async function rnRepoWeb() {
+  if (rnWebRepo) return rnWebRepo;
+  try { const { net } = require('electron'); const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 4000);
+    const r = await net.fetch('https://api.github.com/repos/Audio-lab-DAW/Fortuan421', { method: 'GET', cache: 'no-store', signal: ac.signal }); clearTimeout(tm);
+    if (r.ok) { const j = await r.json().catch(() => null); if (j && /fortuan421/i.test(String(j.full_name || ''))) return (rnWebRepo = 'https://github.com/Audio-lab-DAW/Fortuan421'); }
+  } catch (e) { /* not reachable: the current name */ }
+  return 'https://github.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha';
+}
+const rnOpen = (sub) => rnRepoWeb().then((b) => shell.openExternal(b + (sub || ''))).catch(() => shell.openExternal(RELEASES));
 const isMac = process.platform === 'darwin';
 const isDev = process.argv.includes('--dev');
 
@@ -466,8 +478,8 @@ function buildMenu() {
       label: 'Help',
       submenu: [
         ...(!isMac ? [{ label: 'Check for Updates…', click: () => checkUpdates(true) }, ...mgMenu()] : []),
-        { label: 'Fortuan 4:2:1 on GitHub', click: () => shell.openExternal('https://github.com/Audio-lab-DAW/Audio-Lab-Beta') },
-        { label: 'Releases', click: () => shell.openExternal(RELEASES) }
+        { label: 'Fortuan 4:2:1 on GitHub', click: () => rnOpen('') },
+        { label: 'Releases', click: () => rnOpen('/releases/latest') }
       ]
     }
   ];
@@ -482,8 +494,12 @@ const UPD_BASE = process.env.AL_UPDATE_BASE || '';   // tests point this at a lo
    its manifest on the branch 'release' (app-version.json names the file in "index"). This shell reads that branch first, so it gets the
    tested file even while main has moved on. Only when the branch cannot be read (not there yet) does it fall back to main, as shells
    before RG2 do: main's desktop/app-version.json and main's index.html (the gate writes that manifest only when main still has the tested file). */
-const UPD_API = 'https://api.github.com/repos/Audio-lab-DAW/Audio-Lab-Pro-Alpha/contents/';
-const UPD_RAW = 'https://raw.githubusercontent.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha/';
+/* task RN (5 Dec 2026): the repository becomes Audio-lab-DAW/Fortuan421 (the user renames it himself). The new name is tried first, the old
+   ones after it (GitHub redirects old names; the new one answers 404 until the rename is done). */
+const RN_REPOS = ['Audio-lab-DAW/Fortuan421', 'Audio-lab-DAW/Audio-Lab-Pro-Alpha', 'Audio-lab-DAW/audio-lab-beta'];
+const UPD_API = 'https://api.github.com/repos/' + RN_REPOS[0] + '/contents/';
+const UPD_RAW = 'https://raw.githubusercontent.com/' + RN_REPOS[0] + '/';
+const updTries = (file, ref) => { const t = []; for (const r of RN_REPOS) { t.push(['https://api.github.com/repos/' + r + '/contents/' + file + '?ref=' + ref, { Accept: 'application/vnd.github.raw+json' }]); t.push(['https://raw.githubusercontent.com/' + r + '/' + ref + '/' + file + '?t=' + Date.now(), {}]); } return t; };
 const UPD_CHANNELS = [{ ref: 'release', manifest: 'app-version.json' }, { ref: 'main', manifest: 'desktop/app-version.json' }];
 let autoUpdater = null;
 let updReady = null;   // a downloaded version waiting for a restart: { version, notes, size }
@@ -494,7 +510,7 @@ let updChain = Promise.resolve();   // checks run one after another, never two a
 async function updFetch(file, ms, ref) {
   const { net } = require('electron');
   ref = ref || 'main';
-  const tries = UPD_BASE ? [[UPD_BASE + (ref === 'main' ? '' : ref + '/') + file, {}]] : [[UPD_API + file + '?ref=' + ref, { Accept: 'application/vnd.github.raw+json' }], [UPD_RAW + ref + '/' + file + '?t=' + Date.now(), {}]];
+  const tries = UPD_BASE ? [[UPD_BASE + (ref === 'main' ? '' : ref + '/') + file, {}]] : updTries(file, ref);
   let err = null;
   for (const [url, headers] of tries) {
     const ac = new AbortController(); let tm = null;
@@ -602,7 +618,7 @@ function needNewAppDialog(m, manual, checked) {
   shellAsked = m.version;
   if (autoUpdater) { if (!checked) autoUpdater.checkForUpdates().catch(() => {}); if (manual) dialog.showMessageBox(win, { type: 'info', message: `Version ${m.version} needs a newer app`, detail: 'It is being downloaded. You will be asked to restart when it is ready.' }); return; }
   dialog.showMessageBox(win, { type: 'info', buttons: ['Open download page', 'Later'], defaultId: 0, cancelId: 1, message: `Version ${m.version} needs a newer app`, detail: 'This one time, download the new app and replace this one. After that, updates install by themselves again.' })
-    .then((r) => { if (r.response === 0) shell.openExternal(RELEASES); });
+    .then((r) => { if (r.response === 0) rnOpen('/releases/latest'); });
 }
 function offerRestart(manual) {
   if (!updReady || !win || win.isDestroyed()) return;
@@ -665,7 +681,7 @@ async function checkUpdates(manual) {
 ipcMain.handle('al:update-check', (e, o) => updCheck(!!(o && o.download)));
 ipcMain.handle('al:update-status', () => { let nat = null; try { nat = NM ? NM.status().offer : null; } catch (e) { nat = null; } return Object.assign({}, updLast, { installed: liveVer || app.getVersion(), app: app.getVersion(), ready: updReady ? updReady.version : null, platform: process.platform, native: nat, applied: updApplied }); });   // task MG1: native = the native build offered here, or null
 ipcMain.handle('al:install-app', (e, o) => { if (!autoUpdater) return false; const go = () => { quitOK = true; quitting = true; hardExitSoon(); autoUpdater.quitAndInstall(); }; if (o && o.asked) go(); else askQuit(go); return true; });   // task UPD: asked = the page asked "Save and restart now?" already   // v0.207: "Restart and install" in the page's update window
-ipcMain.handle('al:update-app', () => { if (autoUpdater) { autoUpdater.checkForUpdates().catch(() => {}); return 'auto'; } shell.openExternal(RELEASES); return 'page'; });
+ipcMain.handle('al:update-app', () => { if (autoUpdater) { autoUpdater.checkForUpdates().catch(() => {}); return 'auto'; } rnOpen('/releases/latest'); return 'page'; });
 ipcMain.handle('al:version', () => app.getVersion());
 try { if (pfFiles) pfFiles.setup({ ipcMain, app, dialog, BrowserWindow }); } catch (e) { console.warn('pf-files', e); }   // task PF: al:file-stat, al:file-read
 // task NB, the names: the page shows "<name> <VERSION>" (index.html, task NB's block); the Mac About panel follows the page's title

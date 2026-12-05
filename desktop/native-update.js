@@ -11,9 +11,21 @@
 // Tests: AL_UPDATE_BASE=http://127.0.0.1:<port>/ serves releases.json, <tag>/native-test-manifest.json and native-feed/native-test.json.
 'use strict';
 
-const REPO = 'Audio-lab-DAW/Audio-Lab-Pro-Alpha';
-const API = 'https://api.github.com/repos/' + REPO + '/releases?per_page=30';
-const RAW = 'https://raw.githubusercontent.com/' + REPO + '/native-feed/native-test.json';
+/* task RN (5 Dec 2026): the repository is being renamed to Audio-lab-DAW/Fortuan421 by the user. The updater reads the new name first
+   and falls back to the old ones (GitHub redirects old names, but a missing new name answers 404 until the rename is done). */
+const REPOS = ['Audio-lab-DAW/Fortuan421', 'Audio-lab-DAW/Audio-Lab-Pro-Alpha', 'Audio-lab-DAW/audio-lab-beta'];
+const REPO = REPOS[0];
+const apiOf = (r) => 'https://api.github.com/repos/' + r + '/releases?per_page=30';
+const rawOf = (r) => 'https://raw.githubusercontent.com/' + r + '/native-feed/native-test.json';
+const API = apiOf(REPO);
+const RAW = rawOf(REPO);
+// the first of the names that answers (a 404 or an error tries the next); returns the text or null; throws the last error
+async function getAny(urls, ms, json) {
+  let err = null;
+  for (const u of urls) { try { const t = await get(u, ms, json); if (t != null) return t; } catch (e) { err = e; if (e && e.timeout) break; } }
+  if (err) throw err;
+  return null;
+}
 const MANIFEST = 'native-test-manifest.json';
 const LIMIT_MS = 15000;
 const HEX64 = /^[0-9a-f]{64}$/;
@@ -65,7 +77,7 @@ function clean(m, tag) {
 async function feed() {
   const B = base();
   let list = null, err = null;
-  try { const t = await get(B ? B + 'releases.json' : API, LIMIT_MS, true); list = t ? JSON.parse(t) : null; } catch (e) { err = e; }
+  try { const t = B ? await get(B + 'releases.json', LIMIT_MS, true) : await getAny(REPOS.map(apiOf), LIMIT_MS, true); list = t ? JSON.parse(t) : null; } catch (e) { err = e; }
   if (Array.isArray(list)) {
     const rels = list.filter((r) => r && !r.draft && /^native-app-\d+$/.test(r.tag_name || ''))
       .sort((a, b) => (+b.tag_name.slice(11)) - (+a.tag_name.slice(11)));
@@ -88,7 +100,7 @@ async function feed() {
   }
   // the raw fallback (the releases list could not be read: rate limit, a proxy, GitHub down)
   try {
-    const t = await get(B ? B + 'native-feed/native-test.json' : RAW + '?t=' + Date.now(), LIMIT_MS, false);
+    const t = B ? await get(B + 'native-feed/native-test.json', LIMIT_MS, false) : await getAny(REPOS.map((r) => rawOf(r) + '?t=' + Date.now()), LIMIT_MS, false);
     const raw = t ? JSON.parse(t) : null, m = forPlat(raw);
     if (m && valid(m)) return { status: 'ok', build: clean(m), via: 'raw' };
     if (raw && isWin() && raw.kind === 'native-test' && raw.complete && !raw.win) return { status: 'none' };
@@ -394,4 +406,4 @@ function setup(h) {
   h.ipcMain.handle('al:nu-restart', (e, o) => (ok() ? restart(o || {}) : { ok: false, why: 'none', error: 'only the Native Test app installs native builds' }));   // task UPD
 }
 
-module.exports = { feed, decide, lines, valid, cmpV, engineInstalled, setup, MANIFEST, LIMIT_MS, _t: { install, restart, rollback, previous, readLast, swapScript, winScript, prevOf, setLast: (x) => { last = x; }, setH: (x) => { H = x; }, reset: () => { prepared = null; swapped = null; job = null; } } };
+module.exports = { REPOS, apiOf, rawOf, getAny, feed, decide, lines, valid, cmpV, engineInstalled, setup, MANIFEST, LIMIT_MS, _t: { install, restart, rollback, previous, readLast, swapScript, winScript, prevOf, setLast: (x) => { last = x; }, setH: (x) => { H = x; }, reset: () => { prepared = null; swapped = null; job = null; } } };

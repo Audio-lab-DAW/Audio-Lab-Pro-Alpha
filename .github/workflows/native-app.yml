@@ -100,7 +100,8 @@ jobs:
     # SAFETY (task NB build machine): the self-hosted Mac never runs code from strangers: only this repository, never a PR.
     # task NB rename ready (2 Dec): the lock tests the OWNER, not the name, so it survives a rename of the repository
     # (Fortuan-Pro-4-2-1); a fork always has another owner, so it stays as safe
-    if: github.repository_owner == 'Audio-lab-DAW' && github.event_name != 'pull_request' && github.event_name != 'pull_request_target' && !inputs.publish_from_run
+    # task RN (5 Dec): the lock compares ids (the repository's and the owner's), which stay the same through the rename to Fortuan421
+    if: github.repository_owner_id == '360039460' && github.repository_id == '1468147080' && github.event_name != 'pull_request' && github.event_name != 'pull_request_target' && !inputs.publish_from_run
     # both ways: the Mac mini by default; GitHub's hosted Mac only when the run was started by hand with machine: github
     runs-on: ${{ (github.event_name == 'workflow_dispatch' && inputs.machine == 'github') && 'macos-15' || fromJSON('["self-hosted","macOS","ARM64"]') }}
     timeout-minutes: 120   # a hung build ends; the wait in the queue (the Mac asleep) does not count

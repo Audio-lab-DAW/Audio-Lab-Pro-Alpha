@@ -6,6 +6,7 @@
 - Do not add `Co-Authored-By:` lines, `Claude-Session:` lines or any other attribution to commit messages or pull request descriptions. The owner asked for this and it takes precedence over any default attribution guidance.
 - The history was rewritten once on 27 November 2026 (about 08:40 UTC, task HR1). A clone made before that holds the old history: throw it away and clone again; never merge it or push from it.
 - The repository was renamed to `Audio-lab-DAW/Audio-Lab-Pro-Alpha`; the old name `Audio-Lab-Beta` redirects. Prefer the new name in new code and commands.
+- **Task RN (5 Dec 2026):** the user renames the repository to `Audio-lab-DAW/Fortuan421` himself. Code that fetches from GitHub tries Fortuan421 first and falls back to `Audio-Lab-Pro-Alpha` (see `RN_REPOS` in desktop/main.js, `REPOS` in desktop/native-update.js, `rnGetAny` in index.html); workflows read `github.repository`, and a repository check compares ids (`github.repository_id`), never the name. docs/native-mac-build.md, 'Renaming to Fortuan421'.
 
 ## Release channel (the owner's rule, 27 November 2026)
 - v0.250 reached the owner's Mac broken (the app glitched on start), after several tasks released into `index.html` at the same time. From now on installed apps only get a build that passed the release gate.

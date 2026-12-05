@@ -190,6 +190,31 @@ The user will rename `Audio-lab-DAW/Audio-Lab-Pro-Alpha` to `Audio-lab-DAW/Fortu
 
 Ready: the only thing that would have broken (the Mac job's lock) is fixed; every other place either reads the name at run time or relies on GitHub's redirect, which installed apps already depend on today.
 
+## Renaming to Fortuan421 (task RN, 5 December 2026)
+
+The user (5 Dec, 03:46 to 03:55 Brussels): the repository becomes **github.com/Audio-lab-DAW/Fortuan421** (the account name stays). He renames it himself, after installing the new app "Fortuan 4:2:1 Alpha" once by hand. This replaces the earlier plan above (Fortuan-Pro-4-2-1).
+
+**What task RN made safe first (step 1):**
+| Place | Now |
+|---|---|
+| `desktop/native-update.js` (the native app's full updater) | `REPOS`: Fortuan421 first, then Audio-Lab-Pro-Alpha and audio-lab-beta, for the releases list and for the raw `native-feed` file; a 404 or error tries the next name |
+| `desktop/main.js` (the page updater, both apps) | `RN_REPOS` / `updTries`: every file at Fortuan421 (API, then raw), then the old names; the Help menu's links open Fortuan421 once it answers, else the current name |
+| `index.html` (the page's own check, browser and old shells) | `rnGetAny`: the same order (task RN block) |
+| `.github/workflows/native-app.yml`, the Mac mini's lock | `github.repository_owner_id == '360039460' && github.repository_id == '1468147080'`: ids survive the rename, a fork never has them |
+| other workflows, the release gate, `native_manifest.js` | read `github.repository` / `GITHUB_REPOSITORY` at run time: nothing to change |
+| `desktop/package.json` `build.publish` | the current name (GitHub redirects it) |
+| installed apps from before task RN | keep reading the old name through GitHub's redirect: never create a new repository called Audio-Lab-Pro-Alpha or Audio-Lab-Beta |
+
+**The click path (the user, once the new app runs on his Mac):** GitHub > the repository > **Settings** > **General** > **Repository name** > type `Fortuan421` > **Rename**.
+
+**What to watch after it:**
+1. Settings > Actions > Runners: the Mac mini runner shows **Idle** (GitHub moves it with the repository).
+2. Actions: the next native build (`native-app.yml`) runs its mac job (not skipped) and publishes; the next release gate run promotes as before.
+3. In the app: Help > Check for Updates says "up to date" or offers the newest build (it reads Fortuan421 now).
+4. His local clone: `git remote set-url origin https://github.com/Audio-lab-DAW/Fortuan421` (the old address keeps working through the redirect).
+5. Scheduled tasks are scoped to the repository by name: if a task reports "GitHub access to this repository is not enabled", add Fortuan421 to it in a claude.ai chat (the old name keeps redirecting meanwhile).
+6. GitHub Pages: a project site moves to `audio-lab-daw.github.io/Fortuan421/` and the old Pages address does not redirect; the app itself does not use Pages.
+
 ## Renaming the engine (task NB 421Brain, 3 December 2026)
 
 The user (3 Dec, 05:01 Brussels): "The engine right now is called alengine and I'd like to change it to 421Brain". Step 1 (done, v0.541): every name the user can see says 421Brain (About and the update window, Settings > Audio lines, device panels, messages, the performance report, the View menu item "Play Through 421Brain", release notes). Step 2 (not done; the user decides): the names below stay `alengine`. A code name cannot start with a digit, so it would be `brain421`.
