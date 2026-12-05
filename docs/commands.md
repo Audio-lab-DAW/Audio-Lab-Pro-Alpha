@@ -238,3 +238,7 @@ A macro is a command with the id `macro.<name>`, made in the Workshop (Commands 
 ## Theme files (task XT-EX2, v0.666)
 
 `.audiolabtheme` is plain JSON read as data (`xtThCheck`): numbers clamped, colours moved until they read on the panels, unknown keys listed and ignored, nothing run. Applies background, tint, clip look, glass and track colours; mode, accent, second colour and layout are checked and kept in the file only. My themes: `UI.xtThemes` (12 at most). Hook `XT_HOOKS.themes`.
+
+## Device files (task XT-EX3, v0.670)
+
+`.audiolabdevice` is plain JSON read as data (`xtDvCheck`, `XT_HOOKS.devices.check/read`): at most 16 knobs, 24 blocks, 64 wires, ids unique, a feedback loop needs a delay, gain inside a loop capped at 95%, formulas parsed by `xtDvExpr` (no eval), unknown keys listed and ignored, a newer format refused. `XT_HOOKS.devices.build(ctx, d, vals)` returns `{in, out, set, bypass, dispose}` for a live or offline context. Not connected to any track yet (EX4 frame, EX5 safety stage first).

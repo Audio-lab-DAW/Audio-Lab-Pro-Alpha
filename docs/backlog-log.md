@@ -11378,3 +11378,13 @@ Summary line: v0.666 XT-EX2 theme files released (save, open, check card, My the
 - Counts: 4 queue tests run. Pass now: preset_scroll (0 failures), taskAB1 (201 of 201). Pass when run alone (load, no change): loopbar, taskAG. Queue next: taskAN (Fractals level pins), taskAO.
 - Duplicates: only bpmAt and hsh (known). Lint clean, quick smoke none clean.
 - Summary line: QA 6 v0.669: About fits at 720 px without scrolling (lane F, block 'task QA 6'); preset_scroll and taskAB1 follow v0.359, FB, SC-B and SM and pass; loopbar and taskAG pass alone. Next: taskAN, taskAO.
+
+## 5 December 2026, v0.670: task XT-EX3, device file format, checker and builder (extensions, Part 3 of task FX)
+- Built: the `.audiolabdevice` file is read as data. `xtDvCheck` (hook `XT_HOOKS.devices.check`, `read` for text) holds the plan's rules: at most 16 knobs, 24 blocks, 64 wires; unique ids; a feedback loop must contain a delay; gain in a loop capped at 95%; something must reach `out`; unknown keys listed and ignored; a newer format or newer `minApp` refused with a plain sentence. Formulas such as `$time / 1000` or `db($level)` go through our own parser and walker (`xtDvExpr`, no eval, no Function, depth and length capped). `XT_HOOKS.devices.build(ctx, d, vals)` makes the graph for a live or an offline context and returns `{in, out, set, bypass, dispose, analyser}`; it is deterministic (the reverb tail is seeded), so a bounce equals the live sound. Nothing is connected to a track: EX4 (frame) and EX5 (safety stage) come first. No UI change.
+- Code: block "DEVICE FILES" after the theme hook line; edit script `tools/edits/taskXT_EX3.py` + `taskXT_EX3_block.js`; test `taskXT_EX3.py` 35/35 (`# for: task XT-EX3`), lint clean (4899 functions, no duplicates). The Electron smoke hangs in this container (as at EX2); the test covers start-up.
+### Test: task XT-EX3
+1. Nothing changes on screen: open the app and play a song as usual.
+2. Optional, in the page console: `XT_HOOKS.devices.read(JSON.stringify({format:'audiolab.device',formatVersion:1,params:[],blocks:[],wires:[]}))` answers with the error "Nothing is wired to out".
+3. Try the same with a `formatVersion` of 2: it says the file is from a newer version.
+4. Run `python3 tools/ui-tests/taskXT_EX3.py` to see the 35 checks (four example devices render offline, twice, identically).
+Summary line: v0.670 XT-EX3 device file format, checker and offline builder released (no UI yet); next EX4 user device frame, then EX5 safety stage.

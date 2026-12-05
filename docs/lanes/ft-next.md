@@ -35,7 +35,7 @@ Status: running (2 Dec 2026: the user, "anything planned for next week we can do
 ## Next (in this order; lane I2 (FT2) does F8, F7, F33, F28, F22, F39: skip)
 - Lane I2 also builds F37, F34, F32, F23: lane I skips them.
 - Lane I2 built X11 routing map (v0.653) and takes F27b next: lane I skips them.
-- PART 1 COMPLETE except F36 (gated on native host) and F27b/X11 (left). Next: Part 3 extensions (docs/lanes/xt-next.md) when Parts 1 and 2 count as released.
+- PART 1 COMPLETE except F36 (gated on native host) and F27b/X11 (left). Part 3 extensions running (docs/lanes/xt-next.md): EX3 done v0.670, next EX4 then EX5 (safety stage before any user device sounds).
 - (F25b done) Reference A/B part 2 (spectra overlaid, listening modes mono/side/sub/small speaker on one monitor stage for mix and reference, X21 difference line, X22 target curve; build on `FTR` and `FT_HOOKS.reference`; reference audio goes MON.out -> mixG -> destination, reference path bypasses MON today)
 - F36 is gated on the native track. Then the rest in table order: F27, F28; F33, F32, F34; F37, F39, F40; F8, F7, F35
 
