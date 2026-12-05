@@ -18,7 +18,7 @@ def ok(c, m, d=''):
 PIX = r"""(()=>{V.ppb=25;V.x=128;V.y=0;clampV();selC=null;SELCS.clear();CLC.clear();drawArr();const d=DPX,g=arr.getContext('2d');
   const i=S.tracks.findIndex(t=>/^kick$/i.test(t.name)),t=S.tracks[i],c=t.clips.find(c=>c.start<=136&&c.start+c.len>136),G=clipGeom(i,c);
   const px=(x,y)=>Array.from(g.getImageData(Math.round(x*d),Math.round(y*d),1,1).data).slice(0,3);
-  const xm=X0+(137.3-V.x)*V.ppb;return{col:t.color,top:G.top,edge:px(xm,G.y+.5),band:px(xm,G.y+7),body:px(xm,G.by+G.bh*.25),lane:px(xm,G.y-1.5)}})()"""
+  const xm=X0+(137.3-V.x)*V.ppb;return{col:t.color,top:G.top,lf:lfClipTop(V.th),edge:px(xm,G.y+.5),band:px(xm,G.y+7),body:px(xm,G.by+G.bh*.25),lane:px(xm,G.y-1.5)}})()"""
 
 def load(p, logs):
     ctx = p.chromium.launch(args=ARGS).new_context(viewport={'width': 2194, 'height': 1139}, device_scale_factor=1.75); pg = ctx.new_page()
@@ -45,20 +45,20 @@ with sync_playwright() as p:
     for mode in ['dark', 'light']:
         R("pmSetOn(%s)" % ('true' if mode == 'light' else 'false')); pg.wait_for_timeout(1200)
         x = J(PIX); col = rgb(x['col'])
-        ok(x['top'] == 14, mode + ': the 14 px top zone is kept (hit areas unchanged)', x['top'])
+        ok(x['top'] == x['lf'] and 9 <= x['top'] <= 15, mode + ': the top zone follows the track height (live fix v0.359, lfClipTop: 9 to 15 px; was 14 px)', [x['top'], x['lf']])  # task QA 6
         ok(dist(x['edge'], col) < 90, mode + ': 2 px edge in the track colour', [x['edge'], col])
         ok(dist(x['band'], x['body']) < 40 and dist(x['band'], col) > 200, mode + ': no title band (the name zone is the body tint, not the colour)', [x['band'], x['body']])
         ok(sum(x['body']) < 240, mode + ': darker body', x['body'])
     R("pmSetOn(false)"); pg.wait_for_timeout(800)
-    # before/after body: the opacity setting still changes the body
-    b1 = J(PIX)['body']; R("UI.clipA=80;CLC.clear();dirty=true"); b2 = J(PIX)['body']; R("UI.clipA=36;CLC.clear();dirty=true")
+    # before/after body: the opacity setting still changes the body (task QA 6: the default is 60 now, settings table, so 36 is set first)
+    R("UI.clipA=36;CLC.clear();dirty=true"); b1 = J(PIX)['body']; R("UI.clipA=80;CLC.clear();dirty=true"); b2 = J(PIX)['body']; R("UI.clipA=36;CLC.clear();dirty=true")
     ok(sum(b2) > sum(b1) + 30, 'the clip opacity setting still works', [b1, b2])
-    # glass engine list: an edge, no band
-    gl = J("(()=>{const r=gleBuild(),cl=r.clips||r[1]||[];return{n:cl.length,band:cl.filter(q=>q.h===14).length,edge:cl.filter(q=>q.h===2).length}})()")
+    # glass engine list: an edge, no band (task QA 6: the band is lfClipTop(V.th) high since the live fix of v0.359, 14 px before)
+    gl = J("(()=>{const r=gleBuild(),cl=r.clips||r[1]||[];return{n:cl.length,band:cl.filter(q=>q.h===lfClipTop(V.th)).length,edge:cl.filter(q=>q.h===2).length}})()")
     ok(gl['band'] == 0 and gl['edge'] > 0, 'glass engine list: colour edges, no title bands', gl)
     # another look keeps its title bar
     R("UI.dawLook='fl';applyTheme()"); pg.wait_for_timeout(600)
-    y = J(PIX); gl2 = J("(()=>{const r=gleBuild(),cl=r.clips||r[1]||[];return cl.filter(q=>q.h===14).length})()")
+    y = J(PIX); gl2 = J("(()=>{const r=gleBuild(),cl=r.clips||r[1]||[];return cl.filter(q=>q.h===lfClipTop(V.th)).length})()")
     ok(not J("dsAC3()") and dist(y['band'], y['body']) > 30 and gl2 > 0, 'FL style keeps its title bar (drawing and glass list)', [y['band'], y['body'], gl2])
     R("delete UI.dawLook;applyTheme()"); pg.wait_for_timeout(600)
     ok(J("dsAC3()"), 'back to AudioLab: AC3 again')

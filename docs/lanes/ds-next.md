@@ -30,3 +30,4 @@ Plan: docs/design-round-2.md section 6, picks at its end (`A5 P4 B3 T3 | AC3 AW3
 - 4 Dec QA 4 (v0.656): exPre help line; appicon, fxlevels, hdrlayout, change_live_gap pass. Runner: scratchpad run.sh (one test like run_test, run in background: the shell stops at 2 min). Next: queue from glass_gs1 (glass_gs2, loopbar, mixright, mixstrip ...).
 - 5 Dec QA 5 (v0.661): pinned devices at start-up fixed; mixright, mixstrip, pin, particles_look pass; glass tests run with GV switches off. Next: loopbar alone, then queue from preset_scroll.
 - 5 Dec QA 6 (v0.669): About padding at 720 px; preset_scroll, taskAB1 pass; loopbar, taskAG pass alone. Tests whose localStorage lacks `order` are not read by the app (UI merges only with order of 4). Next: queue from taskAN.
+- 5 Dec QA 7 (tests only): taskDS_A3, DS_B1a, DS_P2 pass (live fixes v0.359/v0.456, WS-F songs). Another QA run may overlap: pull and read the log before starting. Next: queue from taskAO.

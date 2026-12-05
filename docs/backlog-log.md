@@ -11409,3 +11409,13 @@ Summary line: v0.670 XT-EX3 device file format, checker and offline builder rele
 ## 5 December 2026: task NP (lane V), a second firing in the same hour
 - Two NP runs built item 13 (Sing Synth in 421Brain) at the same time; v0.671 (the first on main) stands, the second was dropped on rebase (nothing of it pushed). Its extra idea is now item 13c in docs/lanes/np-next.md: once 421Brain hears the track, the page's microphone and al-vxs tracker stop and the engine sends the frames for the picture and takes (no worklets, NB N2).
 - Summary line: task NP: duplicate run of item 13 dropped (v0.671 stands); next NP 13c (no page microphone for the Sing Synth) or the Mouth Kit in 421Brain.
+
+## 5 December 2026, task QA 7 (lane A, full test sweep, lane A's own design tests), no page change
+- Gate repairs: no new 'task RG' entry after gate fix 4, nothing to repair.
+- Ran alone on v0.668 to v0.672: loopbar, preset_scroll, taskAB1, taskAG pass (QA 6 had released the same About and test fixes while this run worked on them; its version was kept). Then lane A's own design tests, each updated for what changed on purpose and passing on v0.672:
+- taskDS_A3: the clip top zone follows the track height since the live fix of v0.359 (lfClipTop, 9 to 15 px; was a fixed 14), in the drawing and in the glass engine's list; the clip transparency default is 60 now, so the test sets 36 before it compares with 80. 19/19.
+- taskDS_B1a: the test served no song files (no alsong since task WS-F), so Fractals never opened and the Effects Browser had no track; and an instrument plays on choosing only with Autoplay on since the live fix of v0.456 (Autoplay split), which the test now turns on. All pass.
+- taskDS_P2: the 1 px lit top line of a note sits one row higher since the live fix's whole-pixel edges (lfPx); the test reads the brightest of the top rows instead of one fixed row. 18/18.
+- Still failing, causes in docs/lanes/qa-queue.md: taskAN (Fractals levels pass now; the Zoom and scroll group's place in Settings, lanes B/U), taskCF_1 (map overlay does not leave on pointer exit, reduced motion; lane P).
+- Counts: 7 passed (4 confirmed, 3 fixed tests), 0 app fixes, 2 still failing. Lint clean (no page change).
+- Summary line: QA 7: lane A's design tests taskDS_A3, DS_B1a, DS_P2 follow the v0.359 and v0.456 live fixes and WS-F and pass (tests only); taskAN and taskCF_1 causes queued. Next: queue from taskAO.

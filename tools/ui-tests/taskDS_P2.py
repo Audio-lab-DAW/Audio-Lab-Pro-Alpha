@@ -59,7 +59,7 @@ with sync_playwright() as p:
       const ghost=o.c.notes&&(()=>{const y=py(64)+PR.rh/2,x=KEYW+(1.5-PR.x)*PR.ppb;return P(x,y)})();
       const bar=n=>{const top=gh+6+(1-n.v)*(VELH-12);return{mid:P(nx(n)+n.l*PR.ppb*.6,(top+h-4)/2),top}};
       let lit=0;{const top=gh+6+(1-wide.v)*(VELH-12);for(let x=nx(wide)+3;x<nx(wide)+22;x+=.5)for(let y=top+2;y<top+14;y+=.5){const p=P(x,y);if(p[0]>180&&p[1]>180&&p[2]>180)lit++}}
-      return{hiC:P(nx(hi)+PR.ppb*.5,py(hi.p)+PR.rh*.65),loC:P(nx(lo)+PR.ppb*.15,py(lo.p)+PR.rh*.65),topL:P(nx(hi)+PR.ppb*.5,py(hi.p)+2.5),dark:dark(wide),ghost,row:P(KEYW+(5.5-PR.x)*PR.ppb,py(64)+PR.rh/2),bar:bar(wide).mid,lane:P(nx(wide)-3,gh+VELH*.7),lit,gh,vv:[hi.v,lo.v]}})()"""
+      return{hiC:P(nx(hi)+PR.ppb*.5,py(hi.p)+PR.rh*.65),loC:P(nx(lo)+PR.ppb*.15,py(lo.p)+PR.rh*.65),topL:[1.5,2,2.5,3,3.5].map(dy=>P(nx(hi)+PR.ppb*.5,py(hi.p)+dy)).sort((a,b)=>(b[0]+b[1]+b[2])-(a[0]+a[1]+a[2]))[0],/* task QA 6: the live fix's whole-pixel edges (lfPx) put the 1 px lit line on the row above the old fixed 2.5 px probe; the brightest of the top rows is read */dark:dark(wide),ghost,row:P(KEYW+(5.5-PR.x)*PR.ppb,py(64)+PR.rh/2),bar:bar(wide).mid,lane:P(nx(wide)-3,gh+VELH*.7),lit,gh,vv:[hi.v,lo.v]}})()"""
     for mode in ['dark', 'light']:
         R("pmSetOn(%s)" % ('true' if mode == 'light' else 'false')); pg.wait_for_timeout(1200)
         q = J(PX)
