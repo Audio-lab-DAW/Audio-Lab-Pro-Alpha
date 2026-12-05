@@ -11312,3 +11312,13 @@ Summary: v0.654 NP 7 (lane V) tempo maps play, export, record and make stems in 
 3. Launch clips one after another with Launch at 1 beat: each switch is on the beat; Stop all and Back to arrangement land on the point too.
 4. Launch a clip while a long note of the old clip still sounds: the old note ends at the switch, nothing hangs.
 - Summary line: task NB launch: the clip launcher's clips switch on the frame in 421Brain without reloading the song (alengine 0.56, v0.662); Native Test build requested; next FT-F32b's VST3/CLAP from a DAWproject.
+
+## 5 December 2026, v0.663: task FT-F27b (lane I2)
+- Built: VCA automation (X14, second part of card F27). Each VCA's level is an automation lane ('<VCA> (VCA) · Level' in the parameter lists, id vca:<vcaId>); moving a VCA while recording writes it. The lane moves its members live, in every render (a member's own volume lane reads the VCA at the same beat; a member without one plays fader x VCA) and in 421Brain (sent as the members' volume lanes, no engine change). A member's volume lane shows a grey dashed line: the level it really plays at. The VCA window gets Automate (shows the lane under the first member) and Merge into tracks (folds level, mute and automation into each member's fader or volume lane, then removes the VCA; one undo step; the merged render matches within 0.01 dB). Also fixes the v0.633 gap: a static VCA level now also acts in 421Brain on a member that has its own volume lane. Code: block after X11's, `ftF27b*`, `FT27B`, one marked edit in mxPaPlan's volume curve, `tools/feature-lab/ft2/ftF27b.py`, test `taskFT_F27b.py` (# for: task FT-F27b, 14/14).
+### Test: task FT-F27b
+- Make two tracks, open VCA faders (button VCA on the master), make a VCA and add both tracks.
+- Press Automate: a 'VCA · Level' lane appears under the first track. Draw a dip in it and play: both tracks dip, their own faders stay put.
+- Show one member's Volume lane: a grey dashed line shows the level it really plays at.
+- Press Merge into tracks: the VCA is gone, each track has a volume lane, and the song sounds the same. Undo brings the VCA back.
+- NB needs: nothing (the lanes go as ordinary volume lanes). Not in DAWproject export yet (VCA lanes are left out there).
+- Summary: task FT-F27b released v0.663 (VCA automation lane, grey real-level line on member lanes, Merge into tracks; renders and 421Brain follow); next X11b or the next card from the end of lane I's list.
