@@ -7410,7 +7410,7 @@ function goDevice(tid,fid){const t=S.tracks.find(x=>x.id===tid);if(!t)return;if(
 function selectTrack(id){selT=id;{const mh=hdrin.querySelector('.mhdr');if(mh)mh.classList.remove('sel')}for(const m of document.querySelectorAll('#mixWin .mx[data-id]'))m.classList.toggle('sel',m.dataset.id===id);if(kbOn())setTimeout(kbDraw,0);for(const h of hdrin.querySelectorAll('.hdr'))h.classList.toggle('sel',h.dataset.id===id);renderFx();dirty=true}
 let VIZ=[];
 function instDevHtml(t,kn0){const I=t.inst;let h='';const kn=(id,label,spec,get,set)=>ctl('hb','fx:'+id,label,spec,get,set);
-    if(I.preset==='acid')h+=acidDev(t,I,kn);else if(I.preset==='sfx')h+=sfxDev(t,I,kn);else if(I.preset==='plant')h+=plantDev(t,I,kn);else if(I.preset==='wtab')h+=wtDev(t,I,kn);else if(typeof PZDEV!=='undefined'&&PZDEV[I.preset])h+=PZDEV[I.preset](t,I,kn);else if(I.preset==='perc')h+=percDev(t,I,kn);else if(I.preset==='sampler')h+=sampDev(t,I,kn);else if(I.preset==='grid')h+=gridDev(t,I);else
+    if(I.preset==='acid')h+=acidDev(t,I,kn);else if(I.preset==='sfx')h+=sfxDev(t,I,kn);else if(I.preset==='plant')h+=plantDev(t,I,kn);else if(I.preset==='wtab')h+=wtDev(t,I,kn);else if(qaPzDev(I.preset))h+=qaPzDev(I.preset)(t,I,kn);else if(I.preset==='perc')h+=percDev(t,I,kn);else if(I.preset==='sampler')h+=sampDev(t,I,kn);else if(I.preset==='grid')h+=gridDev(t,I);else
     if(I.preset==='kick')h+=kickDev(t,I,kn);else if(I.preset==='drums'){h+=kitDev(t,I,kn);const pd=I.pads[I.psel];if(pd.type==='kd')h+=kickDev(t,pd.k||(pd.k=kickParams('psyzap')),kn,pd.name+' · '+nname(36+I.psel))}else
     h+=`<div class="dev" data-d="inst" style="--c:${t.color}"><div class="devh"><span>${esc(PRESETS[I.preset].name)}</span><select data-s="wave" aria-label="Waveform">${['sine','triangle','sawtooth','square'].map(x=>`<option${x===I.wave?' selected':''}>${x}</option>`).join('')}</select><button data-s="browse">Change…</button></div><div class="devb">`+
     `<div class="pars">`+['cutoff','res','a','d','s','r','det','gain'].map(k=>kn('i:'+k,ILAB[k],specD(IPAR[k]),()=>I[k]??IPAR[k][2],v=>{I[k]=v;changed(false)})).join('')+`</div></div></div>`
@@ -8161,7 +8161,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.660',BUILD='5 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.661',BUILD='5 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -16593,6 +16593,12 @@ function pinHarvest(tid,real){for(const p of PIN.list){if(p.tid!==tid)continue;c
   if(need.size&&fxin.scrollLeft!==sl)fxin.scrollLeft=sl;
   if(w0&&w0.isConnected&&w0._set)pinEnter(w0);
   return r}}
+/* task QA 5 (for the pinned devices' block above): renderFx can run while the page is still loading; the pinned windows of other tracks were then built
+   before every device was registered (PRESETS, FXDEF, PZDEV later in the file) and threw. While loading, only the selected track is drawn; the pinned
+   windows follow once the page has loaded. */
+{const _qaRf=renderFx;renderFx=function(){if(document.readyState!=='loading'||PIN.inner)return _qaRf.apply(this,arguments);
+  if(!PIN.qaWait){PIN.qaWait=1;document.addEventListener('DOMContentLoaded',()=>{PIN.qaWait=0;try{renderFx()}catch(e){console.error('AudioLab pins',e)}},{once:true})}
+  PIN.inner=1;try{return _qaRf.apply(this,arguments)}finally{PIN.inner=0}}}
 {const _chP=changed;changed=function(){const w=PIN.cur;if(w){PIN.touch.add(w.dataset.pk);pinLeave()}try{return _chP.apply(this,arguments)}finally{if(w&&w.isConnected&&!PIN.cur&&w._set)pinEnter(w)}}}
 {const _rsP=restore;restore=function(){PIN.undoing=1;try{return _rsP.apply(this,arguments)}finally{PIN.undoing=0}}}
 {const _f0P=frame0;frame0=function(){if(PIN.cur)pinLeave();return _f0P.apply(this,arguments)}}
@@ -43412,6 +43418,9 @@ IPRE.wtab=[WTPRE,wtParams];
 LOGO.wtab=['#4c8dff','#b583ff','<path d="M6 36c6-14 10-14 16 0s10 14 16 0" stroke-width="2.4"/><path d="M10 30c6-14 10-14 16 0s10 14 16 0" stroke-width="2" opacity=".6"/><path d="M14 24c6-14 10-14 16 0s10 14 16 0" stroke-width="1.6" opacity=".35"/>','WAVETABLE'];
 /* ---------- Percussion designers (snare, clap, hat, tom): rendered one-shots ---------- */
 const PZD={};const PZDEV={};
+/* task QA 5 (for lane L, its PZDEV table; called from instDevHtml): a pinned instrument drawn during start-up, before this line has run, met PZDEV in its
+   temporal dead zone ('typeof' does not guard a const there) and threw 'Cannot access PZDEV before initialization'; this reads it safely */
+function qaPzDev(k){try{return PZDEV[k]||null}catch(e){return null}}
 function pzRng(seed){let s=seed|0||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return((s>>>0)/4294967296)*2-1}}
 function pzLP(f,sr){return 1-Math.exp(-2*Math.PI*Math.min(f,sr*.45)/sr)}
 function pzSVF(f,q,sr){const g=Math.tan(Math.PI*Math.min(f,sr*.45)/sr),k=1/Math.max(.3,q),a1=1/(1+g*(g+k)),a2=g*a1,a3=g*a2;let i1=0,i2=0;return x=>{const v3=x-i2,v1=a1*i1+a2*v3,v2=i2+a2*i1+a3*v3;i1=2*v1-i1;i2=2*v2-i2;return v1*k}}

@@ -15,6 +15,7 @@ def ctr(pg,sel): return json.loads(run(pg,"(()=>{const e=document.querySelector(
 SIG={'mono':"(c,L,R)=>{const o=c.createOscillator();o.connect(L);o.connect(R);o.start();return [o]}",
 'phase':"(c,L,R)=>{const o=c.createOscillator();const g=c.createGain();g.gain.value=-1;o.connect(L);o.connect(g);g.connect(R);o.start();return [o]}",
 'left':"(c,L,R)=>{const o=c.createOscillator();const p=c.createStereoPanner();p.pan.value=-.5;const sp=c.createChannelSplitter(2);o.connect(p);p.connect(sp);sp.connect(L,0);sp.connect(R,1);o.start();return [o]}"}
+# QA 5: the mixer's Compact button is hidden since the v0.358 live fix (compact by itself, by size); the test uses the Settings switch mxsSet('compact') instead
 with sync_playwright() as p:
     b,pg,errs=boot(p);ids=json.loads(run(pg,"JSON.stringify(S.tracks.map(t=>t.id))"))
     print('defaults',run(pg,"JSON.stringify([mxsO().fd,mxsO().panst,mxsO().pin])"))
@@ -31,10 +32,10 @@ with sync_playwright() as p:
         c=ctr(pg,'#mixWin .mx[data-id="%s"] .mxp [data-c]'%ids[5]);pg.mouse.move(c[0],c[1]);pg.mouse.down();pg.mouse.move(c[0]+(0 if st=='full' else 20),c[1]-(30 if st=='full' else 0),steps=6);pg.mouse.up();pg.wait_for_timeout(200)
         print(st,run(pg,"document.querySelector('#mixWin').dataset.pk"),'pan after drag',round(run(pg,"S.tracks[5].pan"),3))
     run(pg,"stop();mxsSet('panst','auto')")
-    h0=run(pg,"document.getElementById('mixWin').offsetHeight");pg.click('#mxCmp');pg.wait_for_timeout(600);print('compact height',h0,'->',run(pg,"document.getElementById('mixWin').offsetHeight"),'pan kind',run(pg,"document.querySelector('#mixWin').dataset.pk"))
+    h0=run(pg,"document.getElementById('mixWin').offsetHeight");run(pg,"mxsSet('compact',!UI.mxCompact)");pg.wait_for_timeout(600);print('compact height',h0,'->',run(pg,"document.getElementById('mixWin').offsetHeight"),'pan kind',run(pg,"document.querySelector('#mixWin').dataset.pk"))
     run(pg,"document.querySelector('#mixWin .mxs').scrollLeft=99999");pg.wait_for_timeout(200)
     print('compact end: last channel right, master left',run(pg,"(()=>{const ms=document.querySelector('#mixWin .mxs'),a=[...ms.querySelectorAll('.mx:not(.master)')];return [Math.round(a[a.length-1].getBoundingClientRect().right),Math.round(ms.querySelector('.mx.master').getBoundingClientRect().left)]})()"))
-    pg.click('#mxCmp');pg.wait_for_timeout(600);print('back',run(pg,"document.getElementById('mixWin').offsetHeight"))
+    run(pg,"mxsSet('compact',!UI.mxCompact)");pg.wait_for_timeout(600);print('back',run(pg,"document.getElementById('mixWin').offsetHeight"))
     run(pg,"(()=>{const w=document.getElementById('mixWin');UI.mxCapW=450;mxAutoW();return w.offsetWidth})()");pg.wait_for_timeout(300);print('narrow: unpinned',run(pg,"document.getElementById('mixWin').classList.contains('mxunpin')"))
     run(pg,"(()=>{const w=document.getElementById('mixWin');UI.mxCapW=0;mxAutoW();return w.offsetWidth})()");pg.wait_for_timeout(300);print('wide: unpinned',run(pg,"document.getElementById('mixWin').classList.contains('mxunpin')"))
     run(pg,"devHide(true);document.querySelector('#mixWin .mxs').scrollLeft=0");c=ctr(pg,'#mixWin .mx[data-id="%s"] .mxn'%ids[5]);pg.mouse.dblclick(c[0],c[1]);pg.wait_for_timeout(400)

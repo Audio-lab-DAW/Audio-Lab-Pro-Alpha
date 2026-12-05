@@ -11,6 +11,7 @@ def boot(p,f=(sys.argv[1] if len(sys.argv)>1 else "index.html"),scale=1,w=1600,h
     return b,pg,errs
 def run(pg,code): return pg.evaluate("c=>window.AudioLab.run(c)",code)
 # mixer cable lane test (v0.165): python3 tools/ui-tests/cables2.py index.html   (screenshots go to the current folder)
+# QA 5: the mixer's Compact button is hidden since the v0.358 live fix (compact by itself, by size); the test uses the Settings switch mxsSet('compact') instead
 with sync_playwright() as p:
     b,pg,errs=boot(p)
 # mixer anchored to the right and Settings > Interface (v0.167): python3 tools/ui-tests/mixright.py index.html
@@ -34,8 +35,8 @@ with sync_playwright() as p:
     # move the window by its tab, then compact
     h=pg.evaluate("()=>{const r=document.querySelector('#mixWin>.fwh').getBoundingClientRect();return [r.left+8,r.top+17]}")
     pg.mouse.move(h[0],h[1]);pg.mouse.down();pg.mouse.move(h[0]+150,h[1]-200,steps=5);pg.mouse.up();pg.wait_for_timeout(400);print('moved',st(pg))
-    pg.click('#mxCmp');pg.wait_for_timeout(500);print('compact',st(pg));pg.screenshot(path='d4.png')
-    pg.click('#mxCmp');pg.wait_for_timeout(500);print('normal',st(pg))
+    run(pg,"mxsSet('compact',!UI.mxCompact)");pg.wait_for_timeout(500);print('compact',st(pg));pg.screenshot(path='d4.png')
+    run(pg,"mxsSet('compact',!UI.mxCompact)");pg.wait_for_timeout(500);print('normal',st(pg))
     # reset button
     run(pg,"openSettings('audio')");pg.wait_for_timeout(400);pg.click('#genReset');pg.wait_for_timeout(400);print('dlg',pg.evaluate("()=>{const d=document.getElementById('cdlg');return !d.hidden&&d.textContent.slice(0,90)}"));pg.keyboard.press('Escape')
     pg.reload();pg.wait_for_timeout(9000);print('after reload fd',run(pg,"mxsO().fd"),run(pg,"document.getElementById('hdrin').className"))

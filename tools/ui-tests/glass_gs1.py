@@ -44,6 +44,8 @@ def boot(p, init=None, w=1600, h=1000, dsf=1):
     if init: pg.add_init_script(init)
     pg.goto('https://app.test/index.html'); pg.wait_for_function("()=>window.AudioLab&&window.AudioLab.version", timeout=90000); pg.wait_for_timeout(5000)
     pg.evaluate("()=>{for(const i of['splash','liteNote']){const s=document.getElementById(i);if(s)s.remove()}}"); pg.evaluate(HELP)
+    # QA 5: the glass steps' checks are for the engine as GS1 to GS4 built it; task GV (v0.377, switches H2 follow, H4 look with lens at Light) changed it on purpose, so they run with the GV switches off
+    pg.evaluate("()=>AudioLab.run(\"['h2','h7','h4'].forEach(k=>gvSetSw(k,false))\")")
     return b, pg, logs
 
 with sync_playwright() as p:
@@ -190,8 +192,8 @@ with sync_playwright() as p:
     R("pmSetOn(false)"); pg.wait_for_timeout(900)
     r = pg.evaluate("()=>{const g=GT.R('GLE.g');GT.R(\"gleSet('lens','apple')\");const a=g.info.lens;GT.R(\"gleSet('blur','heavy')\");const b=g.info.blur,lv=g.info.levels.slice();GT.R(\"gleSet('lens','wide')\");GT.R(\"gleSet('blur','light')\");return {a,b,lv,back:[g.info.lens,g.info.blur]}}")
     ok(r['a'] == 'apple' and r['b'] == 'heavy' and len(r['lv']) == 3 and r['back'] == ['wide', 'light'], 'lens and blur presets reach the engine', r)
-    # ---- 7. Settings ----
-    R("openSettings('perf')"); pg.wait_for_timeout(900)
+    # ---- 7. Settings ---- (QA 5: the glass block sits in the Glass card on the Appearance page since the v0.358 live fix)
+    R("openSettings('appearance')"); pg.wait_for_timeout(900)
     ui = pg.evaluate("()=>{const b=document.getElementById('glBox');if(!b)return null;const segs=[...b.querySelectorAll('.glseg')].map(s=>[s.dataset.k,[...s.children].map(x=>[x.textContent,x.title.length>10,x.classList.contains('on'),x.disabled])]);const all=b.textContent+[...b.querySelectorAll('[title]')].map(e=>e.title).join(' ')+b.previousElementSibling.textContent;return {segs,rows:[...b.querySelectorAll('.glr')].map(r=>r.title.length>20),dash:/\\u2014|\\u2013/.test(all),sliders:b.querySelectorAll('input[type=range]').length,note:document.getElementById('glNote').textContent,head:b.previousElementSibling.textContent,vis:b.getBoundingClientRect().height>40}}")
     ok(ui and ui['vis'], 'Settings, Performance: the block for the docked panels is there', ui and ui['head'])
     if ui:
@@ -239,7 +241,7 @@ with sync_playwright() as p:
     r = pg.evaluate("()=>({cv:!!document.getElementById('glassCv'),bf:GT.bf(),sol:['hglass','tr','fxglass'].map(i=>document.getElementById(i).classList.contains('glsol')),tr:getComputedStyle(document.getElementById('tr')).backgroundImage,clip:document.getElementById('arr').style.clipPath,ph:!!document.getElementById('arrPhC')})")
     ok(s['fail'] != '' and s['lv'] == 'solid' and not s['on'] and not r['cv'] and all(r['sol']) and ', 0.' not in r['tr'], 'WebGL2 switched off, Full effects: the docked panels are Solid', [s['fail'], s['lv'], r['tr'][:60]])
     ok(all(x[0] == 'none' and x[1] == '' for x in r['bf']), 'WebGL2 switched off: no backdrop-filter on the docked surfaces (the fallback is Solid)', r['bf'])
-    R("openSettings('perf')"); pg.wait_for_timeout(800)
+    R("openSettings('appearance')"); pg.wait_for_timeout(800)
     note = pg.evaluate("()=>{const n=document.getElementById('glNote');return n?[n.textContent,[...document.querySelectorAll('#glBox .glseg[data-k=lv] button')].map(b=>b.disabled)]:null}")
     ok(note and 'cannot run the glass engine' in note[0] and note[1] == [True, True, False], 'Settings says why and offers only Solid', note)
     R("(()=>{pos=30;UI.follow=false;start()})()"); pg.wait_for_timeout(1500); R("stop()")

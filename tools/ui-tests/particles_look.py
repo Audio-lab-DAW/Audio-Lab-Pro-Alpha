@@ -29,10 +29,10 @@ al.run("undo();1");print('undo',W());al.run("undo();undo();1");print('two more u
 m.move(PX(56),PY(.7));m.down();m.move(PX(66),PY(.45),steps=6);m.up()
 al.run("pos=0;1");al.page.keyboard.press('Space');al.page.wait_for_timeout(1800);shot('walls_playing.png','.dev.pbx-bnotes');al.page.keyboard.press('Space')
 al.page.click('.dev.pbx-bnotes [data-kt]');shot('walls_hidden.png','.dev.pbx-bnotes');al.page.click('.dev.pbx-bnotes [data-kt]')
-# the small pictures in the instrument browser
+# the small pictures in the instrument browser (QA 5: each tile is scrolled into view first; the browser list grew, the emit tile was below the window)
 al.run("openBrowser(S.tracks[2]);1");al.page.wait_for_timeout(2500);al.page.screenshot(path=os.path.join(out,'browser.png'))
 for k in ('vgrain','vfm','emit'):
-    r=al.run("(()=>{const el=document.querySelector('#ib .ibdv[data-k=%s]')||document.querySelector('#ib [data-k=%s]');if(!el)return '';chgSee(el.closest('.ibc'));const r=el.getBoundingClientRect();return JSON.stringify({x:r.left,y:r.top,width:r.width,height:r.height})})()"%(k,k))
+    r=al.run("(()=>{const el=document.querySelector('#ib .ibdv[data-k=%s]')||document.querySelector('#ib [data-k=%s]');if(!el)return '';chgSee(el.closest('.ibc'));el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect();return JSON.stringify({x:r.left,y:r.top,width:r.width,height:r.height})})()"%(k,k))
     print('browser tile',k,r)
     if r:
         al.page.wait_for_timeout(900);r=json.loads(al.run("(()=>{const el=document.querySelector('#ib .ibdv[data-k=%s]')||document.querySelector('#ib [data-k=%s]');const r=el.getBoundingClientRect();return JSON.stringify({x:r.left,y:r.top,width:r.width,height:r.height})})()"%(k,k)));al.page.screenshot(path=os.path.join(out,'browser_%s.png'%k),clip=r)

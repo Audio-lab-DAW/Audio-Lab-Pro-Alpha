@@ -43,6 +43,8 @@ def boot(p, init=None, w=1600, h=1000):
     if init: pg.add_init_script(init)
     pg.goto('https://app.test/index.html'); pg.wait_for_function("()=>window.AudioLab&&window.AudioLab.version", timeout=90000); pg.wait_for_timeout(4000)
     pg.evaluate("()=>{for(const i of['splash','liteNote']){const s=document.getElementById(i);if(s)s.remove()}}"); pg.evaluate(HELP)
+    # QA 5: the glass steps' checks are for the engine as GS1 to GS4 built it; task GV (v0.377, switches H2 follow, H4 look with lens at Light) changed it on purpose, so they run with the GV switches off
+    pg.evaluate("()=>AudioLab.run(\"['h2','h7','h4'].forEach(k=>gvSetSw(k,false))\")")
     R = lambda c: pg.evaluate("c=>AudioLab.run(c)", c)
     R("openDemoFractals()"); pg.wait_for_timeout(5000); pg.evaluate("()=>{const s=document.getElementById('liteNote');if(s)s.remove()}")
     return b, pg, logs, R
@@ -164,8 +166,9 @@ with sync_playwright() as p:
     st = [x for x in s if x[0] == 'set']
     ok(st and st[0][1] == 'sheet' and not st[0][3], 'Settings sheet has a face', s)
     r = pg.evaluate("()=>GT.bf()"); ok(r['n'] == 0, 'Settings open: no backdrop-filter anywhere', r)
+    # QA 5: since the v0.358 live fix the block is the Glass card on Appearance with the heading 'Glass'; its Glass level row says what it covers
     ui = pg.evaluate("()=>{const b=document.getElementById('glBox');return b?{head:b.previousElementSibling.textContent,t:b.textContent+[...b.querySelectorAll('[title]')].map(e=>e.title).join(' '),r:[...document.querySelectorAll('[data-pr=refr],[data-pr=blur],[data-pr=glPlay]')].map(e=>e.title)}:null}")
-    ok(ui and 'windows, sheets and menus' in ui['head'] and all('changes nothing now' in t for t in ui['r']) and not any(c in ui['t'] for c in '—–'), 'Settings, Performance: the glass block covers windows, sheets and menus; the old switches say they change nothing now; no em dash', ui and [ui['head'], ui['r']])
+    ok(ui and 'windows, sheets and menus' in (ui['head'] + ui['t']) and all('changes nothing now' in t for t in ui['r']) and not any(c in ui['t'] for c in '—–'), 'Settings, Performance: the glass block covers windows, sheets and menus; the old switches say they change nothing now; no em dash', ui and [ui['head'], ui['r']])
     pg.screenshot(path=OUT + '/gs2-settings.png')
     R("closeSettings()") if R("typeof closeSettings==='function'") else pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
     R("(window.__ac=askChoice('Delete this?','A short question for the test.',[{label:'Cancel',v:0},{label:'Delete',v:1}]),0)"); pg.wait_for_timeout(800)

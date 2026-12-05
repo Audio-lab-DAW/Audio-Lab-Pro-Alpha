@@ -12,3 +12,4 @@ Smoother freehand drawing (v0.354): a fast stroke in the piano roll paints every
 Settings, Audio (v0.345): a Signal path card: a light and one sentence say whether the sound is clean, processed or converted, with boxes from the engine to the device; what the browser cannot see is marked.
 Grab and fling (v0.344): drag the arrangement or the overview with the middle mouse button; let go while moving and it glides on, a click stops it.
 Own toolbar and macros (v0.660): the Workshop has a Commands tab: chain commands into a macro (one undo step), put commands on your own toolbar, give keys that work only in the arrangement, piano roll or mixer.
+v0.661: task QA 5: a pinned device no longer throws while the page loads (pinned windows wait for the page; PZDEV read safely); 7 tests follow on-purpose changes.

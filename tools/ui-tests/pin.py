@@ -79,6 +79,8 @@ with sync_playwright() as p:
     run(pg,"undo()");pg.wait_for_timeout(500);print('9d undo',st(pg))
     pg.wait_for_timeout(800)
     pg.reload();pg.wait_for_timeout(9000);pg.evaluate("()=>{const c=document.getElementById('liteNote');if(c)c.remove()}")
+    # QA 5: under the test driver every start opens the Fractals test song fresh (task WS-F); the edited song is kept under Saved projects, so open it from there
+    run(pg,"(async()=>{await FRX.ready;const q=savedList()[0];wsNewTab(q.name,JSON.parse(JSON.stringify(q.S)));return q.name})()");pg.wait_for_timeout(1500);pg.evaluate("()=>{const c=document.getElementById('liteNote');if(c)c.remove()}")
     print('10 after reload',st(pg))
     pg.screenshot(path=os.path.join(OUT,'c_reload.png'))
     # close up

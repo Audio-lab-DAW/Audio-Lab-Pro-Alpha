@@ -2,13 +2,9 @@
 
 From the full sweep of task QA 2 (4 Dec 2026, v0.631, 2 tests at a time on 2 cores, so timing checks may be load). One line each: the first failure seen. Remove a line when the test passes; add the cause when found.
 
-- glass_gs1.py: FAIL device panel: the middle is the same picture with and without the lens [82, 1]
-- glass_gs2.py: FAIL displays go up as small copies (largest copy 25280 px, display 69300 px) 25280
-- loopbar.py: FAIL move: the first jump lands inside the loop, every later one goes from the loop end to the loop start [(79
-- mixright.py: playwright._impl._errors.TimeoutError: Page.click: Timeout 30000ms exceeded.
-- mixstrip.py: playwright._impl._errors.TimeoutError: Page.click: Timeout 30000ms exceeded.
-- particles_look.py: playwright._impl._errors.Error: Page.screenshot: Clipped area is either empty or outside the resulting image
-- pin.py: TypeError: 'NoneType' object is not subscriptable
+- glass_gs1.py: (QA 5: runs with the GV switches off, Settings on Appearance; 64 checks, 6 fail: free-edge lens on the headers, transport rim, rectangle list resent on scroll/zoom, playhead-only frames, Follow centre redraws, Light tint 0; look whether H2-era code or load)
+- glass_gs2.py: (QA 5: GV switches off, Settings text; 48 checks, 3 fail: display flats upload 25280 px (limit size/16), rectangle list resent while scrolling and playing, mixer drag flat pyramids rebuilt each frame)
+- loopbar.py: (QA 5: varies run to run with a second test running: jump error 0.07 to 0.4 beat against 0.06; run alone next)
 - preset_scroll.py: FAIL playing: Lead, instrument preset menu devices 0 > 0 > 0, tabs 0 > 0 > 0, DEVICE OUT OF VIEW
 - taskAB1.py: FAIL corner_1280x720@1: two canvases, picture and atom 3
 - taskAG.py: playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
