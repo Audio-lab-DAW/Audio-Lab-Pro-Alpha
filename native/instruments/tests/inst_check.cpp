@@ -20,7 +20,7 @@
 #include "presets_ni.h"   // task NI: the presets of the instruments it ports
 
 using namespace al::inst;
-namespace al { namespace inst { double vxsynVoiceOut(Instrument* I); } }   // task VX-5 (vx_synth.cpp)
+namespace al { namespace inst { double vxsynVoiceOut(Instrument* I); double vxsynInputFrames(Instrument* I); } }   // task VX-5, NP 13 (vx_synth.cpp)
 
 namespace {
 const double SR = 48000;
@@ -765,6 +765,30 @@ int main(int argc, char** argv) {
         vN++; if (pkA(1.7, 2.0) < 1e-4) vOk++; else std::printf("vxsyn voice: still sounds after the voice stopped\n");
         std::printf("vxsyn voice frames: %d of %d\n", vOk, vN);
         if (vOk != vN) fails++;
+        // task NP 13: the microphone in 421Brain: a sung tone (a pulse-like voice with overtones, 30 cents sharp of C4) handed
+        // to input() as the engine does, 128 frames at a time: the synth plays C4 in A minor; a quiet input (below the gate)
+        // plays nothing; inputEnd() closes the gate
+        int iN = 0, iOk = 0;
+        auto J = makeInstrument("vxsyn"); J->prepare(SR);
+        J->setText("ks", "minor"); J->set("kr", 9); J->set("rt", 0); J->setText("lat", "fast");
+        const double f0 = 440 * std::pow(2, (60.3 - 69) / 12); std::vector<float> L2((size_t)(2.4 * SR)), R3(L2.size()), X(128);
+        double o1 = -1, ph = 0; bool nan = false;
+        for (long pos = 0; pos + 128 <= (long)L2.size(); pos += 128) {
+            const double t = pos / SR, a = t < 1.0 ? .3 : t < 1.6 ? .0003 : 0;
+            for (int i = 0; i < 128; i++) { double v = 0; for (int h = 1; h <= 6; h++) v += std::sin(6.283185307179586 * ph * h) / h; X[i] = (float)(a * v * .6); ph += f0 / SR; if (ph >= 1) ph -= 1; }
+            if (t < 2.0) J->input(X.data(), 128); else if (t < 2.0 + 128 / SR) J->inputEnd();
+            J->process(&L2[pos], &R3[pos], 128);
+            if (t > .8 && t < .9) o1 = vxsynVoiceOut(J.get());
+        }
+        for (float v : L2) if (!std::isfinite(v)) nan = true;
+        auto pkB = [&](double a, double b) { double q = 0; for (long i = (long)(a * SR); i < (long)(b * SR) && i < (long)L2.size(); i++) q = std::max(q, (double)std::fabs(L2[i])); return q; };
+        iN++; if (std::fabs(o1 - 60) < .05) iOk++; else std::printf("vxsyn input: 60.3 sung into the input played %.3f, not 60\n", o1);
+        iN++; if (pkB(.3, .9) > .01 && !nan) iOk++; else std::printf("vxsyn input: silent (or NaN) while singing into the input\n");
+        iN++; if (pkB(1.4, 1.6) < 1e-4) iOk++; else std::printf("vxsyn input: a voice below the gate still sounds (%.5f)\n", pkB(1.4, 1.6));
+        iN++; if (vxsynInputFrames(J.get()) > 600) iOk++; else std::printf("vxsyn input: only %.0f tracker frames\n", vxsynInputFrames(J.get()));
+        iN++; if (vxsynVoiceOut(J.get()) < 0) iOk++; else std::printf("vxsyn input: the gate stays open after inputEnd\n");
+        std::printf("vxsyn input (task NP 13): %d of %d\n", iOk, iN);
+        if (iOk != iN) fails++;
     }
     std::printf("%s: %d of %zu instruments work\n", fails ? "FAIL" : "PASS", (int)only.size() - fails, only.size());
     return fails ? 1 : 0;

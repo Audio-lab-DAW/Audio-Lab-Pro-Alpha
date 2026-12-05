@@ -45,6 +45,7 @@ CHECKS=(
   "nb_defaults_check:out-defaults"  # task NB defaults: missing knobs take the page's defaults; the export lead includes the instruments' latency
   "nb_launch_check:out-launch"  # task NB launch: the clip launcher's clips swapped in on the frame, no reload (FT-F8b)
   "np_racks_check:out-npracks"  # task NP 9: racks (the page's ftF33NbSplit) with the Rack's Output lane on the chain nodes (npRkOutLanes)
+  "np_vxin_check:out-npvxin"  # task NP 13: the Sing Synth hears the monitored input in 421Brain (its own tracker), plays the sung pitch
 )
 n=0; ok=0; failed=()
 for c in "${CHECKS[@]}"; do

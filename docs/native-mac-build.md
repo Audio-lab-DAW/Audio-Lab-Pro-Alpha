@@ -88,6 +88,12 @@ opened keeps 421Brain on and playing nowhere, in one sentence (N0). The Develope
   controller points, audio clips' 'at'; play beat, loop a/b, 'auto' points, 'bounce' from/to), and takes coming back ('rec',
   record off, recList) go the other way. Tempo-synced devices follow the first tempo (the engine has one bpm; a per-beat tempo
   in the scene would be the cleaner next step for NB). Check: tools/native-lab/np_tempo_check.py.
+- NP 13 (5 Dec, alengine 0.57): NEW message {"cmd":"caps"} answers {"ok":true,"instIn":true} (an older engine says 'unknown
+  command'). The existing 'monitor' list may now name an instrument track: an instrument that listens (Instrument::wantsInput, today
+  only the Sing Synth 'vxsyn') gets the input (its channel, or the two averaged) right before each block, and inputEnd() when monitoring
+  stops; other instruments ignore it and the input never replaces an instrument's sound (audio tracks unchanged). The Sing Synth's
+  own tracker (the app's al-vxs YIN, range 'rng' low/mid/high) then plays the voice; the page stops sending cc 102/103 for that
+  track (page block 'task NP 13'). Check: tools/native-lab/np_vxin_check.py (in ci_local.sh); inst_check 'vxsyn input'.
 
 ## Plug-in windows inside the app (task NB N1, 3 December 2026; the user, 22:51 to 22:55 Brussels: "Inside the app, mixer style")
 

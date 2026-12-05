@@ -11388,3 +11388,14 @@ Summary line: v0.666 XT-EX2 theme files released (save, open, check card, My the
 3. Try the same with a `formatVersion` of 2: it says the file is from a newer version.
 4. Run `python3 tools/ui-tests/taskXT_EX3.py` to see the 35 checks (four example devices render offline, twice, identically).
 Summary line: v0.670 XT-EX3 device file format, checker and offline builder released (no UI yet); next EX4 user device frame, then EX5 safety stage.
+
+## 5 December 2026, v0.671: task NP 13 (lane V): the Sing Synth hears the microphone in 421Brain (alengine 0.57)
+- Before: with 421Brain on, the Sing Synth's sound came from 421Brain but its pitch tracker ran in the page (the browser's microphone and worklet), sending a frame every 2.5 ms as live controllers (cc 102/103): two clocks, the browser's audio path and the bridge between the voice and the sound.
+- Now: the engine hands a monitored instrument track's input to instruments that listen (new Instrument::wantsInput/input/inputEnd; only the Sing Synth); vx_synth.cpp has the app's tracker (decimated YIN, range low/mid/high) and runs the correction itself at the engine's buffer. New message {"cmd":"caps"} -> {"instIn":true} (noted in docs/native-mac-build.md); existing messages unchanged. Page block 'task NP 13' (npVi..., NPVI; script tools/feature-lab/np/np13.py): a Listening Sing Synth track joins the engine's monitor list as In (Settings' input channels) when the engine says instIn, and the page's cc frames stop for it; the page's tracker keeps the read-out and the take recording. An older engine, a refused input (e.g. a different rate) or 421Brain off: as before. The web engine is unchanged.
+- Checks: np_vxin_check 10/10 (new in ci_local.sh: the null device's 220 Hz input -> the Sing Synth plays A3, silent before and after monitoring, an unmonitored Sing Synth silent, beside a monitored audio track both heard, no NaN, no click), inst_check 'vxsyn input' 5/5, taskNP_13 16/16 (fake engine, old and new), ci_local --app 23/23 + packaged app 3/3, lint clean, smoke none clean.
+- NB: please request a build (alengine 0.57: instrument.h, vx_synth.cpp, bus_graph.h, engine_main.cpp 'caps').
+### Test on your Mac (Native Test app, after the new build)
+- Add a Sing Synth track, press Listen and sing or hum: the synth follows your voice, in key, with no browser delay on top.
+- Change Range (low/mid/high) and Latency (fast/balanced/steady) while listening: the tracking follows.
+- Stop Listen: the synth falls silent; record a take while listening: the notes land as before.
+- Summary line: task NP 13 v0.671: the Sing Synth's microphone runs in 421Brain (engine input to the instrument, its own tracker; 'caps' added); np_vxin_check 10/10, taskNP_13 16/16, ci_local 23/23; NB: please request a build (alengine 0.57)

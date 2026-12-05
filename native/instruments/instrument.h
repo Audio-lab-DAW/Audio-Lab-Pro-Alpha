@@ -106,6 +106,12 @@ public:
     double sampleRate() const { return sr_; }
     // frames the output comes late (oversampled instruments): the engine's delay compensation adds it
     virtual int latency() const { return 0; }
+    // task NP 13 (alengine 0.57): instruments that listen to the input (the Sing Synth's voice). While the engine monitors
+    // the track ('monitor' command, mode in/auto), the bus graph hands this quantum's input (one channel, or the two
+    // averaged) to input() right before process(), on the audio thread; inputEnd() once when monitoring stops.
+    virtual bool wantsInput() const { return false; }
+    virtual void input(const float* x, int n) { (void)x; (void)n; }
+    virtual void inputEnd() {}
 
 protected:
     virtual void reset() {}

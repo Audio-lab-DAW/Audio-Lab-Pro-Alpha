@@ -73,6 +73,7 @@ public:
         else if (key == "fty") fty_ = v == "bp" ? 1 : v == "hp" ? 2 : 0;
         else if (key == "g16") g16_ = v == "16" ? 1 : v == "roll" ? 2 : 0;
         else if (key == "lat") { lat_ = v == "fast" ? 0 : v == "steady" ? 2 : 1; }
+        else if (key == "rng") { rng_ = v == "low" ? 0 : v == "high" ? 2 : 1; }   // task NP 13: the tracker's range (VXS_RNG)
         else if (key == "ks") { sc_ = nullptr; for (const Scale& s : kScales) if (v == s.k) sc_ = s.n ? &s : nullptr; }
     }
     // the voice frames from the page (see the top of this file)
@@ -89,8 +90,19 @@ public:
     void songPos(long frame, double beat0) override {
         if (frame != lastF_) { beat_ = beat0 + frame / sr_ * bpm_ / 60.0; lastF_ = frame; }   // playing: the song's beat; stopped: free run
     }
+    // task NP 13 (alengine 0.57): the microphone in 421Brain. The engine hands the monitored input here; the tracker of the
+    // app's al-vxs worklet (vxCore's decimated YIN: 4th order low-pass, about 12 kHz, YIN threshold .15, parabolic refinement)
+    // makes a frame every hop and runs the same correction as the page's frames (cc 102/103) did.
+    bool wantsInput() const override { return true; }
+    void input(const float* x, int n) override {
+        Trk& T = tk_;
+        if (!T.ok || T.rng != rng_ || T.hopMs != hopS() * 1000) trkInit();
+        for (int i = 0; i < n; i++) if (trkStep((double)x[i])) trkFrame();
+    }
+    void inputEnd() override { voice_ = false; vgate_ = false; c_ = Cor(); tk_.ok = false; }
     // test hook (inst_check): the last corrected pitch, -1 when the voice gate is closed
     double voiceOut() const { return vgate_ ? tp_ : -1; }
+    unsigned long inputFrames() const { return inN_; }   // task NP 13: tracker frames made from the input
 
 protected:
     void reset() override {
@@ -102,6 +114,7 @@ protected:
         for (int ch = 0; ch < 2; ch++) for (int q = 0; q < 4; q++) { auto& C = cb_[ch * 4 + q]; C.b.assign((size_t)std::lround((kCL[q] + ch * 23) * s), 0); C.i = 0; C.f = 0; }
         for (int ch = 0; ch < 2; ch++) for (int q = 0; q < 2; q++) { auto& A = ab_[ch * 2 + q]; A.b.assign((size_t)std::lround((kAL[q] + ch * 23) * s), 0); A.i = 0; }
         pitchModReset();
+        tk_.y.assign(4096, 0.0); tk_.d.assign(400, 0.0); tk_.r.assign(400, 0.0); tk_.ok = false;   // task NP 13: maxL up to sd/65 (about 185)
     }
     void onNoteOn(int pitch, double vel) override {
         const bool was = ngate_ && !held_.empty();
@@ -216,6 +229,57 @@ private:
     struct Ap { std::vector<float> b; size_t i = 0; };
 
     void trig() { st_ = 1; fe_ = 1; }
+    // task NP 13: the tracker (mkTrk / trkStep of the app's al-vxs), buffers sized once in reset() for the lowest range
+    struct Trk { bool ok = false; int rng = -1, q = 1, maxL = 0, minL = 2, W = 0, hop = 4; double hopMs = 0, sd = 12000, fmin = 85, fmax = 700;
+        double a[5] = {0}, b[5] = {0}, s[8] = {0}; std::vector<double> y, d, r; long e = 0, dc = 0, k = 0, n = 0;
+        double ss = 0, sdf = 0, px = 0, f = 0, ap = 1, db = -120, hf = 0; };
+    static void lpc(double sr, double fc, double Q, double* c) {
+        const double w = kTau * fc / sr, co = std::cos(w), si = std::sin(w), al = si / (2 * Q), a0 = 1 + al;
+        c[0] = (1 - co) / 2 / a0; c[1] = (1 - co) / a0; c[2] = (1 - co) / 2 / a0; c[3] = -2 * co / a0; c[4] = (1 - al) / a0;
+    }
+    void trkInit() {
+        Trk& T = tk_; const double R[3][2] = {{65, 400}, {85, 700}, {140, 1100}};
+        T.rng = rng_; T.fmin = R[rng_][0]; T.fmax = R[rng_][1]; T.hopMs = hopS() * 1000;
+        T.q = std::max(1, (int)std::lround(sr_ / 12000)); T.sd = sr_ / T.q;
+        const double fc = std::min(4000.0, .4 * sr_ / T.q); lpc(sr_, fc, .5412, T.a); lpc(sr_, fc, 1.3066, T.b);
+        T.maxL = std::min((int)T.d.size() - 3, (int)std::ceil(T.sd / T.fmin)); T.minL = std::max(2, (int)std::floor(T.sd / T.fmax)); T.W = T.maxL;
+        T.hop = std::max(4, (int)std::lround(T.sd * T.hopMs / 1000));
+        std::memset(T.s, 0, sizeof T.s); std::fill(T.y.begin(), T.y.end(), 0.0);
+        T.e = T.dc = T.k = T.n = 0; T.ss = T.sdf = T.px = T.f = 0; T.ap = 1; T.db = -120; T.hf = 0; T.ok = true;
+    }
+    bool trkStep(double x) {
+        Trk& T = tk_; double* s = T.s;
+        const double y1 = T.a[0] * x + T.a[1] * s[0] + T.a[2] * s[1] - T.a[3] * s[2] - T.a[4] * s[3]; s[1] = s[0]; s[0] = x; s[3] = s[2]; s[2] = y1;
+        const double z = T.b[0] * y1 + T.b[1] * s[4] + T.b[2] * s[5] - T.b[3] * s[6] - T.b[4] * s[7]; s[5] = s[4]; s[4] = y1; s[7] = s[6]; s[6] = z;
+        for (int k = 0; k < 8; k++) if (s[k] < 1e-30 && s[k] > -1e-30) s[k] = 0;
+        T.ss += x * x; const double df = x - T.px; T.sdf += df * df; T.px = x; T.n++;
+        if (T.k++ % T.q != 0) return false;
+        T.y[T.e & 4095] = z; T.e++; T.dc++;
+        if (T.dc < T.hop || T.e <= T.W + T.maxL + 4) return false;
+        T.dc = 0;
+        // YIN over [e-W-maxL, e)
+        const long s0 = T.e - T.W - T.maxL; double run = 0; double* d = T.d.data(); double* r = T.r.data(); d[0] = 1;
+        for (int t = 1; t <= T.maxL + 1; t++) { double sum = 0; for (int j = 0; j < T.W; j++) { const double a = T.y[(s0 + j) & 4095] - T.y[(s0 + j + t) & 4095]; sum += a * a; } r[t] = sum; run += sum; d[t] = run > 0 ? sum * t / run : 1; }
+        int best = -1;
+        for (int t = T.minL; t <= T.maxL; t++) if (d[t] < .15) { while (t + 1 <= T.maxL && d[t + 1] < d[t]) t++; best = t; break; }
+        if (best < 0) { double mv = 1e9; for (int t = T.minL; t <= T.maxL; t++) if (d[t] < mv) { mv = d[t]; best = t; } }
+        double lag = 0, ap = 1;
+        if (best > 1 && best <= T.maxL) {
+            const double pp = r[best - 1], qq = r[best], uu = r[best + 1], den = pp - 2 * qq + uu; double sh = den > 0 ? .5 * (pp - uu) / den : 0;
+            sh = dsp::clamp(sh, -1, 1); lag = best + sh; ap = d[best];
+        }
+        const double nn = T.n ? (double)T.n : 1;
+        T.f = lag > 0 ? T.sd / lag : 0; T.ap = ap; T.db = 10 * std::log10(T.ss / nn + 1e-12); T.hf = T.sdf / (T.ss + 1e-12) * std::pow(sr_ / 48000, 2);
+        T.ss = T.sdf = 0; T.n = 0; return true;
+    }
+    void trkFrame() {   // the page's Proc.frame(): pitch, voiced, loudness, brightness, breath
+        const Trk& T = tk_; const double thr = p("thr");
+        const double m = T.f >= T.fmin * .9 && T.f <= T.fmax * 1.1 ? 69 + 12 * std::log2(T.f / 440) : 0;
+        const bool vo = m > 0 && T.ap < .25 && T.db > thr;
+        tl_ = dsp::clamp((T.db - thr) / 30, 0, 1); tb_ = dsp::clamp((std::log10(T.hf + 1e-6) + 3) / 2.5, 0, 1);
+        tbr_ = vo ? dsp::clamp((T.ap - .04) / .2, 0, 1) : 0; m_ = vo ? m : 0; inN_++;
+        frame();
+    }
     // the latency mode's hop (s), confirmation frames and release (s), as in the app (VXS_LAT)
     double hopS() const { return lat_ == 2 ? .005 : .0025; }
     int conN() const { return lat_ == 0 ? 2 : lat_ == 2 ? 6 : 4; }
@@ -270,7 +334,8 @@ private:
         } else if (vgate_) vgate_ = false;
     }
 
-    int w1_ = 0, w2_ = 0, fty_ = 0, g16_ = 0, lat_ = 1;
+    int w1_ = 0, w2_ = 0, fty_ = 0, g16_ = 0, lat_ = 1, rng_ = 1;
+    Trk tk_; unsigned long inN_ = 0;   // task NP 13
     const Scale* sc_ = &kScales[2];
     std::vector<int> held_;
     bool ngate_ = false, vgate_ = false, voice_ = false;
@@ -288,6 +353,7 @@ REGISTER_AL_INSTRUMENT("vxsyn", VxSynth);
 
 // a test hook for inst_check (the voice frames): the corrected pitch of a Sing Synth, -1 when silent or not one
 double vxsynVoiceOut(Instrument* I) { auto* v = dynamic_cast<VxSynth*>(I); return v ? v->voiceOut() : -1; }
+double vxsynInputFrames(Instrument* I) { auto* v = dynamic_cast<VxSynth*>(I); return v ? (double)v->inputFrames() : -1; }   // task NP 13
 
 }  // namespace inst
 }  // namespace al

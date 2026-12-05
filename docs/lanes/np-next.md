@@ -17,22 +17,20 @@ Voice instruments (VX) complete: keep vxsyn/vxkit working. Never request builds:
 10. DONE by NB (v0.644, alengine 0.54 costs); racks' chains fold into their track and Rack since NP 9.
 11. MIDI clock and time code (FT-F39a): timed by the page's transport, not 421Brain's render clock (needs the shell's MIDI, lane J).
 12. Header and mixer scopes (UF3): a stereo sample snapshot per track in the meter line (also on NB's list: ask NB before taking it).
-13. Sing Synth / Mouth Kit input hook (VX): trackers still in the page (frames as live cc 102/103/104); an instrument input hook.
+13. DONE (Sing Synth) v0.671, alengine 0.57: input hook (wantsInput/input/inputEnd via 'monitor'), native tracker; 'caps'. Left: Mouth Kit
+    (detector + classifier still in the page; hits go as live notes, which works).
 14. Spectral editor render (FT-F22b): JS STFT offline, works (new recording); native STFT only for speed, last.
 Works already (no change): take lanes and loop recording (FT-F7a/b), mastering export (FT-F28b), export to loudness (FT-F26:
 postProc on the rendered buffer), mix snapshots (FT-F29: song data), rack macros (F33b lanes), OSC (F39b), Step FX and Multi Shaper
 (NB), Push pitch bend to VST3 (NB P1F), the Assistant's tools (act through the page's functions).
 
 ## Done
-- Runs 1-4 (4 Dec): the list; 1 (npXfScene); 2 (npZnInst; np_zones_check); 3 (NxLane; np_slides_check); 5 stems (np_stems_check).
-- Run 5 (4 Dec): item 6 (np6.py + np6_block.js: bounceRender, trackRender, renderMixChunked wrapped; npBxScene swaps S.tracks for
-  one nbScene call; np_bounce_check 25/25, taskNP_6 17/17; no native code).
-- Run 6 (4 Dec): item 7 (np7.py + np7_block.js: nbApi wrapped once, Proxy on an empty target; np_tempo_check 14/14, taskNP_7 18/18;
-  no native code).
-- Run 7 (5 Dec): item 8 (np8.py + np8_block.js: ftF28Play/Stop wrapped, nbSend/nbAutoSync wait while the album plays, start()
-  stops it; np_album_check 16/16 in ci_local, taskNP_8 17/17; no native code).
-- Run 8 (5 Dec): item 9 (np9.py + np9_block.js: nbMIn, ftF37Nat, nbAutoList wrapped; np_racks_check 16/16, taskNP_9 16/16; no native
-  code). Next: 13 (VX input hook) or 11 (MIDI clock, ask lane J); 12 only after asking NB.
+- Runs 1-7 (4-5 Dec): items 1-3, 5-8 (npXfScene, npZnInst, NxLane, npStemCut, npBxScene, npTmApi = nbApi wrapped once, npAlScene);
+  scripts npN.py + npN_block.js, checks np_*_check.py in ci_local, tests taskNP_N.py.
+- Run 8 (5 Dec): item 9 (np9.py + np9_block.js; np_racks_check 16/16, taskNP_9 16/16; no native code).
+- Run 9 (5 Dec): item 13 Sing Synth (native: instrument.h, vx_synth.cpp tracker, bus_graph.h inst input, engine 'caps'; np13.py +
+  np13_block.js wrap nbMonMode, vxnSend, vxsListen, vxsStop; np_vxin_check 10/10, inst_check, taskNP_13 16/16). Needs a build.
+  Next: Mouth Kit in 421Brain (port vxk detector/classifier to vx_kit.cpp, same hook) or 11 (MIDI clock, ask lane J); 12 after NB.
 
 ## Anchors
 - nbScene (wrappers stack; racks split nodes '<track>~rk<i>', the last carries the fader), nbKnobs/nbVals (live params from the lite
