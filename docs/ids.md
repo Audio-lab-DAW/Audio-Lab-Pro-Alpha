@@ -14,7 +14,7 @@ reused** (section 9.4, rule 1).
 - Adding a control in these areas: give it a row in `CONTROLS` and a row here (with the version), or the test fails.
 - The test: `python3 tools/ui-tests/taskXT_DL1.py` fails when a control in these areas has no id, when an id listed
   here is missing from `CONTROLS` (and from `CONTROL_ALIAS`), or when `CONTROLS` has an id that is not listed here.
-- Ids appear only in some states: `transport.tutorial` (only while the guided tour button is shown), `transport.userBar` (only when My toolbar has buttons).
+- Ids appear only in some states: `transport.tutorial` (only while the guided tour button is shown), `transport.userBar` (only when My toolbar has buttons), `mixer.vca.automate` and `mixer.vca.merge` (only while the VCA window is open).
 - DL7 (control ids part 2, v0.652): the piano roll is the fourth area (`pianoroll`, root `#pr`); device controls get `data-al` from the code (below); menus are commands (docs/commands.md), Settings rows have ids from DL3 (docs/settings-ids.md).
 
 ## Transport bar (`#tr`)
@@ -192,6 +192,8 @@ Not yet in `CONTROLS` (its areas are the transport, the track headers and the mi
 | `mixer.master.fitHeadroom` | Fit to headroom button | `.fhrow button:not([data-ft27]):not([data-ftsn])` | 0.652 |
 | `mixer.master.vca` | VCA faders button | `.fhrow [data-ft27]` | 0.652 |
 | `mixer.master.snapshots` | Mix snapshots button | `.fhrow [data-ftsn]` | 0.652 |
+| `mixer.vca.automate` | VCA window Automate button (only while the VCA window is open) | `#ft27Win [data-b="au"]` | 0.663 |
+| `mixer.vca.merge` | VCA window Merge into tracks button (only while the VCA window is open) | `#ft27Win [data-b="mg"]` | 0.663 |
 | `pianoroll.tool.draw` | piano roll draw tool | `[data-tool=draw]` | 0.652 |
 | `pianoroll.tool.paint` | piano roll paint tool | `[data-tool=paint]` | 0.652 |
 | `pianoroll.tool.delete` | piano roll delete tool | `[data-tool=delete]` | 0.652 |

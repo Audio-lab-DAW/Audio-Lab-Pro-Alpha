@@ -11487,3 +11487,13 @@ Summary line: v0.677 XT-EX5 safety stage released (limiter, auto-mute, watchdog,
 - Double-click the tab: it goes to the middle. Make the app window small, then big: the tab comes back in.
 - Change Serum's size in its own menu: the frame follows exactly.
 - Summary line: task VF v0.681: in-app plug-in windows (Serum 2) now match the plug-in's size, follow the pointer 1:1 at any zoom and cannot be dragged off the window (alengine 0.59, native build requested).
+## 5 December 2026, v0.682: task FT-F3b (lane I2): the S-curve automation shape
+- Built: the S-curve, the one shape F3 left out. Right-click the line between two automation points (or pick it as the shape of a range fade, S4's menu): "S-curve" puts a point in the middle of the segment (halfway in time and value); the first half gets Slow start, the second Fast start, so the line leaves slowly, moves fastest in the middle and settles slowly. Selected segments each get their own middle point. One undo step. Plain points, so playback, renders, the .421 file and 421Brain read it unchanged. Block 'task FT-F3b, lane I2' (ftF3b*, wraps ftcApply and fts4Draw), FT_HOOKS.curveShapes.sCurve/split; script tools/feature-lab/ft2/ftF3b.py; test taskFT_F3b.py 12/12 (taskFT_F3 and taskFT_S4 still pass; F3's test now accepts eight shapes).
+- Also (tests only): mixer.vca.automate and mixer.vca.merge (F27b) listed in docs/ids.md as shown only while the VCA window is open, and taskXT_DL1 counts them as such (lane H's note): taskXT_DL1 21/21.
+### Test: task FT-F3b
+1. Open a track's Volume lane and add two points, low then high.
+2. Right-click the line between them and choose S-curve: a point appears in the middle and the line eases out and in.
+3. Press Undo: the straight line comes back.
+4. Select a range (Alt + right-drag), right-click the lane inside it, pick S-curve under Shape, then Fade in: the fade has the S shape.
+- NB needs: nothing (plain points with curve numbers).
+- Summary: task FT-F3b (lane I2) released v0.682 (S-curve automation shape for segments and range fades; VCA ids listed for taskXT_DL1); lane I's list used up, next: ask the scheduling chat for more cards.

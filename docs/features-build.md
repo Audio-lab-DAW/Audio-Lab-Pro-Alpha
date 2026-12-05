@@ -85,7 +85,7 @@ Status column: open, **done vX.XXX**, or gated (waits for something outside lane
 | Step | What | Status |
 |---|---|---|
 | FT-S1 | From UX1: time verbs: duplicate, insert and delete time across all tracks (on F2's arranger moves); plain **L** loops the selection (Mod+L stays MIDI learn). | **done v0.526** |
-| FT-F3 | Automation curve shapes per segment in the track lanes (the clip envelope editor's shapes). | **done v0.538** (seven shapes; no S-curve) |
+| FT-F3 | Automation curve shapes per segment in the track lanes (the clip envelope editor's shapes). | **done v0.538** (seven shapes); S-curve v0.682 (FT-F3b, lane I2) |
 | FT-S4 | From UX1: automation drawn over a time range across clips with shapes (F3's shapes), one undo step. | open |
 | FT-F4 | Automation clips you can loop, cut and stretch. | done v0.544 (as pieces of a lane: repeat, stretch, cut, copy, paste) |
 | FT-S2 | From UX1: looping clips by dragging the corner notch (works with F1 linked clips and F4 automation clips). | done v0.549 |

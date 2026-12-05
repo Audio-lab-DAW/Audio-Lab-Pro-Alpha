@@ -29,8 +29,9 @@ Never: F35, F40, F36, Push or controllers, extensions. Never fire a scheduled ta
   (level, pre, sd- lane), Remove send; FT_HOOKS.routing.addSend/moveSend/removeSend/canSend. Test taskFT_X11b.py.
 - F25c (v0.673): `FTF25C`, `ftF25c*` after X11b's `Object.assign(FT_HOOKS.routing,` line; wraps ftr2Build/Step/Paint; punch needle (.ftp25), Loop the loudest 8 bars
   (MAP.d.ms, ref cue); command ref.loopLoud; FT_HOOKS.reference.punch/loopLoudest. Test taskFT_F25c.py.
+- F3b (v0.682): `FTF3B`, `ftF3b*` after F25c's `Object.assign(FT_HOOKS.reference,` line; FT_SHAPES gets {k:'s',c:'s'}; wraps ftcApply (c==='s') and fts4Draw (shape 's'); middle point, c .5 / -.5. Test taskFT_F3b.py.
 ## Next
-- Lane I's list is used up (all cards built or forbidden). Next: small follow-ups left by earlier cards (F3 S-curve: needs a second curve number, check the engine), else ask the scheduling chat. Never F35, F40, F36, Push, extensions. Lane F could route dropped .dawproject files to FT_HOOKS.dawproject.import.
+- Lane I's list is used up (all cards built or forbidden); F3 S-curve done. Next: ask the scheduling chat for cards (log it once); meanwhile only small follow-ups. Never F35, F40, F36, Push, extensions. Lane F could route dropped .dawproject files to FT_HOOKS.dawproject.import.
 ## Rules (with lane I's in ft-next.md)
 - Lint: `NODE_PATH=tools/release-gate/.deps/node_modules node tools/release-gate/lint.js index.html`. Smoke: `python3 tools/release-gate/gate.py
   --here --quick --skip-ui --only c --scen none,keyboard --ref <desktop/app-version.json version>` (about 3 min; run with a long timeout).

@@ -46,7 +46,7 @@ with sync_playwright() as p:
     setup = """(()=>{const t=S.tracks.find(x=>x.kind!=='group'&&x.kind!=='return')||S.tracks[0],id='t:'+t.id+':vol';S.pauto=S.pauto||{};S.pauto[id]=[{b:0,v:.2},{b:8,v:.8},{b:16,v:.3}];t.lanes=['p:'+id];
       V.th=Math.max(V.th,90);V.x=0;V.ppb=Math.max(V.ppb,24);layoutRows();V.y=Math.max(0,TRY[S.tracks.indexOf(t)]-40);clampV();layoutRows();renderHeaders();dirty=true;window.__id=id;return id})()"""
     id_ = R(setup); pg.wait_for_timeout(400)
-    ok(J(R, "FT_HOOKS.curveShapes.shapes.length")==7, 'seven shapes in the hook')
+    ok(J(R, "FT_HOOKS.curveShapes.shapes.length")>=7, 'seven shapes in the hook (eight with FT-F3b\'s S-curve)')
     # screen point on the middle of the first segment
     pt = J(R, "(()=>{const id=window.__id,pts=S.pauto[id],b=4;const e=pts,v=envAt(e,b,.5);const r=arr.getBoundingClientRect(),z=ZOOM;const LA=laneAt(X0+(b-V.x)*V.ppb,(r.height/z)/2);let k=null;for(let y=AY;y<r.height/z;y+=1){const L=laneAt(X0+(b-V.x)*V.ppb,y);if(L&&L.k==='p:'+id){k=L;break}}return {x:X0+(b-V.x)*V.ppb,y:k.top+3+(1-v)*(LH-6),cx:r.left+z*(X0+(b-V.x)*V.ppb),cy:r.top+z*(k.top+3+(1-v)*(LH-6))}})()")
     ok(J(R, "!!FT_HOOKS.curveShapes.segAt(%f,%f)" % (pt['x'], pt['y'])), 'the segment is found under the line')
