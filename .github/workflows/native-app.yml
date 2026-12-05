@@ -300,7 +300,8 @@ jobs:
           set -o pipefail
           mkdir -p out
           SDK=$(cygpath -m "$RUNNER_TEMP/vst3sdk")
-          cmake -S native -B build -G "Visual Studio 17 2022" -A x64 -T ClangCL -DVST3_SDK_ROOT="$SDK" > out/cmake.txt 2>&1 || { tail -60 out/cmake.txt; exit 1; }
+          . tools/native-lab/win_cmake.sh   # task NB win-cmake: whichever Visual Studio the image has
+          al_win_cmake native build out/cmake.txt -DVST3_SDK_ROOT="$SDK" || exit 1
           cmake --build build --config Release --parallel 4 --target alengine -- -m > out/build.txt 2>&1 || { grep -E ' error |error:|LNK[0-9]+' out/build.txt | head -40; exit 1; }
           build/Release/alengine.exe selftest > out/alengine-selftest.json; tail -c 300 out/alengine-selftest.json; echo
           node -e 'process.exit(JSON.parse(require("fs").readFileSync("out/alengine-selftest.json","utf8")).ok?0:1)' || { echo "::error title=windows alengine::selftest failed"; exit 1; }

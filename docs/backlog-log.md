@@ -11623,3 +11623,13 @@ Summary line: v0.689 UP mixer released (master button row styled from the start,
 4. Double-click a .421: it still opens as a song.
 - NB needs: nothing (the import builds a normal project that 421Brain plays).
 - Summary: task FT-F32d (lane I2) released v0.692 (open a .dawproject from Finder, Explorer, the Dock or the Open dialog; desktop change, needs the next native build); lane I's list used up, still waiting on the scheduling chat for new cards.
+
+## 5 December 2026: task NB win-cmake and build (no page change)
+- native-app-80 is out (task RN fix, Mac only: its feed has no 'win', so the Windows job failed again). Build 79's and 80's Windows jobs stopped at CMake's configure step on GitHub's windows-2025 machine: the fixed generator "Visual Studio 17 2022" is likely gone from the image (it moves to Visual Studio 2026). New tools/native-lab/win_cmake.sh (al_win_cmake): tries CMake's own newest Visual Studio, then "Visual Studio 18 2026", then "Visual Studio 17 2022" (ClangCL, x64, build folder cleared between tries), says which one it used in the run summary, and on a total failure prints cmake's version, the Visual Studio installs (vswhere) and each try's log end. Used by native-app.yml's windows job and native-ci.yml's two Windows configures. The Mac job is unchanged.
+- The run ids cannot be read from here: the repository was renamed and this scheduled task only has access to the old name (gh api refuses; git still works by the redirect). The scheduling chat: add Audio-lab-DAW/Fortuan421 (or the current name) to this task's repositories.
+- Build requested for main (NP 16's alengine 0.60 user devices 'NB: please request a build', FT-F32d's .dawproject file association, this fix); ci_local PASS 26/26 checks + the packaged app 3/3 runs.
+### Test on your Mac
+1. RL1 first: open a song, add a VST3 instrument, play notes: it sounds (no "audio processing disabled").
+2. After native-app-81: a user device (.audiolabdevice) on a track plays in 421Brain; a .dawproject opens from Finder (Open With).
+3. Windows (when the build's release has a Setup .exe): install it on the friend's PC per docs/native-windows-build.md 'Test on Windows'.
+- Summary line: task NB win-cmake: the Windows build picks whichever Visual Studio GitHub's image has (builds 79 and 80 failed at CMake configure); native-app-80 out (Mac); build requested (alengine 0.60, .dawproject open); ci_local 26/26 + app 3/3; this task needs access to the renamed repository.
