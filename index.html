@@ -147,7 +147,7 @@ body.tr-right #hglass{border-right:0;border-left:1px solid rgba(255,255,255,.1)}
 .prwin{display:flex;gap:3px;margin-left:auto}
 .prwin button{min-width:28px;padding:0;display:grid;place-items:center}.prwin button svg{width:15px;height:15px}
 .prwin button.on{background:linear-gradient(var(--blu1),var(--blu2));color:#fff}
-#prDev{display:none!important}#pr.full #prDev{display:grid!important}
+/* live fix: full screen has no resize handles, and the devices strip (opaque, same grey as the roll, wide scrollbar) */#pr.full .rzh{display:none!important}body.prfull #main{visibility:hidden!important}html body.prfull #dockB>#tr,html body.prfull #dockB>#tr:last-child{margin-top:0!important;margin-bottom:0!important}html body.prfull:not(.map-top) #mapw .mapgrip{top:0!important}html body.prfull #mapw.cfon{z-index:60!important}/* live fix: a hidden map that comes up stays above the full-screen roll and devices *//* live fix: no black strip around the transport in full screen; the Map handle sits inside the Map and shows when the pointer is near */body.prfull{background:#000}#fx.prdev{background:rgb(18,18,22)!important}html body #fx.prdev>#fxTitle{background:rgb(18,18,22)!important;box-shadow:none!important}html body #fx.prdev>#fxTitle.lftabsoff{background:none!important}#fx.prdev #fxin{scrollbar-width:auto;scrollbar-color:rgba(255,255,255,.4) rgba(255,255,255,.08);padding-bottom:5px}html body #fx.prdev>#fxin{margin:0 0 0 0!important;padding:5px 0 5px!important;overflow-y:hidden!important;overflow-x:auto!important;left:0;right:0;width:100%!important;box-sizing:border-box}html body #fx.prdev>#fxin>:first-child{margin-left:10px!important}html body #fx.prdev>#fxin>:last-child{margin-right:10px!important}
 #pr.full,#pr.float{position:fixed!important;z-index:45;border:1px solid rgba(255,255,255,.1);box-shadow:0 20px 60px rgba(0,0,0,.6)}
 #pr.full{left:0;right:0;border-radius:0;transition:none}
 #pr.float{border-radius:12px;resize:both;min-width:520px;min-height:260px;transition:none}
@@ -407,7 +407,7 @@ svg .scT{fill:none;stroke:var(--tm-dis,#5a5d68);stroke-width:var(--lk-hair,1px);
 @keyframes recb{50%{filter:brightness(1.4)}}
 .fxbtns{position:absolute;top:2px;right:8px;display:flex;gap:3px;z-index:3}
 .fxbtns button{min-height:18px;height:18px;min-width:24px;padding:0 4px;font-size:var(--fs1);display:grid;place-items:center}.fxbtns svg{width:13px;height:13px}
-body.prfull #mapw{display:none!important}
+/* live fix: full-screen piano roll keeps the Map strip (stereo, spectrum, wave, level) but not the Map itself; the transport bar goes opaque and edge to edge */body.prfull #mapw .cv>#map,body.prfull #mapw>.cap2{display:none!important}body.prfull #tr{margin-left:0!important;margin-right:0!important;border-radius:0!important;background:rgb(var(--gtr))!important}
 #fx.collapsed{cursor:pointer}#fx.collapsed:hover{background:rgba(var(--gtr2),.9)}
 #fx.collapsed{height:22px!important;overflow:hidden}#fx.collapsed #fxin{display:none}
 #fx.popped{display:none!important}
@@ -4244,7 +4244,7 @@ var SPLBG=(function(){var W=window,D=document,PI=Math.PI,TAU=PI*2,S=null,
     <label class="prsel" id="prChordL"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="10" height="2.4" rx=".8"/><rect x="3" y="6.8" width="10" height="2.4" rx=".8"/><rect x="3" y="10.6" width="10" height="2.4" rx=".8"/></svg><select id="prChord" aria-label="Chord"></select></label>
     <button id="prGhost" class="prsel"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 14V7a4.5 4.5 0 0 1 9 0v7l-1.5-1.2L9.5 14 8 12.8 6.5 14 5 12.8z"/><circle cx="6.3" cy="7" r=".7" fill="currentColor"/><circle cx="9.7" cy="7" r=".7" fill="currentColor"/></svg><span>Ghost</span> ▾</button>
     <span class="sp"></span>
-    <div class="prwin"><button id="prDev" aria-label="Show devices"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="9" width="3.5" height="4.5" rx=".8"/><rect x="6.3" y="9" width="3.5" height="4.5" rx=".8"/><rect x="10.6" y="9" width="3.5" height="4.5" rx=".8"/><rect x="2" y="2.5" width="12" height="5" rx=".8" opacity=".5"/></svg></button><button id="prFloat" aria-label="Floating window"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4.5" width="9" height="8" rx="1.2"/><path d="M6 2.5h7.5v7"/></svg></button><button id="prFull" aria-label="Full screen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button><button id="prClose" aria-label="Close piano roll"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+    <div class="prwin"><button id="prFull" aria-label="Full screen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button><button id="prClose" aria-label="Close piano roll"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
   </div>
   <div class="cv"><canvas id="prc"></canvas></div>
 </section>
@@ -8147,7 +8147,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.656',BUILD='4 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.657',BUILD='5 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -9051,7 +9051,7 @@ function lfMvInit(){const cv=document.querySelector('#mapw .cv');if(!cv||LFMV.el
       const up=()=>{h.classList.remove('act');h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);saveUI()};h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)})}
   cv.insertBefore(el,cv.firstChild);lfMvTicks(el);const au=document.createElement('canvas');au.id='lfAu';au.title='Automation history: the live value of every automated parameter, newest on the right';cv.appendChild(au);LFMV.el=el;LFMV.ov={el,src:['master'],col:'heat',ms:{},hold:true}}
 /* widths: the stereo field is always square; the spectrum, level view and Map are set by the handles (UI.lfMv, in pixels); the waveform takes what is left and so is the longest by default */
-function lfMvLay(C,H){const P=UI.lfMv||{},sW=Math.round(clamp(H,40,C*.25));let mapW=clamp(P.map||Math.round(H*1.8),100,Math.round(C*.5));let lvW=clamp(P.lv||Math.round(clamp(H*1.2,70,200)),34,260);let R=C-mapW;
+function lfMvLay(C,H){const P=UI.lfMv||{},sW=Math.round(clamp(H,40,C*.25));let mapW=document.body.classList.contains('prfull')?0:clamp(P.map||Math.round(H*1.8),100,Math.round(C*.5));/* live fix: no Map in full-screen piano roll */let lvW=clamp(P.lv||Math.round(clamp(H*1.2,70,200)),34,260);let R=C-mapW;
   if(R-sW<260){mapW=Math.max(100,C-sW-260);R=C-mapW}
   let rest=R-sW,spW=clamp(P.sp||Math.round(rest*.34),60,400);lvW=Math.min(lvW,Math.max(34,rest-60-80));spW=Math.min(spW,Math.max(60,rest-lvW-80));
   return[sW,spW,rest-spW-lvW,lvW,0,R]}
@@ -9134,7 +9134,7 @@ function clampPR(){const gh=prc.clientHeight-VELH-PRUL;PR.rh=clamp(PR.rh,4,40);P
 function zoomPR(f,x,y){const b=bAt(x),row=(y-PRUL+PR.y)/PR.rh;PR.ppb*=f;PR.rh*=f;clampPR();PR.x=b-(x-KEYW)/PR.ppb;PR.y=row*PR.rh-(y-PRUL);clampPR();dirty=true}
 function openPR(t,c){
   PR.open=true;PR.tid=t.id;PR.cid=c.id;PR.x=Math.max(0,c.off-1);focusArea='pr';selC=c.id;
-  $('#pr').classList.add('open');prMode(UI.prMode||'dock');$('#prTitle').textContent=`${t.name} · ${c.name}`;
+  $('#pr').classList.add('open');prMode(UI.prMode==='full'?'full':'float')/* live fix: always floating unless full screen */;$('#prTitle').textContent=`${t.name} · ${c.name}`;
   const ps=c.notes.map(n=>n.p),mid=ps.length?(Math.max(...ps)+Math.min(...ps))/2:(t.inst&&t.inst.preset==='drums'?40:60);
   setTimeout(()=>{const gh=prc.clientHeight-VELH-PRUL;PR.ppb=Math.max(30,(prc.clientWidth-KEYW)/Math.max(4,c.len+1));PR.y=(127-mid)*PR.rh-gh/2;clampPR();dirty=true},230);
   dirty=true;
@@ -9160,7 +9160,7 @@ function drawPR(){
   if(PR.ghost){for(const t2 of S.tracks){if(t2.kind!=='inst'||PR.ghostOff.has(t2.id))continue;for(const c2 of t2.clips){if(c2===c||c2.start>=c.start+c.len||c2.start+c2.len<=c.start)continue;
     const gc=UI.ghostGrey?'#8a8e9c':t2.color;g.fillStyle=gc;g.strokeStyle=gc;g.lineWidth=1;
     for(const n of c2.notes){if(n.s<c2.off||n.s>=c2.off+c2.len)continue;const s=c2.start+n.s-c2.off-c.start+c.off;if(s<c.off||s>=c.off+c.len)continue;const x=KEYW+(s-PR.x)*PR.ppb,y=py(n.p),nw=Math.max(3,n.l*PR.ppb-1);
-      if(DQ.on)dsP2Ghost(g,x,y,nw,gc);else{g.globalAlpha=UI.ghostGrey?.12:.22;g.fillRect(x,y+1,nw,PR.rh-2);g.globalAlpha=UI.ghostGrey?.3:.65;g.strokeRect(x+.5,y+1.5,nw-1,PR.rh-3)}}}}g.globalAlpha=1}
+      if(DQ.on){/* live fix: the Visibility slider scales the ghost outline from 10% (faint) to 100% (clear, with a light fill) */const a=(UI.ghostA==null?.5:UI.ghostA);if(a>.5){g.globalAlpha=(a-.5)*.5;g.fillStyle=UI.ghostGrey?'#ececf1':gc;g.fillRect(x+1.5,y+2.5,Math.max(1,nw-3),Math.max(1,PR.rh-5))}g.globalAlpha=Math.min(1,UI.ghostGrey?a*.6:a);g.strokeStyle=UI.ghostGrey?'#ececf1':gc;g.lineWidth=1;rr(g,x+1.5,y+2.5,Math.max(1,nw-3),Math.max(1,PR.rh-5),2);g.stroke();g.globalAlpha=1}else{const k=(UI.ghostA==null?.5:UI.ghostA)*2/* live fix: the Ghost notes slider (0.1 to 1, default 0.5 = as before) */;g.globalAlpha=Math.min(1,(UI.ghostGrey?.12:.22)*k);g.fillRect(x,y+1,nw,PR.rh-2);g.globalAlpha=Math.min(1,(UI.ghostGrey?.3:.65)*k);g.strokeRect(x+.5,y+1.5,nw-1,PR.rh-3)}}}}g.globalAlpha=1}
   g.font='10px Inter,system-ui,sans-serif';
   for(const n of c.notes){const x=KEYW+(n.s-PR.x)*PR.ppb,y=py(n.p),nw=Math.max(3,n.l*PR.ppb-1);if(x>w||x+nw<KEYW||y>gh||y+PR.rh<PRUL)continue;
     if(n.m){g.strokeStyle=t.color;g.globalAlpha=.6;g.lineWidth=1;g.setLineDash([3,2]);rr(g,x+.5,y+1.5,nw-1,PR.rh-3,2);g.stroke();g.setLineDash([]);g.globalAlpha=1}
@@ -9302,8 +9302,8 @@ $('#prScale').onchange=e=>{PR.scale=e.target.value;prSelState();dirty=true};
 $('#prChord').onchange=e=>{PR.chord=e.target.value;prSelState()};prSelState();
 $('#prGhost').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),others=S.tracks.filter(t=>t.kind==='inst'&&t.id!==PR.tid);
   const gm=PR.ghost?(UI.ghostGrey?'grey':'col'):'off',setG=m=>{PR.ghost=m!=='off';UI.ghostGrey=m==='grey';saveUI();dirty=true};
-  openMenu(r.left,r.bottom+4,[{head:'Ghost notes'},{label:'In colour',sub:'Each track in its own colour',check:gm==='col',keep:1,act:()=>setG('col')},{label:'Subtle grey',sub:'Quiet grey shapes in the background',check:gm==='grey',dot:'#888',keep:1,act:()=>setG('grey')},{label:'Off',sub:'Show only this clip',check:gm==='off',keep:1,act:()=>setG('off')},'-',{head:'Tracks'},
-    ...(others.length?others.map(t=>({label:t.name,dot:t.color,check:!PR.ghostOff.has(t.id),keep:1,act:()=>{PR.ghostOff.has(t.id)?PR.ghostOff.delete(t.id):PR.ghostOff.add(t.id);dirty=true}})):[{label:'No other instrument tracks',dis:1}])])};
+  openMenu(r.left,r.bottom+4,[{head:'Ghost notes'},{label:'Show ghost notes',sub:'Notes of the other tracks behind this clip',check:!!PR.ghost,keep:1,act:()=>{PR.ghost=!PR.ghost;saveUI();dirty=true}},{label:'Colour',sub:'Off: all tracks in one grey',check:!UI.ghostGrey,keep:1,act:()=>{UI.ghostGrey=!UI.ghostGrey;saveUI();dirty=true}},'-',/* live fix: Colour is one toggle */{head:'Tracks'},
+    ...(others.length?others.map(t=>({label:t.name,ic:lfGhostBadge(t),check:!PR.ghostOff.has(t.id),keep:1,act:()=>{PR.ghostOff.has(t.id)?PR.ghostOff.delete(t.id):PR.ghostOff.add(t.id);dirty=true}})):[{label:'No other instrument tracks',dis:1}])]);lfGhostSlider()};
 $('#prTools').onclick=e=>{const b=e.target.closest('button');if(b)setPRTool(b.dataset.tool)};
 /* live fix: the piano roll tools have new icons, drawn at their real size so they stay sharp, with the shortcut letter small and clear in the
    corner (before, a key cap box lay over each icon) */
@@ -9333,18 +9333,17 @@ $('#prFx').onclick=e=>{const b=e.target.closest('[data-fm]');if(!b)return;const 
 $('#prClose').onclick=closePR;
 /* piano roll window modes: docked, full screen (keeps project tabs and transport), floating */
 function prMode(m){const el=$('#pr');UI.prMode=m;saveUI();el.classList.toggle('full',m==='full');document.body.classList.toggle('prfull',m==='full');el.classList.toggle('float',m==='float');
-  $('#prFull').innerHTML=m==='full'?PRICO.unfull:PRICO.full;$('#prFull').classList.toggle('on',m==='full');$('#prFloat').innerHTML=m==='float'?PRICO.dock:PRICO.float;$('#prFloat').classList.toggle('on',m==='float');
+  $('#prFull').innerHTML=m==='full'?PRICO.unfull:PRICO.full;$('#prFull').classList.toggle('on',m==='full');
   if(m==='float'){const w=UI.prW||{x:120,y:90,w:900,h:420};Object.assign(el.style,{left:w.x+'px',top:w.y+'px',width:w.w+'px',height:w.h+'px',right:'',bottom:''})}
-  else if(m!=='full'){for(const k of['left','top','width','height','right','bottom'])el.style[k]=''}
-  prDevShow(m==='full'&&UI.prDev);prLayout();requestAnimationFrame(prLayout);dirty=true}
+  else if(false){for(const k of['left','top','width','height','right','bottom'])el.style[k]=''}
+  prDevShow(m==='full');/* live fix: the devices belong to full screen; the Devices button at the bottom folds them */prLayout();requestAnimationFrame(prLayout);dirty=true}
 function prLayout(){const el=$('#pr');if(!el.classList.contains('full')||!PR.open)return;const z=ZOOM,H=innerHeight/z,tb=$('#ptabs').getBoundingClientRect(),tr=$('#tr').getBoundingClientRect();
   let top=tb.bottom/z,bot=H;const tTop=tr.top/z,tBot=tr.bottom/z;if(tTop>H/2)bot=tTop;else top=Math.max(top,tBot);
-  const dev=UI.prDev?222:0;el.style.top=top+'px';el.style.height=(bot-top-dev)+'px';el.style.width='';el.style.left='0';
-  const fx=$('#fx');if(dev){fx.style.top=(bot-dev)+'px'}}
-function prDevShow(on){const fx=$('#fx');if(on&&PR.tid&&selT!==PR.tid)selectTrack(PR.tid);fx.classList.toggle('prdev',!!on);if(!on)fx.style.top='';$('#prDev').classList.toggle('on',!!on)}
-$('#prFull').onclick=()=>prMode(UI.prMode==='full'?'dock':'full');
-$('#prFloat').onclick=()=>prMode(UI.prMode==='float'?'dock':'float');
-$('#prDev').onclick=()=>{UI.prDev=!UI.prDev;saveUI();prDevShow(UI.prDev);prLayout();dirty=true};
+  const fxc=$('#fx').classList.contains('collapsed'),dev=fxc?0:222;/* live fix: 24 px of room for the tab row and the Devices button */el.style.top=top+'px';el.style.height=(bot-top-dev-(fxc||UI.tabsOff?0:24))+'px';el.style.width='';el.style.left='0';
+  const fx=$('#fx');fx.style.top=(bot-dev)+'px'/* live fix: also when the devices are folded, so the Devices button follows the transport */}
+function prDevShow(on){const fx=$('#fx');if(on&&PR.tid&&selT!==PR.tid)selectTrack(PR.tid);fx.classList.toggle('prdev',!!on);UI.prDev=!!on;if(!on)fx.style.top=''}
+$('#prFull').onclick=()=>prMode(UI.prMode==='full'?'float':'full');/* live fix: no docked mode, no floating-window button */
+{const fxo=$('#fx');if(fxo)new MutationObserver(()=>prLayout()).observe(fxo,{attributes:true,attributeFilter:['class']});if(window.ResizeObserver){const ro=new ResizeObserver(()=>prLayout());for(const q of['#mapw','#tr'])if($(q))ro.observe($(q))}setInterval(()=>{if(document.body.classList.contains('prfull'))prLayout()},150)}/* live fix: resizing the Map moves the transport; the full-screen roll and the Devices button follow *//* live fix: folding or showing the devices re-fits the full-screen roll */
 addEventListener('resize',prLayout);
 {let fd=null;$('#pr').addEventListener('pointerdown',e=>{const el=$('#pr');if(!el.classList.contains('float'))return;if(!(e.target.classList.contains('prbar')||e.target.id==='prTitle'||e.target.classList.contains('sp')))return;fd={x0:e.clientX,y0:e.clientY,l:el.offsetLeft,t:el.offsetTop};e.preventDefault()});
  addEventListener('pointermove',e=>{if(!fd)return;const el=$('#pr'),z=ZOOM;el.style.left=fd.l+(e.clientX-fd.x0)/z+'px';el.style.top=Math.max(0,fd.t+(e.clientY-fd.y0)/z)+'px'});
@@ -13553,9 +13552,9 @@ function ovwPaint(g,w,h,e){
       if(b>a){g.globalAlpha=.5*e;g.fillRect(xOf(a),r.y+r.hh/2-1,Math.max(2,(b-a)*pe),2)}}}
   g.globalAlpha=1;g.restore();
   if(e>0){g.save();g.beginPath();g.rect(cx,top,cw,Math.max(0,h-top));g.clip();g.fillStyle=`rgba(0,0,0,${(.26*e).toFixed(3)})`;g.fillRect(cx,top,cw,h);g.textBaseline='middle';const na=clamp((e-.45)/.55,0,1);
-    const hh0=R.length?R[0].hh:0,fs=clamp(Math.floor(hh0-3),8,11),f0=`500 ${fs}px Inter,system-ui,sans-serif`,f1=`600 ${fs}px Inter,system-ui,sans-serif`;g.font=f0;let cf=f0;
+    const hh0=R.length?R[0].hh:0,fs=9/* live fix: one small size at any zoom */,f0=`500 ${fs}px Inter,system-ui,sans-serif`,f1=`600 ${fs}px Inter,system-ui,sans-serif`;g.font=f0;let cf=f0;
     for(const r of R){const t=r.t,sel=t.id===selT,dp=Math.min(3,grpAnc(t).length)*6,pd=r.hh>=7?1:.5;g.globalAlpha=na*(t.mute?.45:1);g.fillStyle=t.color;g.fillRect(cx+3+dp,r.y+pd,3,Math.max(1,r.hh-2*pd));
-      if(r.hh>=8){const f=sel||t.kind==='group'?f1:f0;if(f!==cf){g.font=f;cf=f}g.fillStyle=sel?'#ffffff':'rgba(212,217,228,.84)';g.fillText(t.name,cx+11+dp,r.y+r.hh/2+.5)}}
+      if(r.hh>=11){const f=sel||t.kind==='group'?f1:f0;if(f!==cf){g.font=f;cf=f}g.fillStyle=sel?'#ffffff':'rgba(212,217,228,.84)';g.fillText(t.name,cx+11+dp,r.y+Math.min(r.hh/2,7)+.5)/* live fix: at the top left of the row */}}
     g.globalAlpha=1;g.restore();g.fillStyle=`rgba(255,255,255,${(.07*e).toFixed(3)})`;g.fillRect(right?cx:cx+cw-1,top,1,h)}
   g.textBaseline='alphabetic';g.fillStyle=TH.ruler;g.fillRect(0,TY,w,RUL);g.fillStyle=TH.sep;g.fillRect(0,TY+RUL,w,SECH);g.fillStyle=`rgba(1,2,9,${(.38*e).toFixed(3)})`;g.fillRect(0,TY,w,RUL+SECH);
   g.fillStyle='rgba(255,255,255,.06)';g.fillRect(0,TY+RUL+SECH-1,w,1);
@@ -13800,13 +13799,13 @@ function hczOpen(){try{closeMenu()}catch(e){}let p=document.getElementById('hczE
     p.addEventListener('pointerdown',e=>{if(e.button!==0)return;const hd=e.target.closest('.zeh');if(e.target.closest('.zqx,[data-ze]'))return;
       if(hd){const r=p.getBoundingClientRect();HCZ.drag={mv:1,dx:e.clientX-r.left,dy:e.clientY-r.top,zf:p.offsetWidth?r.width/p.offsetWidth:1};e.preventDefault();return}
       const it=e.target.closest('.zmain [data-zk]'),tr=e.target.closest('.zt[data-za]');if(!it&&!tr)return;
-      try{tipHide()}catch(x){}HCZ.drag={k:it?it.dataset.zk:tr.dataset.za,src:it?'mini':'tray',el:it||tr,x0:e.clientX,y0:e.clientY,go:false,o0:hczGet().order,cur:null};if(it)e.preventDefault()});
+      try{tipHide()}catch(x){}{const gr=(it||tr).getBoundingClientRect();HCZ.drag={k:it?it.dataset.zk:tr.dataset.za,src:it?'mini':'tray',el:it||tr,x0:e.clientX,y0:e.clientY,go:false,o0:hczGet().order,cur:null,fx:gr.width?Math.min(1,Math.max(0,(e.clientX-gr.left)/gr.width)):.5,fy:gr.height?Math.min(1,Math.max(0,(e.clientY-gr.top)/gr.height)):.5,sr:gr}}/* live fix: the grab point and the size are kept */if(it)e.preventDefault()});
     addEventListener('pointermove',e=>{const d=HCZ.drag;if(!d)return;
       if(d.mv){const r=p.getBoundingClientRect();p.style.left=clamp(e.clientX-d.dx,4,innerWidth-r.width-4)/d.zf+'px';const ty=clamp(e.clientY-d.dy,4,innerHeight-60);p.style.top=ty/d.zf+'px';p.style.maxHeight=Math.max(200,innerHeight-ty-8)/d.zf+'px';return}
       const c=hczGet(),box=p.querySelector('.zbox'),zw=box&&box.querySelector('.zmain .zw'),tray=p.querySelector('.ztray');if(!zw)return;
       if(!d.go){if(Math.hypot(e.clientX-d.x0,e.clientY-d.y0)<4)return;d.go=true;d.el.classList.add('zdrag');p.classList.add('zdragging');try{tipHide()}catch(x){}for(const q of p.querySelectorAll('.zbox [data-tip],.zbox [title],.ztray [data-tip],.ztray [title]')){q.removeAttribute('title');delete q.dataset.tip}{const x=p.querySelector('.zqx');if(x)x.hidden=true}
-        d.gh=hczMini(c,{bare:1,keys:[d.k]});d.gh.classList.add('zghost');document.body.appendChild(d.gh);d.gh.style.setProperty('--gx','100px');d.gh.style.setProperty('--gy','100px');const g=d.gh.getBoundingClientRect();d.zf=g.left>0?(g.left+g.width/2)/(100+d.gh.offsetWidth/2):1;d.gw=d.gh.offsetWidth*d.zf;d.gh2=d.gh.offsetHeight*d.zf}
-      d.gh.style.setProperty('--gx',(e.clientX-d.gw/2)/d.zf+'px');d.gh.style.setProperty('--gy',(e.clientY-d.gh2/2)/d.zf+'px');
+        d.gh=hczMini(c,{bare:1,keys:[d.k]});d.gh.classList.add('zghost');document.body.appendChild(d.gh);d.gh.style.setProperty('--gx','100px');d.gh.style.setProperty('--gy','100px');try{lfHgGhostSize(d)}catch(x){console.error(x)}const g=d.gh.getBoundingClientRect();d.zf=g.left>0?(g.left+g.width/2)/(100+d.gh.offsetWidth/2):1;d.gw=d.gh.offsetWidth*d.zf;d.gh2=d.gh.offsetHeight*d.zf}
+      d.gh.style.setProperty('--gx',(e.clientX-(d.fx==null?.5:d.fx)*d.gw)/d.zf+'px');d.gh.style.setProperty('--gy',(e.clientY-(d.fy==null?.5:d.fy)*d.gh2)/d.zf+'px');
       for(const m of p.querySelectorAll('.zmkL,.zmkR'))m.classList.remove('zmkL','zmkR');
       const br=box.getBoundingClientRect(),inside=e.clientX>=br.left-6&&e.clientX<=br.right+6&&e.clientY>=br.top-6&&e.clientY<=br.bottom+6,rest=d.o0.filter(k=>k!==d.k);let order;
       if(inside){const a=hczDropAt(zw,d.src==='mini'?d.el:null,e.clientX,e.clientY);if(a.el)a.el.classList.add(a.side==='L'?'zmkL':'zmkR');order=rest.slice();order.splice(a.i,0,d.k)}
@@ -13837,7 +13836,7 @@ function lfHczLive(){const p=document.getElementById('hczEd');if(!p||p.hidden)re
   for(const q of hdrin.style)if(q.startsWith('--'))m.style.setProperty(q,hdrin.style.getPropertyValue(q));m.style.width=w+'px';
   const h=real.cloneNode(true);h.classList.remove('sel');h.style.setProperty('height',th+'px','important');h.style.setProperty('min-height',th+'px','important');
   {const A=real.querySelectorAll('canvas'),B=h.querySelectorAll('canvas');A.forEach((cv,i)=>{if(B[i]&&cv.width&&cv.height)try{B[i].getContext('2d').drawImage(cv,0,0)}catch(e){}})}
-  const sel={vol:'[data-c^="hd:"]',pan:'.lfpw,.lfps,[data-c^="hp:"]',mute:'button[data-a="mute"]',solo:'button[data-a="solo"]',arm:'button[data-a="arm"]',edit:'button[data-a="edit"]',read:'button[data-a="read"]',write:'button[data-a="aar"]',lanes:'button[data-a="lanes"]'};
+  const sel={strip:'.tc',icon:'.ms',title:'.zr1',level:'.vm',vol:'[data-c^="hd:"]',pan:'.lfpw,.lfps,[data-c^="hp:"]',mute:'button[data-a="mute"]',solo:'button[data-a="solo"]',arm:'button[data-a="arm"]',edit:'button[data-a="edit"]',read:'button[data-a="read"]',write:'button[data-a="aar"]',lanes:'button[data-a="lanes"]'};
   for(const k of c.order){let L=[...h.querySelectorAll(sel[k]||('.zb[data-z="'+k+'"]'))];L=L.filter(e=>!L.some(o=>o!==e&&o.contains(e)));
     for(const e of L){const I=HCZI[k];e.dataset.zk=k;e.tabIndex=0;e.setAttribute('role','button');e.setAttribute('aria-label',I.l+'. Arrow keys move it, Delete removes it.');e.title=I.l+': '+I.d+'. Drag it to another place, or drag it out of the track to remove it.'}}
   /* the controls keep the start of their name (the fader design's rules look for it) but point at no track */
@@ -18331,6 +18330,24 @@ function prWords(){for(const id of['prFeel','prGhost']){const b=document.getElem
   for(const k in tips){const e=document.getElementById(k);if(e&&!e.title)e.title=tips[k]}
   for(const b of document.querySelectorAll('#prTools button,#prFx button'))if(!b.title)b.title=b.getAttribute('aria-label').replace(/^./,c=>c.toUpperCase())}
 function prAll(){try{prHeadSync();prDockFit();prClampW();prCmpSync();fxBandSync()}catch(e){console.warn(e)}}
+/* live fix: piano roll window docks to the left or right half when its head is dragged to that screen edge (a ghost shows where it will land); every edge and corner of the window is lit when hovered */
+/* live fix: a clock time in the status line (the autosave time) opens the Time Machine when you click on it */
+function lfTmTimeAt(e){const el=document.getElementById('dsStat');if(!el||el.hidden||!el.contains(e.target))return false;const tn=el.lastChild&&el.lastChild.firstChild;if(!tn||tn.nodeType!==3)return false;const rg=document.caretRangeFromPoint?document.caretRangeFromPoint(e.clientX,e.clientY):null;if(!rg||rg.startContainer!==tn)return false;const t=tn.textContent,m=/\d{1,2}[:.]\d{2}(?:\s?[AaPp][Mm])?/.exec(t);if(!m)return false;const r=document.createRange();r.setStart(tn,m.index);r.setEnd(tn,m.index+m[0].length);const b=r.getBoundingClientRect();return e.clientX>=b.left-2&&e.clientX<=b.right+2&&e.clientY>=b.top-2&&e.clientY<=b.bottom+2}
+{const st=document.createElement('style');st.textContent='#dsStat.lftm{cursor:pointer}';document.head.appendChild(st);
+ document.addEventListener('mousemove',e=>{const el=document.getElementById('dsStat');if(!el||el.hidden||!el.contains(e.target)){if(el&&el.classList.contains('lftm'))el.classList.remove('lftm');return}let on=false;try{on=lfTmTimeAt(e)}catch(x){}el.classList.toggle('lftm',on);el.title=on?'Click the time to open the Time Machine':'Audio format of the engine and whether this project is saved to its file. Save with ⌘S.'});
+ document.addEventListener('click',e=>{let on=false;try{on=lfTmTimeAt(e)}catch(x){}if(on){e.preventDefault();e.stopPropagation();try{if(!TM.open)tmOpenWin()}catch(x){}}},true)}
+/* live fix: Ghost notes menu: a visibility slider under the title, and every track shown like its header (colour bar, icon, name) */
+function lfGhostBadge(t){let ic='';try{ic=t.icon?ticHtml(t.icon):(t.kind==='audio'?ICW:ICK)}catch(e){ic=ICK}return '<span class="lfgt" style="--c:'+t.color+(t.iconCol?';color:'+t.iconCol:'')+'">'+ic+'</span>'}
+function lfGhostSlider(){const m=document.getElementById('ctxm')||ctxm;if(!m||m.hidden||m.querySelector('.lfgs'))return;const v=Math.round((UI.ghostA==null?.5:UI.ghostA)*100);const d=document.createElement('div');d.className='lfgs';d.innerHTML='<span>Visibility</span><input type="range" min="10" max="100" step="1" value="'+v+'" aria-label="Ghost notes visibility"><b>'+v+'%</b>';const hd=m.querySelector('.mhd,.mh,h4,[class*=head]');if(hd&&hd.nextSibling)hd.parentNode.insertBefore(d,hd.nextSibling);else m.insertBefore(d,m.firstChild?m.firstChild.nextSibling:null);
+  const inp=d.querySelector('input'),out=d.querySelector('b');inp.addEventListener('input',()=>{UI.ghostA=inp.value/100;out.textContent=inp.value+'%';dirty=true});inp.addEventListener('change',()=>saveUI());inp.addEventListener('pointerdown',e=>e.stopPropagation())}
+{const st=document.createElement('style');st.textContent='.lfgs{display:flex;align-items:center;gap:8px;padding:6px 12px 8px;font-size:var(--fs1);color:#aab}.lfgs input{flex:1;min-width:120px;accent-color:#8fb8ff}.lfgs b{min-width:34px;text-align:right;font-weight:600;color:#dde}.lfgt{display:inline-flex;align-items:center;justify-content:center;width:26px;height:20px;border-left:4px solid var(--c);border-radius:3px;background:color-mix(in srgb,var(--c) 14%,transparent);color:#e6e9f2}.lfgt svg{width:14px;height:14px}.lfgt .tic{font-size:13px}';document.head.appendChild(st)}
+function lfPrKeep(){prClampW();const el=$('#pr');if(!el||!el.classList.contains('float'))return;const vw=innerWidth/ZOOM;if(el.offsetLeft+el.offsetWidth>vw)el.style.left=(vw-el.offsetWidth)+'px'}
+function lfPrDockBox(side){const z=ZOOM,vw=innerWidth/z,H=innerHeight/z,tb=document.getElementById('ptabs').getBoundingClientRect(),tr=document.getElementById('tr').getBoundingClientRect();let top=tb.bottom/z+PRHEADH+4,bot=H-4;const tT=tr.top/z,tB=tr.bottom/z;if(tT>H/2)bot=tT-4;else top=Math.max(top,tB+PRHEADH+4);const w=Math.round(vw/2-6);return{x:side==='l'?4:Math.round(vw-w-4),y:Math.round(top),w,h:Math.round(Math.max(260,bot-top))}}
+{let ghost=null,side='';const gh=()=>ghost||(ghost=Object.assign(document.createElement('div'),{id:'lfPrGhost'}),document.body.appendChild(ghost),ghost);
+ const st=document.createElement('style');st.textContent='#lfPrGhost{position:fixed;z-index:44;display:none;border:2px solid rgba(143,184,255,.9);background:rgba(143,184,255,.16);border-radius:12px;pointer-events:none;box-shadow:0 0 24px rgba(143,184,255,.35)}#pr.float{outline:1px solid rgba(143,184,255,.28);outline-offset:-1px}#pr.float .rzh:hover{background:rgba(143,184,255,.4)}#pr.float .rz-ne:hover,#pr.float .rz-nw:hover,#pr.float .rz-sw:hover{border-radius:4px}';document.head.appendChild(st);
+ document.addEventListener('pointermove',e=>{if(!PRDK.mv){return}requestAnimationFrame(()=>{if(PRDK.mv)lfPrKeep()})/* live fix: the head never leaves the screen while dragging */;const z=ZOOM,x=e.clientX/z,vw=innerWidth/z;const n=x<28?'l':x>vw-28?'r':'';if(n!==side){side=n;const g=gh();if(n){const b=lfPrDockBox(n);Object.assign(g.style,{display:'block',left:b.x+'px',top:(b.y-PRHEADH)+'px',width:b.w+'px',height:(b.h+PRHEADH)+'px'})}else g.style.display='none'}},true);
+ const fin=()=>{const n=side;side='';if(ghost)ghost.style.display='none';if(!n)return;setTimeout(()=>{const el=$('#pr'),b=lfPrDockBox(n);Object.assign(el.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px',right:'',bottom:''});prSaveW();dirty=true},0)};
+ document.addEventListener('pointerup',e=>{if(PRDK.mv)fin()},true);addEventListener('resize',()=>{try{lfPrKeep()}catch(e){}});document.addEventListener('pointercancel',()=>{side='';if(ghost)ghost.style.display='none'},true)}
 {const _pm=prMode;prMode=function(m){const el=$('#pr');if(m!=='float'&&el.classList.contains('float')){const h=document.getElementById('prHead');if(h)h.hidden=true}
   const r=_pm.apply(this,arguments);if(m==='float'){el.style.minWidth='';prClampW()}prAll();requestAnimationFrame(prAll);return r}}
 {const _op=openPR;openPR=function(){const r=_op.apply(this,arguments);prWords();prAll();return r}}
@@ -18491,6 +18508,23 @@ function ovwRh(rh0){const zv=Math.max(1,OVW.z),T=Math.max(rh0,OVW.thMin||26),k=c
 function ovwPpbMin(){try{return Math.min(arrW/(mapLen()-MAPL())*.55,600)}catch(e){return 1}}
 {const _oe=ovwEnter;ovwEnter=function(){if(OVW.on)return;const sv={...V};try{V.th=1;clampV();OVW.thMin=V.th}catch(e){}Object.assign(V,sv);OVW.zmin=1;OVW.xe=null;const r=_oe.apply(this,arguments);
   try{/* start at the normal view's scale, with the clips where they were */const G1=ovwGeo(),z=V.ppb/G1.ppb;if(z>0&&isFinite(z)){/* the top of the overview's zoom range is at least the normal view's scale, so zooming in again leaves at the same scale */OVW.ZMAX=Math.max(2.2,Math.min(40,z));OVW.z=clamp(z,.15,OVW.ZMAX);OVW.zmin=Math.min(1,OVW.z);const G2=ovwGeo(),Xn=UI.tracksRight?0:HDRW;OVW.x=OVW.xe=V.x+(G2.X-Xn)/G2.ppb;ovwGeo()}}catch(e){}return r}}
+/* live fix: the overview keeps the arrangement's proportions and place. Entering it no longer snaps: the rows keep the height they had (and scale with the
+   horizontal zoom from there), the first visible track stays where it was, zooming back in leaves at the entry scale, and the view can be scrolled
+   past the first and last track (empty space above and below), as it already could past the ends of the song */
+{const _r=ovwRh;ovwRh=function(rh0){if(OVW.th0!=null&&OVW.z0>0)return Math.max(1,OVW.th0*OVW.z/OVW.z0);return _r.apply(this,arguments)}}
+{const _g=ovwGeo;ovwGeo=function(){const want=OVW.y,G=_g.apply(this,arguments);if(OVW.th0==null)return G;
+  const lo=-Math.max(0,G.ah-G.rh),hi=Math.max(0,(G.n-1)*G.rh),y=clamp(want==null||!isFinite(want)?G.y:want,lo,hi);OVW.y=y;G.y=y;return G}}
+{const _e=ovwEnter;ovwEnter=function(){if(OVW.on)return;const sv={x:V.x,y:V.y,ppb:V.ppb,th:V.th};OVW.th0=null;OVW.z0=0;const r=_e.apply(this,arguments);
+  try{OVW.z0=OVW.z;OVW.ZMAX=OVW.z;OVW.zmin=Math.min(OVW.zmin||1,OVW.z);OVW.th0=sv.th;const G=ovwGeo(),AYn=TY+RUL+SECH+TMPH();let j0=0;
+    for(let j=0;j<G.n;j++){const ti=G.vis[j];if((TRY[ti]||0)-sv.y+sv.th>0){j0=j;break}}
+    if(G.n){const ys=AYn+(TRY[G.vis[j0]]||0)-sv.y;OVW.y=G.AY+j0*G.rh-ys;ovwGeo()}
+    /* live fix: zoom out much further, more with many tracks: at the smallest, every track fits the height with room around it (100 tracks included) */
+    const zfit=OVW.z0*(G.ah*.8/Math.max(1,G.n))/Math.max(1,OVW.th0);OVW.zmin=Math.max(.002,Math.min(OVW.z0/6,zfit));dirty=true}catch(e){console.warn(e)}return r}}
+/* live fix: clip names in the overview are small, one size at any zoom, at the clip's top left */
+{const _n=ovwNames;ovwNames=function(g,t,by,bh,xOf,Xc,aw,e){const fs=8;if(bh<fs+3)return;const al=clamp((e-.3)/.7,0,1)*(t.mute?.5:1);if(al<=0)return;let tc=OVWTC.get(t.color);if(!tc){const m=/^#?([0-9a-f]{6})$/i.exec(t.color||'');let L=.5;if(m){const v=parseInt(m[1],16);L=(.299*(v>>16&255)+.587*(v>>8&255)+.114*(v&255))/255}tc=L>.62?'rgba(10,12,18,.88)':'rgba(255,255,255,.95)';OVWTC.set(t.color,tc)}
+  g.save();g.globalAlpha=al;g.fillStyle=tc;g.font='600 '+fs+'px Inter,system-ui,sans-serif';g.textBaseline='top';const cwid=fs*.56,y=by+2;
+  for(const c of t.clips){if(c.mute&&!t.mute)continue;const x1=xOf(c.start),x2=xOf(c.start+c.len);if(x2<Xc||x1>Xc+aw)continue;const L=Math.max(x1,Xc)+3,room=Math.min(x2,Xc+aw)-L-2;if(room<fs*1.6)continue;
+    let nm=c.name||'';if(!nm)continue;const mx=Math.floor(room/cwid);if(nm.length>mx)nm=mx>2?nm.slice(0,mx-1)+'…':nm.slice(0,mx);g.fillText(nm,L,y)}g.restore()}}
 
 /* --- splash: the real loading screen. It is in the page before the code (painted at once), its bar runs on the compositor while the code loads,
    then follows the real steps (audio engine, fonts, first picture, the page settling) and leaves right after them. No skip. --- */
@@ -30351,7 +30385,7 @@ try{new ResizeObserver(()=>{LTPH.inp=performance.now()}).observe(prc)}catch(e){}
 {const o=changed;changed=function(){LTPH.gen++;return o.apply(this,arguments)}}
 function ltPrSig(c){let a=c.notes.length;for(let i=0;i<c.notes.length;i++){const n=c.notes[i];a+=(i+1)*(n.s*7.31+n.l*13.7+n.p*.377+n.v*101.3+(n.sel?1e3:0)+(n.m?2e3:0))}
   if(PR.lane&&PR.lane!=='vel'){const L=c.cc&&c.cc[PR.lane];if(L){a+=L.length*.5;const q=L[L.length-1];if(q)a+=JSON.stringify(q).length}}return a}
-function ltPrKey(c){return[PR.tid,PR.cid,PR.x,PR.y,PR.ppb,PR.rh,PR.scale,PR.root,PR.tool,PR.lane,PR.ghost,PR.ghostOff&&PR.ghostOff.size,PR.scrub,PR.chord,VELH,pd?pd.k:0,prc.width,prc.height,ZOOM,UI.ghostGrey,c.start,c.off,c.len].join('|')}
+function ltPrKey(c){return[PR.tid,PR.cid,PR.x,PR.y,PR.ppb,PR.rh,PR.scale,PR.root,PR.tool,PR.lane,PR.ghost,PR.ghostOff&&PR.ghostOff.size,PR.scrub,PR.chord,VELH,pd?pd.k:0,prc.width,prc.height,ZOOM,UI.ghostGrey,UI.ghostA,c.start,c.off,c.len].join('|')}
 function ltPrHide(){if(LTPH.el&&LTPH.vis){LTPH.el.style.display='none';LTPH.vis=false}}
 function ltPrPh(){if(!LTPH.ph||!PR.open||!play.on){ltPrHide();return}const o=prClip();if(!o){ltPrHide();return}const c=o.c,pb=curDisp()-c.start+c.off;
   if(pb<c.off||pb>c.off+c.len){ltPrHide();return}const x=KEYW+(pb-PR.x)*PR.ppb;if(x+1.5<=KEYW||x>=LTPH.w||LTPH.gh<=PRUL){ltPrHide();return}
@@ -31559,6 +31593,11 @@ addEventListener('resize',()=>{CF.edge=null;if(CF.show)cfMapOut(true)});
 {const _al=applyLayout;applyLayout=function(){const r=_al.apply(this,arguments);CF.edge=null;if(CF.show)cfMapOut(true);return r}}
 try{XT_CMD_EXTRA.push({id:'view.mapHide',g:'view',l:'Hide the map (it comes up at its edge) or put it back',run:cfMapToggle});XT_CMD.map=null}catch(e){}
 setTimeout(cfMapApply,0);
+/* live fix: clicking the T+ clock opens only the Time Machine; Go to bar opens only from the BAR box (task DS-T1 forwarded the clock's click to it while the BAR box was hidden) */
+{let lfFwd=0;document.addEventListener('click',e=>{const t=e.target;if(!(t instanceof Element))return;if(e.isTrusted){lfFwd=t.closest('#tr .lcd.mdclk')?1:0;if(lfFwd)setTimeout(()=>{lfFwd=0},0);return}
+  if(lfFwd&&t.querySelector&&t.querySelector(':scope>#posBars')){e.stopImmediatePropagation();e.stopPropagation()}},true)}
+/* live fix: in the full-screen piano roll a hidden map strip also comes up when the pointer reaches its edge, as in the normal view */
+{const _c=cfMapCan;cfMapCan=function(){const b=document.body.classList;if(!b.contains('prfull'))return _c.apply(this,arguments);const mw=cfMapEl();return!!(CF.hid&&mw&&!UI.mapOff&&!mw.hidden&&mw.parentElement&&!b.contains('split')&&!b.contains('booting'))}}
 
 /* ===================== task WS-1 (lane Q): the start screen =====================
    The user's D6 answer (28 Nov): a fresh install opens with no song; a start screen in the splash's scientific style lists the
@@ -45923,7 +45962,7 @@ addEventListener('pointermove',e=>{const d=HCZ.drag;if(!d||d.mv||!d.go)return;co
     const q=inside?ufGdAt(e.clientX,e.clientY):null,c=hczGet();
     if(!q){if(UFG.hl){UFG.hl=null;ufGdGuides()}return}
     const w=ufGdW(d.k,c),qq=[Math.max(0,Math.min(UFG.cols-w,q[0])),q[1]],key=d.k+':'+qq.join();if(d.ufLast===key)return;d.ufLast=key;
-    const r=ufGdMove(d.k,qq,true,true);UFG.hl={k:d.k,c:qq[0],r:qq[1],ok:r.ok};ufGdGuides()}catch(x){console.error('track controls grid',x)}},true);
+    const r=ufGdMove(d.k,qq,true,true);UFG.hl={k:d.k,c:r.q?r.q[0]:qq[0],r:r.q?r.q[1]:qq[1],ok:r.ok};ufGdGuides()}catch(x){console.error('track controls grid',x)}},true);
 {const _e=hczDragEnd;hczDragEnd=function(cancel){const d=HCZ.drag,hl=UFG.hl;UFG.hl=null;
   if(!cancel&&d&&d.go&&hl&&hl.ok&&hczGet().order.includes(hl.k))try{ufGdMove(hl.k,[hl.c,hl.r],true)}catch(e){console.error(e)}/* the move happens on the drop, so passing over other controls moves nothing */
   const r=_e.apply(this,arguments);
@@ -46091,6 +46130,376 @@ function ufSetMirror(){const b=document.getElementById('hczSetB'),v=b&&b.closest
 UF_HOOKS.setMirror=()=>{const m=document.querySelector('#setBody .ufsmir');return m?{shown:!!m.offsetWidth,mside:m.querySelector('[data-ufo="mside"]').value,tcol:m.querySelector('[data-ufo="tcol"]').value}:null};
 /* ===== end of task UF8 ===== */
 
+/* ===== live fix (4 Dec, the user's live session): the whole Track icon editor is one grid. The colour strip, the icon, the name and the level meter
+   are grid items like the buttons: drag them anywhere (the colour strip snaps to a side: left, right, top or bottom), drag them to the tray or press
+   the red X to take them off. The grid is 10 squares by 5 rows. The icon, the name, the level meter and the volume can be resized with the corner
+   grip in the editor; the icon also with the Icon size slider. Mute and Solo size, pan style, volume size and the icon are in one row of switches
+   inside the editor; the old rows under it (Track icon, Pan control, Mute and Solo, Level meter, meter side, colour strip) are gone. Ready-made
+   layouts sit at the bottom, with Custom: any edit goes to Custom, a ready-made layout can be picked, and Custom comes back as it was left.
+   Saved in UI.hcz (order and squares, as before) and UI.hcz2 (sizes, strip side, Custom, which layout is picked). Older saved layouts are reset once.
+   New buttons for the tray: Invert phase, Mono and Input monitor. A quick name tip follows the pointer over the tray (not over the track). */
+const LFHG={sz0:{icon:[2,2],title:[4,1],level:[1,5],vol:[4,1],mute:[1,1],solo:[1,1]},ST:['strip','icon','title','level'],pk:null,rz:null,tip:null,tipT:0};
+function lfHg2(){if(!UI.hcz2||typeof UI.hcz2!=='object')UI.hcz2={};return UI.hcz2}
+if(lfHg2().gv!==2){delete UI.hcz;UI.hcz2={gv:2};try{saveUI()}catch(e){}}
+UFG.cols=10;UFG.rows=5;
+Object.assign(HCZI,{
+ strip:{l:'Colour strip',d:'The track colour and number. It snaps to a side: left, right, top or bottom',ic:'<i style="display:block;width:5px;height:14px;border-radius:2px;background:#4cc9f0"></i>'},
+ icon:{l:'Track icon',d:'The instrument picture. Resize it with its corner',ic:ICK},
+ title:{l:'Track name',d:'The name of the track. Resize it with its corner',ic:'Aa'},
+ level:{l:'Level meter',d:'How loud the track plays. Resize it with its corner',ic:'<i style="display:block;width:7px;height:14px;border-radius:1px;background:linear-gradient(#ff4d4d 0 15%,#f5c84c 15% 30%,#3ecf8e 30%)"></i>'},
+ phase:{l:'Invert phase',d:'Flip the polarity of the track, for example to fix a thin sounding double-miked drum',opt:1,ic:'Ø'},
+ mono:{l:'Mono',d:'Sum the track to mono',opt:1,ic:HCZS+'<circle cx="5.5" cy="8" r="3.5"/><circle cx="10.5" cy="8" r="3.5"/></svg>'},
+ mon:{l:'Input monitor',d:'Hear what comes into an audio track while you record',opt:1,ic:HCZS+'<path d="M3 9.5V8a5 5 0 0 1 10 0v1.5"/><rect x="2.5" y="9" width="3" height="4.5" rx="1"/><rect x="10.5" y="9" width="3" height="4.5" rx="1"/></svg>'}});
+/* every layout carries the four parts (the Minimal one without the icon) */
+for(const c of[HCZD,...Object.values(HCZP).map(q=>q.c)]){if(!c||!Array.isArray(c.order))continue;const add=LFHG.ST.filter(k=>!c.order.includes(k)&&!(k==='icon'&&c.icon==='hidden'));c.order.unshift(...add)}
+HCZP.all.c.order.push('phase','mono','mon');
+function lfHgSzD(){const o={};for(const k in LFHG.sz0)o[k]=LFHG.sz0[k].slice();return o}
+function lfHgSz(){const u=lfHg2().sz||{},o={};for(const k in LFHG.sz0){const d=LFHG.sz0[k],v=u[k];o[k]=Array.isArray(v)&&v.length===2&&v.every(Number.isInteger)?[clamp(v[0],1,UFG.cols),clamp(v[1],1,UFG.rows)]:d.slice()}return o}
+function lfHgSide(q){const d=[q[0]/UFG.cols,(UFG.cols-1-q[0])/UFG.cols,q[1]/UFG.rows,(UFG.rows-1-q[1])/UFG.rows],m=Math.min(...d);return['left','right','top','bottom'][d.indexOf(m)]}
+ufGdW=function(k,c){c=c||{};const z=c.sz||lfHgSz(),v=z[k]||LFHG.sz0[k];if(v)return v[0];if(k==='strip')return 1;if(k==='pan')return c.pan==='round'?2:3;if(k==='lanes')return 2;return 1};
+function lfHgH(k,c){c=c||{};const z=c.sz||lfHgSz();return k==='icon'||k==='level'||k==='mute'||k==='solo'?(z[k]||LFHG.sz0[k])[1]:1}
+ufGdCells=function(k,q,c){const L=[];if(k==='strip'){return L;const s=lfHgSide(q);if(s==='left'||s==='right'){const x=s==='left'?0:UFG.cols-1;for(let y=0;y<UFG.rows;y++)L.push(x+','+y)}else{const y=s==='top'?0:UFG.rows-1;for(let x=0;x<UFG.cols;x++)L.push(x+','+y)}return L}
+  const w=ufGdW(k,c),h=lfHgH(k,c);for(let j=0;j<h;j++)for(let i=0;i<w;i++)L.push((q[0]+i)+','+(q[1]+j));return L};
+ufGdFits=function(k,q,c,used){if(k==='strip')return true;const w=ufGdW(k,c),h=lfHgH(k,c);if(q[0]<0||q[1]<0||q[0]+w>UFG.cols||q[1]+h>UFG.rows)return false;return ufGdCells(k,q,c).every(s=>!used.has(s))};
+{const _n=ufGdNorm;ufGdNorm=function(pos,c){const o=Object.assign({},pos);delete o.strip;return _n.call(this,o,Object.assign({},c,{order:c.order.filter(k=>k!=='strip')}))}}
+/* the starting squares: icon top left, name next to it, level meter on the right, the controls in order in the free squares */
+function lfHgDef(c){const used=new Set(),o={},put=(k,q)=>{if(!c.order.includes(k)||!ufGdFits(k,q,c,used))return;o[k]=q;for(const s of ufGdCells(k,q,c))used.add(s)};
+  put('level',[UFG.cols-ufGdW('level',c),0]);put('icon',[0,0]);put('title',[c.order.includes('icon')?ufGdW('icon',c):0,0]);
+  for(const k of c.order){if(k==='strip'||o[k])continue;const q=ufGdFree(k,c,used);if(!q)continue;o[k]=q;for(const s of ufGdCells(k,q,c))used.add(s)}return o}
+ufGdPack=lfHgDef;
+{const _g=hczGet;hczGet=function(){const c=_g.apply(this,arguments),g=lfHg2(),has=k=>c.order.includes(k);
+  c.icon=has('icon')?'normal':'hidden';c.meter=has('level')?1:0;c.tcol=has('strip')?'shown':'hidden';c.mside='right';c.title=has('title');
+  c.sside=['left','right','top','bottom'].includes(g.sside)?g.sside:'left';c.sz=lfHgSz();if(!c.pos)c.pos=lfHgDef(c);return c}}
+/* a control dropped on a square; the colour strip goes to the nearest side */
+ufGdMove=function(k,q,quiet,dry){const c=hczGet();
+  if(k==='strip'){const s=lfHgSide(q);if(!dry&&s!==c.sside)lfHgSet({sside:s},quiet);return{ok:true,q}}
+  const r=lfHgTry(k,q,c);if(!r.ok||r.same||dry)return r;hczSet({pos:r.pos},quiet);return r};
+/* where k goes and where everything it covers moves to: its old square if it fits, else the nearest free square */
+function lfHgTry(k,q,c){const pos=Object.assign({},c.pos),w=ufGdW(k,c),h=lfHgH(k,c);q=[clamp(q[0],0,UFG.cols-w),clamp(q[1],0,UFG.rows-h)];
+  const old=pos[k];if(old&&old[0]===q[0]&&old[1]===q[1])return{ok:true,q,same:true,pos};
+  const others=c.order.filter(o=>o!==k&&o!=='strip'&&pos[o]),mine=new Set(ufGdCells(k,q,c)),hit=others.filter(o=>ufGdCells(o,pos[o],c).some(x=>mine.has(x))),used=new Set(mine);
+  for(const o of others)if(!hit.includes(o))for(const x of ufGdCells(o,pos[o],c))used.add(x);
+  /* what is covered goes, in this order: into the spot the grabbed one left (keeping its place inside it), pushed just past the grabbed one (right, left, down, up), or a square or two away; otherwise the drop is not possible */
+  const dist=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]);hit.sort((a,b)=>dist(pos[a],q)-dist(pos[b],q));
+  for(const o of hit){const p0=pos[o],ow=ufGdW(o,c),oh=lfHgH(o,c),C=[];
+    if(old){C.push([old[0]+p0[0]-q[0],old[1]+p0[1]-q[1]]);C.push(old);C.push([old[0]+w-ow,old[1]])}
+    const pc=[[q[0]+w,p0[1]],[q[0]-ow,p0[1]],[p0[0],q[1]+h],[p0[0],q[1]-oh]].sort((a,b)=>dist(a,p0)-dist(b,p0));C.push(...pc);
+    for(let r=1;r<=2;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)if(Math.abs(dx)+Math.abs(dy)===r)C.push([p0[0]+dx,p0[1]+dy]);
+    const to=C.find(t=>ufGdFits(o,t,c,used));if(!to)return{ok:false,q,pos};pos[o]=to;for(const x of ufGdCells(o,to,c))used.add(x)}
+  pos[k]=q;return{ok:true,q,pos}}
+function lfHgSet(o,quiet){const g=lfHg2();if(o.sside)g.sside=o.sside;if(o.sz)g.sz=o.sz;hczSet({},quiet);if(quiet)try{lfHczLive()}catch(e){}}
+function lfHgSnap(){const c=hczGet();return JSON.parse(JSON.stringify({order:c.order,icon:c.icon,pan:c.pan,ms:c.ms,meter:c.meter,pos:c.pos,sz:c.sz,sside:c.sside}))}
+Object.defineProperty(HCZP,'custom',{enumerable:true,configurable:true,get:()=>({n:'Custom',s:'your own layout, as you left it',c:lfHg2().custom||lfHgSnap()})});
+{const _s=hczSet;hczSet=function(patch,quiet){const reset=patch===HCZD,g=lfHg2(),pk=LFHG.pk;LFHG.pk=null;patch=Object.assign({},patch||{});
+  const cur=hczGet(),ord=('order' in patch?patch.order:cur.order).filter(k=>HCZI[k]),tog=(k,on)=>{const i=ord.indexOf(k);if(on&&i<0)ord.unshift(k);if(!on&&i>=0)ord.splice(i,1)};
+  if(!('order' in patch)){if('icon' in patch)tog('icon',patch.icon!=='hidden');if('meter' in patch)tog('level',!!patch.meter);if('tcol' in patch)tog('strip',patch.tcol!=='hidden');if('title' in patch)tog('title',!!patch.title)}
+  patch.order=ord;
+  if(pk==='custom'){if(patch.sz)g.sz=patch.sz;if(patch.sside)g.sside=patch.sside;g.mode='custom'}
+  else if(pk||reset){g.sz=patch.ms==='large'?Object.assign(lfHgSzD(),{mute:[2,1],solo:[2,1]}):null;g.sside=null;g.mode=pk||'std';delete patch.pos}patch.ms='normal';
+  for(const k of['sz','sside','title','mside','tcol','meter'])delete patch[k];
+  const r=_s.call(this,patch,quiet);
+  if(!pk&&!reset){g.mode='custom';g.custom=lfHgSnap()}saveUI();return r}}
+/* which ready-made layout a click picks (the editor's own handler applies it) */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#hczEd [data-zp]');if(b)LFHG.pk=b.dataset.zp},true);
+/* the real headers and every copy: the four parts go into the grid with the controls */
+function lfHgKey(e){const L=e.classList;if(!L)return null;if(L.contains('ms'))return'icon';if(L.contains('zr1'))return'title';if(L.contains('vm'))return'level';if(L.contains('tc'))return'strip';return null}
+{const _k=ufGdKey;ufGdKey=function(e){return lfHgKey(e)||_k.apply(this,arguments)}}
+function lfHgPlace(root,c){for(const h of root.querySelectorAll('.hdr')){const zm=h.querySelector(':scope>.zm'),zw=zm&&zm.querySelector(':scope>.zw');if(!zw)continue;const r1=zm.querySelector(':scope>.zr1');
+    if(r1)for(const b of[...r1.children])if(b.matches('button')&&/^(mute|solo)$/.test(ufGdKey(b)||''))zw.appendChild(b);
+    for(const e of[h.querySelector(':scope>.ms'),r1,h.querySelector(':scope>.vm')])if(e)zw.appendChild(e);
+    for(const e of zw.children){if(e.classList.contains('ufgc'))continue;const k=ufGdKey(e),q=k&&c.pos[k];
+      if(q){e.style.setProperty('grid-column',(q[0]+1)+' / span '+ufGdW(k,c),'important');e.style.setProperty('grid-row',(q[1]+1)+' / span '+lfHgH(k,c),'important')}
+      else{e.style.removeProperty('grid-column');e.style.removeProperty('grid-row')}}}}
+function lfHgCls(L,c){L.add('hgd');for(const s of['L','R','T','B'])L.toggle('hgs'+s,c.order.includes('strip')&&c.sside[0].toUpperCase()===s);L.toggle('hgnt',!c.order.includes('title'))}
+ufGdApply=function(root){const c=hczGet();root=root||hdrin;if(root===hdrin)lfHgCls(hdrin.classList,c);lfHgPlace(root,c)};
+{const _c=hczCls;hczCls=function(c,th,extra){let s=_c.apply(this,arguments).split(' ').filter(x=>!/^(hgd|hgs[LRTB]|hgnt)$/.test(x)).join(' ');if(extra==='zbare'||!c)return s;const g=c.order?Object.assign({},c,{sside:c.sside||'left'}):null;if(!g)return s;const L=new Set(s.split(' '));lfHgCls({add:x=>L.add(x),toggle:(x,on)=>on?L.add(x):L.delete(x)},g);return[...L].join(' ')}}
+{const _m=hczMini;hczMini=function(c,o){if(c&&!(o&&o.bare)){const d=hczGet();c=Object.assign({},c);c.order=c.order.slice();if(!c.sz)c.sz=lfHgSz();if(!c.sside)c.sside=c.pos?d.sside:'left';if(!c.pos)c.pos=lfHgDef(c)}
+  const w=_m.call(this,c,o);try{if(c&&!(o&&o.bare))lfHgPlace(w,c)}catch(e){console.error(e)}return w}}
+/* the pictures of the four parts and the new buttons in the tray */
+{const _h=hczCtlHtml;hczCtlHtml=function(k,c){const B=(cls,inner)=>`<button type="button" tabindex="-1" class="${cls}">${inner}</button>`;
+  if(k==='strip')return'<div class="tc lfhgchip"><b>1</b></div>';if(k==='icon'){const RL=hczReal();return'<div class="ms"><div class="pic">'+(RL.pic||ICK)+'</div></div>'}
+  if(k==='title')return'<div class="zr1"><span class="nm">'+esc(hczReal().name||'Track')+'</span></div>';if(k==='level')return'<div class="vm"><i><b style="height:64%"></b></i><i><b style="height:52%"></b></i></div>';
+  if(k==='phase')return B('zb zph','Ø');if(k==='mono')return B('zb zmo',HCZI.mono.ic);if(k==='mon')return B('zb zmn',HCZI.mon.ic);return _h.apply(this,arguments)}}
+{const _mk=hczMake;hczMake=function(k,t){const bus=t.kind==='group'||t.kind==='return';
+  if(k==='phase')return hczZb(k,'zph','Invert phase. Flips the polarity of this track. Click again to flip it back.','Ø',!!t.phase);
+  if(k==='mono')return hczZb(k,'zmo','Mono. Sums this track to mono. Click again for stereo.',HCZI.mono.ic,(t.width??100)===0);
+  if(k==='mon'){if(t.kind!=='audio')return null;const on=typeof ltMonMode==='function'&&ltMonMode(t)==='in';return hczZb(k,'zmn','Input monitor. You hear what comes into this track while it is armed. Now: '+(on?'on':'off')+'.',HCZI.mon.ic,on)}
+  return _mk.apply(this,arguments)}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#hdrin .zb[data-z]');if(!b)return;const k=b.dataset.z;if(k!=='phase'&&k!=='mono'&&k!=='mon')return;
+  e.stopImmediatePropagation();e.stopPropagation();const h=b.closest('.hdr'),t=h&&trkById(h.dataset.id);if(!t||b.disabled)return;pushUndo();
+  if(k==='phase')t.phase=!t.phase;else if(k==='mono')t.width=(t.width??100)===0?100:0;else t.mon=(typeof ltMonMode==='function'&&ltMonMode(t)==='in')?'off':'in';
+  changed(false);try{renderHeaders();renderFx()}catch(x){}},true);
+/* the ghost of a dragged control: as big as it is on the track */
+function lfHgGhostSize(d){const p=document.getElementById('hczEd'),cell=p&&p.querySelector('.lfzlive .ufgc'),k=d.k,c=hczGet();let W,H;
+  if(d.src==='mini'&&d.sr){W=d.sr.width;H=d.sr.height}
+  else if(cell){const r=cell.getBoundingClientRect(),n=cell.nextElementSibling&&cell.nextElementSibling.classList.contains('ufgc')?cell.nextElementSibling.getBoundingClientRect():null,gx=n?Math.max(0,n.left-r.right):2,gy=gx*1.5;
+    const w=k==='strip'?.9:ufGdW(k,c),h=k==='strip'?UFG.rows:lfHgH(k,c);W=w*r.width+(Math.ceil(w)-1)*gx;H=h*r.height+(h-1)*gy}
+  if(!W)return;const a=d.gh.getBoundingClientRect(),f=d.gh.offsetWidth?a.width/d.gh.offsetWidth:1,el=d.gh.querySelector('.zw>*');if(!el)return;
+  d.gh.classList.add('lfhgg');el.style.setProperty('width',W/f+'px','important');el.style.setProperty('height',H/f+'px','important');
+  for(const w of[d.gh,d.gh.querySelector('.hdr'),d.gh.querySelector('.zm'),d.gh.querySelector('.zw')])if(w)for(const[a,v]of[['width',W/f+'px'],['height',H/f+'px'],['min-width','0'],['min-height','0'],['max-height','none'],['padding','0'],['overflow','visible'],['display','block']])w.style.setProperty(a,v,'important')}
+/* the corner grip that resizes the icon, the name, the level meter and the volume */
+const LFHGR={icon:[1,4,1,UFG.rows],title:[2,8,1,1],level:[1,3,1,UFG.rows],vol:[2,8,1,1],mute:[1,2,1,2],solo:[1,2,1,2]};
+{const _gd=ufGdGuides;ufGdGuides=function(){const r=_gd.apply(this,arguments),p=document.getElementById('hczEd'),m=p&&p.querySelector('.lfzlive');if(!m)return r;
+  m.style.setProperty('--th',HCZTH+'px');{const h=m.querySelector('.hdr');if(h){h.style.setProperty('height',HCZTH+'px','important');h.style.setProperty('min-height',HCZTH+'px','important')}}
+  for(const e of m.querySelectorAll('[data-zk]')){e.removeAttribute('title');if(LFHGR[e.dataset.zk]&&!e.querySelector(':scope>.lfhgr')){const g=document.createElement('b');g.className='lfhgr';g.setAttribute('aria-hidden','true');e.appendChild(g)}}return r}}
+document.addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.closest('#hczEd .lfhgr');if(!g||e.button!==0)return;const it=g.closest('[data-zk]');if(!it)return;e.preventDefault();e.stopPropagation();
+  const k=it.dataset.zk,c=hczGet();LFHG.rz={k,q:c.pos[k],w:ufGdW(k,c),h:lfHgH(k,c)}},true);
+addEventListener('pointermove',e=>{const R=LFHG.rz;if(!R||!R.q)return;const q=ufGdAt(e.clientX,e.clientY);if(!q)return;const L=LFHGR[R.k],c=hczGet();
+  const w=clamp(q[0]-R.q[0]+1,L[0],Math.min(L[1],UFG.cols-R.q[0])),h=clamp(q[1]-R.q[1]+1,L[2],Math.min(L[3],UFG.rows-R.q[1]));if(w===R.w&&h===R.h)return;
+  const sz=Object.assign({},c.sz,{[R.k]:[w,h]}),pos=Object.assign({},c.pos);delete pos[R.k];const r=lfHgTry(R.k,R.q,Object.assign({},c,{sz,pos}));
+  if(!r.ok)return;R.w=w;R.h=h;lfHg2().sz=sz;hczSet({pos:r.pos},true);try{lfHczLive()}catch(x){}},true);
+addEventListener('pointerup',()=>{if(LFHG.rz){LFHG.rz=null;try{hczEdSync()}catch(e){}}},true);
+/* the editor: the switches row, no old rows, ready-made layouts at the bottom with Custom, the quick tip over the tray */
+function lfHgOpts(c){const pn={slider:'Slider',half:'Half dial',round:'Round dial'},vs={2:'Small',4:'Normal',6:'Large'},vw=c.sz.vol[0],dn='<span class="lfdn" aria-hidden="true">▾</span>';
+  return'<div class="lfhgo"><button type="button" data-hgo="pan" aria-haspopup="menu" title="Pan style">'+lfHgPanIc(c.pan)+'Pan: '+pn[c.pan]+dn+'</button>'+
+  '<button type="button" data-hgo="vol" aria-haspopup="menu" title="Volume slider size">'+lfHgVolIc(vw)+'Volume: '+(vs[vw]||vw+' squares')+dn+'</button></div>'}
+{const _s=hczEdSync;hczEdSync=function(){const r=_s.apply(this,arguments),p=document.getElementById('hczEd');if(!p||p.hidden)return r;
+  try{const c=hczGet(),g=lfHg2();
+    for(const h of[...p.querySelectorAll('h5')]){const t=h.textContent.trim();if(['Track icon','Pan control','Mute and Solo','Level meter','Level meter side','Colour strip'].includes(t)){const n=h.nextElementSibling;if(n&&!n.matches('h5'))n.remove();h.remove()}}
+    const ph=[...p.querySelectorAll('h5')].find(h=>h.textContent.trim()==='Ready-made layouts'),pg=p.querySelector('.zpg'),ft=p.querySelector('.zef');
+    if(ph&&pg&&ft){ft.before(ph,pg);const cu=pg.querySelector('[data-zp="custom"]');if(cu)pg.prepend(cu);const mode=g.mode||'std';for(const b of pg.querySelectorAll('.zpb')){const on=b.dataset.zp===mode;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))}}
+    const n=p.querySelector('.ufgdn')||p.querySelector('.zbox');if(n&&!p.querySelector('.lfhgo'))n.insertAdjacentHTML('afterend',lfHgOpts(c));
+    if(n&&p.querySelector('.ufgdn'))p.querySelector('.ufgdn').textContent='Drag anything onto a square: buttons, the name, the icon, the level meter; the others make room. The colour strip snaps to a side. Pull a blue corner to resize. Drag to the tray or press the red X to take it off.';
+    for(const z of p.querySelectorAll('.ztray .zt[data-za]')){const I=HCZI[z.dataset.za];if(!I)continue;z.dataset.lftip=I.l+'|'+I.d;z.removeAttribute('title')}}catch(e){console.error('AudioLab track editor',e)}
+  return r}}
+{const _o=hczOpen;hczOpen=function(){const r=_o.apply(this,arguments),p=document.getElementById('hczEd');if(!p||p._lfhg)return r;p._lfhg=1;
+  p.addEventListener('click',e=>{const b=e.target.closest('[data-hgo]');if(!b||b.matches('input'))return;e.stopPropagation();const c=hczGet(),o=b.dataset.hgo;
+    if(o==='pan'||o==='vol')lfHgDrop(o,b);
+    else if(o==='ish')hczSet({icon:c.icon==='hidden'?'normal':'hidden'})},true);
+  /* the quick tip next to the pointer, only over the tray */
+  const tip=()=>LFHG.tip||(LFHG.tip=Object.assign(document.createElement('div'),{id:'lfZtip',hidden:true})),hide=()=>{clearTimeout(LFHG.tipT);if(LFHG.tip)LFHG.tip.hidden=true};
+  p.addEventListener('pointermove',e=>{const z=!HCZ.drag&&e.target.closest&&e.target.closest('.ztray .zt[data-lftip]');if(!z){hide();return}const T=tip();if(!T.isConnected)document.body.appendChild(T);
+    const place=()=>{const [a,b]=z.dataset.lftip.split('|');T.innerHTML='<b>'+esc(a)+'</b><span>'+esc(b||'')+'</span>';T.hidden=false;const zf=ZOOM||1,w=T.getBoundingClientRect().width;let x=e.clientX+14;if(x+w>innerWidth-6)x=e.clientX-14-w;T.style.left=x/zf+'px';T.style.top=(e.clientY+16)/zf+'px'};
+    if(!T.hidden||z===LFHG.tz){LFHG.tz=z;place();return}LFHG.tz=z;clearTimeout(LFHG.tipT);LFHG.tipT=setTimeout(place,90)});
+  p.addEventListener('pointerleave',hide);p.addEventListener('pointerdown',hide,true);return r}}
+{const st=document.createElement('style');st.id='lfHgCss';const I='html body #hdrin#hdrin#hdrin#hdrin#hdrin.hcz.hgd',D=' .hdr.hdr',Z=D+' .zm .zw';st.textContent=
+ I+D+'{display:block!important;padding:0!important}'+I+'.hgsL'+D+'{padding-left:18px!important}'+I+'.hgsR'+D+'{padding-right:18px!important}'+I+'.hgsT'+D+'{padding-top:8px!important}'+I+'.hgsB'+D+'{padding-bottom:8px!important}'+
+ I+D+'>.tc{position:absolute!important;grid-column:auto!important;grid-row:auto!important;margin:0!important;z-index:2}'+I+'.hgsL'+D+'>.tc{left:0!important;top:0!important;bottom:0!important;width:18px!important;height:auto!important}'+
+ I+'.hgsR'+D+'>.tc{right:0!important;left:auto!important;top:0!important;bottom:0!important;width:18px!important;height:auto!important}'+
+ I+'.hgsT'+D+'>.tc,'+I+'.hgsB'+D+'>.tc{left:0!important;right:0!important;width:auto!important;height:6px!important;padding:0!important;overflow:hidden}'+I+'.hgsT'+D+'>.tc{top:0!important}'+I+'.hgsB'+D+'>.tc{bottom:0!important;top:auto!important}'+
+ I+'.hgsT'+D+'>.tc>*,'+I+'.hgsB'+D+'>.tc>*{display:none!important}'+
+ I+D+'>.zm{display:block!important;grid-column:auto!important;grid-row:auto!important;width:auto!important;height:100%!important;padding:3px 4px!important;box-sizing:border-box!important}'+
+ I+Z+'{display:grid!important;grid-template-columns:repeat(10,minmax(0,1fr))!important;grid-template-rows:repeat(5,18px)!important;grid-auto-rows:18px!important;gap:3px 2px!important;width:100%!important;max-height:max(18px,calc(round(down,calc(var(--th) - 6px),21px) - 3px))!important;overflow:hidden!important;align-content:start!important}'+
+ I+'.ufsm'+Z+'{grid-template-rows:repeat(5,11px)!important;grid-auto-rows:11px!important;row-gap:2px!important;max-height:max(11px,calc(round(down,calc(var(--th) - 6px),13px) - 2px))!important}'+
+ I+Z+'>*:not(.ufgc){margin:0!important;min-width:0!important;min-height:0!important;justify-self:stretch!important;align-self:stretch!important}'+
+ I+Z+'>.ms{display:flex!important;padding:0!important;width:auto!important;height:auto!important}'+I+Z+'>.ms .pic{width:100%!important;height:100%!important;min-height:0!important;border-radius:4px;display:flex;align-items:center;justify-content:center}'+
+ I+Z+'>.ms .pic svg{width:66%!important;height:66%!important;max-width:none!important;max-height:none!important}'+
+ I+Z+'>.zr1{display:flex!important;align-items:center!important;min-width:0!important;overflow:hidden!important;padding:0 2px!important;height:auto!important}'+I+Z+'>.zr1 .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
+ I+Z+'>.vm{display:flex!important;width:auto!important;height:auto!important;padding:1px!important;border-radius:2px}'+
+ I+'.hgnt'+Z+'>.zr1{display:none!important}'+
+ /* the editor */
+ 'html body #hczEd .lfzlive .zw>:is(.lfpw,.kn,.hpd,.hb.pan,.ms,.zr1,.vm)[data-zk]{background:#1b1d24!important;border-radius:5px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)!important}'+
+ 'html body #hczEd .lfzlive .hdr>.tc[data-zk]{cursor:grab!important;pointer-events:auto!important}'+
+ 'html body #hczEd .lfzlive [data-zk]>.lfhgr{position:absolute!important;right:-2px;bottom:-2px;width:9px;height:9px;border-radius:2px;background:#4cc9f0;box-shadow:0 0 0 1.5px #0d0f14;cursor:nwse-resize;pointer-events:auto!important;z-index:5;display:block!important}'+
+ 'html body #hczEd .lfzlive [data-zk]{position:relative}'+
+ '#hczEd .lfhgo{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:8px 0 2px}#hczEd .lfhgo button{padding:3px 9px;border-radius:7px;font-size:var(--fs1,11px)}#hczEd .lfhgo button[aria-pressed="true"],#hczEd .lfhgo button[aria-checked="true"]{background:rgba(var(--bl3),.22);border-color:var(--blue);color:#fff}'+
+ '#hczEd .lfhgis{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs1,11px);color:#aeb4c0}#hczEd .lfhgis input{width:90px}'+
+ '#hczEd .ztray .zt .lfhgchip{width:6px;height:16px;border-radius:2px;background:#4cc9f0}#hczEd .ztray .zt .lfhgchip b{display:none}'+
+ ':is(#hczNone,.hczM).hczM.zghost.lfhgg{transform:none!important;opacity:.92}:is(#hczNone,.hczM).zghost.lfhgg .zw{display:block!important;width:auto!important}:is(#hczNone,.hczM).zghost.lfhgg .hdr{padding:0!important;display:block!important;width:auto!important;height:auto!important;min-height:0!important;background:none!important}:is(#hczNone,.hczM).zghost.lfhgg .zm{padding:0!important;display:block!important}:is(#hczNone,.hczM).zghost.lfhgg .zw>*{box-sizing:border-box;max-width:none!important;max-height:none!important;min-height:0!important;outline:1.5px solid #4cc9f0;border-radius:4px}'+
+ '#lfZtip{position:fixed;z-index:10000;pointer-events:none;max-width:220px;padding:5px 8px;border-radius:7px;background:#0d0f14;border:1px solid rgba(255,255,255,.16);box-shadow:0 6px 18px rgba(0,0,0,.5);font-size:11px;line-height:1.35;color:#c9ced8}#lfZtip b{display:block;color:#fff;font-weight:600}#lfZtip span{display:block}#lfZtip[hidden]{display:none}'+
+ '#setBody .ufsmir label:has([data-ufo="mside"]){display:none!important}';
+ document.head.appendChild(st)}
+try{renderHeaders()}catch(e){console.error(e)}
+/* live fix, round 2: the others make room while you drag, Pan and Volume menus with pictures, layout tabs on top, a tray without boxes over a faint grid */
+function lfHgPanIc(v){const S='<svg class="lfpi" viewBox="0 0 22 14" width="22" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">';
+  return S+(v==='round'?'<circle cx="11" cy="7" r="5.5"/><path d="M11 7V2.2"/>':v==='half'?'<path d="M3.5 11a7.5 7.5 0 0 1 15 0"/><path d="M11 11 11 4.5"/>':'<path d="M2 7h18" opacity=".5"/><rect x="8.5" y="3" width="5" height="8" rx="1.5" fill="currentColor" stroke="none"/>')+'</svg>'}
+function lfHgVolIc(w){return'<svg class="lfpi" viewBox="0 0 26 14" width="26" height="14"><rect x="1" y="5" width="24" height="4" rx="2" fill="currentColor" opacity=".18"/><rect x="1" y="5" width="'+(w*4)+'" height="4" rx="2" fill="currentColor"/></svg>'}
+function lfHgDrop(o,b){const c=hczGet(),r=b.getBoundingClientRect();let items,cur;
+  if(o==='pan'){cur=c.pan;items=[['slider','Slider','A bar you drag sideways'],['half','Half dial','A half circle you drag sideways'],['round','Round dial','A small round knob']].map(([v,l,d])=>({label:l,sub:d,ic:lfHgPanIc(v),v,act:()=>{hczSet({pan:v});hczEdSync()}}))}
+  else{cur=c.sz.vol[0];items=[[2,'Small','2 squares wide'],[4,'Normal','4 squares wide'],[6,'Large','6 squares wide']].map(([v,l,d])=>({label:l,sub:d,ic:lfHgVolIc(v),v,act:()=>{lfHgSet({sz:Object.assign({},hczGet().sz,{vol:[v,1]})});hczEdSync()}}))}
+  LFHG.menuT=performance.now();openMenu(r.left,r.bottom+4,items);ctxm.classList.add('lfhgm');items.forEach((it,i)=>{if(it.v===cur){const e=ctxm.querySelector('button[data-i="'+i+'"]');if(e)e.classList.add('lfon')}})}
+{const cm=()=>{if(ctxm.hidden)ctxm.classList.remove('lfhgm')};new MutationObserver(cm).observe(ctxm,{attributes:true,attributeFilter:['hidden']})}
+/* the editor stays open while its own menus are used */
+document.addEventListener('pointerdown',e=>{if(!ctxm.hidden&&ctxm.classList.contains('lfhgm')&&ctxm.contains(e.target))e.stopPropagation()},true);
+/* while you drag over the grid the control itself snaps into the squares the drop would give (the others make room); no floating copy there.
+   Where it cannot go it sits on those squares in red and nothing else moves. Outside the grid (on the way to the tray) the floating copy follows the pointer. */
+function lfHgSnapEl(d,m){const k=d.k,own=m.querySelector('.zm .zw>[data-zk="'+k+'"]:not(.lfhgph)');if(own){if(d.ph){d.ph.remove();d.ph=null}return own}
+  if(!d.ph||!d.ph.isConnected){const src=d.gh&&d.gh.querySelector('.zw>*'),zw=m.querySelector('.zm .zw');if(!src||!zw)return null;const e=src.cloneNode(true);e.classList.add('lfhgph');for(const x of[e,...e.querySelectorAll('[data-zk]')])x.removeAttribute('data-zk');e.style.removeProperty('width');e.style.removeProperty('height');zw.appendChild(e);d.ph=e}return d.ph}
+function lfHgSnapAt(e,k,q,c){e.style.setProperty('grid-column',(q[0]+1)+' / span '+ufGdW(k,c),'important');e.style.setProperty('grid-row',(q[1]+1)+' / span '+lfHgH(k,c),'important')}
+addEventListener('pointermove',()=>{const d=HCZ.drag;if(!d||!d.go)return;const p=document.getElementById('hczEd'),m=p&&p.querySelector('.lfzlive');if(!m)return;const hl=UFG.hl,c=hczGet(),strip=d.k==='strip',bad=!!(hl&&!hl.ok),key=hl?(bad?'x':'o')+hl.k+':'+hl.c+','+hl.r:'';
+  const sIn=strip&&c.order.includes('strip');if(d.gh){d.gh.classList.toggle('lfbad',bad);d.gh.style.visibility=hl&&(!strip||sIn)?'hidden':''}
+  LFHG.pv=key;LFHG.pvM=m;
+  try{if(strip){const sd=hl&&sIn?lfHgSide([hl.c,hl.r]):c.sside;for(const x of['L','R','T','B'])m.classList.toggle('hgs'+x,(sIn||!hl)&&c.order.includes('strip')&&sd[0].toUpperCase()===x);return}
+    if(!hl){if(d.ph){d.ph.remove();d.ph=null}lfHgPlace(m,c);m.classList.remove('lfhgpv');for(const e of m.querySelectorAll('.lfsnap'))e.classList.remove('lfsnap','lfbad');return}
+    const q=[hl.c,hl.r];let pos=c.pos;if(!bad){const r=lfHgTry(d.k,q,Object.assign({},c,{order:c.order.includes(d.k)?c.order:c.order.concat(d.k)}));pos=r.pos}
+    lfHgPlace(m,Object.assign({},c,{pos}));m.classList.add('lfhgpv');const e=lfHgSnapEl(d,m);if(!e)return;for(const o of m.querySelectorAll('.lfsnap'))if(o!==e)o.classList.remove('lfsnap','lfbad');
+    e.classList.add('lfsnap');e.classList.toggle('lfbad',bad);lfHgSnapAt(e,d.k,bad?q:pos[d.k]||q,c)}catch(x){console.error('track controls snap',x)}},true);
+{const st=document.createElement('style');st.textContent=
+ 'html body #hczEd#hczEd .lfzlive .zm .zw>.lfsnap:not(#_a){opacity:1!important;visibility:visible!important;z-index:4;position:relative;box-shadow:0 0 0 1.5px #4cc9f0,0 4px 12px rgba(0,0,0,.45)!important;border-radius:4px;pointer-events:none}'+
+ 'html body #hczEd#hczEd .lfzlive .zm .zw>.lfsnap.lfbad:not(#_a){box-shadow:inset 0 0 0 999px rgba(255,72,82,.42),0 0 0 1.5px #ff5a5f,0 4px 12px rgba(0,0,0,.45)!important}'+
+ 'html body #hczEd#hczEd .lfzlive .zm .zw>.lfhgph{min-width:0!important;min-height:0!important;justify-self:stretch!important;align-self:stretch!important}';
+ document.head.appendChild(st)}
+{const _e=hczDragEnd;hczDragEnd=function(){const d=HCZ.drag;LFHG.pv=null;if(d&&d.ph){d.ph.remove();d.ph=null}return _e.apply(this,arguments)}}
+{const _s=hczEdSync;hczEdSync=function(){const p=document.getElementById('hczEd'),st=p?p.scrollTop:0,r=_s.apply(this,arguments);if(!p||p.hidden)return r;
+  try{const pg=p.querySelector('.zpg'),ph=[...p.querySelectorAll('h5')].find(h=>h.textContent.trim()==='Ready-made layouts'),intro=p.querySelector('.zeh+p')||p.querySelector('.zeh');
+    if(pg&&intro){if(ph)ph.remove();pg.classList.add('lfhgtabs');pg.setAttribute('role','tablist');intro.after(pg);for(const b of pg.querySelectorAll('.zpb')){b.setAttribute('role','tab');b.setAttribute('aria-selected',b.classList.contains('on'))}}
+    lfHgTray(p)}catch(e){console.error('AudioLab track editor',e)}
+  p.scrollTop=st;return r}}
+function lfHgTray(p){const tray=p.querySelector('.ztray'),cell=p.querySelector('.lfzlive .ufgc');if(!tray)return;if(!cell){requestAnimationFrame(()=>{if(p.querySelector('.lfzlive .ufgc'))lfHgTray(p)});return}
+  const cs=[...p.querySelectorAll('.lfzlive .ufgc')],a=cs[0].getBoundingClientRect(),b=cs[1]&&cs[1].getBoundingClientRect(),dn=cs[UFG.cols]&&cs[UFG.cols].getBoundingClientRect(),tr=tray.getBoundingClientRect(),f=tray.offsetWidth?tr.width/tray.offsetWidth:1;
+  const W=a.width/f,H=a.height/f,gx=b?Math.max(0,b.left-a.right)/f:3,gy=dn?Math.max(0,dn.top-a.bottom)/f:4,c=hczGet();
+  tray.classList.add('lfhgtr');tray.style.setProperty('--lfcw',W+'px');tray.style.setProperty('--lfch',H+'px');tray.style.setProperty('--lfgx',gx+'px');tray.style.setProperty('--lfgy',gy+'px');
+  tray.style.backgroundImage=`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${W+gx}' height='${H+gy}'><rect x='.5' y='.5' width='${W-1}' height='${H-1}' rx='3.5' fill='rgba(255,255,255,.018)' stroke='rgba(255,255,255,.07)'/></svg>`)}")`;
+  for(const z of tray.querySelectorAll('.zt[data-za]')){const k=z.dataset.za,w=Math.min(UFG.cols,k==='strip'?1:ufGdW(k,c)),h=Math.min(2,k==='strip'?2:lfHgH(k,c));z.style.gridColumn='span '+w;z.style.gridRow='span '+h}}
+{const st=document.createElement('style');const T='html body #hczEd#hczEd#hczEd#hczEd .ztray.lfhgtr';st.textContent=
+ T+'{display:grid!important;grid-template-columns:repeat(auto-fill,var(--lfcw))!important;grid-auto-rows:var(--lfch)!important;gap:var(--lfgy) var(--lfgx)!important;padding:6px!important;border:0!important;border-radius:8px!important;background-color:rgba(0,0,0,.28)!important;background-origin:content-box!important;background-position:0 0!important;min-height:calc(var(--lfch)*2 + var(--lfgy) + 12px)!important;align-items:stretch!important;justify-content:start!important}'+
+ T+'.zdrop{background-color:rgba(229,72,77,.14)!important}'+
+ T+' .zt{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;min-width:0!important;min-height:0!important;width:auto!important;height:auto!important;display:flex!important;outline-offset:1px}'+
+ T+' .zt>i{display:flex!important;flex:1 1 auto!important;width:100%!important;height:100%!important;margin:0!important}'+
+ T+' .zt>i>.hczM,'+T+' .zt>i .hdr,'+T+' .zt>i .zm,'+T+' .zt>i .zw{width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;padding:0!important;margin:0!important;transform:none!important}'+
+ T+' .zt>i .zw{display:flex!important}'+T+' .zt>i .zw>*{flex:1 1 auto!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;margin:0!important}'+
+ T+' .zt .lfhgchip{flex:0 0 6px!important;width:6px!important;margin:auto!important}'+
+ T+' .zt:hover>i .zw>*{filter:brightness(1.25)}'+
+ 'html body #hczEd#hczEd#hczEd .lfzlive .zw>button:is([data-zk="mute"],[data-zk="solo"]){position:relative!important;overflow:visible!important}'+
+ 'html body #hczEd#hczEd .zpg.lfhgtabs{display:flex!important;flex-wrap:wrap!important;width:auto!important;max-width:100%!important;gap:4px;grid-template-columns:none!important;margin:2px 0 10px!important}'+
+ 'html body #hczEd#hczEd .zpg.lfhgtabs .zpb{display:block!important;flex:0 0 auto!important;white-space:nowrap!important;width:auto!important;min-width:0!important;height:auto!important;padding:4px 11px!important;border-radius:7px!important;font-size:var(--fs1,11px)!important;line-height:1.3!important;background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.1)!important;cursor:pointer}'+
+ 'html body #hczEd#hczEd .zpg.lfhgtabs .zpb>i{display:none!important}html body #hczEd#hczEd .zpg.lfhgtabs .zpb>span{display:inline!important;margin:0!important}'+
+ 'html body #hczEd#hczEd .zpg.lfhgtabs .zpb.on{background:var(--blue,#4c8dff)!important;border-color:transparent!important;color:#fff!important}'+
+ '#hczEd .lfhgo button{display:inline-flex;align-items:center;gap:6px}#hczEd .lfhgo .lfpi{opacity:.85}#hczEd .lfhgo .lfdn{font-size:9px;opacity:.6;margin-left:1px}'+
+ '#ctxm.lfhgm .mic svg{width:24px!important;height:15px!important;max-width:none!important}'+'#ctxm.lfhgm .mic{width:30px!important;display:inline-flex;align-items:center;justify-content:center;background:none!important}#ctxm.lfhgm button.lfon{background:rgba(var(--bl3,76,141,255),.22)}#ctxm.lfhgm button.lfon .mlab{color:#fff}';
+ document.head.appendChild(st)}
+/* live fix, round 3: a Compact layout of its own, used when the tracks are zoomed down to the small size (ufsm); the editor's Normal / Compact switch.
+   Saved in UI.hczCmp {hcz,hcz2}; it starts as a copy of the normal layout the first time Compact is picked. Without it everything is as before. */
+LFHG.cur='norm';LFHG.ed='norm';LFHG.force=null;
+function lfHgSwap(){const C=UI.hczCmp,a=UI.hcz,b=UI.hcz2;UI.hcz=C.hcz;UI.hcz2=C.hcz2||{gv:2};C.hcz=a;C.hcz2=b}
+function lfHgEdOpen(){const p=document.getElementById('hczEd');return!!(p&&!p.hidden)}
+function lfHgHdr(){return LFHG.hdrAs||(hdrin.classList.contains('ufsm')?'cmp':'norm')}
+function lfHgSlot(){if(!UI.hczCmp)return'norm';if(LFHG.force)return LFHG.force;return lfHgEdOpen()?LFHG.ed:lfHgHdr()}
+function lfHgWith(slot,fn){if(!UI.hczCmp||slot===LFHG.cur)return fn();const prev=LFHG.cur;lfHgSwap();LFHG.cur=slot;try{return fn()}finally{lfHgSwap();LFHG.cur=prev}}
+{const _g=hczGet;hczGet=function(){const a=arguments,t=this;return lfHgWith(lfHgSlot(),()=>_g.apply(t,a))}}
+{const _s=hczSet;hczSet=function(){const a=arguments,t=this;return lfHgWith(lfHgSlot(),()=>_s.apply(t,a))}}
+/* the real headers always use the layout for their size */
+{const _r=renderHeaders;renderHeaders=function(){const a=arguments,t=this,f=LFHG.force;LFHG.force=lfHgHdr();try{return lfHgWith(LFHG.force,()=>_r.apply(t,a))}finally{LFHG.force=f}}}
+{const _l=lfHczLive;lfHczLive=function(){if(LFHG.inLive)return;const a=arguments,t=this,f=LFHG.force,es=UI.hczCmp&&lfHgEdOpen()?LFHG.ed:'norm';let r;
+  if(UI.hczCmp&&es!==lfHgHdr()){LFHG.inLive=1;try{LFHG.hdrAs=es;renderHeaders();LFHG.force=es;r=lfHgWith(es,()=>_l.apply(t,a))}finally{LFHG.hdrAs=null;LFHG.force=null;try{renderHeaders()}catch(e){}LFHG.force=f;LFHG.inLive=0}}
+  else{LFHG.force=lfHgHdr();try{r=lfHgWith(LFHG.force,()=>_l.apply(t,a))}finally{LFHG.force=f}}
+  try{ufGdGuides()}catch(e){}return r}}
+{const _a=ufGdApply;ufGdApply=function(root){if(root&&root!==hdrin)return _a.apply(this,arguments);const a=arguments,t=this,f=LFHG.force;LFHG.force=lfHgHdr();try{return lfHgWith(LFHG.force,()=>_a.apply(t,a))}finally{LFHG.force=f}}}
+{const _u=ufSmSync;ufSmSync=function(){const was=hdrin.classList.contains('ufsm'),r=_u.apply(this,arguments);if(UI.hczCmp&&was!==hdrin.classList.contains('ufsm')&&!LFHG.rhq){LFHG.rhq=setTimeout(()=>{LFHG.rhq=0;try{renderHeaders()}catch(e){console.error(e)}},0)}return r}}
+/* the switch */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#hczEd [data-hgm]');if(!b)return;e.stopPropagation();const v=b.dataset.hgm;
+  if(v==='cmp'&&!UI.hczCmp){UI.hczCmp={hcz:UI.hcz?JSON.parse(JSON.stringify(UI.hcz)):undefined,hcz2:JSON.parse(JSON.stringify(lfHg2()))};saveUI()}
+  if(LFHG.ed===v)return;LFHG.ed=v;try{hczEdSync()}catch(x){console.error(x)}},true);
+{const _s=hczEdSync;hczEdSync=function(){const r=_s.apply(this,arguments),p=document.getElementById('hczEd');if(!p||p.hidden)return r;
+  try{const cmp=lfHgSlot()==='cmp';let sw=p.querySelector('.lfhgmode');if(!sw){sw=document.createElement('div');sw.className='lfhgmode';sw.setAttribute('role','tablist');sw.innerHTML='<button type="button" role="tab" data-hgm="norm" title="The layout for tracks at normal height">Normal</button><button type="button" role="tab" data-hgm="cmp" title="The layout for tracks zoomed down small">Compact</button><button type="button" class="lfhgsync" data-hgsync title="Copy the Normal layout to Compact" aria-label="Copy the Normal layout to Compact"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 6.5A5 5 0 0 0 3.8 4.2L2.5 5.5M2.5 2.5v3h3M3 9.5a5 5 0 0 0 9.2 2.3l1.3-1.3M13.5 13.5v-3h-3"/></svg></button>'}
+    {const zb=p.querySelector('.lfzed .zbox')||p.querySelector('.zbox');if(zb&&sw.nextElementSibling!==zb)zb.before(sw)}
+    for(const b of sw.querySelectorAll('[data-hgm]')){const on=(b.dataset.hgm==='cmp')===cmp;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)}
+    p.classList.toggle('lfhgcmp',cmp);for(const m of p.querySelectorAll('.ztray .hczM'))m.classList.toggle('ufsm',cmp);if(cmp)lfHgTray(p)}catch(e){console.error('AudioLab track editor',e)}return r}}
+{const _gd=ufGdGuides;ufGdGuides=function(){const r=_gd.apply(this,arguments),p=document.getElementById('hczEd'),m=p&&p.querySelector('.lfzlive');if(!m)return r;
+  const cmp=lfHgSlot()==='cmp',hm=m.matches('.hczM')?m:m.querySelector('.hczM')||m,th=cmp?92:HCZTH;hm.classList.toggle('ufsm',cmp);if(cmp){m.style.setProperty('--th',th+'px');const h=m.querySelector('.hdr');if(h){h.style.setProperty('height',th+'px','important');h.style.setProperty('min-height',th+'px','important')}}
+  const tr=p.querySelector('.ztray');if(tr&&tr.dataset.lfc!==String(cmp)){tr.dataset.lfc=String(cmp);requestAnimationFrame(()=>lfHgTray(p))}return r}}
+{const st=document.createElement('style');st.textContent=
+ /* Normal / Compact: two fused tabs sticking up from the grid box; no frame around the editor, no intro text, no editor heading */
+ '#hczEd#hczEd .zeh+p,#hczEd#hczEd h5:has(.lfzedit){display:none!important}'+
+ 'html body #hczEd#hczEd .lfzed{border:0!important;background:none!important;padding:0!important;box-shadow:none!important;outline:0!important}'+
+ '#hczEd#hczEd .lfhgmode{display:flex;align-items:flex-end;gap:0;margin:6px 0 0 0;position:relative;z-index:1}'+
+ '#hczEd#hczEd .lfhgmode button{padding:5px 16px 6px;font-size:var(--fs1,11px);border:1px solid rgba(255,255,255,.1);border-bottom:0;background:rgba(255,255,255,.025);color:#8b909c;margin:0 0 -1px;border-radius:0;box-shadow:none}'+
+ '#hczEd#hczEd .lfhgmode button:first-child{border-radius:8px 0 0 0}#hczEd#hczEd .lfhgmode button:nth-child(2){border-radius:0 8px 0 0;border-left:0}'+
+ '#hczEd#hczEd .lfhgmode button.on{background:#0e0f13;color:#eef1f6;font-weight:600;padding-bottom:7px;box-shadow:inset 0 2px 0 #4cc9f0}'+
+ '#hczEd#hczEd .lfhgmode+.zbox{border-top-left-radius:0!important}'+
+ /* the resize corner: smaller, the same everywhere, clearly a corner */
+ 'html body #hczEd#hczEd .lfzlive [data-zk]>.lfhgr{right:1px!important;bottom:1px!important;width:6px!important;height:6px!important;border-radius:0 0 3px 0!important;background:transparent!important;border-right:2px solid #4cc9f0!important;border-bottom:2px solid #4cc9f0!important;box-shadow:1px 1px 0 rgba(0,0,0,.45)!important;box-sizing:content-box!important}'+
+ 'html body #hczEd#hczEd .lfzlive [data-zk]>.lfhgr::before{content:"";position:absolute;inset:-5px}'+
+ 'html body #hczEd#hczEd .lfzlive [data-zk]:hover>.lfhgr{border-color:#8fe3ff!important}'+
+ 'html body #hdrin#hdrin#hdrin#hdrin#hdrin.ufsm .hdr .zw>.zr1 .nm,html body #hczEd#hczEd .hczM.ufsm .hdr .zw>.zr1 .nm{font-size:9px!important;line-height:11px!important}'+
+ 'html body #hczEd#hczEd.lfhgcmp .lfzlive [data-zk]>.lfhgr{width:4px!important;height:4px!important;border-width:1.5px!important}'+
+ /* the corner sits just outside the control and is grabbed from outside: the control itself is all for moving (small buttons too) */
+ 'html body #hczEd#hczEd#hczEd .lfzlive [data-zk]>.lfhgr{right:-1px!important;bottom:-1px!important;pointer-events:none!important}'+
+ 'html body #hczEd#hczEd#hczEd .lfzlive [data-zk]>.lfhgr::before{display:none!important}'+
+ 'html body #hczEd.lfrzc,html body #hczEd.lfrzc *{cursor:nwse-resize!important}'+
+ 'html body #hczEd#hczEd#hczEd .lfzlive [data-zk].lfrzon>.lfhgr{border-color:#8fe3ff!important}'+
+ 'html body #hczEd#hczEd#hczEd .lfzlive .zm .zw>[data-zk]:has(>.lfhgr){overflow:visible!important}';
+ document.head.appendChild(st)}
+/* live fix, round 4: steadier dragging. The old row handler saved the order on every move, which rebuilt the editor's copy mid-drag (the preview and the grabbed
+   control were lost); in the grid the order does not matter, so it waits for the drop. A control dropped in from the tray (or back in) is added there. */
+{const _s=hczSet;hczSet=function(patch,quiet){const d=HCZ.drag;if(!LFHG.drop&&d&&d.go&&!d.mv&&patch&&patch!==HCZD&&Object.keys(patch).length===1&&Array.isArray(patch.order)&&patch.order.includes(d.k))return;return _s.apply(this,arguments)}}
+{const _e=hczDragEnd;hczDragEnd=function(cancel){const d=HCZ.drag,hl=UFG.hl;
+  try{LFHG.drop=1;if(!cancel&&d&&d.go&&!d.mv&&hl&&hl.ok&&hl.k===d.k){const c=hczGet();if(!c.order.includes(d.k)){const order=c.order.concat(d.k);
+    if(d.k==='strip'){hczSet({order},true);lfHgSet({sside:lfHgSide([hl.c,hl.r])},true)}else{const r=lfHgTry(d.k,[hl.c,hl.r],Object.assign({},c,{order}));if(r.ok)hczSet({order,pos:r.pos},true)}}}}catch(x){console.error('track controls drop',x)}finally{LFHG.drop=0}
+  return _e.apply(this,arguments)}}
+{const st=document.createElement('style');st.textContent=
+ /* no old grid lines behind the squares; the squares as subtle as the tray's */
+ 'html body #hczEd#hczEd .lfzlive .zw::before,html body #hczEd#hczEd .lfzlive .zw::after{display:none!important}'+
+ 'html body #hczEd#hczEd .lfzlive.ufgd .zm .zw>i.ufgc:not(.ufgt):not(.ufgx){border:1px solid rgba(255,255,255,.07)!important;background:rgba(255,255,255,.018)!important;border-radius:3.5px!important}'+
+ 'html body #hczEd#hczEd .lfzlive>.hdr,html body #hczEd#hczEd .lfzlive .hdr.hdr{background-color:#111217!important}'+
+ /* can't go there: the grabbed control turns red */
+ ':is(#hczNone,.hczM).zghost.lfbad.lfbad .zw>*:not(#_a):not(#_b),html body #hczEd#hczEd .lfzlive .zw>.lfbad{box-shadow:inset 0 0 0 999px rgba(255,72,82,.42),0 0 0 1.5px #ff5a5f!important;border-radius:4px}'+
+ ':is(#hczNone,.hczM).zghost.lfbad{filter:drop-shadow(0 0 6px rgba(255,72,82,.55))}'+
+ ':is(#hczNone,.hczM).zghost.lfhgg,:is(#hczNone,.hczM).zghost.lfhgg .hdr,:is(#hczNone,.hczM).zghost.lfhgg .zm,:is(#hczNone,.hczM).zghost.lfhgg .zw{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;background:none!important;box-shadow:none!important;width:max-content!important}'+
+ ':is(#hczNone,.hczM).zghost.lfhgg .zw>*:not(#_a){box-shadow:0 8px 18px rgba(0,0,0,.55),0 0 0 1.5px #4cc9f0!important;border-radius:4px}'+
+ ':is(#hczNone,.hczM).zghost.lfhgg .zw>.vm:not(#_a){background:#1b1d24!important}';
+ document.head.appendChild(st)}
+/* live fix: Copy Normal to Compact, with a short explanation inside the window first */
+function lfHgSyncAsk(p){let q=p.querySelector('.lfhgpop');if(q){q.remove();return}q=document.createElement('div');q.className='lfhgpop';q.setAttribute('role','alertdialog');q.setAttribute('aria-label','Copy Normal to Compact');
+  q.innerHTML='<b>Copy Normal to Compact?</b><p>Compact gets the same layout as Normal: the same buttons in the same places and sizes. The Compact layout you have now is replaced. You can still change Compact afterwards.</p><div><button type="button" data-hgsx="no">Cancel</button><button type="button" class="pri" data-hgsx="go">Copy layout</button></div>';
+  const zb=p.querySelector('.zbox'),pr=p.getBoundingClientRect(),zf=p.offsetWidth?pr.width/p.offsetWidth:1;p.appendChild(q);
+  if(zb){const r=zb.getBoundingClientRect();q.style.top=((r.top-pr.top)/zf+p.scrollTop+12)+'px'}q.querySelector('[data-hgsx="go"]').focus({preventScroll:true})}
+document.addEventListener('click',e=>{const p=document.getElementById('hczEd');if(!p||!e.target.closest)return;
+  if(e.target.closest('#hczEd [data-hgsync]')){e.stopPropagation();lfHgSyncAsk(p);return}
+  const x=e.target.closest('#hczEd [data-hgsx]');if(!x)return;e.stopPropagation();const q=p.querySelector('.lfhgpop');if(q)q.remove();if(x.dataset.hgsx!=='go')return;
+  UI.hczCmp={hcz:UI.hcz?JSON.parse(JSON.stringify(UI.hcz)):undefined,hcz2:JSON.parse(JSON.stringify(lfHg2()))};saveUI();LFHG.ed='cmp';try{renderHeaders();hczEdSync()}catch(er){console.error(er)}
+  try{if(typeof notify==='function')notify('Compact now has the Normal layout')}catch(er){}},true);
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;const q=document.querySelector('#hczEd .lfhgpop');if(q){e.preventDefault();e.stopImmediatePropagation();q.remove()}},true);
+{const st=document.createElement('style');st.textContent=
+ '#hczEd#hczEd .lfhgmode .lfhgsync{display:none;padding:5px 9px 6px;border-left:0;border-radius:0 8px 0 0;color:#8fe3ff;background:#0e0f13;box-shadow:inset 0 2px 0 #4cc9f0}#hczEd#hczEd .lfhgmode .lfhgsync:hover{color:#fff;background:#191b22}'+
+ '#hczEd#hczEd.lfhgcmp .lfhgmode .lfhgsync{display:inline-flex;align-items:center}#hczEd#hczEd.lfhgcmp .lfhgmode button[data-hgm="cmp"]{border-radius:0;padding-right:8px}'+
+ '#hczEd .lfhgpop{position:absolute;left:16px;right:16px;z-index:20;padding:12px 14px;border-radius:10px;background:#1a1c23;border:1px solid rgba(255,255,255,.16);box-shadow:0 12px 32px rgba(0,0,0,.6);font-size:12px;line-height:1.45;color:#c9ced8}'+
+ '#hczEd .lfhgpop b{display:block;color:#eef1f6;font-size:13px;margin-bottom:4px}#hczEd .lfhgpop p{margin:0 0 10px}#hczEd .lfhgpop div{display:flex;justify-content:flex-end;gap:8px}#hczEd .lfhgpop button{padding:5px 12px;border-radius:7px}';
+ document.head.appendChild(st)}
+/* the resize corner is found by distance: from just inside the corner to a little outside it, whatever lies on top there; the rest of a control is for moving */
+function lfHgGripAt(x,y){const p=document.getElementById('hczEd'),m=p&&!p.hidden&&p.querySelector('.lfzlive');if(!m)return null;let best=null,bd=1e9;
+  for(const e of m.querySelectorAll('.zm .zw>[data-zk]')){if(!LFHGR[e.dataset.zk]||!e.querySelector(':scope>.lfhgr'))continue;const r=e.getBoundingClientRect();if(!r.width)continue;const f=e.offsetWidth?r.width/e.offsetWidth:1,dx=x-r.right,dy=y-r.bottom;
+    if(dx>=-2*f&&dx<=10*f&&dy>=-2*f&&dy<=10*f){const d=Math.hypot(Math.max(0,dx),Math.max(0,dy));if(d<bd){bd=d;best=e}}}return best}
+document.addEventListener('pointerdown',e=>{if(e.button!==0||HCZ.drag||!e.target.closest||!e.target.closest('#hczEd'))return;const it=lfHgGripAt(e.clientX,e.clientY);if(!it)return;e.preventDefault();e.stopPropagation();
+  const k=it.dataset.zk,c=hczGet();LFHG.rz={k,q:c.pos[k],w:ufGdW(k,c),h:lfHgH(k,c)}},true);
+document.addEventListener('pointermove',e=>{const p=document.getElementById('hczEd');if(!p||p.hidden)return;const it=!HCZ.drag&&(LFHG.rz?null:lfHgGripAt(e.clientX,e.clientY));p.classList.toggle('lfrzc',!!it||!!LFHG.rz);
+  for(const o of p.querySelectorAll('.lfrzon'))if(o!==it)o.classList.remove('lfrzon');if(it)it.classList.add('lfrzon')},true);
+/* live fix: the drag-and-drop tray keeps its own order (UI.hcz2.trayO, per layout); drag a chip inside it and it snaps between the others; a control taken off the track lands where you drop it */
+function lfHgTrayIdx(tray,x,y,skip){const L=[...tray.querySelectorAll('.zt[data-za]')].filter(z=>z!==skip);for(let i=0;i<L.length;i++){const r=L[i].getBoundingClientRect();if(y<r.top||(y<=r.bottom&&x<r.left+r.width/2))return{i,before:L[i]}}return{i:L.length,before:null}}
+function lfHgTrayKeys(tray){return[...tray.querySelectorAll('.zt[data-za]')].map(z=>z.dataset.za)}
+addEventListener('pointermove',e=>{const d=HCZ.drag;if(!d||!d.go||d.mv)return;const p=document.getElementById('hczEd'),tray=p&&p.querySelector('.ztray');if(!tray)return;const r=tray.getBoundingClientRect(),over=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
+  d.lfTray=over?lfHgTrayIdx(tray,e.clientX,e.clientY,d.src==='tray'?d.el:null).i:null;
+  if(d.src!=='tray')return;d.el.classList.toggle('lftsnap',over);if(d.gh&&over)d.gh.style.visibility='hidden';
+  if(over){const t=lfHgTrayIdx(tray,e.clientX,e.clientY,d.el);if(t.before){if(d.el.nextElementSibling!==t.before)tray.insertBefore(d.el,t.before)}else{const L=tray.querySelectorAll('.zt[data-za]'),last=L[L.length-1];if(last!==d.el)last.after(d.el)}}},true);
+document.addEventListener('pointerup',()=>{const d=HCZ.drag;if(!d||!d.go||d.mv||d.lfTray==null)return;const p=document.getElementById('hczEd'),tray=p&&p.querySelector('.ztray');if(!tray)return;const g=lfHg2();
+  if(d.src==='tray')g.trayO=lfHgTrayKeys(tray);else{const L=lfHgTrayKeys(tray).filter(k=>k!==d.k);L.splice(Math.min(d.lfTray,L.length),0,d.k);g.trayO=L}saveUI()},true);
+{const _s=hczEdSync;hczEdSync=function(){const r=_s.apply(this,arguments),p=document.getElementById('hczEd');if(!p||p.hidden)return r;
+  try{const O=lfHg2().trayO,tray=p.querySelector('.ztray');if(Array.isArray(O)&&tray){const L=[...tray.querySelectorAll('.zt[data-za]')],ix=k=>{const i=O.indexOf(k);return i<0?1e3+L.findIndex(z=>z.dataset.za===k):i};
+    L.sort((a,b)=>ix(a.dataset.za)-ix(b.dataset.za));for(const z of L)tray.appendChild(z)}}catch(e){console.error(e)}return r}}
+{const st=document.createElement('style');st.textContent='html body #hczEd#hczEd#hczEd#hczEd .ztray.lfhgtr .zt.lftsnap{opacity:1!important;box-shadow:0 0 0 1.5px #4cc9f0!important;border-radius:4px!important}';document.head.appendChild(st)}
+{const st=document.createElement('style');st.textContent='html body #hczEd#hczEd#hczEd .zpg.lfhgtabs{flex-wrap:nowrap!important;gap:3px!important}html body #hczEd#hczEd#hczEd .zpg.lfhgtabs .zpb{flex:1 1 auto!important;min-width:0!important;padding:4px 3px!important;font-size:10.5px!important;letter-spacing:-.1px;text-align:center!important;overflow:hidden!important;text-overflow:ellipsis!important}';document.head.appendChild(st)}/* the ready-made layouts on one row */
+{const st=document.createElement('style');st.textContent='html body #hczEd#hczEd .ufgdn,html body #hczEd#hczEd .lfzed>.zhint{display:none!important}';document.head.appendChild(st)}/* no explanation under the editor */
+/* live fix: Settings > Appearance > Track controls is a link: it closes Settings and opens Track controls with a short glow around it */
+{const _o=openSettings;openSettings=function(){const r=_o.apply(this,arguments);try{const b=document.getElementById('hczSetB');if(b){b.classList.add('lfsetlink');b.innerHTML='Open track controls <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';b.title='Closes Settings and opens Track controls, where you arrange the buttons and sliders of every track';
+    const pv=b.closest('.stfr')&&b.closest('.stfr').querySelector('.hczprev');if(pv){pv.classList.add('lfsetpv');pv.setAttribute('role','link');pv.tabIndex=0;pv.title='Open track controls'}}}catch(e){console.error(e)}return r}}
+document.addEventListener('click',e=>{if(!e.target.closest)return;if(e.target.closest('#hczSetB')){LFHG.glow=1;return}const pv=e.target.closest('#setBody .hczprev.lfsetpv');if(pv){e.preventDefault();e.stopPropagation();LFHG.glow=1;try{closeSet()}catch(x){}hczOpen()}},true);
+{const _o=hczOpen;hczOpen=function(){const r=_o.apply(this,arguments);if(LFHG.glow){LFHG.glow=0;const p=document.getElementById('hczEd');if(p){p.classList.remove('lfglow');void p.offsetWidth;p.classList.add('lfglow');clearTimeout(LFHG.glowT);LFHG.glowT=setTimeout(()=>p.classList.remove('lfglow'),2600)}}return r}}
+{const st=document.createElement('style');st.textContent=
+ '#setBody button#hczSetB.lfsetlink{background:none!important;border:0!important;box-shadow:none!important;padding:4px 6px!important;color:#6fb6ff!important;font-weight:600;display:inline-flex;align-items:center;gap:4px;cursor:pointer}#setBody button#hczSetB.lfsetlink:hover{color:#a9d4ff!important;text-decoration:underline;text-underline-offset:3px}'+
+ '#setBody .hczprev.lfsetpv{cursor:pointer;border-radius:6px;transition:box-shadow .15s}#setBody .hczprev.lfsetpv:hover{box-shadow:0 0 0 1.5px #6fb6ff}'+
+ '#hczEd.lfglow{animation:lfglow 2.6s ease-out}@keyframes lfglow{0%{box-shadow:0 0 0 0 rgba(76,201,240,0),0 18px 48px rgba(0,0,0,.55)}12%{box-shadow:0 0 0 2px rgba(76,201,240,.95),0 0 28px 6px rgba(76,201,240,.55)}45%{box-shadow:0 0 0 2px rgba(76,201,240,.7),0 0 18px 3px rgba(76,201,240,.35)}100%{box-shadow:0 0 0 0 rgba(76,201,240,0),0 18px 48px rgba(0,0,0,.55)}}'+
+ '@media (prefers-reduced-motion:reduce){#hczEd.lfglow{animation:none;box-shadow:0 0 0 2px rgba(76,201,240,.8)}}';
+ document.head.appendChild(st)}
+/* ===== end of live fix: one grid ===== */
+/* live fix: the Envelope editor button on a lane opens a small editor next to the pointer, like a drop-down: only that lane's envelope
+   (its shape and controls, without the list of all envelopes), sized to what it shows, not resizable. Another lane's button switches it to that envelope. */
+const LFEV={x:0,y:0,one:false};
+document.addEventListener('pointerdown',e=>{LFEV.x=e.clientX;LFEV.y=e.clientY;LFEV.one=!!(e.target.closest&&e.target.closest('.lhd [data-la="ed"]'))},true);
+{const _o=openEnvEditor;openEnvEditor=function(t,c,k0){const one=LFEV.one&&!!k0;LFEV.one=false;const r=_o.apply(this,arguments),w=document.getElementById('envWin');if(!w)return r;
+  w.classList.toggle('lfevone',one);try{renderEnvEditor()}catch(e){}if(one){const z=ZOOM||1;w.style.width='';w.style.height='';requestAnimationFrame(()=>{const b=w.getBoundingClientRect();let x=LFEV.x,y=LFEV.y+10;if(x+b.width>innerWidth-8)x=innerWidth-8-b.width;if(y+b.height>innerHeight-8)y=Math.max(8,LFEV.y-10-b.height);w.style.left=Math.max(8,x)/z+'px';w.style.top=y/z+'px'})}return r}}
+{const _r=renderEnvEditor;renderEnvEditor=function(){const r=_r.apply(this,arguments),w=document.getElementById('envWin');if(w&&ENVW){const t=w.querySelector('.fwt');if(t)t.textContent='Envelope editor · '+(w.classList.contains('lfevone')?ENVNAME[ENVW.k]+' · ':'')+ENVW.c.name}return r}}
+{const st=document.createElement('style');st.textContent='html body #envWin.lfevone{width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;resize:none!important}html body #envWin.lfevone>.rzh{display:none!important}html body #envWin.lfevone .evl{display:none!important}html body #envWin.lfevone .evw{display:block!important;width:max-content;max-width:min(380px,92vw)}html body #envWin.lfevone .fwb{overflow:visible!important}';document.head.appendChild(st)}
+
+/* ===== live fix: visual undo history (an icon per kind of change, the changed track's colour) ===== */
+const LFUD={q:null};
+{const _d=undoDescribe;undoDescribe=function(A,B){const r=_d.apply(this,arguments);if(LFUD.q){let t=null;try{if(A&&B){const ta=A.tracks||[],tb=B.tracks||[],ia=new Map(ta.map(x=>[x.id,x])),ib=new Map(tb.map(x=>[x.id,x]));t=tb.find(x=>!ia.has(x.id))||ta.find(x=>!ib.has(x.id))||null;if(!t&&ta.map(x=>x.id).join()===tb.map(x=>x.id).join())for(const b of tb){const a=ia.get(b.id);if(a&&JSON.stringify(a)!==JSON.stringify(b)){t=b;break}}}}catch(e){}LFUD.q.push({t,d:r[0],c:r[1]})}return r}}
+function lfUdKind(d){const R=[[/^Added track/,'tadd'],[/^Deleted track/,'tdel'],[/^Reordered/,'reord'],[/^Tempo/,'tempo'],[/^Split/,'split'],[/^Changed clip/,'split'],[/^Added clip/,'cadd'],[/^Deleted clip/,'cdel'],[/^Moved/,'move'],[/^Resized/,'resize'],[/note/,'note'],[/^Automation|^Parameter automation/,'auto'],[/effect|^Master effects/,'fx'],[/instrument/,'inst'],[/^Volume/,'vol'],[/^Pan/,'pan'],[/^(Un)?[Mm]uted/,'mute'],[/^(Un)?[Ss]oloed/,'solo'],[/^Renamed/,'name'],[/^Colour/,'color'],[/^Sections/,'sect'],[/^Loop/,'loop']];for(const[re,k]of R)if(re.test(d))return k;return'edit'}
+const LFUDI={tadd:'<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M8 5.5v5M5.5 8h5"/>',tdel:'<path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5"/>',reord:'<path d="M5 13V3M2.5 5.5 5 3l2.5 2.5M11 3v10M8.5 10.5 11 13l2.5-2.5"/>',tempo:'<path d="M5 14h6L9.5 2h-3zM8 10l3.5-6"/>',split:'<rect x="1.5" y="5" width="5" height="6" rx="1"/><rect x="9.5" y="5" width="5" height="6" rx="1"/><path d="M8 2.5v11" stroke-dasharray="1.5 1.5"/>',cadd:'<rect x="1.5" y="4.5" width="9" height="7" rx="1.5"/><path d="M13 5v5M10.5 7.5h5"/>',cdel:'<rect x="1.5" y="4.5" width="9" height="7" rx="1.5" stroke-dasharray="2 1.5"/><path d="M11.5 5.5l3.5 4M15 5.5l-3.5 4"/>',move:'<rect x="4.5" y="5" width="7" height="6" rx="1.2"/><path d="M1 8h3M2.5 6.5 1 8l1.5 1.5M12 8h3M13.5 6.5 15 8l-1.5 1.5"/>',resize:'<rect x="2" y="5" width="8" height="6" rx="1.2"/><path d="M10 8h5M13.5 6.5 15 8l-1.5 1.5"/>',note:'<path d="M6 12V3.5l7-1.5V10"/><circle cx="4.5" cy="12" r="1.8"/><circle cx="11.5" cy="10.5" r="1.8"/>',auto:'<path d="M1.5 12 5 6l3.5 4 6-7"/><circle cx="5" cy="6" r="1.2"/><circle cx="8.5" cy="10" r="1.2"/>',fx:'<rect x="2" y="2.5" width="12" height="11" rx="2"/><circle cx="8" cy="8" r="2.8"/><path d="M8 8l1.6-1.6"/>',inst:'<rect x="1.5" y="3.5" width="13" height="9" rx="1.2"/><path d="M5 3.5v5.5M8 3.5v5.5M11 3.5v5.5"/>',vol:'<path d="M5 2v12M11 2v12"/><rect x="3" y="8" width="4" height="2.5" rx=".8"/><rect x="9" y="4" width="4" height="2.5" rx=".8"/>',pan:'<circle cx="8" cy="9" r="5"/><path d="M8 9l2.8-2.8M3 3.5h3M10 3.5h3"/>',mute:'<path d="M2.5 6v4h2.5L8.5 13V3L5 6z"/><path d="M11 6l3.5 4M14.5 6 11 10"/>',solo:'<path d="M11 4.5c-.5-1-1.6-1.5-3-1.5-1.8 0-3 .9-3 2.3 0 3 6 1.6 6 4.6 0 1.4-1.3 2.4-3.2 2.4-1.5 0-2.7-.6-3.2-1.7"/>',name:'<path d="M3 4V2.5h10V4M8 2.5v11M6 13.5h4"/>',color:'<path d="M8 2s4.5 5 4.5 8A4.5 4.5 0 0 1 3.5 10C3.5 7 8 2 8 2z"/>',sect:'<path d="M2 3v10M2 3h9l-2 3 2 3H2"/>',loop:'<path d="M3 9V7a3 3 0 0 1 3-3h7M11 2l2 2-2 2M13 7v2a3 3 0 0 1-3 3H3M5 14l-2-2 2-2"/>',edit:'<path d="M3 13l1-3.5 7-7 2.5 2.5-7 7zM9.5 4l2.5 2.5"/>'};
+function lfUdIc(k,c){return `<span class="lfud" style="--c:${c}"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${LFUDI[k]||LFUDI.edit}</svg></span>`}
+{const _u=undoMenu;undoMenu=function(x,y){LFUD.q=[];const _om=openMenu;let rec;openMenu=function(cx,cy,items){openMenu=_om;rec=LFUD.q;LFUD.q=null;try{const ni=items.findIndex(it=>it&&it.label==='Now'&&it.dis);const F=Math.max(0,ni-1),fut=rec.slice(0,F).reverse(),past=rec.slice(F);let fi=0,pi=0;items.forEach((it,i)=>{if(!it||it.head||it.dis||!it.act||/^Older steps/.test(it.label))return;const r=i<ni?fut[fi++]:past[pi++];if(!r)return;const live=r.t&&S.tracks.find(t=>t.id===r.t.id),c=(live||r.t)?((live||r.t).color||r.c):r.c,nm=(live||r.t)&&(live||r.t).name;it.ic=lfUdIc(lfUdKind(r.d),c);it.dot=null;if(nm&&!it.label.includes(nm))it.sub=nm+' · '+it.sub});const nw=items[ni];if(nw)nw.ic='<span class="lfud lfudnow"></span>'}catch(e){}ctxm.classList.add('lfudm');const r=_om.apply(this,arguments);return r};try{return _u.apply(this,arguments)}finally{if(openMenu!==_om)openMenu=_om;LFUD.q=null}}}
+{const cm=()=>{if(ctxm.hidden)ctxm.classList.remove('lfudm')};new MutationObserver(cm).observe(ctxm,{attributes:true,attributeFilter:['hidden']})}
+{const st=document.createElement('style');st.textContent='#ctxm.lfudm .mic{width:auto;height:auto;background:none!important}#ctxm .lfud{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;color:#fff;background:color-mix(in srgb,var(--c) 55%,#16181d);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 85%,#fff 0%),0 0 0 0 transparent;flex:none}#ctxm .lfud svg{filter:drop-shadow(0 1px 0 rgba(0,0,0,.35))}#ctxm .lfudnow{width:22px;height:4px;border-radius:2px;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.6)}#ctxm.lfudm button[data-i]{border-left:3px solid transparent}';document.head.appendChild(st)}
+/* ===== end of live fix: visual undo history ===== */
 /* ===== v0.634 (task UP1, lane U, polish pass area 1: the transport bar and the top bar, incl. task SM's Settings mark and the Performance screen).
    Found at 2194x1139 at 1.75x, dark and Light: the song clock's second line cut off by 5 px ("Kick and bass in 16 bar…"); "beat 413.8 ms"
    under the tempo at 4.4:1 (AA needs 4.5); the notification count on the bell at 4.0:1; MIXER on its dark pill at 3.1:1 in Light (it took
