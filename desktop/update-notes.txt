@@ -1,3 +1,4 @@
+v0.664: racks in 421Brain: the track's meter shows the whole rack, CPU numbers include the chains, the Rack's Output automation plays and exports
 v0.663: VCA automation: draw or record a VCA's level, a grey line shows what each member really plays at, and Merge folds a VCA into its tracks
 v0.659: Settings reads better: every tab's small text is clear, the device and loudness menus show their whole choice, the About and Quick routes rows sit on one line; the Assistant's Touch ID box sits beside its sentence.
 v0.658: the Mastering page's album plays through 421Brain on your chosen output (before: the web engine on the system output)

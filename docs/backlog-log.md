@@ -11322,3 +11322,13 @@ Summary: v0.654 NP 7 (lane V) tempo maps play, export, record and make stems in 
 - Press Merge into tracks: the VCA is gone, each track has a volume lane, and the song sounds the same. Undo brings the VCA back.
 - NB needs: nothing (the lanes go as ordinary volume lanes). Not in DAWproject export yet (VCA lanes are left out there).
 - Summary: task FT-F27b released v0.663 (VCA automation lane, grey real-level line on member lanes, Merge into tracks; renders and 421Brain follow); next X11b or the next card from the end of lane I's list.
+
+## 5 December 2026, v0.664: task NP 9 (lane V): racks read right in 421Brain
+- Before: racks (FT-F33) played in 421Brain by a scene split, but the track's meter, mixer strip and stereo field showed the sound before the rack (and without the fader); the chains' CPU was dropped from the track's and the Rack's badges; the Rack's Output knob automation never reached 421Brain (nor its exports).
+- Now (page block 'task NP 9', npRk..., NPRK; script tools/feature-lab/np/np9.py): the track's meter line is the after-rack node's; the chains' and the after-rack node's costs count for the track, the chains' for the Rack's badge (the engine's status is left as it came); the Rack's Output lane goes as a volume lane on each playing chain node (Output x chain level; the dry node of an empty rack). No rack: nothing changes; the web engine is unchanged. No bridge messages added, no native code.
+- Checks: np_racks_check 16/16 (new in tools/native-lab/ci_local.sh: the page's own ftF33NbSplit and npRkOutLanes rendered by alengine: chains add up, a muted chain is left out, the Output lane 6 dB down after its ramp, no NaN or click, byte-identical), taskNP_9 16/16 (fake engine), ci_local 22/22, lint clean, smoke none clean.
+### Test on your Mac (Native Test app, after the page update)
+- Put a Rack on a track (command "fx.rack"), give it two chains and play: the track's meter and mixer strip move with the whole rack's sound and follow its fader.
+- Turn on CPU per track and device: the track and the Rack show numbers with 421Brain on.
+- Automate the Rack's Output knob (a dip) and play, then export: the dip is heard in both.
+- Summary line: task NP 9 v0.664: racks read right in 421Brain (meters after the rack, CPU badges for chains, the Rack's Output lane plays and exports); np_racks_check 16/16, taskNP_9 16/16; page only, no build needed
