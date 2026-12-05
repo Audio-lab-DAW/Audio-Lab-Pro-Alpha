@@ -31,6 +31,8 @@ postProc on the rendered buffer), mix snapshots (FT-F29: song data), rack macros
 - Run 9 (5 Dec): item 13 Sing Synth (native: instrument.h, vx_synth.cpp tracker, bus_graph.h inst input, engine 'caps'; np13.py +
   np13_block.js wrap nbMonMode, vxnSend, vxsListen, vxsStop; np_vxin_check 10/10, inst_check, taskNP_13 16/16). Needs a build.
   Next: Mouth Kit in 421Brain (port vxk detector/classifier to vx_kit.cpp, same hook) or 11 (MIDI clock, ask lane J); 12 after NB.
+- Run 9b (parallel firing, same hour): built 13 again, dropped on rebase. Its idea is item 13c: with the track heard, drop the page's
+  mic and al-vxs tracker (N2: no worklets); the engine sends the frames for picture and takes (a 'voice' message, ~40 ms poll).
 
 ## Anchors
 - nbScene (wrappers stack; racks split nodes '<track>~rk<i>', the last carries the fader), nbKnobs/nbVals (live params from the lite

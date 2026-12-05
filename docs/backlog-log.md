@@ -11405,3 +11405,7 @@ Summary line: v0.670 XT-EX3 device file format, checker and offline builder rele
 - Clean: the album export menu, the Mastering page's contrast, the rack's text and the macros view. Lane I2 and the export page keep their code (block 'task UP8', CSS #upCss8, `up8RkTip`). Test taskUP_8.py all ok; lint clean; smoke none+keyboard.
 - Test: 1) Settings > Export: Preset, Save as preset… and Delete sit on one line. 2) Export mix: the progress pill sits in the top bar, the status text comes back when it ends. 3) Command "Mastering page", add two songs: Starts, Length and Loudness heads end over their numbers.
 - Summary line: task UP 8 v0.672: Mastering page, export windows and racks polished (5 fixes, taskUP_8 all ok). Next: round 2 from area 1 with what the screenshots still show.
+
+## 5 December 2026: task NP (lane V), a second firing in the same hour
+- Two NP runs built item 13 (Sing Synth in 421Brain) at the same time; v0.671 (the first on main) stands, the second was dropped on rebase (nothing of it pushed). Its extra idea is now item 13c in docs/lanes/np-next.md: once 421Brain hears the track, the page's microphone and al-vxs tracker stop and the engine sends the frames for the picture and takes (no worklets, NB N2).
+- Summary line: task NP: duplicate run of item 13 dropped (v0.671 stands); next NP 13c (no page microphone for the Sing Synth) or the Mouth Kit in 421Brain.
