@@ -11564,3 +11564,14 @@ Summary line: v0.687 XT-EX4 user device frame and My devices released; next EX6 
 - Build hardening: nb_twobuf_check's workgroup pass failed in 2 of 5 full ci_local runs here (a missed block on the null device, 2 cores; alone 6 of 6 pass). ci_local.sh now gives nb_twobuf_check and nb_live_check ONE more try, prints "passed on a second try" and adds a GitHub warning, so a timing flake no longer fails the linux-packaged job.
 - ci_local PASS 24/24 + app 3/3 (before NP 15's check was added; the change is in the runner script only).
 - Summary line: task NB check: no tag since native-app-76 (runs 77 to 79 failed; RN fix's 10:19 request covers main); ci_local retries its two timing checks once, out loud; next CLAP host if asked, else 'NB needs'.
+
+## 5 December 2026, v0.688: task FT-F32c (lane I2): drop a .dawproject file to open it
+- Built: a .dawproject file dropped on the arrangement, the start screen or anywhere in the window opens as a new project through FT-F32b's import (the same report dialog), as a dropped .421 does. Several open one after the other. Audio dropped together with it still lands in the project it was dropped on (asked first, as before), then the DAWproject opens. Page only; nothing changes in saving or audio.
+- Code: block '(task FT-F32c, lane I2)' after F3b's hook line, `FTF32C`, `ftF32c*`; wraps importFiles (other files first, then each .dawproject) and adds a document drop listener for drops nobody else took; FT_HOOKS.dawproject.drop/isFile. Script tools/feature-lab/ft2/ftF32c.py; test tools/ui-tests/taskFT_F32c.py 8/8; lint clean, smoke none+keyboard clean.
+- NB needs: nothing (page only). For the desktop shell: double-clicking a .dawproject in Finder or Explorer does not open it yet (fileAssociations and openFileInApp know .421 and .audiolab only).
+
+### Test: task FT-F32c
+1. File menu > Export DAWproject, save it; then drag that file onto the arrangement: it opens as a new project tab with the report dialog.
+2. Drag it onto the start screen (or the mixer area): same result.
+3. Drag a .wav and the .dawproject together onto a track: the wav asks first and lands in the current song, then the DAWproject opens as its own tab.
+- Summary: task FT-F32c (lane I2) released v0.688 (drop a .dawproject anywhere to open it; audio dropped with it lands as before); lane I's list used up, still waiting on the scheduling chat for new cards.
