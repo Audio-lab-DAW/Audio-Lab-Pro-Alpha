@@ -201,7 +201,7 @@ function setup({ ipcMain, app, dialog, BrowserWindow }) {
     if (r.canceled || !r.filePath) return null; let p = r.filePath; if (!/\.421$/i.test(p)) p += '.421'; return grantKeep(p);
   });
   ipcMain.handle('al:open-dialog', async (e) => {
-    const r = await dialog.showOpenDialog(winOf(e), { title: 'Open song', properties: ['openFile'], filters: [{ name: 'Fortuan 4:2:1 songs', extensions: ['421', 'audiolab'] }] });
+    const r = await dialog.showOpenDialog(winOf(e), { title: 'Open song', properties: ['openFile'], filters: [{ name: 'Fortuan 4:2:1 songs', extensions: ['421', 'audiolab'] }, { name: 'DAWproject', extensions: ['dawproject'] }] });   // task FT-F32d
     if (r.canceled || !r.filePaths || !r.filePaths[0]) return null; const p = grantKeep(r.filePaths[0]); try { app.addRecentDocument(p); } catch (_) {} return p;
   });
   ipcMain.handle('al:save-begin', (e, p) => saveBegin(p));

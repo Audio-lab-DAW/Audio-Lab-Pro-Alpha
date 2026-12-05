@@ -393,7 +393,7 @@ function revertContent() {
 
 /* ---------- opening .audiolab files ---------- */
 function findAudiolabArg(argv) {
-  return argv.find((a) => /\.(421|audiolab)$/i.test(a) && fs.existsSync(a));   // task PF: .421 songs and old .audiolab projects
+  return argv.find((a) => /\.(421|audiolab|dawproject)$/i.test(a) && fs.existsSync(a));   // task FT-F32d: a DAWproject opens through the import   // task PF: .421 songs and old .audiolab projects
 }
 // task PF (H37) P0: the page reads the file in ranges through desktop/pf-files.js (al:file-stat, al:file-read); an older page gets base64 as before
 let pfFiles = null; try { pfFiles = require('./pf-files'); } catch (e) { console.warn('pf-files', e); }
@@ -401,7 +401,8 @@ function openFileInApp(file) {
   try { if (/\.(421|audiolab)$/i.test(String(file))) app.addRecentDocument(file); } catch (_) {}   // task PF P6: Open Recent (macOS) and the jump list (Windows)
   if (!win || win.isDestroyed() || !appReady) { pendingFile = file; return; }
   if (pfFiles) {
-    if (pfFiles.grantSaved) pfFiles.grantSaved(file); else pfFiles.grant(file);   // P1: kept across restarts, so Save can write the song again
+    if (/\.dawproject$/i.test(String(file))) pfFiles.grant(file);   // task FT-F32d: read once for the import, not kept
+    else if (pfFiles.grantSaved) pfFiles.grantSaved(file); else pfFiles.grant(file);   // P1: kept across restarts, so Save can write the song again
     const w = win;
     w.webContents.executeJavaScript('!!(window.audiolabHost&&window.audiolabHost.openPath&&window.audiolabDesktop&&window.audiolabDesktop.files)', true)
       .then((has) => has ? w.webContents.executeJavaScript(`window.audiolabHost.openPath(${JSON.stringify(file)},${JSON.stringify(path.basename(file))})`, true) : openFileB64(file))

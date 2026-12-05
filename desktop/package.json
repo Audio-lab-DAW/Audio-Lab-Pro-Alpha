@@ -101,6 +101,15 @@
               "audiolab"
             ],
             "CFBundleTypeIconFile": "doc.icns"
+          },
+          {
+            "CFBundleTypeName": "DAWproject",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "CFBundleTypeExtensions": [
+              "dawproject"
+            ],
+            "CFBundleTypeIconFile": "doc.icns"
           }
         ],
         "UTExportedTypeDeclarations": [

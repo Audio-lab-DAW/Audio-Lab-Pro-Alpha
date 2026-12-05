@@ -11612,3 +11612,14 @@ Summary line: v0.689 UP mixer released (master button row styled from the start,
   3. Export the song: the echo is in the file.
   4. Press Reset safety on the device: nothing breaks, the sound goes on.
 - Summary line: task NP 16 v0.691: user devices (.audiolabdevice, XT-EX4) play in 421Brain as device "xu" behind the ported safety stage (alengine 0.60); np_userdev_check 24/24, taskNP_16 15/15, lint clean; NB: please request a build. Next: Mouth Kit detector in 421Brain (13b).
+
+## 5 December 2026, v0.692: task FT-F32d (lane I2): open a .dawproject from Finder or Explorer
+- Built: the desktop app takes a .dawproject the way it takes a .421: double-click (once chosen), Open With, dropped on the Dock icon, given on the command line, or picked in the Open song dialog (new "DAWproject" filter). It opens as a new project through FT-F32b's import with the same report. On the Mac the app is listed under Open With (rank Alternate, role Viewer), so Bitwig or the DAW that made the file stays the default; on Windows no file association is registered (it would take .dawproject over), Open With works. The file is granted for this session only (no Open Recent entry, no kept grant). A .421 opens as before.
+- Code: block '(task FT-F32d, lane I2)' after F32c's hook line, `FTF32D`, `ftF32dPath`; wraps pfOpenPath (reads the file in 16 MB parts) and openProjectBlob (a .dawproject goes to ftF32cOpen); FT_HOOKS.dawproject.openPath. Desktop: findAudiolabArg, openFileInApp's grant (main.js), the Open song filter (pf-files.js), CFBundleDocumentTypes (package.json). Scripts tools/feature-lab/ft2/ftF32d.py and ftF32d_desktop.py; test tools/ui-tests/taskFT_F32d.py 10/10; lint clean, smoke none+keyboard clean. Also checked: the four genre starters in templates/genre/ still open the same in v0.692 (taskFT_F34 20/20).
+### Test: task FT-F32d
+1. After the next native build: in Finder, right-click a .dawproject (from Bitwig or Studio One), Open With, Fortuan 4:2:1 Alpha.
+2. It opens as a new project tab and the "DAWproject opened" report appears.
+3. File, Open: switch the file type to DAWproject and pick one: same result.
+4. Double-click a .421: it still opens as a song.
+- NB needs: nothing (the import builds a normal project that 421Brain plays).
+- Summary: task FT-F32d (lane I2) released v0.692 (open a .dawproject from Finder, Explorer, the Dock or the Open dialog; desktop change, needs the next native build); lane I's list used up, still waiting on the scheduling chat for new cards.

@@ -2,12 +2,10 @@
 Card list 1 COMPLETE (F8, F7, F33, F28, F22, F39; details in git history of this file and docs/backlog-log.md '(lane I2)').
 Card list 2 (the user, 4 Dec 14:47, until Sat 03:45): F37, F34, F32, F23, then the next from the END of lane I's list (docs/lanes/ft-next.md).
 Never: F35, F40, F36, Push or controllers, extensions. Never fire a scheduled task. Native direction: write 'NB needs'.
-
 ## Anchors of list 1 (still used)
 - Blocks sit at the END of the main block, each after the previous one's last line (F7b, F33a/b, F28a/b, F22a/b, F39a/b, F37).
   Names there are block-scoped. Commands go next to {id:'osc.panel', in SCA. Scripts tools/feature-lab/ft2/ftXX.py + ftXX_block.js.
 - Hooks: FT_HOOKS.clipSlots, takes, racks, album, spectral, midiSync, osc, cpu.
-
 ## Done (list 2)
 - F37 (v0.635): `FT37`, `ftF37*` after F39b's `setTimeout(...ftF39bStart...,2500);` line. UI.ftCpu; badges .ftcpu (header after .nm,
   mixer .mx absolute, device .devh before .x). Numbers: LTP.snd per worklet id -> ftF37Map {t,f|'i'|'u'}; 421Brain via NBE.st.costs (NB needs).
@@ -30,11 +28,11 @@ Never: F35, F40, F36, Push or controllers, extensions. Never fire a scheduled ta
   (MAP.d.ms, ref cue); command ref.loopLoud; FT_HOOKS.reference.punch/loopLoudest. Test taskFT_F25c.py.
 - F3b (v0.682): `FTF3B`, `ftF3b*` after F25c's `Object.assign(FT_HOOKS.reference,` line; FT_SHAPES gets {k:'s',c:'s'}; wraps ftcApply (c==='s') and fts4Draw (shape 's'); middle point, c .5 / -.5. Test taskFT_F3b.py.
 - F32c (v0.688): `FTF32C`, `ftF32c*` after F3b's `Object.assign(FT_HOOKS.curveShapes,` line; wraps importFiles (.dawproject opens new, other files first), document drop listener; FT_HOOKS.dawproject.drop/isFile. Test taskFT_F32c.py.
+  F32d (v0.692): `FTF32D`, `ftF32dPath` after F32c's hook line; wraps pfOpenPath, openProjectBlob; desktop main.js/pf-files.js/package.json (Mac Alternate, no Windows assoc). Test taskFT_F32d.py.
 ## Next
-- Lane I's list is used up (all cards built or forbidden); F3 S-curve done. Next: ask the scheduling chat for cards (log it once); meanwhile only small follow-ups. Never F35, F40, F36, Push, extensions. Dropped .dawproject done (F32c); desktop shell could add the .dawproject file association.
+- Lane I's list is used up (all cards built or forbidden); F3 S-curve done. Next: ask the scheduling chat for cards (log it once); meanwhile only small follow-ups. Never F35, F40, F36, Push, extensions. Dropped and Finder-opened .dawproject done (F32c, F32d).
 ## Rules (with lane I's in ft-next.md)
 - Lint: `NODE_PATH=tools/release-gate/.deps/node_modules node tools/release-gate/lint.js index.html`. Smoke: `python3 tools/release-gate/gate.py
   --here --quick --skip-ui --only c --scen none,keyboard --ref <desktop/app-version.json version>` (about 3 min; run with a long timeout).
-- Tests reuse taskFT_F25a.py's head (boot). Light screenshots: emulate_media light + `UI.tmFollow=true;tmApply('blueprint')`. - .421 round trip in tests: `pfPack(curP())` then `unpackProject(new File([blob],'x.421')).project`.
-
+- Tests reuse taskFT_F25a.py's head (boot; run from tools/ui-tests). Light screenshots: emulate_media light + `UI.tmFollow=true;tmApply('blueprint')`. - .421 round trip in tests: `pfPack(curP())` then `unpackProject(new File([blob],'x.421')).project`.
 - task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.

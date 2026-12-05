@@ -8209,7 +8209,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.691',BUILD='5 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.692',BUILD='5 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -50072,6 +50072,18 @@ async function ftF32cDrop(files,go){const all=[...(files||[])],dp=all.filter(ftF
   return ftF32cDrop(all,rest=>_imp.call(this,rest,tid,at,idx))}}
 document.addEventListener('drop',e=>{if(e.defaultPrevented)return;const fs=e.dataTransfer?[...e.dataTransfer.files].filter(ftF32cIs):[];if(!fs.length)return;e.preventDefault();ftF32cOpen(fs)});
 Object.assign(FT_HOOKS.dawproject,{drop:ftF32cDrop,isFile:ftF32cIs});
+/* v0.692 (task FT-F32d, lane I2): open a .dawproject from Finder or Explorer. The desktop app passes a double-clicked, Open With or
+   Dock-dropped .dawproject to the page like a .421 (desktop/main.js: findAudiolabArg and the Mac's document types, rank Alternate, so
+   Bitwig and other DAWs keep it as their own). Here pfOpenPath reads the whole file in 16 MB parts and openProjectBlob hands a
+   .dawproject to FT-F32c's opener (FT-F32b's import, a new project with its report) instead of reading it as a song. FT_HOOKS.dawproject.openPath. */
+const FTF32D={part:16<<20};
+async function ftF32dPath(p,name){const F=window.audiolabDesktop&&window.audiolabDesktop.files;if(!F||!F.stat)return false;
+  name=name||String(p).split(/[\\/]/).pop();const st=await F.stat(p),src=pfSrcHost(p,st.size),parts=[];
+  for(let o=0;o<st.size;o+=FTF32D.part)parts.push(await src.read(o,Math.min(FTF32D.part,st.size-o)));
+  await ftF32cOpen([new File(parts,name,{lastModified:st.mtime||Date.now()})]);return true}
+{const _op=pfOpenPath;pfOpenPath=async function(p,name){if(ftF32cIs({name:name||String(p||'')}))return ftF32dPath(p,name);return _op.apply(this,arguments)}}
+{const _ob=openProjectBlob;openProjectBlob=async function(f){if(ftF32cIs(f)&&!f.pfSrc){await ftF32cOpen([f]);return}return _ob.apply(this,arguments)}}
+Object.assign(FT_HOOKS.dawproject,{openPath:ftF32dPath});
 }
 
 {const u=document.querySelector('#bUndo'),g=u&&u.parentElement,t=document.getElementById('ptabs');if(g&&t)t.appendChild(g)}
