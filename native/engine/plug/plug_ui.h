@@ -40,6 +40,10 @@ void plugUiKeySink(std::function<void(const PlugKey&)> sink);
 // sit above the app's windows and never take the app's focus (clicking a knob keeps the QWERTY piano playing).
 bool plugUiFrame(const std::string& key, const PlugFrame& f, int& width, int& height, std::string& err);
 int plugUiApp(bool shown);
+// task VF: the page's corner grip: asks the plug-in (when it allows resizing) for width x height in points (DIP on Windows);
+// width and height come back as the size it took. False with err when it keeps its own size or is not open.
+bool plugUiResize(const std::string& key, int& width, int& height, std::string& err);
+bool plugUiCanResize(const std::string& key);
 // a plug-in resized its own view (main thread): the page makes the hole that size. Set it before plugUiMain.
 void plugUiSizeSink(std::function<void(const std::string& key, int width, int height)> sink);
 }  // namespace al

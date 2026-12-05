@@ -11474,3 +11474,16 @@ Summary line: v0.677 XT-EX5 safety stage released (limiter, auto-mute, watchdog,
 - Clean: transport bar, top bar, Performance screen in dark and Light; no other task names or "AudioLab" in visible text, titles or labels. Test taskUP_9.py all ok (taskUP_1, 6, 7 ok); lint clean; smoke none+keyboard.
 - Test: 1) Open the Performance screen: "Heaviest tracks" reads "web engine, per track" on one line. 2) Copy report: no "(task …)" in the text. 3) Settings > Performance, switch the mode off: Lightest, Lighter, Optimised, Full effects stay readable.
 - Summary line: task UP 9 v0.679: round 2 area 1: a task name removed from the Performance screen, the gate's taskUP_6 and taskUP_7 failures fixed (taskUP_9 all ok). Next: round 2 area 2.
+
+## 5 December 2026, v0.681: task VF (the in-app plug-in windows of task NB N1), alengine 0.59
+- His words (4 Dec 15:17 to 15:20, Serum 2, screen at 1.75x, UI zoom on): "a big black empty space"; "the window moves much more to the right than your mouse does"; "make sure you cannot drag it outside the screen ... it's just stuck there".
+- Cause: the UI zoom is CSS zoom on the page, so the frame was drawn in zoomed px from the plug-in's points (too big by the zoom) and dragged by adding pointer px to zoomed px (too fast by the zoom).
+- Fixed: one unit, page px, converted once (the shell: x the window's zoom factor = screen points, and back). The frame is exactly the plug-in's size and follows its own resizes (Serum's size menu); the drag is 1:1 with the pointer, no CSS transition lag; the tab (grip, name, X) is clamped inside the window while dragging, after the window shrinks, a display change or a UI zoom change; double-click the tab or the command "Bring plug-in windows back" puts it in the middle. A plug-in that allows resizing gets a corner grip (alengine 0.59 editor 'size', Mac and Windows; 'open' and 'frame' answer 'resizable'). Same page and shell code on Windows.
+- Checks: vf_frame_check.js 37/37 (800 x 500 point view at devicePixelRatio 1.75, UI zoom 1.0 and 1.25, plus a zoom change while open), ci_local PASS 24/24 + app 3/3, lint clean, smoke none clean. Native build requested.
+### Test on your Mac (Native Test app, after the update)
+- Open Serum 2 ("Open its window"): no black space around it, at your usual UI zoom.
+- Drag it by the tab: it stays under the cursor, the plug-in moves with it at once.
+- Try to drag it off every edge (left, right, top, bottom): the tab always stays inside the window.
+- Double-click the tab: it goes to the middle. Make the app window small, then big: the tab comes back in.
+- Change Serum's size in its own menu: the frame follows exactly.
+- Summary line: task VF v0.681: in-app plug-in windows (Serum 2) now match the plug-in's size, follow the pointer 1:1 at any zoom and cannot be dragged off the window (alengine 0.59, native build requested).

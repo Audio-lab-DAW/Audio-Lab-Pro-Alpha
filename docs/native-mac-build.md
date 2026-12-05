@@ -147,6 +147,25 @@ engine's UI thread for the popup).
    older engine answers without `inApp` and keeps its floating window. Not yet: page menus and dialogs over a frame (the panel
    stays on top of them; Settings already hides it), raising one panel over another when frames overlap.
 4. Resizable plug-ins, several at once, minimise, full screen and Spaces; then the old floating window goes.
+
+**Task VF (5 Dec 2026; the user, 4 Dec 15:17 to 15:20, Serum 2 on a screen at 1.75x with the UI zoom on: "a big black empty space",
+"the window moves much more to the right than your mouse does", "make sure you cannot drag it outside the screen").** The cause: the
+app's UI zoom is CSS `zoom` on `<html>` (applyScale, ZOOM), so a style px is page px x ZOOM; the frame was sized in style px from the
+engine's points (so it came out ZOOM times too big around the plug-in) and dragged by adding pointer px to style px (so it ran ZOOM
+times faster than the pointer). Now ONE unit everywhere, page px (the viewport's CSS px: clientX, getBoundingClientRect, innerWidth):
+- page: the frame's state is its hole in page px (f.x, f.y, f.w, f.h); nbVfPut draws it once (style px = page px / ZOOM, the 1px edge
+  outside the hole); the hole is sent as it is (`page:true`); the drag keeps the grab point (pointer minus hole, page px), so the tab
+  stays under the pointer at any zoom and screen scale; no CSS transition on the frame (it would lag behind the panel).
+- shell (desktop/native-engine.js): page px x webContents' zoom factor + the content origin = screen points (Windows: then
+  dipToScreenPoint); the engine's points / that factor = cssW, cssH (page px). devicePixelRatio is never used: the Mac works in points,
+  Windows in DIP (the engine's toDip), and the plug-in draws at the screen's scale itself.
+- the tab (grip, name, X) is clamped inside the window while dragging, after a window resize, a display change and a UI zoom change
+  (part of the plug-in may pass an edge, never the tab); a double-click on the tab or the command "Bring plug-in windows back"
+  (nb.vfback, nbVfBack) puts the windows in the middle.
+- the frame follows the plug-in's own resizes (resizeView, as before; now in the right unit) and, for a plug-in that allows it
+  (IPlugView canResize, answered as `resizable` by 'open' and 'frame'), a corner grip outside the bottom-right corner sends
+  `editor` `size` {key, w, h} (alengine 0.59: checkSizeConstraint, onSize, the panel takes the size; Windows the same in pixels).
+- check: tools/native-lab/vf_frame_check.js (a pretend 800 x 500 point view at devicePixelRatio 1.75, UI zoom 1.0 and 1.25).
 5. Windows: in docs/native-windows-build.md (N3).
 
 ## The build machine (task NB, 2 December 2026; the user: "let's make the Mac Mini the build machine ... we do both")

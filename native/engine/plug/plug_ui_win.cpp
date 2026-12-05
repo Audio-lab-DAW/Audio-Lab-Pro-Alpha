@@ -369,6 +369,27 @@ bool plugUiFrame(const std::string& key, const PlugFrame& f, int& w, int& h, std
     return true;
 }
 
+// task VF: the page's corner grip (DIP) resizes a plug-in that allows it (its view in pixels); the top-left corner stays
+bool plugUiResize(const std::string& key, int& w, int& h, std::string& err) {
+    auto it = gOpen.find(key);
+    if (it == gOpen.end() || !it->second.win) { err = "this plug-in's window is not open"; return false; }
+    OpenWin& o = it->second;
+    if (!o.p || !o.p->editorCanResize()) { err = "this plug-in keeps its own size"; return false; }
+    const int dpi = (int)dpiOf(o.win);
+    int nw = (int)((long long)w * dpi / 96), nh = (int)((long long)h * dpi / 96);
+    if (!o.p->resizeEditor(nw, nh)) { err = "the plug-in did not take that size"; return false; }
+    setClient(o.win, nw, nh, true);
+    RECT cr; GetClientRect(o.win, &cr);
+    o.cw = cr.right; o.ch = cr.bottom;
+    w = toDip(o.cw, o.win); h = toDip(o.ch, o.win);
+    return true;
+}
+
+bool plugUiCanResize(const std::string& key) {
+    auto it = gOpen.find(key);
+    return it != gOpen.end() && it->second.p && it->second.p->editorCanResize();
+}
+
 int plugUiApp(bool shown) {
     gAppShown = shown; int n = 0;
     for (auto& kv : gOpen) {

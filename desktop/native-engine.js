@@ -129,7 +129,9 @@ function readBounce(file, whole) {   // whole: a recording (alengine 0.16): the 
 // not signed, so the shell drops a confirm the page sends and asks in its own dialog, then sends confirm itself.
 /* task NB N1 part 2 (the user, 3 Dec 22:55: plug-in windows "Inside the app, mixer style"): the page draws the frame and
    sends its hole in CSS px of the page (x, y from the page's top-left, page: true); the engine wants screen points with a
-   top-left origin. Content bounds are Electron's (screen points of the page's area); zoom is webContents' zoom factor. */
+   top-left origin. Content bounds are Electron's (screen points of the page's area); zoom is webContents' zoom factor.
+   task VF: the page sends page px (the viewport's CSS px, the page's own UI zoom already in them), so this one factor is the
+   only conversion; the size answered (points) goes back to page px as cssW / cssH with the same factor (nbCss). */
 function nbPageToScreen(r, cb, zoom) {
   const z = Number.isFinite(+zoom) && +zoom > 0 ? +zoom : 1;
   if (!r || !cb) return null;
@@ -351,6 +353,12 @@ function setup({ ipcMain, app, utilityProcess, dialog }) {
       const key = String(oo.key || ''); const f = { o: oo, w };
       nbFrames.set(key, f); nbWatch(w);
       return nbFrameSend(key, f);
+    }
+    if (name === 'editor' && oo.action === 'size' && oo.page) {   // task VF: the frame's corner grip, in page px: the plug-in's view size in points
+      let z = 1; try { z = e.sender.getZoomFactor() || 1; } catch (x) { /* ignore */ }
+      const w = Math.round(+oo.w * z), h = Math.round(+oo.h * z);
+      if (!Number.isFinite(w) || !Number.isFinite(h)) return { ok: false, error: 'the size needs w and h as numbers' };
+      return eng.send({ cmd: 'editor', action: 'size', key: String(oo.key || ''), w, h }).then(r => nbCss(r, e.sender));
     }
     if (name === 'editor' && oo.action === 'close') nbFrames.delete(String(oo.key || ''));
     let r = await eng.send(Object.assign({}, oo, { cmd: name }), LONG[name]);

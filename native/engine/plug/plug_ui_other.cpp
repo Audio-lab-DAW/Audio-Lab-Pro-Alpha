@@ -16,5 +16,7 @@ int plugUiBehind(bool) { return 0; }
 void plugUiKeySink(std::function<void(const PlugKey&)>) {}
 bool plugUiFrame(const std::string&, const PlugFrame&, int&, int&, std::string& err) { err = "plug-in windows open in the Mac app only"; return false; }
 int plugUiApp(bool) { return 0; }
+bool plugUiResize(const std::string&, int&, int&, std::string& err) { err = "plug-in windows open in the Mac app only"; return false; }
+bool plugUiCanResize(const std::string&) { return false; }
 void plugUiSizeSink(std::function<void(const std::string&, int, int)>) {}
 }  // namespace al

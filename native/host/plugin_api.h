@@ -102,6 +102,10 @@ public:
     virtual bool hasEditor() = 0;
     virtual bool openEditor(void* parent, int& width, int& height, std::function<void(int, int)> onResize, std::string& err) = 0;
     virtual void closeEditor() = 0;
+    // task VF: a plug-in whose window the host may resize (IPlugView canResize); resizeEditor asks for w x h (the plug-in's
+    // own units: points on the Mac, pixels on Windows), the plug-in may change it to the nearest size it takes (checkSizeConstraint)
+    virtual bool editorCanResize() { return false; }
+    virtual bool resizeEditor(int& width, int& height) { (void)width; (void)height; return false; }
     // Things the plug-in told the host since the last call (latency changed, parameters changed from its window).
     virtual bool takeLatencyChanged() = 0;
     virtual int editsFromEditor() const = 0;

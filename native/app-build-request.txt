@@ -52,3 +52,4 @@ v0.644+: task NB costs (alengine 0.54: per-track and per-device CPU in status fo
 v0.648+: task NB defaults (alengine 0.55: missing knobs take FXDEF defaults, the export lead includes the instruments' latency; NP 5's NB needs); ci_local PASS 18/18 + app 3/3; task NB 4 Dec defaults
 v0.662: task NB launch (alengine 0.56: the 'clips' command, the clip launcher switches on the frame; FT-F8b's NB needs); ci_local PASS 21/21 + app 3/3; task NB 5 Dec launch
 v0.675: task NB tempo (alengine 0.58: tempo-synced devices follow the song's tempo map; NP 13's Sing Synth microphone 0.57); ci_local PASS 24/24 + app 3/3; task NB 5 Dec tempo
+v0.681: task VF (alengine 0.59: in-app plug-in windows in one unit, the tab kept inside, editor 'size' for resizable plug-ins); ci_local PASS 24/24 + app 3/3; task VF 5 Dec

@@ -8170,7 +8170,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.680',BUILD='5 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.681',BUILD='5 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -45957,46 +45957,79 @@ setInterval(()=>{try{const st=NBE.on&&NBE.st;if(st&&st.uid&&st.uid!==NBO.uid){if
    but there is just like an X to close it on the right, and there is a tab to grab it"): 421Brain (alengine 0.52) keeps the plug-in
    in a borderless panel that never takes the app's keyboard; this block draws its frame in the mixer's floating-window look (a tab
    above the right edge with the grip and an X, a thin edge around the plug-in) and sends the hole's place in page px; the shell
-   turns it into screen points, and follows the app window's moves, full screen and the app going to the background. ===== */
-const NBF={m:new Map(),z:2147466000,n:0};
+   turns it into screen points, and follows the app window's moves, full screen and the app going to the background.
+   task VF (the user, 4 Dec 15:17: "a big black empty space", "the window moves much more to the right than your mouse does",
+   "make sure you cannot drag it outside the screen"): ONE unit everywhere, page px (the viewport's CSS px, as clientX,
+   getBoundingClientRect and innerWidth give them). The UI zoom is CSS zoom on <html>, so a style px is page px / ZOOM: the frame
+   is drawn from page px once (nbVfPut), the hole is sent in page px (the shell: x the window's zoom factor + its content origin =
+   screen points; the engine's points / that factor = cssW, page px). The frame is the plug-in's exact size and follows its own
+   resizes (and the corner grip when the plug-in allows resizing, alengine 0.59 'size'); a drag moves it 1:1 with the pointer; the
+   tab (grip, name, X) always stays inside the window (clamped while dragging, after the window shrinks or the UI zoom changes);
+   a double-click on the tab or the command "Bring plug-in windows back" puts it in the middle. ===== */
+const NBF={m:new Map(),z:2147466000,n:0,zoom:0};
 (function(){if(document.getElementById('nbPfCss'))return;const st=document.createElement('style');st.id='nbPfCss';
-  st.textContent='.nbpf{position:fixed;box-sizing:content-box;border:1px solid rgba(255,255,255,.24);border-radius:0 0 6px 6px;background:#000;pointer-events:none}'+
+  st.textContent='.nbpf{position:fixed;box-sizing:content-box;border:1px solid rgba(255,255,255,.24);border-radius:0 0 6px 6px;background:#000;pointer-events:none;transition:none!important;animation:none!important}.nbpf *{transition:none!important}'+
   '.nbpfh{position:absolute;top:-31px;right:-1px;height:30px;display:flex;align-items:center;gap:6px;padding:0 3px 0 12px;box-sizing:border-box;border-radius:10px 10px 0 0;background:rgb(var(--gtr2,30,33,42));border:1px solid rgba(255,255,255,.24);border-bottom:0;cursor:grab;pointer-events:auto;user-select:none;max-width:100%}'+
   '.nbpfh::before{content:"";flex:none;width:22px;height:14px;border-radius:4px;background:radial-gradient(circle,rgba(255,255,255,.35) 1.1px,transparent 1.3px) 0 0/6px 5px;opacity:.7}'+
   '.nbpfh span{font:var(--fw6,600) var(--fs1,11px) var(--ffu,system-ui);opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}'+
-  '.nbpfh.drag{cursor:grabbing}.nbpfx{flex:none;width:24px;height:24px;min-height:24px!important;padding:0!important;display:grid;place-items:center;border-radius:7px;background:transparent!important;border:0!important;cursor:pointer;opacity:.75}.nbpfx:hover{opacity:1;background:rgba(255,255,255,.1)!important}';
+  '.nbpfh.drag{cursor:grabbing}.nbpfx{flex:none;width:24px;height:24px;min-height:24px!important;padding:0!important;display:grid;place-items:center;border-radius:7px;background:transparent!important;border:0!important;cursor:pointer;opacity:.75}.nbpfx:hover{opacity:1;background:rgba(255,255,255,.1)!important}'+
+  '.nbpfg{position:absolute;right:-15px;bottom:-15px;width:14px;height:14px;display:none;cursor:nwse-resize;pointer-events:auto;background:linear-gradient(135deg,transparent 45%,rgba(255,255,255,.45) 45% 55%,transparent 55% 70%,rgba(255,255,255,.45) 70% 80%,transparent 80%)}.nbpf.rz .nbpfg{display:block}';
   document.head.appendChild(st)})();
-/* the hole: the frame's inside (its 1px edge left out), in page px; show only while it lies fully in the window */
-function nbPfHole(f){const r=f.el.getBoundingClientRect(),x=r.left+1,y=r.top+1,w=f.w,h=f.h;
-  return{x,y,w,h,show:x>=0&&y>=0&&x+w<=innerWidth+1&&y+h<=innerHeight+1&&!document.hidden}}
+function nbVfZ(){try{return typeof ZOOM==='number'&&ZOOM>0?ZOOM:1}catch(e){return 1}}
+/* draws the frame from its page px: the hole (the plug-in) at f.x, f.y, f.w x f.h; the 1px edge around it */
+function nbVfPut(f){const Z=nbVfZ(),s=f.el.style;s.left=(f.x/Z-1)+'px';s.top=(f.y/Z-1)+'px';s.width=(f.w/Z)+'px';s.height=(f.h/Z)+'px'}
+/* the tab's edges from the hole's top-left, page px (measured, so it follows the UI zoom and the tab's own width) */
+function nbVfTab(f){const Z=nbVfZ(),t=f.el.querySelector('.nbpfh').getBoundingClientRect(),r=f.el.getBoundingClientRect(),hx=r.left+Z,hy=r.top+Z;
+  return{l:t.left-hx,r:t.right-hx,t:t.top-hy,b:t.bottom-hy}}
+/* the tab (grip, name, X) stays inside the window: part of the plug-in may pass an edge, never the tab */
+function nbVfClamp(f){const d=nbVfTab(f),W=innerWidth,H=innerHeight,c=(lo,hi,v)=>lo>hi?lo:Math.min(hi,Math.max(lo,v));
+  f.x=c(-d.l,W-d.r,f.x);f.y=c(-d.t,H-d.b,f.y)}
+function nbVfPlace(f){nbVfPut(f);nbVfClamp(f);nbVfPut(f)}
+function nbVfCentre(f,o){const d=nbVfTab(f);f.x=(innerWidth-f.w)/2+(o||0);f.y=(innerHeight-f.h+d.t)/2+(o||0);nbVfPlace(f);nbPfSend(f)}
+function nbVfBack(){let i=0;for(const f of NBF.m.values())nbVfCentre(f,24*(i++%8));if(!i)toast('No plug-in window is open.')}
+window.nbVfBack=nbVfBack;
+try{if(nbApi()&&typeof SCA!=='undefined'&&typeof SCM!=='undefined'&&!SCM.has('nb.vfback')){SCA.push({id:'nb.vfback',g:'help',l:'Bring plug-in windows back',d:'puts every open VST3 plug-in window in the middle of the app window',ic:'M4 4h16v16H4zM9 12h6M12 9v6',run:()=>nbVfBack()});SCM.set('nb.vfback',SCA[SCA.length-1])}}catch(e){}
+/* the hole: the plug-in's place in page px */
+function nbPfHole(f){return{x:f.x,y:f.y,w:f.w,h:f.h,show:!document.hidden}}
 function nbPfSend(f){if(f.q)return;f.q=requestAnimationFrame(async()=>{f.q=0;const A=nbApi();if(!A||!NBF.m.has(f.key))return;
   const o=Object.assign({key:f.key,action:'frame',page:true},nbPfHole(f));const r=await A.cmd('editor',o).catch(()=>null);
   if(r&&!r.ok&&/not open|action is/.test(r.error||''))nbPfDrop(f.key,false);   /* closed meanwhile, or an engine without panels */
-  else if(r&&r.ok&&r.cssW)nbPfSize(f,r.cssW,r.cssH)})}
-function nbPfSize(f,w,h){w=Math.max(40,Math.round(w));h=Math.max(30,Math.round(h));if(w===f.w&&h===f.h)return;f.w=w;f.h=h;f.el.style.width=w+'px';f.el.style.height=h+'px';nbPfSend(f)}
-function nbPfDrop(key,tell){const f=NBF.m.get(key);if(!f)return;NBF.m.delete(key);if(f.q)cancelAnimationFrame(f.q);f.el.remove();
+  else if(r&&r.ok){if('resizable'in r)f.el.classList.toggle('rz',!!r.resizable);if(r.cssW)nbPfSize(f,r.cssW,r.cssH)}})}
+/* the plug-in's size in page px (the shell's cssW): the frame takes exactly that size, its top-left stays */
+function nbPfSize(f,w,h){w=Math.max(1,+w||0);h=Math.max(1,+h||0);if(Math.abs(w-f.w)<.5&&Math.abs(h-f.h)<.5)return;f.w=w;f.h=h;nbVfPlace(f);nbPfSend(f)}
+function nbPfDrop(key,tell){const f=NBF.m.get(key);if(!f)return;NBF.m.delete(key);if(f.q)cancelAnimationFrame(f.q);if(f.gq)cancelAnimationFrame(f.gq);f.el.remove();
   const A=nbApi();if(tell&&A)A.cmd('editor',{key,action:'close'}).catch(()=>{})}
 function nbPfShow(sp,r){let f=NBF.m.get(sp.key);
   if(!f){const el=document.createElement('div');el.className='nbpf';el.dataset.key=sp.key;
-    el.innerHTML='<div class="nbpfh" title="Drag to move"><span></span><button class="nbpfx" title="Close (⌘W)"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>';
+    el.innerHTML='<div class="nbpfh" title="Drag to move, double-click to bring it to the middle"><span></span><button class="nbpfx" title="Close (⌘W)"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div><div class="nbpfg" title="Drag to resize"></div>';
     el.querySelector('span').textContent=sp.name||'Plug-in';
-    const w=Math.round(r.cssW||r.width||600),h=Math.round(r.cssH||r.height||400),o=24*(NBF.n++%8);
-    el.style.cssText='width:'+w+'px;height:'+h+'px;left:'+Math.max(4,Math.round((innerWidth-w)/2)+o)+'px;top:'+Math.max(40,Math.round((innerHeight-h)/2)+o)+'px;z-index:'+(++NBF.z);
-    document.body.appendChild(el);f={key:sp.key,el,w,h,q:0};NBF.m.set(sp.key,f);
-    const tab=el.querySelector('.nbpfh');
+    const w=+r.cssW||+r.width||600,h=+r.cssH||+r.height||400;el.style.zIndex=++NBF.z;
+    document.body.appendChild(el);f={key:sp.key,el,w,h,x:0,y:0,q:0,gq:0};NBF.m.set(sp.key,f);
+    if(r.resizable)el.classList.add('rz');
+    nbVfPut(f);{const d=nbVfTab(f),o=24*(NBF.n++%8);f.x=(innerWidth-w)/2+o;f.y=(innerHeight-h+d.t)/2+o}nbVfPlace(f);
+    const tab=el.querySelector('.nbpfh'),grip=el.querySelector('.nbpfg');
     el.querySelector('.nbpfx').onclick=e=>{e.stopPropagation();nbPfDrop(sp.key,true)};
     tab.onpointerdown=e=>{if(e.button!==0||e.target.closest('.nbpfx'))return;e.preventDefault();el.style.zIndex=++NBF.z;tab.classList.add('drag');
-      const x0=e.clientX-el.offsetLeft,y0=e.clientY-el.offsetTop;try{tab.setPointerCapture(e.pointerId)}catch(x){}
-      tab.onpointermove=m=>{el.style.left=Math.round(Math.min(innerWidth-60,Math.max(60-f.w,m.clientX-x0)))+'px';el.style.top=Math.round(Math.min(innerHeight-20,Math.max(31,m.clientY-y0)))+'px';nbPfSend(f)};
-      tab.onpointerup=tab.onpointercancel=()=>{tab.onpointermove=null;tab.classList.remove('drag');nbPfSend(f)}}}
+      const gx=e.clientX-f.x,gy=e.clientY-f.y;try{tab.setPointerCapture(e.pointerId)}catch(x){}   /* page px both: the tab stays under the pointer at any zoom */
+      tab.onpointermove=m=>{f.x=m.clientX-gx;f.y=m.clientY-gy;nbVfPlace(f);nbPfSend(f)};
+      tab.onpointerup=tab.onpointercancel=()=>{tab.onpointermove=null;tab.classList.remove('drag');nbPfSend(f)}};
+    tab.ondblclick=e=>{if(e.target.closest('.nbpfx'))return;nbVfCentre(f,0)};
+    grip.onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();e.stopPropagation();el.style.zIndex=++NBF.z;
+      const x0=e.clientX,y0=e.clientY,w0=f.w,h0=f.h;let want=null;try{grip.setPointerCapture(e.pointerId)}catch(x){}
+      grip.onpointermove=m=>{want={w:Math.max(80,w0+m.clientX-x0),h:Math.max(60,h0+m.clientY-y0)};if(f.gq)return;
+        f.gq=requestAnimationFrame(async()=>{f.gq=0;const A=nbApi(),o=want;if(!A||!o||!NBF.m.has(f.key))return;
+          const r=await A.cmd('editor',{key:f.key,action:'size',page:true,w:o.w,h:o.h}).catch(()=>null);   /* the plug-in may answer another size (its own steps) */
+          if(r&&r.ok&&r.cssW)nbPfSize(f,r.cssW,r.cssH);else if(r&&!r.ok)el.classList.remove('rz')})};
+      grip.onpointerup=grip.onpointercancel=()=>{grip.onpointermove=null}}}
   else f.el.style.zIndex=++NBF.z;
   if(r.cssW)nbPfSize(f,r.cssW,r.cssH);nbPfSend(f)}
 window.nbPfShow=nbPfShow;
 try{const A=nbApi();if(A&&A.on)A.on(e=>{if(!e||e.ev!=='editor'||!e.key)return;const f=NBF.m.get(e.key);if(!f)return;
   if(e.open===false)nbPfDrop(e.key,false);else if(e.inApp&&e.cssW)nbPfSize(f,e.cssW,e.cssH)})}catch(e){}
-addEventListener('resize',()=>{for(const f of NBF.m.values())nbPfSend(f)});
+addEventListener('resize',()=>{for(const f of NBF.m.values()){nbVfPlace(f);nbPfSend(f)}});   /* a smaller window, another screen: a frame outside comes back in */
 document.addEventListener('visibilitychange',()=>{for(const f of NBF.m.values())nbPfSend(f)});
-setInterval(()=>{if(NBF.m.size&&(!NBE.on||!NBE.ready))for(const k of[...NBF.m.keys()])nbPfDrop(k,false)},1000);   /* 421Brain stopped: its panels went with it */
+setInterval(()=>{if(NBF.m.size&&(!NBE.on||!NBE.ready))for(const k of[...NBF.m.keys()])nbPfDrop(k,false);   /* 421Brain stopped: its panels went with it */
+  const Z=nbVfZ();if(NBF.zoom!==Z){NBF.zoom=Z;for(const f of NBF.m.values()){nbVfPlace(f);nbPfSend(f)}}},1000);   /* the UI zoom changed: same page px, the tab back inside */
 /* end task NB N1 parts 2 and 3 */
 /* ===== task NB N2 (the user, 3 Dec 22:51: "let's have the software be just straight up native ... Electron, I want it to be
    just a UI from now on"): in the Native Test app 421Brain plays always, with no switch to press. It starts with the page's

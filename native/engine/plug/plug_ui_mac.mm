@@ -341,6 +341,28 @@ bool plugUiFrame(const std::string& key, const PlugFrame& f, int& w, int& h, std
     return true;
 }
 
+// task VF: the page's corner grip resizes a plug-in that allows it; the panel's top-left corner stays on the page's hole
+bool plugUiResize(const std::string& key, int& w, int& h, std::string& err) {
+    auto it = gOpen.find(key);
+    if (it == gOpen.end() || !it->second.win) { err = "this plug-in's window is not open"; return false; }
+    OpenWin& o = it->second;
+    if (!o.p || !o.p->editorCanResize()) { err = "this plug-in keeps its own size"; return false; }
+    int nw = w, nh = h;
+    if (!o.p->resizeEditor(nw, nh)) { err = "the plug-in did not take that size"; return false; }
+    NSWindow* s = o.win;
+    const NSRect f0 = s.frame;
+    [s setContentSize:NSMakeSize(nw, nh)];
+    [s setFrameTopLeftPoint:NSMakePoint(f0.origin.x, NSMaxY(f0))];
+    for (NSView* v in s.contentView.subviews) [v setFrame:NSMakeRect(0, 0, nw, nh)];
+    NSSize sz = s.contentView.frame.size; w = (int)sz.width; h = (int)sz.height;
+    return true;
+}
+
+bool plugUiCanResize(const std::string& key) {
+    auto it = gOpen.find(key);
+    return it != gOpen.end() && it->second.p && it->second.p->editorCanResize();
+}
+
 int plugUiApp(bool shown) {
     gAppShown = shown; int n = 0;
     for (auto& kv : gOpen) {

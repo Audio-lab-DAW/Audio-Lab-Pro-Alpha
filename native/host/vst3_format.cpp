@@ -606,6 +606,16 @@ public:
         view = nullptr; attached = false;
     }
     bool attached = false;
+    bool editorCanResize() override { return view && view->canResize() == kResultTrue; }   // task VF
+    bool resizeEditor(int& w, int& h) override {
+        if (!view || view->canResize() != kResultTrue || w < 1 || h < 1) return false;
+        ViewRect r(0, 0, w, h);
+        view->checkSizeConstraint(&r);
+        if (r.getWidth() < 1 || r.getHeight() < 1) return false;
+        if (view->onSize(&r) != kResultOk) return false;
+        w = r.getWidth(); h = r.getHeight();
+        return true;
+    }
     bool takeLatencyChanged() override {
         if (!handler.latencyChanged.exchange(false)) return false;
         latency = (int)processor->getLatencySamples();
