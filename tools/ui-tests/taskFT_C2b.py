@@ -164,8 +164,10 @@ with sync_playwright() as p:
     pg.screenshot(path=os.path.join(OUT, 'c2b_page_light.png'))
     R("const c=$('#liteChk');c.checked=false;c.dispatchEvent(new Event('change'))")
     # idle: nothing runs
-    R("window.__to=0;{const o=setTimeout;window.setTimeout=function(){__to++;return o.apply(this,arguments)}}{const o=setInterval;window.setInterval=function(){__to++;return o.apply(this,arguments)}}"); pg.wait_for_timeout(1500)
-    ok(J(R, "__to") < 5 and not J(R, "P1B.iv"), 'nothing runs while the Push is still', J(R, "__to"))
+    # task QA 10: count only the timers the controller layer starts (made from a p1*, P1*, ctl* or mc*/lp* function). Other lanes' idle timers
+    # (the live fix's clock ruler tick every 60 ms, the glass engine's flats, the element tick) run whether or not a Push is connected.
+    R("window.__to=0;window.__tx=0;for(const nm of ['setTimeout','setInterval']){const o=window[nm];window[nm]=function(){const st=new Error().stack.split('\\n').slice(2,7).join(' ');if(/at (p1|P1|ctl|CTL|mc[A-Z]|lp[A-Z])/.test(st))__to++;else __tx++;return o.apply(this,arguments)}}"); pg.wait_for_timeout(1500)
+    ok(J(R, "__to") == 0 and not J(R, "P1B.iv"), 'nothing runs while the Push is still (timers of the controller layer; other timers printed)', (J(R, "__to"), J(R, "__tx")))
     # playing on a drum track: the lane follows, and stops following at stop
     R("selectTrack(S.tracks.find(t=>t.inst&&t.inst.preset==='drums').id)"); press(R, 85); pg.wait_for_timeout(400); ok(J(R, "!!P1B.iv"), 'while playing on a drum kit the lane follows the bar')
     press(R, 85); pg.wait_for_timeout(400); ok(not J(R, "P1B.iv"), 'stopped: the follower stops')

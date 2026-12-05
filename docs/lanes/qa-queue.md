@@ -5,14 +5,8 @@ From the full sweep of task QA 2 (4 Dec 2026, v0.631, 2 tests at a time on 2 cor
 - glass_gs1.py: (QA 5: runs with the GV switches off, Settings on Appearance; 64 checks, 6 fail: free-edge lens on the headers, transport rim, rectangle list resent on scroll/zoom, playhead-only frames, Follow centre redraws, Light tint 0; look whether H2-era code or load)
 - glass_gs2.py: (QA 5: GV switches off, Settings text; 48 checks, 3 fail: display flats upload 25280 px (limit size/16), rectangle list resent while scrolling and playing, mixer drag flat pyramids rebuilt each frame)
 - taskAO.py: (QA 9: logos follow SM and FB, passes alone but for "restored: the first frame starts after 23.1 ms" (limit 20, one sample, 2 cores); rerun alone)
-- taskAO_electron.js: FAIL Play while hidden: sound on, drawing off, the power blocker is on
-- taskCF_1.py: (QA 7: the glass face passes now) FAIL map on top / under the transport: it does not go away when the pointer leaves; reduced motion: map not shown 30 ms after the edge (mo 1); lane P
-- taskFT_C1b.py: FAIL while playing, a control moved without drawing (as automation does) is still sent back []
-- taskFT_C2b.py: FAIL nothing runs while the Push is still 28
-- taskFT_C2c.py: FAIL stopped: scene 3 plays from Break (beat 112) 116.25837490551777
-- taskFT_C3c.py: FAIL pressed again: the queue is cancelled
 - taskFT_F39a.py: FAIL ticks go out ahead with a time stamp (a late one goes out at once, none is lost) (8, 125)
-- taskFT_F7b.py: TypeError: the JSON object must be str, bytes or bytearray, not NoneType
+- taskFT_F7b.py: (QA 10: no TypeError now; 6 fail) a note played at beat 1.70 (240 bpm) is recorded at beat 3.11 (about 350 ms late), so the take range is wrong and Take 3 is not made; look at the recording compensation (ltRecSec reads CPU.pdc after syncGraph, lane J) against FT-F7b (lane C); also warnings "context is closed" counted as console errors
 - taskGS4.py: FAIL rounded corners (12 px) on the device glass, the transport and the device row ['12px', '12px', '11px']
 - taskGS3.py: FAIL the only backdrop-filter declarations left are the guard rule that sets it to none ['backdrop-filter:none
 - taskIC4_electron.js: FAIL icons.json: the default is dipole-field (J3), the one before was ocean-yellow

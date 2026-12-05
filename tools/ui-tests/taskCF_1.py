@@ -81,7 +81,8 @@ with sync_playwright() as p:
     ok(J("MAPK") == '', 'while hidden nothing draws the map (MAPK stays empty)')
     def reveal_at(y, name):
         pg.mouse.move(900, VH * 0.45, steps=2); pg.wait_for_timeout(150)
-        pg.mouse.move(900, y, steps=4); pg.wait_for_timeout(450)
+        # the live fix in CF-1's pointer handler: at the bottom the pointer rests at the edge for 280 ms before the map comes up
+        pg.mouse.move(900, y, steps=4); pg.wait_for_timeout(750)
         s = J("(()=>{const m=document.getElementById('mapw'),r=m.getBoundingClientRect();return{show:CF.show,on:m.classList.contains('cfin'),r:[r.left,r.top,r.width,r.height],e:CF.edge,face:(GLF.items||[]).some(i=>i.el===m),pos:getComputedStyle(m).position,z:getComputedStyle(m).zIndex,mk:MAPK!==''}})()")
         pg.screenshot(path=os.path.join(OUT, 'cf1_' + name + '.png'))
         return s
@@ -110,7 +111,7 @@ with sync_playwright() as p:
     e = J("cfMapEdge(true)"); ok(e and e['top'], 'map on top: the edge is at the top', e)
     s = reveal_at(e['y'] + 2, 'shown_top')
     ok(s['show'] and abs(s['r'][1] - e['y']) < 12, 'map on top: the pointer at its edge brings it down from there', (s['r'], e))
-    pg.mouse.move(900, VH * 0.7, steps=4); pg.wait_for_timeout(400); ok(J("!CF.show"), 'map on top: it goes away when the pointer leaves')
+    pg.mouse.move(900, VH * 0.7, steps=4); pg.wait_for_timeout(900); ok(J("!CF.show"), 'map on top: it goes away when the pointer leaves')  # the live fix: at the top it stays 600 ms
     st = J("(()=>{const s=document.getElementById('stage').getBoundingClientRect(),t=document.getElementById('topOut').getBoundingClientRect();return{st:s.top,tb:t.bottom,th:t.height}})()")
     ok(st['th'] < 1 and abs(st['st'] - st['tb']) < 1.5, 'map on top, hidden: no empty strip above the arrangement', st)
     # Ableton style: transport above the map
@@ -119,7 +120,7 @@ with sync_playwright() as p:
     ok(e and e['top'] and abs(e['y'] - (trb[1] + trb[3])) < 2, 'transport above the map: the edge is under the transport', (e, trb))
     s = reveal_at(e['y'] + 1, 'shown_under_transport')
     ok(s['show'] and abs(s['r'][1] - e['y']) < 12, 'it comes down from under the transport', s['r'])
-    pg.mouse.move(900, VH * 0.7, steps=4); pg.wait_for_timeout(400); ok(J("!CF.show"), 'and goes away when the pointer leaves')
+    pg.mouse.move(900, VH * 0.7, steps=4); pg.wait_for_timeout(900); ok(J("!CF.show"), 'and goes away when the pointer leaves')  # at the top: 600 ms
     # map in the middle of the bottom zone: arrangement, map, then devices outside under it
     R("(()=>{UI.order=['arr','map','fx','tr'];applyLayout();return 1})()"); pg.wait_for_timeout(500)
     e = J("cfMapEdge(true)")
@@ -162,7 +163,7 @@ with sync_playwright() as p:
     # reduced motion: at once
     b, pg, errs = page(p, SRC, reduced=True); R = lambda c: pg.evaluate('c => AudioLab.run(c)', c); J = lambda c: json.loads(R('JSON.stringify(' + c + ')'))
     R("(()=>{UI.cfMapHide=true;cfMapApply();CF.arm=true;return 1})()"); pg.mouse.move(900, 400); pg.wait_for_timeout(100)
-    pg.mouse.move(900, VH - 2); pg.wait_for_timeout(30)
+    pg.mouse.move(900, VH - 2); pg.wait_for_timeout(600)  # the live fix's 280 ms rest at the bottom edge (not motion), then no transition
     s = J("(()=>{const m=document.getElementById('mapw');return{show:CF.show,mo:CF.mo,tr:getComputedStyle(m).transitionDuration}})()")
     ok(s['show'] and s['mo'] == 0 and all(float(x.strip()[:-1] or 0) < 0.001 for x in s['tr'].split(',')), 'reduced motion: the map comes up at once, no transition', s)
     pg.mouse.move(900, 400); pg.wait_for_timeout(30)

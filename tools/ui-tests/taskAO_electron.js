@@ -19,6 +19,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const R = (c) => page.evaluate((c) => window.AudioLab.run(c), c);
   const newPage = await R("typeof AOS!=='undefined'?1:0").catch(() => 0), bridge = await page.evaluate(() => !!(window.audiolabDesktop && window.audiolabDesktop.activity));
   console.log('desktop app', await app.evaluate(({ app }) => app.getVersion()), 'page', await R('VERSION'), '| page has the freeze:', !!newPage, '| shell sends activity events:', bridge);
+  /* task WS-F (lane Q): index.html ships no song and a fresh desktop app opens an empty project (Play stops at once there): open the Fractals test song */
+  await page.evaluate((T) => { window.AL_TEST_SONGS = T; }, require(path.join(__dirname, '..', 'test-songs', 'alsong.js')).songs());
+  await R("(async()=>{await openDemoFractals();return 1})()"); await sleep(2500);
   await R("(()=>{const c=document.getElementById('liteNote');if(c)c.remove();pmSetOn(false);if(typeof AOG!=='undefined')AOG.boot=0;return 1})()");
   await page.mouse.click(700, 20); await sleep(SETTLE * 1000);   // the app renders clips ahead after it starts (background freeze of tracks): let that finish, it is not what is measured here
   // processor use: Electron's own numbers when the shell has them, else read from the main process

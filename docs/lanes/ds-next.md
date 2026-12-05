@@ -35,3 +35,4 @@ Plan: docs/design-round-2.md section 6, picks at its end (`A5 P4 B3 T3 | AC3 AW3
 - 5 Dec QA 9 (tests only): AO, DV_1, DV_2, DV_5, FT_F2, SM, TM1, OV1/OV6a LOOK times. Bisect tip: scratchpad widths.py over `git log --format=%h -- index.html` finds the release that changed a number. Next: queue from taskAO_electron, taskCF_1.
 
 - task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.
+- 5 Dec QA 10 (tests only): CF_1 (map live fix 280/600 ms), AO_electron (opens Fractals: WS-F ships no song), FT_C2b (controller timers only) pass; C1b, C2c, C3c pass alone. F7b: notes recorded 350 ms late (lanes J/C). Next: queue from taskFT_F39a.
