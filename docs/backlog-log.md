@@ -11497,3 +11497,18 @@ Summary line: v0.677 XT-EX5 safety stage released (limiter, auto-mute, watchdog,
 4. Select a range (Alt + right-drag), right-click the lane inside it, pick S-curve under Shape, then Fade in: the fade has the S shape.
 - NB needs: nothing (plain points with curve numbers).
 - Summary: task FT-F3b (lane I2) released v0.682 (S-curve automation shape for segments and range fades; VCA ids listed for taskXT_DL1); lane I's list used up, next: ask the scheduling chat for more cards.
+
+## task PL: planet animation changes, v0.683 (05 Dec 2026, 09:49 UTC)
+The user (4 Dec 15:23, yes 5 Dec 03:55): the Settings button zooms in less and moves slower, the sun's light glows up slowly, the planets cast shadows on each other (button, splash, About), About tilted further down, the splash stays 2 s.
+- Settings mark (sm_block.js, SM.K): open zoom 0.85 x the bar height (was 1.6; cut by the bar only where it reaches it); hover tilt 250 ms (was 140), quick lap 800 ms (was 450); light on 400 ms ease-in-out (was 90), zoom in 450 ms with a gentle cubic ease-out (was 180); close: light off 300 ms, zoom out 350 ms; press unchanged.
+- Shadows of planets on planets: one helper `plEclDraw` (with `plEclLit`, `plEclLens`, `plEclSub`, `plEclNear`; source tools/design-lab/pl/pl_ecl.js, in the splash's early script so the splash, About and the Settings mark share it). The sun is an extended light source: from each point of a moon's visible disc the share of the sun's disc not hidden by the other moons (lens overlap of the two angular discs) is the light; umbra 0, penumbra a soft fade, laid on in the moon's own night colour (close to the ground), on top of the terminator and the orbit shadows. Sampled on a small grid only when a moon is near alignment (quick angle test), so it costs nothing most frames. Transit and occultation: the sun is drawn between the far and near moons, so a moon in front hides the sun's disc where the projection overlaps (seen in About's flatter view).
+- Splash (SPLBG fdraw): only the eclipses were added (fecl after each moon); the drawing is otherwise unchanged. A place may pass its own tilt (d.q); the splash keeps cos i 0.42.
+- About: the planets seen 10 degrees more obliquely (cos i 0.42 -> 0.256, `PL_ABQ`; fb_block.js has the same line).
+- Splash: stays 2000 ms after loading is done (SP1.hold, set in the PL block after lane Q's 1000 ms live fix), then fades as before.
+- Code: tools/design-lab/pl/pl_edit.py (re-runnable; it also writes the SM block from sm_block.js where it stands), release_pl.py; `PL_HOOKS`. Test tools/ui-tests/taskPL.py (# for: task PL) 21/21; taskSM.py updated to the new timings 27/27; taskFB 26/26; lint clean. Stills: tools/design-lab/pl/stills/ (dark and Light at 2194x1139 at 1.75x: open mark, an eclipse in the mark, the splash and About). The Electron start-up smoke could not start in this cloud session (it times out the same way on unchanged main); the Chromium start-up in the tests showed no console errors.
+Test:
+  1. Click the 4:2:1 button at the left of the transport bar: the sun glows up slowly and the mark grows a little (not past the bar); hover it: it tilts and turns more slowly.
+  2. Watch the splash or About until two moons line up with the sun: the outer one darkens where the inner one's shadow falls (dark core, soft edge).
+  3. Open About: the orbits are seen flatter than before; the inner moon passes over the sun's disc.
+  4. Start the app: after loading the splash stays about 2 seconds, then fades.
+- Summary: task PL released v0.683: planets shade each other (shared plEclDraw in the Settings mark, splash and About), Settings mark zoom 0.85 and slower timings, About tilted 10 degrees further, splash holds 2 s; stills in tools/design-lab/pl/stills/.

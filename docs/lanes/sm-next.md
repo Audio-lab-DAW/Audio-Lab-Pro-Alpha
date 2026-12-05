@@ -9,4 +9,4 @@
 - SM_HOOKS: state(), shadow(rm,Rm,Ro), shadows(), hold(v), lap(), toggle(), phi(), setPhi(v), K (constants).
 - Theme tokens read if set: --tm-mark-gold, --tm-mark-ice, --tm-mark-ring; ground = LOOK.tm.chrome.
 ## Open notes
-- Nothing left. If the user wants timings changed: SM.K (tilt, lap, litOn, zIn, litOff, zOut, pIn, pOut, deg).
+- Task PL (v0.683) changed SM.K (tilt 250, lap 800, litOn 400, zIn 450, litOff 300, zOut 350, fill .85) and added moon-on-moon shadows; edit through tools/design-lab/pl/pl_edit.py (sm_edit.py would move the block).

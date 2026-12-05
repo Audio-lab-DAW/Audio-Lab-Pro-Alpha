@@ -72,7 +72,7 @@ function fbmAbout(){const at=document.querySelector('#splash.ab2 .abC .abAtom');
     const z=cv.getBoundingClientRect().width/G.w,dpr=Math.min(2,(window.devicePixelRatio||1)*(z>.3&&z<4?z:1));G.dpr=dpr;cv.width=Math.round(G.w*dpr);cv.height=Math.round(G.h*dpr);G.d={dpr};return true};
   try{new ResizeObserver(()=>{G.w=0;const e=FBMK.e.find(x=>x.cv===cv);if(e)e.ph=null;fbmKick()}).observe(box)}catch(x){}
   fbmReg(cv,ph=>{if(!G.w&&!fit())return;const c=cv.getContext('2d'),W=G.w,H=G.h;c.setTransform(G.dpr,0,0,G.dpr,0,0);c.clearRect(0,0,W,H);
-    c.translate(0,H/2-G.vh*250/720);G.d.dpr=G.dpr;G.d.still=false;G.d.prog=1;SPLBG.FN.fw1(c,W,G.vh,ph/15,fbmPal(),G.d);
+    c.translate(0,H/2-G.vh*250/720);G.d.dpr=G.dpr;G.d.still=false;G.d.prog=1;G.d.q=PL_ABQ;FBMK.abD=G.d;SPLBG.FN.fw1(c,W,G.vh,ph/15,fbmPal(),G.d);
     /* soft edges; the splash's own numbers (below the system) fade out: the wordmark under the picture carries 4 : 2 : 1 */
     c.setTransform(G.dpr,0,0,G.dpr,0,0);c.globalCompositeOperation='destination-out';
     let g=c.createLinearGradient(0,H*.54,0,H*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,1)');c.fillStyle=g;c.fillRect(0,H*.54,W,H*.46);

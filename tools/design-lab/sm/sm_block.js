@@ -3,32 +3,35 @@
    orbits 3u, 5u, 7u; sun 0.9u; moons 0.5u (gold), 0.56u (ice), 0.72u (gold); clock phi: inner 4 phi, middle 240 + 2 phi, outer 120 + phi (degrees,
    counter-clockwise from the right); tilt S7: screen x = X, y = c Y - s Z (c = cos i, 1 -> 0.42), then turned 18 degrees counter-clockwise.
    Open: the sun lights (terminators cos a = s.v, umbra and penumbra of an extended sun on the outer orbits) and the mark zooms about the sun until the
-   tilted outer orbit is 1.6 times the bar height, cut off at the bar's edges, faded at the slot's right edge. Theme colours: --tm-mark-gold,
+   tilted outer orbit is 0.85 times the bar height (task PL: half of SM's 1.6), cut off where it reaches the bar's edges, faded at the slot's right edge. Theme colours: --tm-mark-gold,
    --tm-mark-ice, --tm-mark-ring when a theme sets them, else defaults by the ground's lightness. Source: tools/design-lab/sm/sm_block.js ===== */
 const SM={cv:null,g:null,W:36,H:40,cy:20,bh:30,px:1,phiB:0,lapOff:0,laps:[],last:0,lastDraw:0,raf:0,draws:0,dirty:true,
   tw:{},val:{k:0,L:0,z:0,p:1},hov:false,open:false,tmr:[],fade:null,from:null,col:null,clash:null,hold:false,back:null,shd:[],geo:null,
-  K:{R:[3,5,7],rm:[.5,.56,.72],Rs:.9,c1:.42,turn:18,lap:450,tilt:140,litOn:90,zIn:180,litOff:90,zOut:160,pIn:60,pOut:160,deg:15}};
+  K:{R:[3,5,7],rm:[.5,.56,.72],Rs:.9,c1:.42,turn:18,lap:800,tilt:250,litOn:400,zIn:450,litOff:300,zOut:350,pIn:60,pOut:160,deg:15,fill:.85},ecl:[1,1,1]};
+/* task PL (the user, 4 Dec): zoom about half of SM's (fill .85 of the bar height instead of 1.6), hover tilt 250 ms and quick lap 800 ms, the light glows up in 400 ms
+   (ease-in-out), zoom in 450 ms (a gentle cubic ease-out, so it is seen to take longer), close: light off 300 ms, zoom out 350 ms; the press stays. The moons shade each other (plEclDraw, shared with the splash and About). */
 function smEase(x){/* cubic-bezier(0.2, 0.9, 0.1, 1): solve x(t) by bisection, return y(t) */if(x<=0)return 0;if(x>=1)return 1;
   const bx=t=>3*(1-t)*(1-t)*t*.2+3*(1-t)*t*t*.1+t*t*t,by=t=>3*(1-t)*(1-t)*t*.9+3*(1-t)*t*t+t*t*t;let a=0,b=1;
   for(let i=0;i<26;i++){const m=(a+b)/2;if(bx(m)<x)a=m;else b=m}return by((a+b)/2)}
+function smIO(x){/* ease-in-out (cubic): the light's slow glow-up */x=Math.max(0,Math.min(1,x));return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}
 function smSpring(a,x){/* release: from the pressed scale up to 1.03, settling at 1 (160 ms) */if(x>=1)return 1;if(x<.4){const q=x/.4;return a+(1.03-a)*(1-Math.pow(1-q,3))}
   const q=(x-.4)/.6;return 1.03-.03*(q*q*(3-2*q))}
 function smStill(){let r=false;try{r=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}try{if(typeof aoStill==='function'&&aoStill())r=true}catch(e){}return r}
 function smLite(){try{return!!UI.lite}catch(e){return false}}
 function smRun(){return!SM.hold&&!smStill()&&!smLite()&&!document.hidden&&document.hasFocus()}
 function smNow(){return performance.now()}
-function smV(k,now){const t=SM.tw[k];if(!t)return SM.val[k];const x=Math.max(0,Math.min(1,(now-t.t0)/t.d));/* a frame's time can be a little before the event that started the tween */const v=t.sp?smSpring(t.a,x):t.a+(t.b-t.a)*smEase(x);if(x>=1){SM.val[k]=t.b;delete SM.tw[k];SM.dirty=true}else SM.val[k]=v;return SM.val[k]}
+function smV(k,now){const t=SM.tw[k];if(!t)return SM.val[k];const x=Math.max(0,Math.min(1,(now-t.t0)/t.d));/* a frame's time can be a little before the event that started the tween */const v=t.sp?smSpring(t.a,x):t.a+(t.b-t.a)*(t.io===2?1-Math.pow(1-x,3):t.io?smIO(x):smEase(x));if(x>=1){SM.val[k]=t.b;delete SM.tw[k];SM.dirty=true}else SM.val[k]=v;return SM.val[k]}
 function smP(now){return{k:smV('k',now),L:smV('L',now),z:smV('z',now),p:smV('p',now),phi:smPhi(now)}}
-function smTo(k,b,d,sp){const now=smNow();if(smStill()&&k!=='p'){/* reduced motion: no movement, a 100 ms fade from the old picture to the new one */
+function smTo(k,b,d,sp,io){const now=smNow();if(smStill()&&k!=='p'){/* reduced motion: no movement, a 100 ms fade from the old picture to the new one */
     if(SM.val[k]===b&&!SM.tw[k])return;SM.from=Object.assign(SM.from&&SM.fade&&now-SM.fade<100?SM.from:smP(now),{});delete SM.tw[k];SM.val[k]=b;SM.fade=now;smKick();return}
-  const a=smV(k,now);if(a===b&&!SM.tw[k])return;SM.tw[k]={a,b,t0:now,d,sp:!!sp};if(sp)SM.rel={a,t0:now};smKick()}
+  const a=smV(k,now);if(a===b&&!SM.tw[k])return;SM.tw[k]={a,b,t0:now,d,sp:!!sp,io:io||0};if(sp)SM.rel={a,t0:now};smKick()}
 function smPhi(now){let p=SM.phiB+SM.lapOff;for(let i=SM.laps.length-1;i>=0;i--){const L=SM.laps[i],x=(now-L.t0)/SM.K.lap;
     if(x>=1){SM.lapOff=(SM.lapOff+360)%360;SM.laps.splice(i,1);p=SM.phiB+SM.lapOff}else p+=360*smEase(x)}return p}
 function smLap(){if(smStill()||smLite()||SM.laps.length)return;SM.laps.push({t0:smNow()});smKick()}
 function smClr(){for(const t of SM.tmr)clearTimeout(t);SM.tmr.length=0}
 function smLater(fn,ms){const id=setTimeout(()=>{const i=SM.tmr.indexOf(id);if(i>=0)SM.tmr.splice(i,1);fn()},ms);SM.tmr.push(id)}
-function smOpen(){if(SM.open)return;SM.open=true;smClr();const K=SM.K;smTo('k',1,K.tilt);smTo('L',1,K.litOn);smTo('z',1,K.zIn);smAria()}
-function smClose(){if(!SM.open)return;SM.open=false;smClr();const K=SM.K,rm=smStill();smTo('L',0,K.litOff);smTo('z',0,K.zOut);
+function smOpen(){if(SM.open)return;SM.open=true;smClr();const K=SM.K;smTo('k',1,K.tilt);smTo('L',1,K.litOn,false,true);smTo('z',1,K.zIn,false,2);smAria()}
+function smClose(){if(!SM.open)return;SM.open=false;smClr();const K=SM.K,rm=smStill();smTo('L',0,K.litOff,false,true);smTo('z',0,K.zOut,false,2);
   const un=()=>{if(!SM.hov&&!SM.open)smTo('k',0,K.tilt)};
   if(rm)smLater(un,K.zOut);else{smLater(smLap,K.zOut);smLater(un,K.zOut+K.lap)}smAria()}
 function smAria(){const b=document.getElementById('bLogo');if(b)b.setAttribute('aria-expanded',SM.open?'true':'false')}
@@ -44,9 +47,9 @@ function smColours(){const t=(typeof LOOK==='object'&&LOOK&&LOOK.tm)||{},cs=getC
   SM.col={gold,ice,ring,ground,light,sun:light?[200,140,10]:[255,241,184]};SM.dirty=true;return SM.col}
 /* the shadow edges of an extended sun (radius Rs) behind a moon (radius rm on orbit Rm), on an orbit Ro outside it: angular half-widths in radians */
 function smShadow(rm,Rm,Ro,Rs){Rs=Rs==null?SM.K.Rs:Rs;const yP=-Rs+(rm+Rs)*Ro/Rm,yU=Rs+(rm-Rs)*Ro/Rm;return{pen:yP/Ro,umb:Math.max(0,yU)/Ro,yP,yU}}
-/* the zoom target: the tilted outer orbit's height on screen is 1.6 times the bar height */
+/* the zoom target: the tilted outer orbit's height on screen is K.fill (0.85) times the bar height */
 function smGeo(){const K=SM.K,T=K.turn*Math.PI/180,c=K.c1,R3=K.R[2],u0=(Math.min(SM.W,SM.bh)-2)/2/(R3+K.rm[2]*2),hh=R3*Math.sqrt(Math.sin(T)**2+(c*Math.cos(T))**2);
-  return SM.geo={u0,u1:1.6*SM.H/(2*hh),hh}}
+  return SM.geo={u0,u1:SM.K.fill*SM.H/(2*hh),hh}}
 function smPaint(g,P,alpha){const K=SM.K,col=SM.col||smColours(),W=SM.W,H=SM.H,G=SM.geo||smGeo(),px=SM.px;
   const c=1+(K.c1-1)*P.k,s=Math.sqrt(Math.max(0,1-c*c)),T=K.turn*P.k*Math.PI/180,cT=Math.cos(T),sT=Math.sin(T),z=P.z,L=P.L;
   const u=G.u0*Math.pow(G.u1/G.u0,z)*P.p,em=2-z,es=1.5-.5*z,cx=W/2,cy=SM.cy;
@@ -73,12 +76,15 @@ function smPaint(g,P,alpha){const K=SM.K,col=SM.col||smColours(),W=SM.W,H=SM.H,G
           let tm=((S.th+(d0+d1)/2)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);if(tm<lo||tm>=hi)continue;
           const f=dm<=S.umb?0:Math.min(1,(dm-S.umb)/Math.max(1e-6,S.pen-S.umb));arc(K.R[o],S.th+d0-.002,S.th+d1+.002,smCss(smMix(darkC,col.ring,f),L),lw+1/px)}}}};
   const moon=m=>{const R=K.R[m],t=ph[m],q=pr(R*Math.cos(t),-R*Math.sin(t),0),r=K.rm[m]*u*em,base=moonC[m];
-    if(L<=.004){g.fillStyle=smCss(base);g.beginPath();g.arc(q[0],q[1],r,0,7);g.fill();return}
+    if(L<=.004){g.fillStyle=smCss(base);g.beginPath();g.arc(q[0],q[1],r,0,7);g.fill();SM.ecl[m]=1;return}
     g.fillStyle=smCss(smMix(base,darkC,.82*L));g.beginPath();g.arc(q[0],q[1],r,0,7);g.fill();
     /* the terminator: s = unit vector from the moon to the sun, v = (0, sin i, cos i); cos a = s.v; half ellipse of half-width r |cos a| */
     const sx=-Math.cos(t),sy=Math.sin(t),ca=sy*s,dx0=sx,dy0=c*sy,dx=dx0*cT+dy0*sT,dy=-dx0*sT+dy0*cT,dl=Math.hypot(dx,dy)||1,an=Math.atan2(dy/dl,dx/dl);
     g.save();g.translate(q[0],q[1]);g.rotate(an);g.beginPath();g.arc(0,0,r,-Math.PI/2,Math.PI/2);const N=16;
-    for(let j=0;j<=N;j++){const f=Math.PI/2-Math.PI*j/N;g.lineTo(-r*ca*Math.cos(f),r*Math.sin(f))}g.closePath();g.fillStyle=smCss(base);g.fill();g.restore()};
+    for(let j=0;j<=N;j++){const f=Math.PI/2-Math.PI*j/N;g.lineTo(-r*ca*Math.cos(f),r*Math.sin(f))}g.closePath();g.fillStyle=smCss(base);g.fill();g.restore();
+    /* task PL: the other moons' umbra and penumbra on this moon (an extended sun of radius Rs), in its own night colour */
+    const occ=[];for(let j=0;j<3;j++)if(j!==m)occ.push({c:[K.R[j]*Math.cos(ph[j]),-K.R[j]*Math.sin(ph[j]),0],r:K.rm[j]});
+    SM.ecl[m]=plEclDraw(g,q[0],q[1],r,[R*Math.cos(t),-R*Math.sin(t),0],K.rm[m],[cT,sT*c,-sT*s],[-sT,cT*c,-cT*s],[0,s,c],occ,K.Rs,smMix(base,darkC,.82*L),1,px)};
   const order=[0,1,2].map(m=>({m,y:-Math.sin(ph[m])})).sort((a,b)=>a.y-b.y);
   half(0);for(const o of order)if(o.y<0)moon(o.m);
   /* 3 the sun: dim when the light is off, a bright disc when Settings is open */
@@ -132,5 +138,5 @@ renderLogo=function(){try{smMount()}catch(e){console.error('AudioLab Settings ma
   {const _al=applyLite;applyLite=function(){const r=_al.apply(this,arguments);try{smKick()}catch(e){}return r}}
   {const _as=applyScale;applyScale=function(){const r=_as.apply(this,arguments);try{setTimeout(smSize,60)}catch(e){}return r}}
   window.SM_HOOKS={rel:()=>SM.rel,state:()=>({...(()=>{const P=smP(smNow());return{phi:P.phi,k:P.k,L:P.L,z:P.z,p:P.p}})(),open:SM.open,hov:SM.hov,still:smStill(),lite:smLite(),run:smRun(),draws:SM.draws,W:SM.W,H:SM.H,cy:SM.cy,geo:SM.geo,clash:SM.clash}),
-    shadow:smShadow,shadows:()=>SM.shd.map(x=>Object.assign({},x)),hold:v=>{SM.hold=!!v;smKick()},lap:smLap,toggle:smToggle,phi:()=>smPhi(smNow()),setPhi:v=>{SM.phiB=v;SM.lapOff=0;smKick()},K:SM.K}
+    shadow:smShadow,shadows:()=>SM.shd.map(x=>Object.assign({},x)),ecl:()=>SM.ecl.slice(),hold:v=>{SM.hold=!!v;smKick()},lap:smLap,toggle:smToggle,phi:()=>smPhi(smNow()),setPhi:v=>{SM.phiB=v;SM.lapOff=0;smKick()},K:SM.K}
 }catch(e){console.error('AudioLab Settings mark (SM)',e)}})();

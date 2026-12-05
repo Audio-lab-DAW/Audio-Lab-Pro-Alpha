@@ -28,3 +28,4 @@ v0.679: polish: the Performance screen's Heaviest tracks head no longer shows an
 v0.680: task RN 3: one app, Fortuan 4:2:1 Alpha: its own name, bundle id, files, DMG and settings folder (your AudioLab Pro settings are copied once); title Fortuan 4:2:1 (version) Alpha; old apps show that it replaces them
 v0.681: task VF: plug-in windows inside the app are exactly the plug-in's size, follow the pointer 1:1 and can't be dragged off the window (double-click the tab or 'Bring plug-in windows back')
 v0.682: S-curve shape for automation (right-click a segment, or as a range fade's shape)
+v0.683: task PL: the planets cast shadows on each other (Settings button, splash, About); the Settings button zooms less and moves slower; About tilted further; the splash stays 2 s

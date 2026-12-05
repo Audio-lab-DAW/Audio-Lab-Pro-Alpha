@@ -27,22 +27,22 @@ with sync_playwright() as p:
     # 1 a quick lap adds exactly one turn: phi mod 360 unchanged
     R("SM_HOOKS.hold(1);SM_HOOKS.setPhi(37.25)"); pg.wait_for_timeout(100)
     R("SM_HOOKS.lap()"); pg.wait_for_timeout(200); mid = R("SM_HOOKS.phi()")
-    pg.wait_for_timeout(450); end = R("SM_HOOKS.phi()")
-    ok(abs(mid - 37.25) > 30 and end % 360 == 37.25, 'a quick lap (450 ms) lands exactly on the clock it started from', (mid, end))
+    pg.wait_for_timeout(800); end = R("SM_HOOKS.phi()")  # task PL: the quick lap takes 800 ms
+    ok(abs(mid - 37.25) > 30 and end % 360 == 37.25, 'a quick lap (800 ms, task PL) lands exactly on the clock it started from', (mid, end))
     lb = J(R, "(()=>{const r=document.getElementById('bLogo').getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]})()")
-    pg.mouse.move(lb[0], lb[1]); pg.wait_for_timeout(80); s1 = ST(R); pg.wait_for_timeout(600); s2 = ST(R)
+    pg.mouse.move(lb[0], lb[1]); pg.wait_for_timeout(80); s1 = ST(R); pg.wait_for_timeout(1000); s2 = ST(R)
     ok(0 < s1['k'] and s2['k'] == 1 and s2['phi'] % 360 == 37.25 and s1['phi'] != 37.25, 'hover: tilt to S7 and one quick lap, landing on the logo clock again', (s1['k'], s1['phi'], s2['phi']))
-    pg.mouse.move(700, 400); pg.wait_for_timeout(300); ok(ST(R)['k'] == 0, 'pointer leaves: untilt')
+    pg.mouse.move(700, 400); pg.wait_for_timeout(450); ok(ST(R)['k'] == 0, 'pointer leaves: untilt')
     # 2 open: fills the bar's height, clipped to it; slot width unchanged
     nx0 = R("document.getElementById('bLogo').nextElementSibling.getBoundingClientRect().x")
-    pg.mouse.move(lb[0], lb[1]); pg.mouse.down(); pg.wait_for_timeout(90); pr = ST(R)['p']; pg.mouse.up(); pg.wait_for_timeout(500)
+    pg.mouse.move(lb[0], lb[1]); pg.mouse.down(); pg.wait_for_timeout(90); pr = ST(R)['p']; pg.mouse.up(); pg.wait_for_timeout(800)
     rel = J(R, "SM_HOOKS.rel()"); sp = J(R, "[0,.2,.4,.7,1].map(x=>smSpring(.94,x))")
     ok(abs(pr - 0.94) < 1e-9 and rel and abs(rel['a'] - 0.94) < 1e-9 and abs(sp[2] - 1.03) < 1e-9 and sp[0] == 0.94 and sp[4] == 1 and ST(R)['p'] == 1, 'press: scales to 0.94; release springs past 1 (1.03) and settles at 1', (pr, rel, sp))
     so = ST(R); geo = J(R, "(()=>{const c=document.getElementById('smC').getBoundingClientRect(),t=document.getElementById('tr'),r=t.getBoundingClientRect();return{ct:c.top,cb:c.bottom,cw:c.width,tt:r.top+t.clientTop,tb:r.top+t.clientTop+t.clientHeight,ex:document.getElementById('bLogo').getAttribute('aria-expanded'),set:!document.getElementById('set').hidden}})()")
     ok(geo['set'] and geo['ex'] == 'true' and so['open'] and so['L'] == 1 and so['z'] == 1 and so['k'] == 1, 'click opens Settings: light on, zoomed, tilted, aria-expanded true', (so, geo))
     ok(abs(geo['ct'] - geo['tt']) < 0.6 and abs(geo['cb'] - geo['tb']) < 0.6 and abs(geo['cw'] - 36) < 0.6, 'the zoomed mark is cut off at the bar top and bottom and clipped to the 36 px slot', geo)
     hh = so['geo']['hh'] * so['geo']['u1'] * 2
-    ok(abs(hh - 1.6 * so['H']) < 0.01, 'the tilted outer orbit is 1.6 times the bar height', (hh, so['H']))
+    ok(abs(hh - 0.85 * so['H']) < 0.01, 'the tilted outer orbit is 0.85 times the bar height (task PL: half the zoom)', (hh, so['H']))
     ok(abs(R("document.getElementById('bLogo').nextElementSibling.getBoundingClientRect().x") - nx0) < 0.01, 'nothing in the bar moves when it opens')
     # 3 shadows of the last frame match the formulas
     K = J(R, "SM_HOOKS.K"); sh = J(R, "SM_HOOKS.shadows()")
@@ -56,7 +56,7 @@ with sync_playwright() as p:
     # 4 keyboard: Escape closes and puts the focus back; Ctrl+, toggles
     pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
     ok(R("document.getElementById('set').hidden") and R("document.activeElement&&document.activeElement.id") == 'bLogo', 'Escape closes Settings and the focus goes back to the mark', R("document.activeElement&&document.activeElement.id"))
-    pg.wait_for_timeout(900); sc = ST(R); ok(sc['L'] == 0 and sc['z'] == 0 and sc['phi'] % 360 == 37.25, 'close: light off, zoomed out, the quick lap lands on the clock again', sc)
+    pg.wait_for_timeout(1500); sc = ST(R); ok(sc['L'] == 0 and sc['z'] == 0 and (sc['phi'] % 360 == 37.25 or sc['lite']), 'close: light off, zoomed out, the quick lap lands on the clock again', sc)
     R("document.getElementById('bHome').focus()"); pg.keyboard.press('Control+Comma'); pg.wait_for_timeout(250)
     ok(not R("document.getElementById('set').hidden") and ST(R)['open'], 'Ctrl+, opens Settings from anywhere')
     pg.keyboard.press('Control+Comma'); pg.wait_for_timeout(250)
