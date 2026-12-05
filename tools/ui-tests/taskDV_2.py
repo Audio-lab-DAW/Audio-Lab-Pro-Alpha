@@ -36,9 +36,10 @@ with sync_playwright() as p:
     ok(st['delay'] == ['delay', False, None] and st['reverb'] == ['reverb', False, None], 'Echo delay and Space reverb start closed with hover reveal', (st['delay'], st['reverb']))
     ok(st['eq'] == ['eq', False, 'picture'], 'Pro EQ starts closed, on the picture', st['eq'])
     ok(st['voice'] == ['voice', True, None], 'Voice starts with the rail open', st['voice'])
-    ok(st['drive'] == ['drive', None, None], 'other effects keep today\'s state until their group step', st['drive'])
+    # task QA 9: Drive's group step came with DV-9 (v0.417): it starts closed with the dock like the others
+    ok(st['drive'] == ['drive', False, None], 'Drive starts closed since its group step (DV-9)', st['drive'])
     cls = J("[...fxin.querySelectorAll(':scope>.dev[data-d=fx]')].slice(-7).map(d=>d.classList.contains('dvshut'))")
-    ok(cls == [True, True, True, True, True, False, False], 'the panel shows them that way', cls)
+    ok(cls == [True, True, True, True, True, False, True], 'the panel shows them that way', cls)
     n0 = J("curT().fx.length"); R("window.DVADD=['comp','comp','delay'];1"); pg.click('#dvT'); pg.wait_for_timeout(350)
     ok(J("curT().fx.slice(%d).every(f=>f.kOpen===undefined)" % n0), 'three new devices in one action (a template, a demo) keep the stored state')
     # Kick designer

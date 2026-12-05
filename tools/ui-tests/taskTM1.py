@@ -78,9 +78,10 @@ with sync_playwright() as p:
         const els=[...b.querySelectorAll('[data-al]')],R=els.map(e=>e.getBoundingClientRect()),cards=R.slice(0,8);let ov=0;
         for(let i=0;i<cards.length;i++)for(let j=i+1;j<cards.length;j++){const a=cards[i],c=cards[j];if(a.left<c.right-1&&c.left<a.right-1&&a.top<c.bottom-1&&c.top<a.bottom-1)ov++}
         const bb=b.getBoundingClientRect();
-        return{first:app.firstElementChild===b,page:app.dataset.page,ids:els.map(e=>e.dataset.al),vis:R.every(r=>r.width>4&&r.height>4),inside:R.every(r=>r.left>=bb.left-1&&r.right<=bb.right+1)&&bb.left>=sh.left&&bb.right<=sh.right,ov,
+        return{first:app.firstElementChild===b||(app.firstElementChild.classList.contains('stfsc')&&app.firstElementChild.nextElementSibling===b),page:app.dataset.page,ids:els.map(e=>e.dataset.al),vis:R.every(r=>r.width>4&&r.height>4),inside:R.every(r=>r.left>=bb.left-1&&r.right<=bb.right+1)&&bb.left>=sh.left&&bb.right<=sh.right,ov,
           on:b.querySelector('.tmcard.on').dataset.tm,pressed:b.querySelector('[aria-pressed=true]').dataset.tm}}""")
-    ok(r['first'] and r['page'] == 'appearance', 'the Theme block is at the top of Settings, Appearance', r)
+    # task QA 9: since the v0.358 live fix Interface size sits at the very top of Appearance, the Theme block right under it
+    ok(r['first'] and r['page'] == 'appearance', 'the Theme block is at the top of Settings, Appearance (under Interface size, v0.358 live fix)', r)
     ok(r['ids'].count('settings.theme.card') == 8 and 'settings.theme.follow' in r['ids'] and 'settings.theme.icon' in r['ids'], 'eight cards and two switches with their data-al ids', r['ids'])
     ok(r['vis'] and r['inside'] and r['ov'] == 0, 'every control visible, inside the block and the window, no overlap', r)
     ok(r['on'] == 'space' and r['pressed'] == 'space', 'the active theme is the pressed card', r)

@@ -166,7 +166,8 @@ with sync_playwright() as p:
     x0, y0 = sx(s + 6); x1, _ = sx(s + 6 + nx[2]); pg.mouse.move(x0, y0); pg.mouse.down(); pg.mouse.move(x0 + 20, y0, steps=4); pg.mouse.move(x1, y0, steps=12); pg.wait_for_timeout(150)
     pg.screenshot(path=os.path.join(OUT, 'f2_drag.png')); pg.mouse.up(); pg.wait_for_timeout(200)
     ok(names(R) == N1, 'mouse: the Breakdown dragged after %s' % nx[0], names(R)[k - 1:k + 3])
-    ok('with its clips' in J(R, "document.getElementById('toast').textContent"), 'the toast says it moved with its clips', J(R, "document.getElementById('toast').textContent"))
+    # task QA 9: since v0.348 (task OV5) toast() goes to the notification centre; the newest messages are the last entries of OVN.log, no longer #toast
+    ok(J(R, "OVN.log.slice(-3).some(o=>/with its clips/.test(o.text))"), 'the toast says it moved with its clips', J(R, "OVN.log.slice(-3).map(o=>o.text)"))
     R("undo()"); ok(R(CANON) == S0, 'mouse drag undone in one step')
     pg.keyboard.down('Alt'); pg.mouse.move(x0, y0); pg.mouse.down(); pg.mouse.move(x0 + 20, y0, steps=4); x2, _ = sx(s + 6 + L + nx[2]); pg.mouse.move(x2, y0, steps=12); pg.wait_for_timeout(150)
     pg.screenshot(path=os.path.join(OUT, 'f2_altdrag.png')); pg.mouse.up(); pg.keyboard.up('Alt'); pg.wait_for_timeout(200)

@@ -4,17 +4,13 @@ From the full sweep of task QA 2 (4 Dec 2026, v0.631, 2 tests at a time on 2 cor
 
 - glass_gs1.py: (QA 5: runs with the GV switches off, Settings on Appearance; 64 checks, 6 fail: free-edge lens on the headers, transport rim, rectangle list resent on scroll/zoom, playhead-only frames, Follow centre redraws, Light tint 0; look whether H2-era code or load)
 - glass_gs2.py: (QA 5: GV switches off, Settings text; 48 checks, 3 fail: display flats upload 25280 px (limit size/16), rectangle list resent while scrolling and playing, mixer drag flat pyramids rebuilt each frame)
-- taskAO.py: FAIL Full effects: mouse at rest for 130 s, Settings open: the button logo moved in 0 of 26 samples, the Setti
+- taskAO.py: (QA 9: logos follow SM and FB, passes alone but for "restored: the first frame starts after 23.1 ms" (limit 20, one sample, 2 cores); rerun alone)
 - taskAO_electron.js: FAIL Play while hidden: sound on, drawing off, the power blocker is on
 - taskCF_1.py: (QA 7: the glass face passes now) FAIL map on top / under the transport: it does not go away when the pointer leaves; reduced motion: map not shown 30 ms after the edge (mo 1); lane P
-- taskDV_1.py: FAIL open widths are the same as before (970, 982, 602, 602, 1116) [970, 1012, 705, 588, 1116]
-- taskDV_2.py: FAIL other effects keep today's state until their group step ['drive', False, None]
-- taskDV_5.py: FAIL the rule: the big synths start open, the basic ones closed
 - taskFT_C1b.py: FAIL while playing, a control moved without drawing (as automation does) is still sent back []
 - taskFT_C2b.py: FAIL nothing runs while the Push is still 28
 - taskFT_C2c.py: FAIL stopped: scene 3 plays from Break (beat 112) 116.25837490551777
 - taskFT_C3c.py: FAIL pressed again: the queue is cancelled
-- taskFT_F2.py: FAIL the toast says it moved with its clips
 - taskFT_F39a.py: FAIL ticks go out ahead with a time stamp (a late one goes out at once, none is lost) (8, 125)
 - taskFT_F7b.py: TypeError: the JSON object must be str, bytes or bytearray, not NoneType
 - taskGS4.py: FAIL rounded corners (12 px) on the device glass, the transport and the device row ['12px', '12px', '11px']
@@ -46,10 +42,10 @@ From the full sweep of task QA 2 (4 Dec 2026, v0.631, 2 tests at a time on 2 cor
 - taskNI_5c.py: FAIL its label says "take turns" []
 - taskNI_4.py: playwright._impl._errors.Error: Page.evaluate: Target crashed
 - taskNI_9.py: FAIL Light level: at most 3 times a second 6
-- taskOV1.py: FAIL motion tokens: 90 ms in, 60 ms out, 140 ms sheet, motion on {'row': '26px', 'r': '10px', 'tip': '8px', 'c
+- taskOV1.py: (QA 9: OV-S16 times and the live fix tipDelay updated) only "track menu open call under 6.9 ms": here v0.228 itself measures 7.4 ms and v0.688 8.2 ms (machine; not an app fault found)
+- taskOV6a.py: (QA 9: LOOK times updated) contradicts the v0.456 live fix: the T3 callout card is now the thin tooltip bar at the bottom (no leader, tipDelay 1000 ms); lane F to rewrite the test for the bar
 - taskOV2a.py: FAIL track menu open call under 6.9 ms of JS (section 1, median of 15); clip menu and frames printed only (sof
 - taskOV2b.py: FAIL open calls in the range of the track menu limit (6.9 ms; printed, software renderer) [16.799999999813735,
-- taskOV6a.py: FAIL times from LOOK: 500 ms, warm 300 ms, 80 ms fade
 - taskOV8.py: FAIL the key sheet search finds keys ("shift" lists the Shift keys) 21
 - taskP1G.py: FAIL shown for the turn: bar.beat Morph Bloom Space Width Stereo FM FM ratioReso
 - taskPF_P4.py: playwright._impl._errors.Error: Page.evaluate: Target crashed
@@ -61,7 +57,6 @@ From the full sweep of task QA 2 (4 Dec 2026, v0.631, 2 tests at a time on 2 cor
 - taskSG2_1.py: FAIL the idle page is quiet (no long task in 3 s) before the measurement None
 - taskSG2_3.py: playwright._impl._errors.TimeoutError: Page.click: Timeout 30000ms exceeded.
 - taskSG2_4.py: FAIL after the pop-up redraws its body the lanes are back, drawn so far {'a': 253, 'st': 340, 'n': 1}
-- taskSM.py: FAIL hover: tilt to S7 and one quick lap, landing on the logo clock again (1, 37.25, 37.25)
 - taskSND_H21b.py: (QA 4: alone too) one instrument missed each run (kick: level before 0, the note never sounded in the window); a machine-load miss, not a late fade; look at the GitHub gate result
 - taskSQ1.py: FAIL Clean: DC under -90 dBFS (asymmetry 25 %; Classic -240.0) ({'dc': -240, 'ac': -7.4102999465156, 'h': -186
 - taskSP1.py: FAIL 1280x720 moons: forced picture shown, one canvas, drawn ['fg3', [382, 283], 5048]
@@ -75,7 +70,6 @@ From the full sweep of task QA 2 (4 Dec 2026, v0.631, 2 tests at a time on 2 cor
 - taskST_S4.py: FAIL dark: every stored control in the window is in the table ['lfOn', 'st18File', 'lfDualChk', 'st15On', 'st1
 - taskST_S7.py: FAIL dark: clipA is marked changed with a ↺ that names the default {'chg': False, 'rs': False, 'tip': ''}
 - taskST_S9.py: (QA 4: exPre help line added) still: controls without a help line on General (gvGo, uvAGo, gv, st16rt, st18k inputs: lanes G, O, B), "a button gets its line too" and helpFor default/scope text
-- taskTM1.py: FAIL the Theme block is at the top of Settings, Appearance {'first': False, 'page': 'appearance', 'ids': ['set
 - taskU.py: playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
 - taskUF_3.py: FAIL one scope frame for all headers on screen stays cheap 6.85 ms
 - taskUV_3.py: (QA 4: fails alone too) the left-drag fling only: here each mouse move takes about 100 ms (slow drawing on 2 cores), so the last point is older than the 60 ms still limit at release; no app fault found, look at the GitHub gate result

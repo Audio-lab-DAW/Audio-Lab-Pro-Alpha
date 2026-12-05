@@ -43,13 +43,14 @@ with sync_playwright() as p:
     # tokens
     tk = J("(()=>{const c=getComputedStyle(document.documentElement),g=k=>c.getPropertyValue(k).trim();return{row:g('--ov-row'),r:g('--ov-r'),tip:g('--ov-r-tip'),card:g('--ov-r-card'),pal:g('--ov-r-pal'),inn:g('--ov-in'),out:g('--ov-out'),sh:g('--ov-sheet'),mo:getComputedStyle(document.body).getPropertyValue('--ov-mo').trim(),amb:g('--ov-amb'),hi:g('--ov-hi'),lab:g('--ov-lab')}})()")
     ok(tk['row'] == '26px' and tk['r'] == '10px' and tk['tip'] == '8px' and tk['card'] == '9px' and tk['pal'] == '12px', 'size tokens: row 26, menu 10, callout 8, card 9, palette 12', tk)
-    ok(tk['inn'] == '90ms' and tk['out'] == '60ms' and tk['sh'] == '140ms' and tk['mo'] == '1', 'motion tokens: 90 ms in, 60 ms out, 140 ms sheet, motion on', tk)
+    # task QA 9: OV-S16 (v0.347, the user's 'even faster') set the motion tokens to 50 / 50 / 80 ms
+    ok(tk['inn'] == '50ms' and tk['out'] == '50ms' and tk['sh'] == '80ms' and tk['mo'] == '1', 'motion tokens (OV-S16): 50 ms in, 50 ms out, 80 ms sheet, motion on', tk)
     ok('JetBrains Mono' in tk['lab'] and tk['amb'] != '' and tk['hi'] != '', 'label, amber and focus tokens', tk)
     lk = J("{ov:LOOK.ov,same:LOOK.ov===ovLook(),i:ovMs('in'),o:ovMs('out'),s:ovMs('sheet'),td:ovMs('tipDelay'),st:ovStill()}")
-    ok(lk['same'] and lk['ov']['row'] == 26 and lk['ov']['cards'] == 3 and lk['i'] == 90 and lk['o'] == 60 and lk['s'] == 140 and lk['td'] == 500 and not lk['st'], 'LOOK.ov holds the same numbers; ovMs gives them', lk)
+    ok(lk['same'] and lk['ov']['row'] == 26 and lk['ov']['cards'] == 3 and lk['i'] == 50 and lk['o'] == 50 and lk['s'] == 80 and lk['td'] == 1000 and not lk['st'], 'LOOK.ov holds the same numbers; ovMs gives them (OV-S16 times, tipDelay 1000 ms since the v0.456 live fix)', lk)
     # open: the fade in
     R(TM); s = J(ST)
-    ok(not s['h'] and s['an'] == 'ovIn' and s['ad'] == '0.09s' and s['bf'] == 'none', 'track menu opens with the 90 ms fade, no backdrop-filter', s)
+    ok(not s['h'] and s['an'] == 'ovIn' and s['ad'] == '0.05s' and s['bf'] == 'none', 'track menu opens with the 50 ms fade (OV-S16; was 90 ms), no backdrop-filter', s)
     ok(s['act'], 'focus is inside the menu (first entry)', s)
     pg.wait_for_timeout(200)
     if OUT: pg.screenshot(path=os.path.join(OUT, 'ov1_dark_menu.png'))

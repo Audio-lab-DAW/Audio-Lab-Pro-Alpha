@@ -37,7 +37,8 @@ with sync_playwright() as p:
     b, pg, R = load(p, logs)
     J = lambda c: json.loads(R("JSON.stringify(" + c + ")"))
     print('version', R("VERSION"))
-    ok(J("[ovMs('tipDelay'),ovMs('tipWarm'),ovLook().ms.tip]") == [500, 300, 80], 'times from LOOK: 500 ms, warm 300 ms, 80 ms fade')
+    # task QA 9: the v0.456 live fix holds a tip 1000 ms (tipDelay), OV-S16 (v0.347) made the tip fade 50 ms
+    ok(J("[ovMs('tipDelay'),ovMs('tipWarm'),ovLook().ms.tip]") == [1000, 300, 50], 'times from LOOK: 1000 ms (v0.456 live fix), warm 300 ms, 50 ms fade (OV-S16)', J("[ovMs('tipDelay'),ovMs('tipWarm'),ovLook().ms.tip]"))
     box = lambda s: pg.locator(s).bounding_box()
     mid = lambda bb: (bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2)
     pg.mouse.move(1100, 600); pg.wait_for_timeout(500)

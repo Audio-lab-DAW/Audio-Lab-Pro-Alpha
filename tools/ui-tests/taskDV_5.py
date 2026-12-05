@@ -48,7 +48,8 @@ with sync_playwright() as p:
     ok(tuple(map(int, R('VERSION').split('.'))) >= (0, 315), 'version 0.315 or later', R('VERSION'))
     pg.evaluate('r => AudioLab.build(r)', RECIPE); pg.wait_for_timeout(1200)
     ok(J("S.tracks.every(t=>t.inst.kOpen===undefined&&t.inst.kMode===undefined)"), 'a script-built song keeps no stored rail state (it opens as stored)')
-    ok(J("Object.keys(DVIRULE).sort()") == sorted(ALL) and J("BIG=%s,BIG.every(k=>DVIRULE[k].open)&&!%s.some(k=>DVIRULE[k].open)" % (json.dumps(BIG), json.dumps(BASIC))), 'the rule: the big synths start open, the basic ones closed')
+    # task QA 9: later tasks added their instruments to DVIRULE (DV-6 Sub, Square and Reese bass, SND and VX instruments): the twelve of DV-5 must all be there
+    ok(set(ALL) <= set(J("Object.keys(DVIRULE)")) and J("BIG=%s,BIG.every(k=>DVIRULE[k].open)&&!%s.some(k=>DVIRULE[k].open)" % (json.dumps(BIG), json.dumps(BASIC))), 'the rule: the big synths start open, the basic ones closed')
     def sel(i):
         R("(()=>{selectTrack(S.tracks[%d].id);renderFx();return 1})()" % i); pg.wait_for_timeout(350)
     def setst(i, k, m):

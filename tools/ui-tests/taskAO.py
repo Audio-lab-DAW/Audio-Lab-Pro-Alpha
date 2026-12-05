@@ -50,7 +50,9 @@ window.audiolabDesktop={isDesktop:true,platform:'darwin',version:()=>Promise.res
  onDock:()=>{},onFromChild:()=>{},onDockHover:()=>{},dac:null,displayHz:()=>Promise.resolve(60),
  activity:{on:cb=>{window.__host.cb=cb;return()=>{}},get:()=>Promise.resolve(window.__host.st),set:s=>{window.__host.sets.push(s)}}};"""
 ST = "JSON.stringify({fg:AOS.fg,lv:AOS.lv,gate:AO.gate,alv:AO.lv,ctx:ctx?ctx.state:'none',q:AO.q.size,ivOff:[...AO.iv.values()].filter(r=>r.off).length,iv:AO.iv.size,held:AO.held.size,cls:document.documentElement.className,why:AOS.why,keep:AOS.keep,susp:AOS.susp,play:play.on})"
-HASH = """(()=>{const h=c=>{if(!c||!c.width)return null;const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let s=0;for(let i=0;i<d.length;i+=17)s=(s*31+d[i])|0;return s};return JSON.stringify({a:h(document.getElementById('atomC')),n:h(document.getElementById('navAtomC')),set:!document.getElementById('set').hidden})})()"""
+HASH = """(()=>{const h=c=>{if(!c||!c.width)return null;const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let s=0;for(let i=0;i<d.length;i+=17)s=(s*31+d[i])|0;return s};return JSON.stringify({a:h(document.getElementById('smC')),n:h(document.querySelector('#setNav .navAtom canvas.fbmC')),set:!document.getElementById('set').hidden})})()"""
+# task QA 9: the button logo is task SM's 4:2:1 mark (#smC, v0.612; the atom #atomC is gone) and the Settings logo is task FB's mark on the Settings card
+# (canvas.fbmC, v0.610; #navAtomC is hidden since AB2 and the v0.359 live fix). Both stand still in the Lighter look on purpose (SM: smLite, FB: fbmStill).
 REC = """(async()=>{if(!window.__rec){const src="class R extends AudioWorkletProcessor{process(I){const a=I[0];if(a&&a[0])this.port.postMessage([a[0].slice(0),(a[1]||a[0]).slice(0)]);return true}}registerProcessor('ao-rec',R)";
  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([src],{type:'application/javascript'})));const n=new AudioWorkletNode(ctx,'ao-rec',{numberOfInputs:1,numberOfOutputs:0,channelCount:2,channelCountMode:'explicit'});
  window.__rec={n,L:[],on:false};n.port.onmessage=e=>{if(window.__rec.on)window.__rec.L.push(e.data[0])};outBus.connect(n)}window.__rec.L=[];window.__rec.on=true;return 1})()"""
@@ -102,15 +104,16 @@ with sync_playwright() as p:
             pg.wait_for_timeout(5000); cur = json.loads(R(HASH))
             for k in mv: mv[k] += cur[k] != prev[k]
             prev = cur
-        ok(mv['a'] == n and mv['n'] == n and prev['set'], '%s: mouse at rest for %d s, Settings open: the button logo moved in %d of %d samples, the Settings logo in %d of %d' % (look, n * 5, mv['a'], n, mv['n'], n))
+        if lite: ok(mv['a'] == 0 and mv['n'] == 0 and prev['set'] and prev['a'] is not None and prev['n'] is not None, '%s: mouse at rest for %d s, Settings open: both logos stand still (tasks SM and FB): the button logo moved in %d of %d samples, the Settings logo in %d of %d' % (look, n * 5, mv['a'], n, mv['n'], n))
+        else: ok(mv['a'] == n and mv['n'] == n and prev['set'], '%s: mouse at rest for %d s, Settings open: the button logo moved in %d of %d samples, the Settings logo in %d of %d' % (look, n * 5, mv['a'], n, mv['n'], n))
     R("(()=>{pmSetOn(false);return 1})()"); pg.wait_for_timeout(500)
     go(pg, 'blur'); pg.wait_for_timeout(700); h0 = json.loads(R(HASH)); pg.wait_for_timeout(1500); h1 = json.loads(R(HASH))
     ok(h0['a'] == h1['a'] and h0['n'] == h1['n'], 'in the background both logos stand still')
-    paused = pg.evaluate("()=>getComputedStyle(document.getElementById('bLogo')).animationPlayState")
-    ok(paused == 'paused', 'in the background CSS animations are paused (the button glow: %s)' % paused)
+    paused = pg.evaluate("()=>document.documentElement.classList.contains('aobg')&&[...document.styleSheets].some(s=>{try{return[...s.cssRules].some(r=>/html\\.aobg \\*/.test(r.selectorText||'')&&r.style.animationPlayState==='paused')}catch(e){return false}})")
+    ok(paused, 'in the background CSS animations are paused (html.aobg, every element: %s; the button has no CSS glow since task SM)' % paused)
     go(pg, 'front'); pg.wait_for_timeout(600); h2 = json.loads(R(HASH)); pg.wait_for_timeout(600); h3 = json.loads(R(HASH))
     ok(h2['a'] != h3['a'] and h2['n'] != h3['n'], 'back in front both logos move again')
-    cost = json.loads(R("(()=>{const a=document.getElementById('atomC'),n=document.getElementById('navAtomC');let t=performance.now();for(let i=0;i<200;i++)paintAtom(a,28,Math.min(4,devicePixelRatio*ZOOM*2),AT.btn,i/30);const ta=(performance.now()-t)/200;t=performance.now();for(let i=0;i<100;i++)paintAtom(n,132,Math.min(2.5,devicePixelRatio)*ZOOM,AT.big,i/30);return JSON.stringify({btn:ta,big:(performance.now()-t)/100})})()"))
+    cost = json.loads(R("(()=>{const n=document.querySelector('#setNav .navAtom canvas.fbmC'),e=FBMK.e.find(q=>q.cv===n);let t=performance.now();for(let i=0;i<200;i++)smDraw(performance.now());const ta=(performance.now()-t)/200;t=performance.now();for(let i=0;i<100;i++)e.draw(i*3.6);return JSON.stringify({btn:ta,big:(performance.now()-t)/100})})()"))
     print('     cost of one logo picture: button %.3f ms (30 a second = %.1f %% of one core), Settings logo %.3f ms' % (cost['btn'], cost['btn'] * 30 / 10, cost['big']))
     R("(()=>{closeSet();return 1})()")
     # ---------- 2. freeze: another app in front, hidden ----------

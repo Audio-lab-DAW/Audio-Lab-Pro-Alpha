@@ -48,7 +48,9 @@ with sync_playwright() as p:
     ok(all(d['eye'] and d['pin'] for d in fr), 'eye and pin in the top-right pill')
     ok(all('Right-click' in d['et'] and d['pt'] for d in fr), 'tooltips on the eye and the pin', fr[0]['et'])
     ok(all('—' not in d['et'] for d in fr), 'no em dash in the eye tooltip')
-    ok([d['w'] for d in fr] == [970, 982, 602, 602, 1116], 'open widths are the same as before (970, 982, 602, 602, 1116)', [d['w'] for d in fr])
+    # task QA 9: widths changed on purpose since DV-1: the v0.359 live fix (Pro EQ panel 982 to 1012, Echo delay 602 to 576), SND-2 v0.367
+    # (Compressor v2 with knee, peak-to-RMS, key high-pass and mix knobs: 602 to 705), SND-14 v0.528 (Echo delay Diffusion and Duck: 576 to 588)
+    ok([d['w'] for d in fr] == [970, 1012, 705, 588, 1116], 'open widths as set by DV-1, the v0.359 live fix, SND-2 and SND-14 (970, 1012, 705, 588, 1116)', [d['w'] for d in fr])
     # the eye inside the display, at the top right
     pos = J("(()=>{const d=%s[2],b=d.querySelector(':scope>.devb').getBoundingClientRect(),e=d.querySelector('.dvtr').getBoundingClientRect();return[Math.round(b.right-e.right),Math.round(e.top-b.top)]})()" % Q)
     ok(0 <= pos[0] <= 10 and 0 <= pos[1] <= 10, 'the pill sits at the top right of the display', pos)
@@ -59,9 +61,16 @@ with sync_playwright() as p:
     cid = J(Q + "[2].dataset.id")
     eye = pg.locator('#fxin .dev[data-id="%s"] .dveye' % cid)
     eye.click(); pg.wait_for_timeout(500)
+    # task QA 9: on a loaded machine the closed frame can still be settling after 500 ms (780 or 784 seen): wait until its width holds for 300 ms (at most 3 s)
+    _w = None
+    for _i in range(10):
+        _n = J(Q + "[2].offsetWidth")
+        if _n == _w: break
+        _w = _n; pg.wait_for_timeout(300)
     st = J("(()=>{const f=curT().fx.find(q=>q.id==='%s'),d=fxin.querySelector('.dev[data-id=\"%s\"]');return{k:f.kOpen,c:d.className,w:d.offsetWidth,op:getComputedStyle(d.querySelector('.dfs')).opacity,pe:getComputedStyle(d.querySelector('.dfs')).pointerEvents,val:(d.querySelector('.dvval')||{}).textContent||'',pressed:d.querySelector('.dveye').getAttribute('aria-pressed')}})()" % (cid, cid))
     ok(st['k'] is False and 'dvshut' in st['c'], 'a click on the eye closes the rail (kOpen false)', st['k'])
-    ok(st['w'] == 500, 'closed width as before (500)', st['w'])
+    # task QA 9: SND-2 (v0.367, Compressor v2) made the closed Compressor 780 px: its closed dock holds the new knee, peak-to-RMS, key high-pass and mix knobs
+    ok(st['w'] == 780, 'closed width as set by SND-2 (780)', st['w'])
     ok(st['pressed'] == 'false', 'the eye says it is off (aria-pressed)')
     pg.mouse.move(5, 5); pg.wait_for_timeout(400)
     st = J("(()=>{const d=fxin.querySelector('.dev[data-id=\"%s\"]');return{op:getComputedStyle(d.querySelector('.dfs')).opacity,pe:getComputedStyle(d.querySelector('.dfs')).pointerEvents,val:(d.querySelector('.dvval')||{}).textContent||''}})()" % cid)
