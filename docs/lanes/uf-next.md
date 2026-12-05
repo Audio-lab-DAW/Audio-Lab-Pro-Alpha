@@ -19,12 +19,13 @@ takes, spectral; 6 Settings tabs; 7 About, start screen, update window, notifica
   Sends 4.3:1, fader scale 3.5:1, white names on grey/yellow slots 4.4:1, "10 in" 4.1:1. CSS #upCss3. Test taskUP_3.py. Light: mixer stays dark (left).
 - 4 v0.647 (UP4): all FXDEF effects + all PRESETS instruments swept (ex: sweep script = taskUP_4.py cases). Bass mono cut, blue seg .on 4.2:1
   (#fxin --blu1 #326cd4), drum pad notes 3.4:1, Sampler Loop 2.8:1, One-shot wrapped. CSS #upCss4. Devices stay dark in Light (fine).
-
 - 5 v0.651 (UP5): clip launcher scene names cut (arrow span got flex:1, now 14 px), columns 96 px fixed (now share free width up to 132),
   clip second line cut / 4.3:1 on red. CSS #upCss5 + up5Cols after ftF8Paint (lane I2 code untouched). PR, Sing to notes, spectral clean.
 - 6 v0.659 (UP6): 13 tabs + Assistant settings: navh heads, Project/Export chosen row (dark ink on orange), .seg/.zsseg .on blue deeper,
   sck em, .ml small, ctlpg h4, st19n, wsdr (lane Q's body.lite colours hit the dark sheet), navVer (tm ink); outSel/ifdIn/st8Lufs cut, About row,
   Quick routes labels, AS Touch ID box. CSS #upCss6. Test taskUP_6.py. Theme cards' tiny 'Kick' previews ignored (drawings).
+- 7 v0.667 (UP7): start screen name cut (date under numbers), hints 4.1:1, "4 : 2 : 1" per header ink (up7WsInk, class up7dk),
+  update window 4:2:1 in Light, menu kbd chips/chevrons, .ovkh hint, palette names cut (680 px, sentence kbd shrinks). CSS #upCss7. Test taskUP_7.py.
 
 ## Left / for other lanes
 - Light theme: the top bar (#ptabs, tabs and status line) stays dark while the transport bar and ruler are cream (lane S tokens: --gtr2 not themed).
@@ -34,7 +35,6 @@ takes, spectral; 6 Settings tabs; 7 About, start screen, update window, notifica
 - Light: the mixer stays dark with see-through grey strips over the arrangement (lane K/S).
 - The group lane hint text runs across the group's summary bars (lane A, drawArr); small.
 - Light: take lanes are a dark band (ltTkDraw, lane J); the spectral editor's map is blue/brown on cream (lane I2).
-
 - The Assistant panel's glass shows clip names through its text (task AS / GL engine).
-
-## Next: area 7 (About, start screen, update window, notifications, dialogs, menus, palette).
+- Lane F: some palette commands put a sentence in their key field (ovKeyTx), shown where a shortcut belongs.
+## Next: area 8 (mastering page, export windows, racks).

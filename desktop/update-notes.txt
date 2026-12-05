@@ -1,3 +1,4 @@
+v0.667: the start screen shows whole project names (the date sits under the numbers), menus' shortcut hints and the dialogs' key hints are easier to read, the command palette no longer cuts command names, and the Light theme's start screen and update window keep a readable 4 : 2 : 1.
 v0.665: DAWproject files from other apps bring their VST3 plug-ins along (with their saved sound) when those plug-ins are installed and scanned
 v0.664: racks in 421Brain: the track's meter shows the whole rack, CPU numbers include the chains, the Rack's Output automation plays and exports
 v0.663: VCA automation: draw or record a VCA's level, a grey line shows what each member really plays at, and Merge folds a VCA into its tracks

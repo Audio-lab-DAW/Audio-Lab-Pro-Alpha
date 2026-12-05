@@ -11352,3 +11352,14 @@ Summary: v0.654 NP 7 (lane V) tempo maps play, export, record and make stems in 
 4. "Add to My themes": the name appears under the buttons; the x removes it.
 5. Drag a .audiolabtheme onto the arrangement: the same card appears.
 Summary line: v0.666 XT-EX2 theme files released (save, open, check card, My themes); next EX3 device file format.
+
+## 5 December 2026, v0.667: task UP About, start screen, dialogs, menus, palette (lane U, polish pass area 7)
+- Swept About, the start screen, the update window, notifications, the rename/choice/number dialogs, New project, the Quick actions and track menus and the command palette at 2194x1139 at 1.75x, dark and Light.
+- Fixed (CSS #upCss7 + up7WsInk, block tools/feature-lab/up/up7_block.js, marked overrides for lanes F and Q): start screen recent rows cut the name to "Fractals_re..." (date now under the numbers), its key hints 4.1:1; the "4 : 2 : 1" took the theme's orange instead of following the start screen's header drawing (2.8 to 3.2:1) and the update window's in Light; menu shortcut chips 3.9:1 (3.3:1 on the chosen row), submenu arrows 4.3:1; dialogs' "Esc cancel" hint 3.0:1; the palette cut 31 of 143 command names (sentences in the key field squeezed them; palette 680 px wide on wide windows, the sentence ends in an ellipsis). About, notifications, New project clean.
+- For lane F (small): some commands carry a long sentence in their key field (ovKeyTx), shown where a shortcut belongs.
+- Test: taskUP_7.py all ok. Lint clean, smoke none+keyboard clean.
+### Test
+- Open the start screen: a long project name shows whole; the date sits under the BPM line.
+- Right-click the logo: the shortcut chips (⇧⌘S, ⌘O) are clear, also on the highlighted row.
+- Press ⌘K: long commands like "Clip launcher: record to arrangement (on or off)" show whole.
+- Summary line: task UP 7 v0.667: About, start screen, update window, notifications, dialogs, menus, palette polished (dark and Light): 7 fixes, taskUP_7 all ok. Next: area 8 (mastering page, export windows, racks).
