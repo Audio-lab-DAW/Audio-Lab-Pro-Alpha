@@ -11633,3 +11633,13 @@ Summary line: v0.689 UP mixer released (master button row styled from the start,
 2. After native-app-81: a user device (.audiolabdevice) on a track plays in 421Brain; a .dawproject opens from Finder (Open With).
 3. Windows (when the build's release has a Setup .exe): install it on the friend's PC per docs/native-windows-build.md 'Test on Windows'.
 - Summary line: task NB win-cmake: the Windows build picks whichever Visual Studio GitHub's image has (builds 79 and 80 failed at CMake configure); native-app-80 out (Mac); build requested (alengine 0.60, .dawproject open); ci_local 26/26 + app 3/3; this task needs access to the renamed repository.
+## 5 December 2026, v0.693: task XT-EX7, Workshop Make tab (extensions, Part 3 of task FX)
+- Built: new Workshop tab "Make" (command `view.makeTab`): the text of a theme, a device or a script on the left (one sub-tab each, a draft kept per kind), what the checker says on the right (problems by line, knobs, steps bar, theme swatches). Buttons: Apply / Add to My themes, Add to My devices, Test run (script), Open file, Save file, Start over. Nothing is added while there are problems; the same checkers and the safety stage as a file from disk decide; nothing runs in the text box.
+- Code: block "WORKSHOP: MAKE TAB" before the EX4 block (`XTMK`, `xtMk*`, `XT_HOOKS.make`); script `tools/edits/taskXT_EX7.py` + block; test `taskXT_EX7.py` 19/19 (`# for: task XT-EX7`); DL2, DL6, DL8, EX4, EX6 tests pass; lint clean. Electron smoke hangs in this container (as before).
+### Test: task XT-EX7
+1. Open the Workshop, press Make: the Theme box shows your current look and the right side says "It reads".
+2. Delete the last bracket: the right side names the JSON problem and no Add button shows.
+3. Press Script, then Test run: a line gives the cost in % of one core; Add to My devices puts "My soft clip" in the device list.
+4. Paste a script with `fetch(in0)`: it is refused, no Add button.
+5. Switch to Settings list and back to Make: your text is still there.
+- Summary: task XT-EX7 released v0.693 (Workshop Make tab: theme, device and script text with live checker and Test run); next EX8 (Assistant tools), EX9, EX10, then DL9 to DL15.
