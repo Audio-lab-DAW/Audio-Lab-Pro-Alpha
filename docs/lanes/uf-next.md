@@ -28,6 +28,7 @@ takes, spectral; 6 Settings tabs; 7 About, start screen, update window, notifica
 
 - 8 v0.672 (UP8): export preset row wrapped Delete, 7 px under format cards, export pill (#exTop) over the status line and ruler,
   Mastering page number heads misaligned (lane I2), rack chain names cut without tooltip (up8RkTip). CSS #upCss8. Test taskUP_8.py.
+- R2 area 1 v0.679 (UP9): "(task FT-F37)" in the Performance screen head (wrap of ftF37Costs), gate fix: .pmoff slider .45 -> .82 (#upCss9), taskUP_7 screenshot timeout 120 s. lfMv ticks faint until hover: by design.
 ## Left / for other lanes
 - Light theme: the top bar (#ptabs, tabs and status line) stays dark while the transport bar and ruler are cream (lane S tokens: --gtr2 not themed).
 - Idle arrangement redraws: only the first start's glass check (4 s) and the loudness map pieces (ends when the map is done): fine. rAF loops lfMvTick,
@@ -35,6 +36,5 @@ takes, spectral; 6 Settings tabs; 7 About, start screen, update window, notifica
 - Light: the bottom strip under the transport stays dark (dark track colours get the dark strip ink); the mixer stays dark, see-through strips (K/S).
 - Light: take lanes are a dark band (ltTkDraw, lane J); the spectral editor's map is blue/brown on cream (lane I2).
 - The Assistant panel's glass shows clip names through its text (task AS / GL engine).
-- Export file name default 'Fortuan Pro mix' (not 4:2:1; ':' is not file-safe): ask the user.
-- Lane F: some palette commands put a sentence in their key field (ovKeyTx). Lane A: group lane hint runs across summary bars.
-## Next: round 2, area 1 again (transport, top bar, Light top bar check).
+- Export file name default 'Fortuan Pro mix' (not 4:2:1; ':' is not file-safe): ask the user. Lane F: some palette commands put a sentence in their key field (ovKeyTx). Lane A: group lane hint runs across summary bars.
+## Next: round 2, area 2 (headers, arrangement, clips). Check the gate's newest 'task RG' entry for taskUP_* first.

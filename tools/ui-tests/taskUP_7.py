@@ -52,7 +52,7 @@ with sync_playwright() as p:
             if name == 'start screen':
                 c = R("[...document.querySelectorAll('#wsS .wsN b')].map(e=>[e.textContent,e.scrollWidth-e.clientWidth])")
                 ok(c and all(d <= 1 for _, d in c), m + ': recent rows show the whole name', c)
-                pg.screenshot(path=os.path.join(OUT, 'up7_%s_start.png' % m))
+                pg.screenshot(path=os.path.join(OUT, 'up7_%s_start.png' % m), timeout=120000)
             try: R(close)
             except Exception: pass
             pg.wait_for_timeout(250)

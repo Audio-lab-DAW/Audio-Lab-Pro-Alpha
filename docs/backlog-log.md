@@ -11468,3 +11468,9 @@ Summary line: v0.670 XT-EX3 device file format, checker and offline builder rele
 2. Optional, in the page console: `XT_HOOKS.devices.test(XT_HOOKS.devices.check({format:'audiolab.device',formatVersion:1,id:'u.l',params:[],blocks:[{id:'a',type:'gain',gain:4},{id:'b',type:'gain',gain:4},{id:'c',type:'gain',gain:4}],wires:[['in','a'],['a','b'],['b','c'],['c','out']]}).d).then(console.log)` says the device is very loud and the safety stage would mute it.
 3. Run `python3 tools/ui-tests/taskXT_EX5.py` for the 17 checks.
 Summary line: v0.677 XT-EX5 safety stage released (limiter, auto-mute, watchdog, bad numbers to silence, test run); next EX4 user device frame and My devices.
+
+## 5 December 2026, task UP transport, top bar, Performance (lane U, polish pass round 2, area 1), v0.679
+- Fixed: the Performance screen's "Heaviest tracks" head showed an internal task name ("web engine, per track (task FT-F37)") and wrapped onto two lines; Copy report carried it too (wrap of ftF37Costs in block 'task UP9', lane I2's code untouched). The release gate of v0.668 (taskUP_6): with Performance mode off, Settings > Performance's slider names fell to 2.4:1; the slider now dims to .82 (#upCss9). taskUP_7's start screen screenshot gets a 120 s timeout (it timed out on the slow gate runner).
+- Clean: transport bar, top bar, Performance screen in dark and Light; no other task names or "AudioLab" in visible text, titles or labels. Test taskUP_9.py all ok (taskUP_1, 6, 7 ok); lint clean; smoke none+keyboard.
+- Test: 1) Open the Performance screen: "Heaviest tracks" reads "web engine, per track" on one line. 2) Copy report: no "(task …)" in the text. 3) Settings > Performance, switch the mode off: Lightest, Lighter, Optimised, Full effects stay readable.
+- Summary line: task UP 9 v0.679: round 2 area 1: a task name removed from the Performance screen, the gate's taskUP_6 and taskUP_7 failures fixed (taskUP_9 all ok). Next: round 2 area 2.
