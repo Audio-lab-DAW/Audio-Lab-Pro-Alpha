@@ -30,11 +30,12 @@ takes, spectral; 6 Settings tabs; 7 About, start screen, update window, notifica
 - R2 area 1 v0.679 (UP9): "(task FT-F37)" in the Performance screen head (wrap of ftF37Costs), gate fix: .pmoff slider .45 -> .82 (#upCss9), taskUP_7 screenshot timeout 120 s. lfMv ticks faint until hover: by design.
 - R2 area 2 v0.686 (UP10): Light header pan/knob read-outs #cfd3db on cream (1.3:1) now follow uvink like the name (#upCss10). Test taskUP_10.py. bHcz 'Controls' fades by proximity (live fix lfCtlFade): by design.
 - R2 area 3 v0.689 (UP11): master .fhrow unstyled until fhOpen (stacked 26 px buttons) now a wrapping 18 px row; .mxlu LUFS/Peak numbers shrank under units (140 px in 124). #upCss11, taskUP_11.py. Cable labels 7.5 px (live fix) left.
+- R2 area 4 v0.696 (UP12): all 90 devices swept; knob names ran together in the 8-col .emk grid (10.5 px, 1 px gap, fixed panel), Growl cols, fader names (.vb width auto +4 px), cut preset names get a tooltip (up12PreTip). #upCss12, taskUP_12.py.
 ## Left / for other lanes
 - Light: top bar (#ptabs) stays dark, transport and ruler cream (lane S: --gtr2 not themed).
 - Idle redraws: arrangement fine; rAF loops lfMvTick, s1Loop, loop, frame run at 60 fps while idle (early returns?): check in their areas.
 - Light: bottom strip under the transport and the mixer stay dark (K/S); take lanes a dark band (ltTkDraw, J); spectral map blue/brown on cream (I2).
 - The Assistant panel's glass shows clip names through its text (task AS / GL engine).
-- Export file name default 'Fortuan Pro mix' (not 4:2:1; ':' is not file-safe): ask the user. Lane F: some palette commands put a sentence in their key field (ovKeyTx). Lane A: group lane hint runs across summary bars.
-## Next: round 2, area 4 (devices: H30 frame, instruments, effects, Pro EQ, Kick designer, Sing Synth, Mouth Kit). Check the gate's newest 'task RG' entry for taskUP_* first.
+- Export file name default 'Fortuan Pro mix' (not 4:2:1; ':' is not file-safe): ask the user. Lane F: some palette commands put a sentence in their key field (ovKeyTx). Lane A: group lane hint runs across summary bars. Lane E: Auto Filter corner read-out doubled, Limiter ceiling label under its dot.
+## Next: round 2, area 5 (piano roll, Sing to notes, launcher, take lanes, spectral). Check the gate's newest 'task RG' entry for taskUP_* first.
 - task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.
