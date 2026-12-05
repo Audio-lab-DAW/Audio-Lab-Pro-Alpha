@@ -11444,3 +11444,17 @@ Summary line: v0.670 XT-EX3 device file format, checker and offline builder rele
 - A song at 120 bpm with a tempo change to 60 at bar 2: put an Echo delay synced to 1/4 on a drum track: after the change the repeats are twice as far apart. Put the Sidechain on a pad (sync 1/4): it pumps once a beat at both tempos.
 - Sing into the Sing Synth with its track monitored (task NP 13): it plays what you sing.
 - Summary line: task NB tempo v0.675: in 421Brain, tempo-synced delays, LFOs, the Sidechain pump, step effects and instruments follow a song's tempo changes and ramps (alengine 0.58); native build requested, also for NP 13.
+
+## 5 December 2026, task RG: release gate on GitHub, v0.668 nightly full suite failed (a warning, nothing blocked)
+- Snapshot 66ed2f1fe2 (v0.668) against v0.656; run https://github.com/Audio-lab-DAW/Audio-Lab-Pro-Alpha/actions/runs/47469052543 (logs in its artifacts).
+- Failed: b UI tests 1/10 (37 run, 0 skipped) [ui-1]: regressions: taskUP_6.py
+- Failed: b UI tests 2/10 (36 run, 1 skipped) [ui-2]: regressions: taskUP_7.py
+- Failed: b UI tests 3/10 (33 run, 4 skipped) [ui-3]: regressions: taskXT_DL5.py
+- Failed: b UI tests 4/10 (35 run, 2 skipped) [ui-4]: regressions: hdrlayout.py
+- Failed: b UI tests 7/10 (33 run, 3 skipped) [ui-7]: regressions: taskLT_5a.py
+- Likely: hdrlayout.py: the test was last changed by: 0309d922 v0.656: task QA 4: the Export preset row has its help line again (exPre, lane B table, FT-F26 row); a
+- Likely: taskLT_5a.py: the test was last changed by: 3f10042a tools and docs (task DS gate fix 1 and 2): windows check forces every splash drawing; Acid named in a
+- Likely: taskUP_6.py: the test was last changed by: a4a3fac3 v0.659: task UP Settings (lane U, polish pass area 6): every Settings tab's small text reaches AA (si
+- Likely: taskUP_7.py: the test was last changed by: 6c85615e v0.667: task UP About, start screen, dialogs, menus, palette (lane U, polish pass area 7): start scre
+- Likely: taskXT_DL5.py: the test was last changed by: aae93bdc v0.334: task XT-DL5 (lane H, extensions): right-click a control of the transport bar, track headers o
+- Installed apps keep v0.656. The scheduling chat refires the lane named above; the gate runs again by itself at the next slot.
