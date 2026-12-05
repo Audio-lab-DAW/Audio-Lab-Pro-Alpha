@@ -34,3 +34,4 @@ v0.685: a hidden track Mute button (right-click, Hide) now really hides; the red
 v0.686: Light theme: the track headers' pan values (C, L10, R10) are readable again.
 v0.687: My devices: a device file becomes a device in the normal frame (Add a device from a file, New device); safety stage always on
 v0.689: polish: the mixer's master buttons (Fit to headroom, VCA, Snapshots, Routing) form a neat compact row; the master's LUFS and Peak numbers no longer run under their units.
+v0.690: script devices (effects): import an .alscript or a device file with a script; cost bars; always behind the safety stage

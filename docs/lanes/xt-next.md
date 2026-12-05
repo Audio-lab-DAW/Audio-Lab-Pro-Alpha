@@ -36,3 +36,4 @@ Status: resumes after the starred feature cards (F20, F25, F31) are released (2 
 - Lane F's OV3 can now use DL5's rules.
 
 - task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.
+- EX6 script devices (v0.690): `XT_SC`, `xtSc*`, `XT_HOOKS.scripts`, docs/script-language.md; test taskXT_EX6.py. Next: EX7 (Workshop window: code box left, result right, three tabs), EX8, EX9, EX10, then DL9 to DL15.

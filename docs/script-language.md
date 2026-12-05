@@ -1,0 +1,24 @@
+# The script language of script devices (task XT-EX6, v0.690)
+
+A device file (`.audiolabdevice`) may carry `"script": "<text>"` instead of blocks, or a plain `.alscript` text file can be imported (My devices > Import wraps it).
+
+```
+name Soft clip and tone
+param drive 0..30 = 12 dB
+param tone 200..12000 = 4000 Hz log
+init:      // once
+  lp0 = 0;
+block:     // once per 128 samples
+  g = db(drive);
+sample:    // every sample
+  out0 = tanh(in0 * g); out1 = tanh(in1 * g);
+```
+
+- Values: numbers and variables (kept between samples). Operators `+ - * / %`, comparisons, `&& || !`, `if (...) {...} else {...}`, `loop (N) {...}` with N written out (1 to 64, nested 3 deep), `mem[i]` delay memory of 131,072 slots.
+- Given: `in0 in1 out0 out1 sr pi`, knobs by name (read only). Functions: sin cos tan tanh atan abs sqrt exp log floor ceil round sign min max pow clamp blend db noise.
+- Not in the language: strings, objects, function definitions, `while`, any outside name. `fetch`, `window`, `this`, templates and arrow functions do not compile.
+- Limits: at most 16 knobs, 256 variables, 20,000 characters, 2,000 steps per sample (above: refused before it runs).
+- Test run: one second of test sound in a Worker (killed after 4 s); refused above 25% of one core.
+- Live: 6 blocks over 1.5 times a block's duration and the script is bypassed (Reset safety tries again). Bad numbers clear its memory. All sound passes the safety stage (EX5).
+- Display: the device's display shows three bars: Steps (work per sample, known in advance), Test (the test run) and Live (measured on the audio thread; `~` means a coarse clock).
+Code: block "SCRIPT DEVICES: EFFECTS" in index.html (`xtSc*`, `XT_SC`, `XT_HOOKS.scripts`); test tools/ui-tests/taskXT_EX6.py.

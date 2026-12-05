@@ -11584,3 +11584,13 @@ Summary line: v0.687 XT-EX4 user device frame and My devices released; next EX6 
 2. Play a song: the master's top line reads "-15.8 LUFS  -6.0 Peak" with a space before each unit and nothing under the clip dot.
 3. Switch to a Light theme: the master row looks the same.
 Summary line: v0.689 UP mixer released (master button row styled from the start, LUFS/Peak no longer squeezed); next round 2 area 4 devices.
+## 5 December 2026, v0.690: task XT-EX6, script devices (effects) (extensions, Part 3 of task FX)
+- Built: a device file can carry a `script` (a small language, docs/script-language.md) or you can import a plain `.alscript` text; it becomes a device in My devices with knobs from its `param` lines. The compiler only emits code made of its own numbers (fetch, window, this, strings, arrow functions do not compile); a script above 2,000 steps per sample is refused before it runs; a test run in a Worker (killed after 4 s, refused above 25% of a core) runs before it is built; on the audio thread each block is timed and a script that keeps running late is bypassed; bad numbers reset its memory; the sound always passes the EX5 safety stage. The display shows three bars: Steps, Test, Live. One worklet module per script, loaded into live and offline contexts alike (parameters are AudioParams, so a bounce equals what was heard). The DL12 sandbox is untouched; nothing new reaches the network, files or the page.
+- Code: block "SCRIPT DEVICES: EFFECTS" before the EX4 block (`XT_SC`, `xtSc*`, `XT_HOOKS.scripts`), small edits in `xtDvCheck`, `xtSgBuild`, `xtSgTest`, `xtuNode`, `xtuDraw`, `xtuImport`; script `tools/edits/taskXT_EX6.py` + block; test `taskXT_EX6.py` 31/31 (`# for: task XT-EX6`); EX4, EX5 and DL2 tests still pass; lint clean. The Electron smoke hangs in this container (as before). Examples: tools/extension-lab/examples/*.alscript.
+### Test: task XT-EX6
+1. Open My devices > Import and pick tools/extension-lab/examples/comb.alscript: "Comb echo" appears in My devices with four knobs.
+2. Add it to a track and play: you hear an echo; the display shows Steps, Test and Live bars (Live moves while playing).
+3. Edit a copy of a script so it uses `loop (64) { loop (64) { ... } }`: importing it says it is too heavy and nothing is added.
+4. Press Test on the device: the sentence names the steps per sample and the test run cost.
+5. Bounce the track: the echo is in the file as heard.
+- Summary: task XT-EX6 released v0.690 (script devices, effects: compiler, host, cost meter, always behind the safety stage); next EX7 (Workshop code box), then EX8 to EX10, DL9 to DL15.
