@@ -122,8 +122,8 @@ macros (DL8), toolbars, scripts (DL13) and the Assistant (DL15); docs/extensions
 | `view.commandsTab` | Workshop: commands, macros and my toolbar |  |  | 0.660 |
 | `theme.saveFile` | Save my look as a theme file |  |  | 0.666 |
 | `theme.openFile` | Open a theme file |  |  | 0.666 |
-| `device.import` | Add a device from a file |  |  | 0.686 |
-| `device.new` | New device in My devices |  |  | 0.686 |
+| `device.import` | Add a device from a file |  |  | 0.687 |
+| `device.new` | New device in My devices |  |  | 0.687 |
 | `ref.loopLoud` | Loop the loudest 8 bars (and cue each reference at its loudest part) |  |  | 0.673 |
 | `view.themeNext` | Next theme (lane S, task TM1) |  |  | 0.342 |
 | `view.themePick` | Choose a theme… (opens Settings, Appearance, at the Theme block) (lane S, task TM1) |  |  | 0.342 |

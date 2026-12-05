@@ -32,4 +32,4 @@ v0.683: task PL: the planets cast shadows on each other (Settings button, splash
 v0.684: Reference A/B in 421Brain: switching to a reference mutes your mix (before both played), and the panel's spectra and punch needle measure the mix
 v0.685: a hidden track Mute button (right-click, Hide) now really hides; the red X in the Track controls editor removes Volume too
 v0.686: Light theme: the track headers' pan values (C, L10, R10) are readable again.
-v0.686: My devices: a device file becomes a device in the normal frame (Add a device from a file, New device); safety stage always on
+v0.687: My devices: a device file becomes a device in the normal frame (Add a device from a file, New device); safety stage always on
