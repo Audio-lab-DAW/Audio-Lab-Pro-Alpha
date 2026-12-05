@@ -34,8 +34,10 @@ with sync_playwright() as p:
         pg.locator('#hczEd [data-zp="%s"]'%pk).click();pg.wait_for_timeout(300);chk(pg,'preset '+pk,pk=='all')
         pg.screenshot(path=SP+'lay_%s.png'%pk,clip={'x':0,'y':40,'width':580,'height':500})
     pg.locator('#hczEd [data-zp="all"]').click();pg.wait_for_timeout(200)
-    for sel,l in [('[data-zo=icon] [data-v=big]','icon big'),('[data-zo=icon] [data-v=hidden]','icon hidden'),('[data-zo=pan] [data-v=half]','pan half'),('[data-zo=pan] [data-v=round]','pan round'),('[data-zo=ms] [data-v=large]','ms large'),('[data-zo=meter] [data-v="0"]','meter hidden')]:
-        pg.locator('#hczEd '+sel).click();pg.wait_for_timeout(250);chk(pg,l)
+    # task QA 8: the live fix of v0.657 (Track controls editor reworked) removed the option rows (Track icon, Pan control, Mute and Solo,
+    # Level meter); the same choices are now the switches and menus inside the editor, so they are set through hczSet as those do
+    for patch,l in [("{icon:'big'}",'icon big'),("{icon:'hidden'}",'icon hidden'),("{pan:'half'}",'pan half'),("{pan:'round'}",'pan round'),("{ms:'large'}",'ms large'),("{meter:0}",'meter hidden')]:
+        run(pg,"hczSet(%s)"%patch);pg.wait_for_timeout(250);chk(pg,l)
     for th in (140,64,44,26,20,96):
         run(pg,"V.th=%d;clampV();layoutRows();renderHeaders();dirty=true"%th);pg.wait_for_timeout(250);chk(pg,'height %d'%th)
     for l,c in [("fold group","hdrin.querySelector('.gfold').click()"),("unfold","hdrin.querySelector('.gfold').click()"),("add audio","hdrin.querySelector('[data-add=audio]').click()"),("add return","hdrin.querySelector('[data-add=return]').click()"),("undo","undo()"),("redo","redo()"),("scroll","V.y=1500;clampV();dirty=true"),("scroll back","V.y=0;clampV();dirty=true"),("lanes on one track","pushUndo();S.tracks[2].lanes=['vol','pan'];changed(true)"),("no lanes","undo()")]:

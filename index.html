@@ -8209,7 +8209,7 @@ async function sampFile(I,fl){ensureCtx();try{const buf=await ctx.decodeAudioDat
 fxin.addEventListener('dragover',e=>{if(e.target.closest('canvas.ivz[data-k=samp]'))e.preventDefault()});
 fxin.addEventListener('drop',e=>{const cv=e.target.closest('canvas.ivz[data-k=samp]');if(!cv)return;e.preventDefault();e.stopPropagation();const fl=e.dataTransfer.files[0];if(fl)sampFile(curT().inst,fl)});
 /* ====================== v0.26 ====================== */
-const VERSION='0.684',BUILD='5 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
+const VERSION='0.685',BUILD='5 December 2026';{const n=document.getElementById('navVer');if(n)n.textContent='v'+VERSION}
 
 /* --- about splash --- */
 function showAbout(){showSplash(true)}
@@ -34801,6 +34801,10 @@ function xtRulesApply(){const H=new Set(),R=new Map(),M=new Map(),bad=[];
   else if(XT_RL.css){XT_RL.css.remove();XT_RL.css=null}
   if(R.size||old.size)for(const a in CONTROL_AREAS)xtRenArea(a);
   if(M.size||oldM.size)for(const a in CONTROL_AREAS)xtMovArea(a,true);return{hidden:H.size,renamed:R.size,bad:bad.length}}
+/* ===== task QA 8 (lane H's UI rules, XT-DL5): a hidden control stays hidden even where a layout rule with ids sets its display with !important
+   (the track header zones' '#hdrin.hcz.hcz .hdr .zw button{display:grid!important}' kept the track Mute button on screen). Each rule's selector
+   gets :is(#qaR#qaR#qaR#qaR#qaR#qaR#qaR#qaR,*), which matches every element and only raises its weight. ===== */
+{const _a=xtRulesApply;xtRulesApply=function(){const r=_a.apply(this,arguments);try{if(XT_RL.css&&!XT_RL.css.textContent.includes(':is(#qaR'))XT_RL.css.textContent=XT_RL.css.textContent.replace(/\[data-al="([^"]+)"\]/g,'[data-al="$1"]:is(#qaR#qaR#qaR#qaR#qaR#qaR#qaR#qaR,*)')}catch(e){}return r}}
 /* the renames in one area (after its id pass); a control whose rename was removed gets its own words back */
 function xtRenArea(area){const r=document.querySelector(CONTROL_AREAS[area]);if(!r)return;
   for(const e of r.querySelectorAll('[data-xtren]')){const id=e.dataset.al;if(XT_RL.ren.has(id)&&e.dataset.xtren===XT_RL.ren.get(id))continue;xtRenOff(e)}
@@ -47033,6 +47037,10 @@ addEventListener('keydown',e=>{if(e.key!=='Escape')return;const q=document.query
  '#hczEd .lfhgpop{position:absolute;left:16px;right:16px;z-index:20;padding:12px 14px;border-radius:10px;background:#1a1c23;border:1px solid rgba(255,255,255,.16);box-shadow:0 12px 32px rgba(0,0,0,.6);font-size:12px;line-height:1.45;color:#c9ced8}'+
  '#hczEd .lfhgpop b{display:block;color:#eef1f6;font-size:13px;margin-bottom:4px}#hczEd .lfhgpop p{margin:0 0 10px}#hczEd .lfhgpop div{display:flex;justify-content:flex-end;gap:8px}#hczEd .lfhgpop button{padding:5px 12px;border-radius:7px}';
  document.head.appendChild(st)}
+/* ===== task QA 8 (the v0.657 live fix's Track controls editor): the red X of a control wins over the resize corner found by distance: a press on
+   the X no longer starts resizing the control whose corner lies under it (the X of Volume sat on the Name's corner and removed nothing).
+   Window capture runs before the corner's document capture listener; the X's own click still follows. ===== */
+addEventListener('pointerdown',e=>{if(e.button===0&&e.target&&e.target.closest&&e.target.closest('#hczEd .zqx:not([hidden])'))e.stopPropagation()},true);
 /* the resize corner is found by distance: from just inside the corner to a little outside it, whatever lies on top there; the rest of a control is for moving */
 function lfHgGripAt(x,y){const p=document.getElementById('hczEd'),m=p&&!p.hidden&&p.querySelector('.lfzlive');if(!m)return null;let best=null,bd=1e9;
   for(const e of m.querySelectorAll('.zm .zw>[data-zk]')){if(!LFHGR[e.dataset.zk]||!e.querySelector(':scope>.lfhgr'))continue;const r=e.getBoundingClientRect();if(!r.width)continue;const f=e.offsetWidth?r.width/e.offsetWidth:1,dx=x-r.right,dy=y-r.bottom;

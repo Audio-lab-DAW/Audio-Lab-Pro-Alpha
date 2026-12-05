@@ -4,7 +4,6 @@ From the full sweep of task QA 2 (4 Dec 2026, v0.631, 2 tests at a time on 2 cor
 
 - glass_gs1.py: (QA 5: runs with the GV switches off, Settings on Appearance; 64 checks, 6 fail: free-edge lens on the headers, transport rim, rectangle list resent on scroll/zoom, playhead-only frames, Follow centre redraws, Light tint 0; look whether H2-era code or load)
 - glass_gs2.py: (QA 5: GV switches off, Settings text; 48 checks, 3 fail: display flats upload 25280 px (limit size/16), rectangle list resent while scrolling and playing, mixer drag flat pyramids rebuilt each frame)
-- taskAN.py: (QA 7: the Fractals levels pass now) FAIL Zoom and scroll group: first thing in the Layout box, directly under the scale; then a scroll_into_view timeout (Settings layout moved, lanes B/U)
 - taskAO.py: FAIL Full effects: mouse at rest for 130 s, Settings open: the button logo moved in 0 of 26 samples, the Setti
 - taskAO_electron.js: FAIL Play while hidden: sound on, drawing off, the power blocker is on
 - taskCF_1.py: (QA 7: the glass face passes now) FAIL map on top / under the transport: it does not go away when the pointer leaves; reduced motion: map not shown 30 ms after the edge (mo 1); lane P

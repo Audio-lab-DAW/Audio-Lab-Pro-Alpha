@@ -90,9 +90,11 @@ for n,dy in ((6,-100),(1,100),(8,100)):
     R("(()=>{selClear();selC='%s';AJ.foc=true;dirty=true})()"%one);s0=JL(R("findClip('%s').c.start"%one));pg.keyboard.press('ArrowRight');pg.wait_for_timeout(250);s1=JL(R("findClip('%s').c.start"%one))
     chk('arrow step follows the scrolled zoom: %.1f px per beat = %s beat (got %s)'%(ppb,stepfor(ppb),round(s1-s0,5)),abs(s1-s0-stepfor(ppb))<1e-4);R("undo()");pg.wait_for_timeout(100)
 # ---- 8 settings
-pg.mouse.move(5,5);R("openSettings('layout')");pg.wait_for_timeout(700)
-B=JL(R("(()=>{const b=document.getElementById('zsBox'),l=b&&b.closest('.stfl'),sc=document.querySelector('.stfsc');return JSON.stringify({ok:!!b,first:!!l&&l.firstElementChild===b,under:!!sc&&sc.nextElementSibling===l,tips:[...b.querySelectorAll('button,select,input')].filter(e=>!(e.title||(e.closest('[title]')||{}).title)).length,n:b.querySelectorAll('button,select,input').length,dash:/\\u2014/.test(b.textContent+[...b.querySelectorAll('[title]')].map(e=>e.title).join(' '))})})()"));print(B,R("JSON.stringify([...document.querySelectorAll('#zsBox button,#zsBox select,#zsBox input')].filter(e=>!(e.title||(e.closest('[title]')||{}).title)).map(e=>e.outerHTML.slice(0,120)))"))
-chk('Zoom and scroll group: first thing in the Layout box, directly under the scale',B['ok'] and B['first'] and B['under'])
+# task QA 8: the Settings reorganisation (live fixes 'no Layout page any more', 'the zoom keys go to Navigation') moved the group to the
+# Navigation page, in its own box right under the map zoom box; the check follows it there (same group, same controls)
+pg.mouse.move(5,5);R("openSettings('nav')");pg.wait_for_timeout(700)
+B=JL(R("(()=>{const b=document.getElementById('zsBox'),l=b&&b.closest('.st5zs'),sc=l&&l.previousElementSibling;return JSON.stringify({ok:!!b&&!b.closest('[hidden]')&&b.closest('section[data-page]').dataset.page==='nav',first:!!l&&l.firstElementChild===b,under:!!sc&&!!sc.querySelector('#setZoom'),tips:[...b.querySelectorAll('button,select,input')].filter(e=>!(e.title||(e.closest('[title]')||{}).title)).length,n:b.querySelectorAll('button,select,input').length,dash:/\\u2014/.test(b.textContent+[...b.querySelectorAll('[title]')].map(e=>e.title).join(' '))})})()"));print(B,R("JSON.stringify([...document.querySelectorAll('#zsBox button,#zsBox select,#zsBox input')].filter(e=>!(e.title||(e.closest('[title]')||{}).title)).map(e=>e.outerHTML.slice(0,120)))"))
+chk('Zoom and scroll group: on the Navigation page, first thing in its box, directly under the map zoom',B['ok'] and B['first'] and B['under'])
 chk('every control has a tooltip (%d controls), no em dashes'%B['n'],B['tips']==0 and not B['dash'])
 pg.locator('#zsBox').scroll_into_view_if_needed();pg.screenshot(path=os.path.join(out,'an_settings_dark.png'))
 st=lambda:JL(R("(()=>{const z=ZS();return JSON.stringify({zoom:z.zoom,th:z.th,cw:z.cw,side:z.side,speed:z.speed,anchor:z.anchor,inv:z.inv,pinch:z.pinch,on:[...document.querySelectorAll('#zsPre .on')].map(b=>b.dataset.zp)})})()"))
@@ -139,7 +141,7 @@ R("(()=>{UI.lite=true;applyLite()})()");pg.wait_for_timeout(500);pg.locator('#zs
 # persist: speed 50, anchor play, pinch off, clip width on Ctrl
 pg.select_option('#zsBox select[data-zf=cw]','ctrl');pg.wait_for_timeout(500);before=st();saved=JL(pg.evaluate("()=>JSON.stringify(JSON.parse(localStorage.getItem('audiolab-ui')).zs||null)"));print('saved',saved)
 chk('saved with the other settings',saved and saved['cw']=='ctrl' and saved['zoom']=='shift' and saved['speed']==50 and saved['anchor']=='play' and saved['pinch']==False)
-pg.reload();pg.wait_for_timeout(9000);R("(()=>{const c=document.getElementById('liteNote');if(c)c.remove();UI.follow=false})()");R("openSettings('layout')");pg.wait_for_timeout(600);after=st();after['on']=before['on']
+pg.reload();pg.wait_for_timeout(9000);R("(()=>{const c=document.getElementById('liteNote');if(c)c.remove();UI.follow=false})()");R("openSettings('nav')");pg.wait_for_timeout(600);after=st();after['on']=before['on']
 chk('after a reload the choices are back and shown',after==before and R("document.querySelector('#zsBox select[data-zf=cw]').value")=='ctrl' and R("document.getElementById('zsSpeedO').textContent")=='50%',after)
 setv();a=Vw();key(1);syn('c',-100);key(0);b=Vw();chk('  and they work: Ctrl + wheel = clip width only',b['ppb']>a['ppb']*1.1 and eq(b['th'],a['th']))
 pg.click('#zsReset');R("(()=>{document.getElementById('set').hidden=true})()");pg.wait_for_timeout(300)
