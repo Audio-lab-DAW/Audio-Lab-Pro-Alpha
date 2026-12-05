@@ -4,9 +4,8 @@ Each run: next area, screenshots at 2194x1139 at 1.75x dark + Light (light: `lfT
 fix in a block, release. Block: tools/feature-lab/up/up<n>_block.js, `python3 tools/feature-lab/up/up_edit.py <n> [index.html] [version]`
 (goes after task UF8's block / the last UP block, re-runnable, bumps VERSION). Contrast + cut-off finder: tools/feature-lab/up/up_contrast.js
 (page.evaluate(js, 'selectors') -> rows under AA or clipped). Test tools/ui-tests/taskUP_<n>.py ('# for: task UP').
-Lint needs `npm install --prefix tools/release-gate/.deps acorn@8.14.0` on a fresh clone. Smoke: electron@45.4.1 in a scratch dir, `cd desktop && node scripts/sync-app.js`,
-NODE_PATH=<scratch>/node_modules:/opt/npm-tools/node_modules ELECTRON=.../dist/electron xvfb-run ... smoke_electron.js --secs 20 --scen none,keyboard
-(takes over 2 minutes: run it in the background).
+Lint: `npm install --prefix tools/release-gate/.deps acorn@8.14.0` first. Smoke (electron needs `node node_modules/electron/install.js`): electron@45.4.1 in a scratch dir, `cd desktop && node scripts/sync-app.js`,
+NODE_PATH=<scratch>/node_modules:/opt/npm-tools/node_modules ELECTRON=.../dist/electron xvfb-run ... smoke_electron.js --secs 20 --scen none,keyboard (over 2 min: background).
 Areas: 1 transport+top bar, Settings mark, Performance; 2 headers/arrangement/clips; 3 mixer; 4 devices; 5 piano roll, Sing to notes, launcher,
 takes, spectral; 6 Settings tabs; 7 About, start screen, update window, notifications, dialogs, menus, palette; 8 mastering, export, racks.
 
@@ -27,14 +26,15 @@ takes, spectral; 6 Settings tabs; 7 About, start screen, update window, notifica
 - 7 v0.667 (UP7): start screen name cut (date under numbers), hints 4.1:1, "4 : 2 : 1" per header ink (up7WsInk, class up7dk),
   update window 4:2:1 in Light, menu kbd chips/chevrons, .ovkh hint, palette names cut (680 px, sentence kbd shrinks). CSS #upCss7. Test taskUP_7.py.
 
+- 8 v0.672 (UP8): export preset row wrapped Delete, 7 px under format cards, export pill (#exTop) over the status line and ruler,
+  Mastering page number heads misaligned (lane I2), rack chain names cut without tooltip (up8RkTip). CSS #upCss8. Test taskUP_8.py.
 ## Left / for other lanes
 - Light theme: the top bar (#ptabs, tabs and status line) stays dark while the transport bar and ruler are cream (lane S tokens: --gtr2 not themed).
 - Idle arrangement redraws: only the first start's glass check (4 s) and the loudness map pieces (ends when the map is done): fine. rAF loops lfMvTick,
   s1Loop, loop, frame run at 60 fps while idle (early returns?): check in their areas.
-- Light: the bottom strip under the transport (meters, GRID/HEAT chips) stays dark; dark track colours (Light palette) get the dark strip ink.
-- Light: the mixer stays dark with see-through grey strips over the arrangement (lane K/S).
-- The group lane hint text runs across the group's summary bars (lane A, drawArr); small.
+- Light: the bottom strip under the transport stays dark (dark track colours get the dark strip ink); the mixer stays dark, see-through strips (K/S).
 - Light: take lanes are a dark band (ltTkDraw, lane J); the spectral editor's map is blue/brown on cream (lane I2).
 - The Assistant panel's glass shows clip names through its text (task AS / GL engine).
-- Lane F: some palette commands put a sentence in their key field (ovKeyTx), shown where a shortcut belongs.
-## Next: area 8 (mastering page, export windows, racks).
+- Export file name default 'Fortuan Pro mix' (not 4:2:1; ':' is not file-safe): ask the user.
+- Lane F: some palette commands put a sentence in their key field (ovKeyTx). Lane A: group lane hint runs across summary bars.
+## Next: round 2, area 1 again (transport, top bar, Light top bar check).

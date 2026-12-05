@@ -11399,3 +11399,9 @@ Summary line: v0.670 XT-EX3 device file format, checker and offline builder rele
 - Change Range (low/mid/high) and Latency (fast/balanced/steady) while listening: the tracking follows.
 - Stop Listen: the synth falls silent; record a take while listening: the notes land as before.
 - Summary line: task NP 13 v0.671: the Sing Synth's microphone runs in 421Brain (engine input to the instrument, its own tracker; 'caps' added); np_vxin_check 10/10, taskNP_13 16/16, ci_local 23/23; NB: please request a build (alengine 0.57)
+
+## 5 December 2026, task UP Mastering page, export windows, racks (lane U, polish pass area 8), v0.672
+- Fixed (dark and Light, 2194x1139 at 1.75x): the export page's preset row put "Delete" on a line of its own (the list now gives way); the format cards sat 7 px over the labels under them (now 12); the export progress pill lay over the status line and hung over the ruler (now inside the tab bar, the status line steps aside while it shows); the Mastering page's Starts, Length and Loudness heads were left of their right-aligned numbers, the other heads now start with their fields' text; a rack chain's cut name now shows whole in its tooltip.
+- Clean: the album export menu, the Mastering page's contrast, the rack's text and the macros view. Lane I2 and the export page keep their code (block 'task UP8', CSS #upCss8, `up8RkTip`). Test taskUP_8.py all ok; lint clean; smoke none+keyboard.
+- Test: 1) Settings > Export: Preset, Save as preset… and Delete sit on one line. 2) Export mix: the progress pill sits in the top bar, the status text comes back when it ends. 3) Command "Mastering page", add two songs: Starts, Length and Loudness heads end over their numbers.
+- Summary line: task UP 8 v0.672: Mastering page, export windows and racks polished (5 fixes, taskUP_8 all ok). Next: round 2 from area 1 with what the screenshots still show.
