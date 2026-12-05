@@ -31,3 +31,4 @@ v0.682: S-curve shape for automation (right-click a segment, or as a range fade'
 v0.683: task PL: the planets cast shadows on each other (Settings button, splash, About); the Settings button zooms less and moves slower; About tilted further; the splash stays 2 s
 v0.684: Reference A/B in 421Brain: switching to a reference mutes your mix (before both played), and the panel's spectra and punch needle measure the mix
 v0.685: a hidden track Mute button (right-click, Hide) now really hides; the red X in the Track controls editor removes Volume too
+v0.686: Light theme: the track headers' pan values (C, L10, R10) are readable again.

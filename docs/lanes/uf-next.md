@@ -25,18 +25,15 @@ takes, spectral; 6 Settings tabs; 7 About, start screen, update window, notifica
   Quick routes labels, AS Touch ID box. CSS #upCss6. Test taskUP_6.py. Theme cards' tiny 'Kick' previews ignored (drawings).
 - 7 v0.667 (UP7): start screen name cut (date under numbers), hints 4.1:1, "4 : 2 : 1" per header ink (up7WsInk, class up7dk),
   update window 4:2:1 in Light, menu kbd chips/chevrons, .ovkh hint, palette names cut (680 px, sentence kbd shrinks). CSS #upCss7. Test taskUP_7.py.
-
 - 8 v0.672 (UP8): export preset row wrapped Delete, 7 px under format cards, export pill (#exTop) over the status line and ruler,
   Mastering page number heads misaligned (lane I2), rack chain names cut without tooltip (up8RkTip). CSS #upCss8. Test taskUP_8.py.
 - R2 area 1 v0.679 (UP9): "(task FT-F37)" in the Performance screen head (wrap of ftF37Costs), gate fix: .pmoff slider .45 -> .82 (#upCss9), taskUP_7 screenshot timeout 120 s. lfMv ticks faint until hover: by design.
+- R2 area 2 v0.686 (UP10): Light header pan/knob read-outs #cfd3db on cream (1.3:1) now follow uvink like the name (#upCss10). Test taskUP_10.py. bHcz 'Controls' fades by proximity (live fix lfCtlFade): by design.
 ## Left / for other lanes
-- Light theme: the top bar (#ptabs, tabs and status line) stays dark while the transport bar and ruler are cream (lane S tokens: --gtr2 not themed).
-- Idle arrangement redraws: only the first start's glass check (4 s) and the loudness map pieces (ends when the map is done): fine. rAF loops lfMvTick,
-  s1Loop, loop, frame run at 60 fps while idle (early returns?): check in their areas.
-- Light: the bottom strip under the transport stays dark (dark track colours get the dark strip ink); the mixer stays dark, see-through strips (K/S).
-- Light: take lanes are a dark band (ltTkDraw, lane J); the spectral editor's map is blue/brown on cream (lane I2).
+- Light: top bar (#ptabs) stays dark, transport and ruler cream (lane S: --gtr2 not themed).
+- Idle redraws: arrangement fine; rAF loops lfMvTick, s1Loop, loop, frame run at 60 fps while idle (early returns?): check in their areas.
+- Light: bottom strip under the transport and the mixer stay dark (K/S); take lanes a dark band (ltTkDraw, J); spectral map blue/brown on cream (I2).
 - The Assistant panel's glass shows clip names through its text (task AS / GL engine).
 - Export file name default 'Fortuan Pro mix' (not 4:2:1; ':' is not file-safe): ask the user. Lane F: some palette commands put a sentence in their key field (ovKeyTx). Lane A: group lane hint runs across summary bars.
-## Next: round 2, area 2 (headers, arrangement, clips). Check the gate's newest 'task RG' entry for taskUP_* first.
-
+## Next: round 2, area 3 (mixer, strips, stereoscope, meters). Check the gate's newest 'task RG' entry for taskUP_* first.
 - task RN (5 Dec): the product is "Fortuan 4:2:1 Alpha" (one app, 421Brain always on; bundle id com.fortuan.421, productName/files "Fortuan 4-2-1 Alpha", settings '<appData>/Fortuan 4-2-1 Alpha'); the repo will be Audio-lab-DAW/Fortuan421 (fetch with the new name first, see CLAUDE.md). Old Native Test / AudioLab Pro names are superseded.

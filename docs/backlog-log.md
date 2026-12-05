@@ -11541,3 +11541,9 @@ Summary line: task RN v0.676 to v0.680: one app "Fortuan 4:2:1 Alpha" (new name,
 - Sweep (queue): taskAN follows the Settings reorganisation (live fixes: no Layout page, the zoom keys go to Navigation): the group is checked on the Navigation page under the map zoom box. 65/65.
 - Counts: 3 tests passing again (taskXT_DL5, hdrlayout, taskAN), 2 app fixes, 0 still failing of those looked at; lint clean, smoke none clean, no new duplicate function names (bpmAt, hsh known).
 - Summary line: DS gate fix 5 + QA 8 v0.685: hidden track Mute button really hides (lane H rules, block 'task QA 8'), the editor's red X removes Volume (v0.657 live fix, block 'task QA 8'); taskXT_DL5, hdrlayout, taskAN pass. Next: queue from taskAO.
+
+## 5 December 2026, task UP headers, arrangement, clips (lane U, polish pass round 2, area 2), v0.686
+- Fixed: in Light, each track header's pan read-out (C, L10, R10…) and knob read-out kept the dark theme's light grey on the cream header (about 1.3:1, unreadable); they now take the theme ink like the track name (lane O's uvink switch, CSS #upCss10 in block 'task UP10'). Dark unchanged.
+- Clean: headers 46 to 160 px, arrangement and clips in dark and Light (taskUP_2 all ok); the faint 'Controls' button is lfCtlFade's proximity fade (by design). Test taskUP_10.py all ok; lint clean; smoke none+keyboard.
+- Test: 1) Switch to a Light theme. 2) Look at the track headers: the pan values (C, L10, R10) next to the pan arc read dark and clear. 3) Switch back to dark: they are light grey as before.
+Summary line: v0.686 UP area 2 (round 2): Light header pan read-outs readable; next area 3 mixer.
