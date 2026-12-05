@@ -13,11 +13,20 @@ if (process.env.AL_TEST_APPDATA) { try { app.setPath('appData', process.env.AL_T
    opens no window, asks for no permission, does not show in the Dock and never opens the audio device: it writes the file and quits. */
 const AL_SELFCHECK = !!process.env.AL_NATIVE_SELFCHECK;
 if (AL_SELFCHECK && !process.env.AL_TEST_APPDATA) { try { app.setPath('appData', fs.mkdtempSync(path.join(require('os').tmpdir(), 'al-selfcheck-'))); } catch (e) {} }
-try { app.setPath('userData', path.join(app.getPath('appData'), 'AudioLab Studio')); } catch (e) {}
+/* task RN (5 Dec 2026): the one app "Fortuan 4:2:1 Alpha" (desktop/rn-rename.js). Its name in the Dock and menu bar, its own settings folder
+   '<appData>/Fortuan 4-2-1 Alpha', and on its first start a COPY of everything in '<appData>/AudioLab Studio' (never moved or deleted).
+   Any other build (the tests' unpackaged app, AudioLab Pro) keeps the old folder. */
+let RN = null; try { RN = require('./rn-rename'); } catch (e) { try { RN = require('./app/rn-rename.js'); } catch (e2) { RN = null; } }
+const RN_APP = !!(RN && RN.isNewApp(app.getName()));
+if (RN_APP) { try { app.setName(RN.NAME); } catch (e) {} }
+try { app.setPath('userData', path.join(app.getPath('appData'), RN_APP ? RN.FILE : 'AudioLab Studio')); } catch (e) {}
+let rnCopy = null;
+if (RN_APP && !AL_SELFCHECK) { try { rnCopy = RN.copyOld(app.getPath('appData'), app.getPath('userData')); } catch (e) { rnCopy = { copied: false, why: String(e && e.message || e) }; } }
+const isNativeApp = () => !!(RN ? RN.isNativeApp(app.getName()) : /native test/i.test(app.getName() || ''));
 /* task NB, the names (the user, 30 Nov 07:36): this app's releases are "AudioLab Pro Developer Release <VERSION>"; the native test
    app (productName "AudioLab Pro Native Test", tools/native-lab/make_native_test_pkg.js) is "AudioLab Pro Native Test <VERSION>".
    The Dock and menu bar keep the app's own name; the settings folder above stays the same whatever the name. */
-const relName = () => { const n = app.getName() || ''; return /native/i.test(n) ? n.replace(/^AudioLab Pro/, 'Fortuan Pro') : 'Fortuan Pro Developer Release'; };
+const relName = () => { const n = app.getName() || ''; if (RN_APP) return RN.NAME; return /native/i.test(n) ? n.replace(/^AudioLab Pro/, 'Fortuan Pro') : 'Fortuan Pro Developer Release'; };   // task RN: 'Fortuan 4:2:1 Alpha'
 /* task NB H31 b (the user, 2 Dec 04:57): the shown name is Fortuan; productName, bundle id, files and the settings folder keep the old name. */
 
 const SCHEME = 'audiolab';
@@ -271,7 +280,8 @@ function updateShortcuts(id) {
       ico = icoFor(id); if (!ico) return;   // a new name per icon, so Windows does not show a cached picture
     }
     for (const f of fs.readdirSync(ud)) if (/^app-icon-.*\.ico$/.test(f) && path.join(ud, f) !== ico) { try { fs.unlinkSync(path.join(ud, f)); } catch (e) { /* ignore */ } }
-    const links = [path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'AudioLab Pro.lnk'), path.join(app.getPath('desktop'), 'AudioLab Pro.lnk')];
+    const lnk = RN_APP ? RN.FILE + '.lnk' : 'AudioLab Pro.lnk';   // task RN: the installer's shortcuts are 'Fortuan 4-2-1 Alpha'
+    const links = [path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', lnk), path.join(app.getPath('desktop'), lnk)];
     for (const l of links) {
       if (!fs.existsSync(l)) continue;
       let sc; try { sc = shell.readShortcutLink(l); } catch (e) { continue; }
@@ -365,7 +375,7 @@ function waitForApp(tries = 0) {
   if (!win || win.isDestroyed()) return;
   win.webContents.executeJavaScript("!!(window.audiolabHost&&window.audiolabHost.ready())", true)
     .then((ok) => {
-      if (ok) { appReady = true; if (liveIndex && !lfDir() && !upState.ok) { upState.ok = true; writeMeta(upState); } updVerify(); flushPending(); }
+      if (ok) { appReady = true; if (liveIndex && !lfDir() && !upState.ok) { upState.ok = true; writeMeta(upState); } updVerify(); flushPending(); rnNote(); }
       else if (tries < 80) setTimeout(() => waitForApp(tries + 1), 250);
       else revertContent();
     })
@@ -418,6 +428,19 @@ function flushPending() {
 app.on('open-file', (e, file) => { e.preventDefault(); openFileInApp(file); });   // macOS
 
 /* ---------- menu ---------- */
+// task RN: the note after the first start's copy of the old settings, shown once (the page's rnCopiedNote; a system dialog for an old page)
+function rnNote() {
+  try {
+    if (!RN_APP || !RN.noteDue(app.getPath('userData')) || !win || win.isDestroyed()) return;
+    setTimeout(() => {
+      if (!win || win.isDestroyed()) return;
+      win.webContents.executeJavaScript(`!!(window.rnCopiedNote&&window.rnCopiedNote(${JSON.stringify(RN.NOTE)}))`, true)
+        .then((ok) => { if (!ok) dialog.showMessageBox(win, { type: 'info', message: RN.NOTE + '.', detail: 'Projects, presets, themes, MIDI and Push settings, track controls and the Assistant come along. AudioLab Pro keeps its own copy.' }); RN.noteDone(app.getPath('userData')); })
+        .catch(() => {});
+    }, 2500);
+  } catch (e) { /* a note only */ }
+}
+ipcMain.handle('al:rn-info', () => ({ app: RN_APP, name: RN_APP ? RN.NAME : relName(), copy: rnCopy, userData: app.getPath('userData') }));
 function runInApp(code) {
   if (win && !win.isDestroyed()) win.webContents.executeJavaScript(code, true).catch(() => {});
 }
@@ -464,7 +487,7 @@ function buildMenu() {
       submenu: [
         { role: 'togglefullscreen' },
         { label: 'Song Overview', click: () => runInApp("window.AudioLab&&window.AudioLab.run('ovwToggle()')") },
-        ...(isMac ? [/native test/i.test(app.getName() || '')
+        ...(isMac ? [isNativeApp()
           ? { label: 'Start 421Brain Again', click: () => runInApp('window.nbN2Retry&&window.nbN2Retry()') }   // task NB N2: 421Brain always plays in the Native Test app; this is its Retry
           : { label: 'Play Through 421Brain (the native engine, test, on/off)', click: () => runInApp('window.nbToggle&&window.nbToggle()') }] : []),   // task NB, the bridge (N2c)
         ...(isMac ? [{ label: 'VST3 Plug-ins…', click: () => runInApp('window.nbVstOpen&&window.nbVstOpen()') }] : []),   // task NB, N4 part 2
@@ -688,9 +711,9 @@ ipcMain.handle('al:version', () => app.getVersion());
 try { if (pfFiles) pfFiles.setup({ ipcMain, app, dialog, BrowserWindow }); } catch (e) { console.warn('pf-files', e); }   // task PF: al:file-stat, al:file-read
 // task NB, the names: the page shows "<name> <VERSION>" (index.html, task NB's block); the Mac About panel follows the page's title
 ipcMain.handle('al:app-name', () => relName());
-const aboutFor = (v) => { try { if (isMac) app.setAboutPanelOptions({ applicationName: relName() + ' ' + v, applicationVersion: v, version: '' }); } catch (e) { /* older Electron */ } };
+const aboutFor = (v) => { try { if (isMac) app.setAboutPanelOptions({ applicationName: RN_APP ? RN.title(v) : relName() + ' ' + v, applicationVersion: v, version: '' }); } catch (e) { /* older Electron */ } };   // task RN: 'Fortuan 4:2:1 (v) Alpha'
 app.whenReady().then(() => aboutFor((app.getVersion() || '').replace(/\.0$/, '')));
-app.on('web-contents-created', (e, wc) => wc.on('page-title-updated', (ev, t) => { const m = /^(?:AudioLab|Fortuan) Pro.* (\d+\.\d+(?:\.\d+)?)$/.exec(t || ''); if (m) aboutFor(m[1]); }));
+app.on('web-contents-created', (e, wc) => wc.on('page-title-updated', (ev, t) => { const m = /^(?:AudioLab|Fortuan) Pro.* (\d+\.\d+(?:\.\d+)?)$/.exec(t || '') || /^Fortuan 4:2:1 \((\d+\.\d+(?:\.\d+)?)\) Alpha$/.exec(t || ''); if (m) aboutFor(m[1]); }));
 ipcMain.handle('al:program-version', () => liveVer || app.getVersion());
 /* task NB H25 (the Native Test app's full updater): the feed of native builds and the three versions (page, engine, shell); the page's update
    window and About read 'al:nu-check'. The Developer Release gets { nativeTest: false } and keeps its own updates. */
@@ -916,6 +939,6 @@ if (!gotLock) {
   });
 
   // task NB: the native test app ends when its last window closes, on the Mac too (the engine must not stay behind)
-  const isNativeTest = /native test/i.test(app.getName() || '');
+  const isNativeTest = isNativeApp();   // task RN: also the new Fortuan 4:2:1 Alpha
   app.on('window-all-closed', () => { if (!isMac || isNativeTest) app.quit(); });
 }

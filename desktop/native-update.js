@@ -16,9 +16,8 @@
 const REPOS = ['Audio-lab-DAW/Fortuan421', 'Audio-lab-DAW/Audio-Lab-Pro-Alpha', 'Audio-lab-DAW/audio-lab-beta'];
 const REPO = REPOS[0];
 const apiOf = (r) => 'https://api.github.com/repos/' + r + '/releases?per_page=30';
-const rawOf = (r) => 'https://raw.githubusercontent.com/' + r + '/native-feed/native-test.json';
+const rawOf = (r) => 'https://raw.githubusercontent.com/' + r + '/native-feed/' + FEED.raw;
 const API = apiOf(REPO);
-const RAW = rawOf(REPO);
 // the first of the names that answers (a 404 or an error tries the next); returns the text or null; throws the last error
 async function getAny(urls, ms, json) {
   let err = null;
@@ -27,6 +26,12 @@ async function getAny(urls, ms, json) {
   return null;
 }
 const MANIFEST = 'native-test-manifest.json';
+/* task RN (5 Dec 2026): the app "Fortuan 4:2:1 Alpha" has its own feed: the asset 'fortuan-manifest.json' (kind 'fortuan-alpha') on the same
+   'native-app-<run>' releases and 'fortuan.json' on the native-feed branch. Native Test apps installed before task RN read only the old names,
+   which new builds no longer publish, so they are offered no more full updates (their page says "Fortuan 4:2:1 Alpha replaces this app"). */
+const FEEDS = { old: { manifest: MANIFEST, kind: 'native-test', raw: 'native-test.json' }, rn: { manifest: 'fortuan-manifest.json', kind: 'fortuan-alpha', raw: 'fortuan.json' } };
+let FEED = FEEDS.old;
+const useFeed = (rn) => { FEED = rn ? FEEDS.rn : FEEDS.old; return FEED; };
 const LIMIT_MS = 15000;
 const HEX64 = /^[0-9a-f]{64}$/;
 
@@ -61,7 +66,7 @@ async function get(url, ms, json) {
 
 // a manifest the app can act on, or why not ('publishing')
 function valid(m) {
-  if (!m || typeof m !== 'object' || m.kind !== 'native-test') return false;
+  if (!m || typeof m !== 'object' || m.kind !== FEED.kind) return false;
   if (!m.complete || !m.version || !m.engineVersion || !(+m.protocol > 0) || !m.shell || !m.url || !(+m.size > 0)) return false;
   if (!HEX64.test(String(m.sha256 || '').toLowerCase())) return false;
   try { const u = new URL(m.url); if (u.protocol !== 'https:' && !(base() && /^(127\.0\.0\.1|localhost)$/.test(u.hostname))) return false; } catch (e) { return false; }
@@ -85,14 +90,14 @@ async function feed() {
     // the Mac looks only at the newest release (as always); Windows skips up to four finished releases that have no Windows build
     for (let i = 0; i < (isWin() ? Math.min(5, rels.length) : 1); i++) {
       const rel = rels[i], first = i === 0;
-      const a = (rel.assets || []).find((x) => x && x.name === MANIFEST);
+      const a = (rel.assets || []).find((x) => x && x.name === FEED.manifest);
       if (!a) { if (first) return { status: 'publishing', tag: rel.tag_name }; continue; }
       try {
-        const t = await get(B ? B + rel.tag_name + '/' + MANIFEST : a.browser_download_url, LIMIT_MS, false);
+        const t = await get(B ? B + rel.tag_name + '/' + FEED.manifest : a.browser_download_url, LIMIT_MS, false);
         const raw = t ? JSON.parse(t) : null, m = forPlat(raw);
         if (valid(m)) return { status: 'ok', build: clean(m, rel.tag_name), via: 'releases' };
         // Windows: a finished manifest without a Windows build (that run's windows job failed): look at the release before it
-        if (isWin() && raw && raw.kind === 'native-test' && raw.complete && !raw.win && !hasWinSetup(rel)) continue;
+        if (isWin() && raw && raw.kind === FEED.kind && raw.complete && !raw.win && !hasWinSetup(rel)) continue;
         if (first) return { status: 'publishing', tag: rel.tag_name };
       } catch (e) { if (e && e.timeout) return { status: 'error', reason: 'timeout' }; if (first) return { status: 'publishing', tag: rel.tag_name }; }
     }
@@ -100,10 +105,10 @@ async function feed() {
   }
   // the raw fallback (the releases list could not be read: rate limit, a proxy, GitHub down)
   try {
-    const t = B ? await get(B + 'native-feed/native-test.json', LIMIT_MS, false) : await getAny(REPOS.map((r) => rawOf(r) + '?t=' + Date.now()), LIMIT_MS, false);
+    const t = B ? await get(B + 'native-feed/' + FEED.raw, LIMIT_MS, false) : await getAny(REPOS.map((r) => rawOf(r) + '?t=' + Date.now()), LIMIT_MS, false);
     const raw = t ? JSON.parse(t) : null, m = forPlat(raw);
     if (m && valid(m)) return { status: 'ok', build: clean(m), via: 'raw' };
-    if (raw && isWin() && raw.kind === 'native-test' && raw.complete && !raw.win) return { status: 'none' };
+    if (raw && isWin() && raw.kind === FEED.kind && raw.complete && !raw.win) return { status: 'none' };
     if (raw) return { status: 'publishing', tag: String(raw.tag || '') };
     return { status: 'error', reason: err && err.timeout ? 'timeout' : 'unreachable' };
   } catch (e) { return { status: 'error', reason: (e && e.timeout) || (err && err.timeout) ? 'timeout' : 'unreachable' }; }
@@ -316,7 +321,7 @@ async function install(o, send) {
     const file = path.join(dir, (b.file || path.basename(new URL(b.url).pathname) || 'native-test.zip').replace(/[^\w.+-]/g, '_'));
     await download(b, file, ac.signal, prog);
     if (isWin()) {   // task NB W7: the checked installer itself is what gets run after the quit (nothing to unpack)
-      if (!/native.?test.*setup.*\.exe$/i.test(path.basename(file))) throw err('bundle', 'the download is "' + path.basename(file) + '", not a Native Test installer; nothing was installed');
+      if (!/(native.?test|fortuan).*setup.*\.exe$/i.test(path.basename(file))) throw err('bundle', 'the download is "' + path.basename(file) + '", not a Native Test installer; nothing was installed');
       prepared = { tag: b.tag, sha256: b.sha256, own, next: file, win: true, to: { version: b.version, engineVersion: b.engineVersion, shell: b.shell, tag: b.tag }, at: Date.now() };
       try { fs.writeFileSync(prepFile(), JSON.stringify(prepared)); } catch (e) { /* kept in memory */ }
       job = null;
@@ -328,7 +333,7 @@ async function install(o, send) {
     const app = await unpack(file, work);
     if (ac.signal.aborted) throw err('cancelled', 'cancelled');
     if (!app) throw err('bundle', 'no app inside the download');
-    if (!/native test/i.test(path.basename(app))) throw err('bundle', 'the download holds "' + path.basename(app) + '", not a Native Test app; nothing was installed');
+    if (!/native test|fortuan/i.test(path.basename(app))) throw err('bundle', 'the download holds "' + path.basename(app) + '", not a Native Test app; nothing was installed');
     const eng = bundleEngine(app);
     if (eng && eng !== b.engineVersion) throw err('engine', 'the download holds engine ' + eng + ', the manifest says ' + b.engineVersion + '; nothing was installed');
     // next to this app (same disk, so the swap is a rename)
@@ -378,13 +383,14 @@ function readLast() {
     lastInstall = { kind: st.kind, from: st.from, to: st.to, at: st.at, result }; } catch (e) { lastInstall = null; }
   return lastInstall;
 }
-const isNativeTest = (name) => /Native Test/.test(String(name || ''));
+const isNativeTest = (name) => /Native Test|Fortuan 4[-:]2[-:]1 Alpha/.test(String(name || ''));   // task RN: and the new app
 
 // main.js: setup({ ipcMain, app, pageVersion: () => liveVer, name: () => relName() }). Only the Native Test app looks at the feed; the
 // Developer Release answers { nativeTest: false } and keeps its own page and installer updates.
 let last = null;
 function setup(h) {
   H = h;
+  try { useFeed(/Fortuan 4[-:]2[-:]1 Alpha/.test(String(h.name ? h.name() : ''))); } catch (e) { /* the old feed */ }   // task RN
   h.ipcMain.handle('al:nu-check', async (e, o) => {
     const eng = engineInstalled();
     const installed = { page: String((h.pageVersion && h.pageVersion()) || h.app.getVersion()).replace(/\.0$/, ''), engineVersion: (o && o.engineVersion) || eng.engineVersion,
@@ -406,4 +412,4 @@ function setup(h) {
   h.ipcMain.handle('al:nu-restart', (e, o) => (ok() ? restart(o || {}) : { ok: false, why: 'none', error: 'only the Native Test app installs native builds' }));   // task UPD
 }
 
-module.exports = { REPOS, apiOf, rawOf, getAny, feed, decide, lines, valid, cmpV, engineInstalled, setup, MANIFEST, LIMIT_MS, _t: { install, restart, rollback, previous, readLast, swapScript, winScript, prevOf, setLast: (x) => { last = x; }, setH: (x) => { H = x; }, reset: () => { prepared = null; swapped = null; job = null; } } };
+module.exports = { FEEDS, useFeed, REPOS, apiOf, rawOf, getAny, feed, decide, lines, valid, cmpV, engineInstalled, setup, MANIFEST, LIMIT_MS, _t: { install, restart, rollback, previous, readLast, swapScript, winScript, prevOf, setLast: (x) => { last = x; }, setH: (x) => { H = x; }, reset: () => { prepared = null; swapped = null; job = null; } } };

@@ -1,8 +1,9 @@
 # The native Mac app for testing (task NB, step 2 of the goal: "a native Mac app that plays a song through the engine").
 # The desktop app (Electron, the same interface) with the native engine (alengine, native/) inside Resources/bin, where
 # desktop/native-engine.js looks for it. Unsigned, ad hoc signed (desktop/scripts/afterPack.js), Apple Silicon.
-# A separate app, "AudioLab Pro Native Test <VERSION>" (the user, 30 Nov: "Test" stays until he confirms VST3 on his Mac;
-# appId com.audiolab.nativetest; the settings folder is the one main.js sets, '<appData>/AudioLab Studio');
+# Since task RN (5 Dec 2026) this is THE app, "Fortuan 4:2:1 Alpha" (bundle id com.fortuan.421, files 'Fortuan-4-2-1-Alpha-<VERSION>-arm64'
+# .zip for the updater and .dmg to install by hand, settings '<appData>/Fortuan 4-2-1 Alpha' copied once from '<appData>/AudioLab Studio');
+# before it: "AudioLab Pro Native Test <VERSION>", com.audiolab.nativetest (superseded);
 # desktop.yml (the real app's releases) is not changed. Published as a pre-release 'native-app-<run number>'.
 #
 # task NB build machine (the user, 2 Dec 16:23 Brussels): the Mac build runs on the user's own Mac mini (a GitHub Actions
@@ -238,12 +239,16 @@ jobs:
           mkdir -p publish
           T="native-app-${{ github.run_number }}"
           Z=$(ls desktop/dist/*.zip | head -1); cp "$Z" publish/
-          N=$(node -p "require('./desktop/package.json').productName")
+          # task RN: the DMG to install by hand (the zip stays for the in-app updater)
+          G=$(ls desktop/dist/*.dmg 2>/dev/null | head -1); if [ -n "$G" ]; then cp "$G" publish/; else echo "::warning title=dmg::no DMG was made: the zip is published alone"; fi
+          N=$(node -p "const p=require('./desktop/package.json'); p.rnDisplayName||p.productName")
           V=$(sed -n "s/.*const VERSION='\([0-9.]*\)'.*/\1/p" index.html | head -1)
           W=$([ "$MACHINE" = own ] && echo "the Mac mini" || echo "GitHub's hosted Mac")
-          printf '%s %s, native build %s (task NB): the desktop app with 421Brain, the native engine, inside. Unsigned (ad hoc): right-click the app, Open, then Open. View > Play Through 421Brain (on/off). Built from %s on %s.\n' "$N" "$V" "${{ github.run_number }}" "${GITHUB_SHA::10}" "$W" > publish/notes.txt
+          printf '%s %s, build %s: the app with 421Brain, the native engine, inside. Install: open the DMG and drag the app to Applications; the first time right-click it, Open, then Open (unsigned, ad hoc). Your settings from AudioLab Pro come along. Built from %s on %s.\n' "$N" "$V" "${{ github.run_number }}" "${GITHUB_SHA::10}" "$W" > publish/notes.txt
           # task NB H25 step 1: the feed of the Native Test app's updater (desktop/native-update.js)
-          node tools/native-lab/native_manifest.js "$Z" "$T" "${{ github.run_number }}" publish/native-test-manifest.json
+          # task RN: the app 'Fortuan 4:2:1 Alpha' has its own feed (fortuan-manifest.json); Native Test apps installed before it read only the old name
+          MF=$(node -p "/fortuan 4[-:]2[-:]1 alpha/i.test(require('./desktop/package.json').productName)?'fortuan-manifest.json':'native-test-manifest.json'")
+          node tools/native-lab/native_manifest.js "$Z" "$T" "${{ github.run_number }}" "publish/$MF"
           echo "$N $V (build ${{ github.run_number }})" > publish/title.txt
           echo "$T" > publish/tag.txt
           echo "$GITHUB_SHA" > publish/sha.txt
@@ -252,6 +257,7 @@ jobs:
           name: audiolab-native-test
           path: |
             desktop/dist/*.zip
+            desktop/dist/*.dmg
             out/
             machine.txt
             selfcheck.json
@@ -397,32 +403,35 @@ jobs:
           . src/tools/native-lab/ci_retry.sh
           cd publish
           T=$(cat tag.txt); Z=$(ls *.zip | head -1)
+          # task RN: the DMG beside the zip, and the feed's file name (fortuan-manifest.json for the new app, native-test-manifest.json before)
+          G=$(ls *.dmg 2>/dev/null | head -1); M=fortuan-manifest.json; [ -f "$M" ] || M=native-test-manifest.json
           # task NB N3 W6 part 2: the Windows Native Test installer as a second asset (unsigned)
           W=""; for f in ../publish-win/*Setup*.exe; do [ -f "$f" ] && cp "$f" . && W=$(basename "$f"); done
           # task NB N3 W7: and in the updater's feed, as the manifest's 'win' entry (the Mac's fields stay as they are)
-          if [ -n "$W" ]; then node ../src/tools/native-lab/native_manifest.js --win native-test-manifest.json "$W" || { echo "::warning title=windows feed::the installer is published but not in the updater's feed"; }; fi
+          if [ -n "$W" ]; then node ../src/tools/native-lab/native_manifest.js --win "$M" "$W" || { echo "::warning title=windows feed::the installer is published but not in the updater's feed"; }; fi
           if [ -n "$W" ]; then printf 'Windows (test, unsigned): %s, a normal installer with 421Brain inside; Windows SmartScreen asks first: More info, then Run anyway.\n' "$W" >> notes.txt
           else echo "no Windows installer in this build (its job failed or did not run): the Mac app is published alone"; fi
           S=$(cat sha.txt 2>/dev/null || echo "$GITHUB_SHA")
           # task NB, 30 Nov: every native test build is a pre-release that is never "Latest" (the normal app's updater
           # follows the latest FULL release), created last so it is the top entry of the Releases page.
           # task NB build retry: a release that already exists (a half-finished earlier try or run) is completed instead
-          finish() { al_gh release upload "$T" "$Z" native-test-manifest.json $W --clobber && al_gh release edit "$T" --draft=false --prerelease --latest=false --title "$(cat title.txt)" --notes-file notes.txt; }
+          # task RN (the user: "everything sequential"): the newest build is the full release marked Latest; GitHub then takes Latest off the one before
+          finish() { al_gh release upload "$T" "$Z" $G "$M" $W --clobber && al_gh release edit "$T" --draft=false --prerelease=false --latest --title "$(cat title.txt)" --notes-file notes.txt; }
           if al_gh release view "$T" --json tagName > /dev/null 2>&1; then
             echo "release $T exists already: uploading its files again"; finish
-          elif ! al_gh release create "$T" --prerelease --latest=false --title "$(cat title.txt)" --notes-file notes.txt --target "$S" "$Z" native-test-manifest.json $W; then
+          elif ! al_gh release create "$T" --latest --title "$(cat title.txt)" --notes-file notes.txt --target "$S" "$Z" $G "$M" $W; then
             sleep 10
             al_gh release view "$T" --json tagName > /dev/null 2>&1 || { echo "::error title=publish::the release $T could not be created (see the gh lines above)"; exit 1; }
             echo "release $T was half made by the failed try: completing it"; finish
           fi
-          ( F="$RUNNER_TEMP/feed"; rm -rf "$F"; mkdir -p "$F"; cp native-test-manifest.json "$F/native-test.json"; cd "$F"
+          # task RN: fortuan.json for the new app; the old apps' native-test.json is kept as it was (they get no more full updates)
+          ( F="$RUNNER_TEMP/feed"; rm -rf "$F"; mkdir -p "$F"
+            if [ "$M" = fortuan-manifest.json ]; then cp "$M" "$F/fortuan.json"; curl -sfL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/native-feed/native-test.json" -o "$F/native-test.json" || rm -f "$F/native-test.json"; else cp "$M" "$F/native-test.json"; fi
+            cd "$F"
             git init -q -b native-feed; git config user.name Audio-lab-DAW; git config user.email 360039460+Audio-lab-DAW@users.noreply.github.com
-            git add native-test.json; git commit -qm "native feed: $T"
+            git add -A; git commit -qm "native feed: $T"
             AL_RETRY_SLEEP=10 al_retry_dl "native feed push" "" git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/$GITHUB_REPOSITORY.git" native-feed ) || echo "::warning title=native feed::the branch native-feed was not updated (the release asset still is)"
-          for t in $(al_gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name | startswith("native-app-")) | select(.draft or (.prerelease | not)) | .tag_name'); do
-            [ "$t" = "$T" ] && continue
-            echo "tidy $t: published as a pre-release, not Latest"; al_gh release edit "$t" --draft=false --prerelease --latest=false || true
-          done
+          # task RN: older builds are left as they are (titles 'Fortuan 4:2:1 Alpha 0.xxx (build NN)'); only the newest is Latest
           { echo "### Newest native test build: [$(cat title.txt)](https://github.com/$GITHUB_REPOSITORY/releases/tag/$T)"; echo; echo "Releases page, newest first:"; echo
             al_gh api "repos/$GITHUB_REPOSITORY/releases?per_page=8" --jq '.[] | "- \(.tag_name): \(.name)\(if .prerelease then " (pre-release)" else "" end)\(if .draft then " (DRAFT)" else "" end)"' || echo "(the list could not be read)"; } >> "$GITHUB_STEP_SUMMARY"
 

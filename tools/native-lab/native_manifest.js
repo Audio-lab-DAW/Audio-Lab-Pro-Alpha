@@ -14,9 +14,9 @@ if (process.argv[2] === '--win') {
   const [mf, exe] = process.argv.slice(3);
   if (!mf || !exe) { console.error('usage: native_manifest.js --win <manifest> <Setup.exe>'); process.exit(2); }
   const m = JSON.parse(fs.readFileSync(mf, 'utf8'));
-  if (m.kind !== 'native-test' || !m.complete || !m.tag) { console.error('not a complete native-test manifest: ' + mf); process.exit(1); }
+  if (!/^(native-test|fortuan-alpha)$/.test(m.kind) || !m.complete || !m.tag) { console.error('not a complete native-test manifest: ' + mf); process.exit(1); }
   const b = fs.readFileSync(exe), f = path.basename(exe);
-  if (!/Native-Test.*Setup.*\.exe$/i.test(f)) { console.error('not a Native Test installer: ' + f); process.exit(1); }
+  if (!/(Native-Test|Fortuan).*Setup.*\.exe$/i.test(f)) { console.error('not a Native Test or Fortuan installer: ' + f); process.exit(1); }
   const repo = process.env.GITHUB_REPOSITORY || 'Audio-lab-DAW/Audio-Lab-Pro-Alpha';
   m.win = { platform: 'win32-x64', file: f, size: b.length, sha256: crypto.createHash('sha256').update(b).digest('hex'),
     url: 'https://github.com/' + repo + '/releases/download/' + m.tag + '/' + encodeURIComponent(f) };
@@ -36,7 +36,8 @@ const buf = fs.readFileSync(zip);
 const repo = process.env.GITHUB_REPOSITORY || 'Audio-lab-DAW/Audio-Lab-Pro-Alpha';
 const file = path.basename(zip);
 const m = {
-  kind: 'native-test', name: String(pkg.productName || 'AudioLab Pro Native Test'),
+  // task RN: the app 'Fortuan 4:2:1 Alpha' publishes kind 'fortuan-alpha' as fortuan-manifest.json (native-update.js FEEDS.rn)
+  kind: /fortuan 4[-:]2[-:]1 alpha/i.test(String(pkg.productName)) ? 'fortuan-alpha' : 'native-test', name: String(pkg.rnDisplayName || pkg.productName || 'AudioLab Pro Native Test'),
   version: page, page, engine: 'alengine ' + ready[1], engineVersion: ready[1], protocol: +ready[2], shell: String(pkg.version || page),
   tag, build: +run || 0, platform: 'darwin-arm64', file, size: buf.length, sha256: crypto.createHash('sha256').update(buf).digest('hex'),
   url: 'https://github.com/' + repo + '/releases/download/' + tag + '/' + encodeURIComponent(file),

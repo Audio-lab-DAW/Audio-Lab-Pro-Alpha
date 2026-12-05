@@ -25,3 +25,4 @@ v0.676: task RN 1: the updaters read the new repository name Fortuan421 first an
 v0.677: safety stage for user devices (not visible yet)
 v0.678: task RN 2: the Fortuan 4:2:1 icon everywhere (app, Dock, installer, shortcuts, song files, website, the plug-in host); the earlier icons stay in the picker
 v0.679: polish: the Performance screen's Heaviest tracks head no longer shows an internal task name; Settings > Performance keeps its slider names readable when the mode is off.
+v0.680: task RN 3: one app, Fortuan 4:2:1 Alpha: its own name, bundle id, files, DMG and settings folder (your AudioLab Pro settings are copied once); title Fortuan 4:2:1 (version) Alpha; old apps show that it replaces them

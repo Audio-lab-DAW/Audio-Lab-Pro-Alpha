@@ -11,6 +11,9 @@ permissions:
 jobs:
   # Make the release first, so the Mac and Windows builds never race to create it.
   release:
+    # task RN (5 Dec 2026, the user: one app): "Fortuan 4:2:1 Alpha" (native-app.yml) replaces the AudioLab Pro Developer Release; this
+    # workflow no longer makes releases. Its old releases keep their tags (installed apps read them) and are titled by task RN.
+    if: ${{ false }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

@@ -272,7 +272,7 @@ try{const _nbRMC=renderMixChunked;renderMixChunked=async function(sr,b0,b1,tail,
 const NBN={name:null};
 async function nbAppName(){const D=window.audiolabDesktop;if(!D)return null;if(NBN.name)return NBN.name;let n=null;try{n=D.appName?await D.appName():null}catch(e){n=null}
   NBN.name=n&&/AudioLab|Fortuan/.test(n)?String(n).replace(/^AudioLab Pro/,'Fortuan Pro'):'Fortuan Pro Developer Release';return NBN.name}
-function nbNameFix(){const n=NBN.name;if(!n)return;const full=n+' '+VERSION;
+function nbNameFix(){const n=NBN.name;if(!n)return;const full=/Fortuan 4[-:]2[-:]1 Alpha/i.test(n)?'Fortuan 4:2:1 ('+VERSION+') Alpha':n+' '+VERSION;/* task RN: the one app's title */
   if(!/·/.test(document.title)&&document.title!==full)document.title=full;
   const g=document.getElementById('genVer');if(g&&/^Fortuan 4:2:1 v/.test(g.textContent))g.textContent=g.textContent.replace(/^Fortuan 4:2:1 v[\d.]+/,full);
   const a=document.querySelector('#splash .abS');if(a&&!a.dataset.nb){a.dataset.nb=1;a.textContent=a.textContent.replace(/Version [\d.]+/,full)}

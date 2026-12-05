@@ -10,7 +10,8 @@ contextBridge.exposeInMainWorld('audiolabDesktop', {
     linkStat: (song, p) => ipcRenderer.invoke('al:link-stat', String(song || ''), String(p || '')), linkRead: (song, p, off, len) => ipcRenderer.invoke('al:link-read', String(song || ''), String(p || ''), +off || 0, +len || 0),
     linkLocate: (name) => ipcRenderer.invoke('al:link-locate', String(name || '')), linkSearch: (want) => ipcRenderer.invoke('al:link-search', want), linkAsk: (song, ps) => ipcRenderer.invoke('al:link-ask', String(song || ''), ps),
     pathOf: (f) => { try { return webUtils.getPathForFile(f) || ''; } catch (e) { return ''; } } },   // task PF P5b: linked samples   // task PF: read granted song files in ranges
-  appName: () => ipcRenderer.invoke('al:app-name'),   // task NB: 'AudioLab Pro Developer Release' or 'AudioLab Pro Native Test'
+  appName: () => ipcRenderer.invoke('al:app-name'),   // task NB: 'AudioLab Pro Developer Release' or 'AudioLab Pro Native Test'; task RN: 'Fortuan 4:2:1 Alpha'
+  rnInfo: () => ipcRenderer.invoke('al:rn-info'),   // task RN: { app, name, copy, userData }; its presence also tells the page this shell is from task RN on
   checkForUpdates: () => ipcRenderer.invoke('al:check-updates'),
   applyUpdate: () => ipcRenderer.invoke('al:apply-update'),
   updateApplied: () => ipcRenderer.invoke('al:update-applied'),   // task UPD: { ok, want, got } after a page update, or null

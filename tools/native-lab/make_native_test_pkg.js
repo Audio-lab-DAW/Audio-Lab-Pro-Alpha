@@ -1,17 +1,25 @@
-// task NB: turns desktop/package.json into the native test app's (used by .github/workflows/native-app.yml and by the
-// packaged-app check on Linux). The name: "AudioLab Pro Native Test" (the user, 30 Nov 07:36) until the user confirms on
-// his Mac that VST3 plug-ins load and play through the native engine; then "AudioLab Pro Native" (AL_NATIVE_NAME).
-// Kept exactly: the appId com.audiolab.nativetest (macOS keys its permissions on it) and the settings folder, which
-// desktop/main.js sets to '<appData>/AudioLab Studio' whatever the app is called.
+// task NB: turns desktop/package.json into the native app's (used by .github/workflows/native-app.yml and by the
+// packaged-app check on Linux). Since task RN (5 Dec 2026) it is THE app "Fortuan 4:2:1 Alpha": bundle id com.fortuan.421,
+// productName "Fortuan 4-2-1 Alpha", settings in '<appData>/Fortuan 4-2-1 Alpha' (desktop/main.js copies the old
+// '<appData>/AudioLab Studio' there once). The earlier "AudioLab Pro Native Test" and com.audiolab.nativetest are superseded.
 //   node tools/native-lab/make_native_test_pkg.js            (in the repo root; writes desktop/package.json)
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..'), D = path.join(ROOT, 'desktop');
-const NAME = process.env.AL_NATIVE_NAME || 'AudioLab Pro Native Test';
+/* task RN (5 Dec 2026, the user: "yes rename"): this is THE app now, "Fortuan 4:2:1 Alpha" (desktop/rn-rename.js). The file-safe name
+   "Fortuan 4-2-1 Alpha" is the productName (the .app, the .exe, the shortcuts, the settings folder: a ':' is a path separator in Finder
+   and not allowed in Windows file names); the Dock, the menu bar, the installer and About show "Fortuan 4:2:1 Alpha". A new bundle id
+   com.fortuan.421 and a new update feed (fortuan-manifest.json). The old names above are superseded. */
+const RN = require(path.join(D, 'rn-rename.js'));
+const NAME = process.env.AL_NATIVE_NAME || RN.FILE, SHOWN = process.env.AL_NATIVE_NAME || RN.NAME;
 const ver = (/const VERSION='([\d.]+)'/.exec(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')) || [])[1];
 if (!ver) throw new Error('VERSION not found in index.html');
 const pj = path.join(D, 'package.json'), p = JSON.parse(fs.readFileSync(pj, 'utf8')), b = p.build;
-p.productName = b.productName = NAME; b.appId = 'com.audiolab.nativetest';
+p.productName = b.productName = NAME; b.appId = RN.BUNDLE_ID; p.rnDisplayName = SHOWN;
+p.description = b.copyright = SHOWN;
+b.mac.extendInfo = Object.assign({}, b.mac.extendInfo, { CFBundleName: SHOWN, CFBundleDisplayName: SHOWN, LSHasLocalizedDisplayName: true,
+  NSMicrophoneUsageDescription: SHOWN + ' needs audio input access to record and to list your audio output devices.' });
+b.files = Array.from(new Set((b.files || []).concat(['rn-rename.js'])));
 const file = NAME.replace(/\s+/g, '-') + '-' + ver + '-${arch}.${ext}';   // e.g. AudioLab-Pro-Native-Test-0.387-arm64.zip
 const eng = { from: 'bin/alengine', to: 'bin/alengine' };
 b.mac.extraResources = (b.mac.extraResources || []).filter(x => fs.existsSync(path.join(D, typeof x === 'string' ? x : x.from)));
@@ -25,7 +33,10 @@ const engV = { from: 'bin/alengine-version.json', to: 'bin/alengine-version.json
 // task RN: the Fortuan icon next to 421Brain, so the plug-in host (alengine's plug-in windows) shows it (plug_ui_mac.mm)
 const rnIcon = { from: 'icon-assets/fortuan-icon.png', to: 'bin/fortuan-icon.png' };
 b.mac.extraResources.push(eng, engV, rnIcon);
-b.mac.target = [{ target: 'zip', arch: ['arm64'] }]; b.mac.artifactName = file;
+// task RN: a zip for the in-app updater and a DMG to install by hand (background and volume icon from tools/icon-lab/fortuan/ship.py)
+b.mac.target = [{ target: 'zip', arch: ['arm64'] }, { target: 'dmg', arch: ['arm64'] }]; b.mac.artifactName = file;
+b.dmg = { title: NAME, icon: 'build/icon.icns', background: 'build/background.png', window: { width: 540, height: 380 }, iconSize: 96,
+  contents: [{ x: 140, y: 170, type: 'file' }, { x: 400, y: 170, type: 'link', path: '/Applications' }], writeUpdateInfo: false, artifactName: file };
 b.linux = Object.assign({}, b.linux, { target: ['dir'], extraResources: [eng, engV], artifactName: file, executableName: 'audiolab-native-test' });
 // task NB N3 W6 part 1: the Windows Native Test installer (NSIS, a normal full installer per user; built for information on
 // GitHub's Windows machine in native-ci.yml, not published yet). Its own appId keeps it apart from the Developer Release.
@@ -33,8 +44,8 @@ const engW = { from: 'bin/alengine.exe', to: 'bin/alengine.exe' };
 if (b.win) {
   b.win = Object.assign({}, b.win, { target: [{ target: 'nsis', arch: ['x64'] }], artifactName: file,
     extraResources: (b.win.extraResources || []).filter(x => fs.existsSync(path.join(D, typeof x === 'string' ? x : x.from))).concat([engW, engV]) });
-  b.nsis = Object.assign({}, b.nsis, { artifactName: NAME.replace(/\s+/g, '-') + '-Setup-' + ver + '.${ext}', shortcutName: NAME, uninstallDisplayName: NAME });
+  b.nsis = Object.assign({}, b.nsis, { artifactName: NAME.replace(/\s+/g, '-') + '-Setup-' + ver + '.${ext}', shortcutName: NAME, uninstallDisplayName: SHOWN });   // task RN: Start menu and desktop shortcuts 'Fortuan 4-2-1 Alpha'
 }
 b.publish = null;
 fs.writeFileSync(pj, JSON.stringify(p, null, 2) + '\n');
-console.log(NAME + ' ' + ver + ': ' + file);
+console.log(SHOWN + ' (' + NAME + ', ' + b.appId + ') ' + ver + ': ' + file);

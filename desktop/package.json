@@ -1,7 +1,7 @@
 {
   "name": "audiolab-studio",
   "productName": "AudioLab Pro",
-  "version": "0.679.0",
+  "version": "0.680.0",
   "description": "AudioLab Pro - a Digital Audio Workstation",
   "author": "Audio-lab-DAW",
   "license": "UNLICENSED",
@@ -51,7 +51,8 @@
       "lt-rec.js",
       "as-assistant.js",
       "as-key-preload.js",
-      "ft-osc.js"
+      "ft-osc.js",
+      "rn-rename.js"
     ],
     "publish": [
       {

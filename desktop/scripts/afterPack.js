@@ -29,6 +29,14 @@ exports.default = async function (context) {
   const plug = path.join(app, 'Contents', 'PlugIns'), ent = path.join(__dirname, '..', 'native', 'pf-thumb', 'mac', 'ext.entitlements');
   for (const n of exts) { fs.mkdirSync(plug, { recursive: true }); fs.rmSync(path.join(plug, n), { recursive: true, force: true }); execFileSync('ditto', [path.join(__dirname, '..', 'bin', n), path.join(plug, n)]); }
   console.log('  • Quick Look extensions: ' + (exts.length ? exts.join(', ') : 'none built'));
+  // task RN: the name the Dock and Finder show, "Fortuan 4:2:1 Alpha" (a ':' cannot be in the .app's file name, which stays file-safe)
+  const shown = key('CFBundleDisplayName');
+  if (shown && shown !== context.packager.appInfo.productFilename) {
+    for (const l of fs.readdirSync(res).filter((n) => /\.lproj$/.test(n)).concat(['en.lproj'])) {
+      try { fs.mkdirSync(path.join(res, l), { recursive: true }); fs.writeFileSync(path.join(res, l, 'InfoPlist.strings'), 'CFBundleDisplayName = "' + shown + '";\nCFBundleName = "' + shown + '";\n'); } catch (e) { /* that language keeps the file name */ }
+    }
+    console.log('  • shown name: ' + shown);
+  }
   console.log('  • ad-hoc signing', app);
   execFileSync('codesign', ['--force', '--deep', '--sign', '-', app], { stdio: 'inherit' });
   if (exts.length) {   // --deep signs them without the sandbox entitlement Quick Look needs: sign them again with it, then seal the app around them
